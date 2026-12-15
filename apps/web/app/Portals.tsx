@@ -7,7 +7,6 @@ import {
   ArrowRight,
   Bell,
   BookOpen,
-  BriefcaseBusiness,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -28,6 +27,7 @@ import {
 } from "lucide-react";
 import type { Product } from "./model";
 import "./portals.css";
+import Business from "./Business";
 
 import { readLocal, writeLocal } from "./demoStore";
 type Go = (path: string) => void;
@@ -531,168 +531,6 @@ function Inbox({
           </section>
         </div>
       )}
-    </>
-  );
-}
-
-function Business({ go, products }: { go: Go; products: Product[] }) {
-  const [receipt, setReceipt] = useLocal<{
-    product: string;
-    quantity: string;
-    city: string;
-    date: string;
-    notes: string;
-  } | null>("enab-rfq-v1", null);
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    setReceipt({
-      product: String(data.get("product")),
-      quantity: String(data.get("quantity")),
-      city: String(data.get("city")).trim(),
-      date: String(data.get("date")),
-      notes: String(data.get("notes")).trim(),
-    });
-    event.currentTarget.reset();
-  }
-
-  return (
-    <>
-      <Heading
-        title="Business"
-        description="Tìm nguồn hàng và đặt sản phẩm theo số lượng cho doanh nghiệp."
-        go={go}
-      />
-      <div className="pt-business-hero">
-        <div>
-          <span className="pt-tag">
-            <BriefcaseBusiness size={16} /> enab. Business
-          </span>
-          <h2>Đặt hàng số lượng lớn</h2>
-          <p>
-            Chia sẻ nhu cầu để gian hàng có cơ sở trao đổi về số lượng, tùy
-            chỉnh và lịch giao.
-          </p>
-        </div>
-        <img src="/story1.jpg" alt="Tay người thợ đang đan sản phẩm thủ công" />
-      </div>
-      <div className="pt-split">
-        <section className="pt-card pt-panel" aria-labelledby="pt-rfq-title">
-          <h2 id="pt-rfq-title">Yêu cầu báo giá</h2>
-          <p className="pt-muted">
-            Điền thông tin dự kiến để tạo yêu cầu báo giá (RFQ).
-          </p>
-          {receipt && (
-            <div className="pt-feedback pt-success" role="status">
-              <CheckCircle2 size={20} />
-              <div>
-                <strong>Đã lưu yêu cầu báo giá mẫu</strong>
-                <p>
-                  {receipt.product} ·{" "}
-                  {Number(receipt.quantity).toLocaleString("vi-VN")} sản phẩm ·{" "}
-                  {receipt.city}
-                  {receipt.date &&
-                    ` · ${receipt.date.split("-").reverse().join("/")}`}
-                </p>
-                {receipt.notes && <p>{receipt.notes}</p>}
-              </div>
-            </div>
-          )}
-          <form className="pt-form" onSubmit={submit}>
-            <label>
-              Sản phẩm
-              <select name="product" required defaultValue="">
-                <option value="" disabled>
-                  Chọn sản phẩm
-                </option>
-                {products.map((item) => (
-                  <option key={item.id}>{item.name}</option>
-                ))}
-                <option>Sản phẩm theo yêu cầu</option>
-              </select>
-            </label>
-            <div className="pt-form-row">
-              <label>
-                Số lượng dự kiến
-                <input
-                  type="number"
-                  min={1}
-                  max={1000000}
-                  name="quantity"
-                  required
-                  placeholder="Ví dụ 200"
-                />
-              </label>
-              <label>
-                Ngày giao mong muốn <small>(tùy chọn)</small>
-                <input type="date" name="date" />
-              </label>
-            </div>
-            <label>
-              Tỉnh / thành phố giao hàng
-              <input
-                name="city"
-                required
-                maxLength={100}
-                pattern=".*\S.*"
-                placeholder="Ví dụ Hà Nội"
-              />
-            </label>
-            <label>
-              Yêu cầu thêm <small>(tùy chọn)</small>
-              <textarea
-                name="notes"
-                rows={3}
-                maxLength={800}
-                placeholder="Quy cách, tùy chỉnh hoặc yêu cầu đóng gói"
-              />
-            </label>
-            <div className="pt-feedback pt-info">
-              <Info size={18} />
-              <span>
-                Gian hàng cần xác nhận giá, năng lực cung ứng và lịch giao trước
-                khi đặt hàng.
-              </span>
-            </div>
-            <button className="pt-button pt-primary" type="submit">
-              Lưu yêu cầu báo giá <ArrowRight size={18} />
-            </button>
-          </form>
-        </section>
-        <aside className="pt-card pt-panel pt-business-aside">
-          <h2>Chuẩn bị yêu cầu</h2>
-          <div>
-            <Package size={20} />
-            <p>
-              <strong>Sản phẩm và số lượng</strong>
-              <br />
-              Liệt kê mẫu, kích thước, chất liệu và số lượng dự kiến.
-            </p>
-          </div>
-          <div>
-            <MapPin size={20} />
-            <p>
-              <strong>Địa điểm và lịch giao</strong>
-              <br />
-              Cho biết tỉnh/thành, ngày nhận và số đợt giao nếu có.
-            </p>
-          </div>
-          <div>
-            <MessageCircle size={20} />
-            <p>
-              <strong>Trao đổi với gian hàng</strong>
-              <br />
-              Xác nhận mẫu, quy cách và phương thức giao trước khi đặt.
-            </p>
-          </div>
-          <button
-            className="pt-button pt-outline"
-            onClick={() => go("/messages")}
-          >
-            Mở tin nhắn <ArrowRight size={17} />
-          </button>
-        </aside>
-      </div>
     </>
   );
 }
@@ -1389,7 +1227,7 @@ export default function Portals({
       content = <Inbox go={go} products={products} params={params} />;
       break;
     case "/business":
-      content = <Business go={go} products={products} />;
+      content = <Business go={go} products={products} params={params} />;
       break;
     case "/academy":
       content = <Academy go={go} lessonId={params.get("lesson")} />;

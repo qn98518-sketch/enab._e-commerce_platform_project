@@ -562,8 +562,7 @@
   gap: 3px;
 }
 
-.portals .pt-editorial-hero,
-.portals .pt-business-hero {
+.portals .pt-editorial-hero {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   align-items: stretch;
@@ -571,58 +570,37 @@
   border-radius: 17px;
   background: var(--pt-aqua);
 }
-.portals .pt-editorial-hero > div,
-.portals .pt-business-hero > div {
+.portals .pt-editorial-hero > div {
   align-self: center;
   padding: clamp(24px, 4vw, 58px);
 }
 .portals .pt-editorial-hero h2,
-.portals .pt-business-hero h2,
 .portals .pt-help-hero h2 {
   margin-top: 12px;
   font-size: clamp(1.75rem, 3.5vw, 2.65rem);
   line-height: 1.2;
   letter-spacing: -0.035em;
 }
-.portals .pt-editorial-hero p,
-.portals .pt-business-hero p {
+.portals .pt-editorial-hero p {
   margin-top: 12px;
   max-width: 49ch;
 }
 .portals .pt-editorial-hero .pt-button {
   margin-top: 19px;
 }
-.portals .pt-editorial-hero .pt-tag,
-.portals .pt-business-hero .pt-tag {
+.portals .pt-editorial-hero .pt-tag {
   background: var(--pt-white);
 }
 .portals .pt-community-hero {
   background: #fff0cc;
 }
-.portals :is(.pt-editorial-hero, .pt-business-hero) > img {
+.portals .pt-editorial-hero > img {
   width: 100%;
   height: 100%;
   min-height: 230px;
   max-height: 380px;
   object-fit: cover;
 }
-.portals .pt-business-aside > div {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin: 18px 0;
-}
-.portals .pt-business-aside svg {
-  color: var(--pt-teal);
-  margin-top: 2px;
-}
-.portals .pt-business-aside p {
-  color: var(--pt-muted);
-}
-.portals .pt-business-aside strong {
-  color: var(--pt-ink);
-}
-
 .portals .pt-tiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -862,11 +840,10 @@
   .portals .pt-chat-product .pt-button svg {
     display: none;
   }
-  .portals .pt-editorial-hero,
-  .portals .pt-business-hero {
+  .portals .pt-editorial-hero {
     grid-template-columns: 1fr;
   }
-  .portals :is(.pt-editorial-hero, .pt-business-hero) > img {
+  .portals .pt-editorial-hero > img {
     max-height: 260px;
   }
   .portals .pt-filter {

@@ -57,11 +57,22 @@ For a presentation without a running server, open [the screenshot gallery](scree
 
 Use a fresh browser profile for a clean demo. The simulated roles share one browser. No real sign-in, transfers, payments, public publishing or backend permissions are enabled.
 
+## Business demo for BA review
+
+1. Open [Business](http://localhost:3000/business). Under **Nhà cung cấp**, search for **nha may** and open **Nhà Mây**. Review the capability profile and expand **Phạm vi xác minh**.
+2. Choose **Yêu cầu báo giá** on a product. Enter a positive whole quantity, a delivery date from tomorrow onward, a province or city, and any packaging instructions. Review, send and note the request code.
+3. In [Seller Hub](http://localhost:3000/seller), choose **Yêu cầu báo giá**. Select the code, confirm capacity, then enter a unit price, delivery date and terms. Alternatively, decline the request.
+4. Open [Yêu cầu của tôi](http://localhost:3000/business?view=requests) to see the reply. The goods subtotal is unit price times quantity. Discuss additional charges with the supplier before committing.
+
+This demo routes one product to one supplier per request. The simulated inbox shows requests from all demo shops on this browser. Quote status and terms are stored locally under `enab-rfqs-v1`. Sending a quote creates no order, contract or payment. Authentication, seller-specific inboxes, server validation and durable records are required before live use.
+
+Run `node scripts/business.mjs` with the local demo running to replay the flow and capture desktop and mobile screenshots. Set `A11Y=1` to include automated accessibility checks. See the [Business gallery](screenshots/index.html#business) in the local copy.
+
 ## Integration handoff
 
 - The Next.js App Router entry is in apps/web/app/[[...path]]/page.tsx. Marketplace.tsx owns navigation and current catalog/cart state. Product and catalog definitions are in packages/shared/index.ts.
 - With no configuration, app/model.ts uses catalog.json plus locally published items. To connect a development catalog, set NEXT_PUBLIC_API_BASE in apps/web/.env.local and restart or rebuild. The proposed gateway expects GET /products to return a Product array and POST /products to accept and return one Product with a stable ID. The request includes Idempotency-Key. Coordinate URLs, authentication and signed image uploads with NestJS before enabling writes. Never put secrets in public environment variables.
-- app/demoStore.ts contains browser persistence. Replace the local demo workflows with authenticated domain services before a live pilot. Checkout.tsx needs server quotes, inventory, cart permissions, order idempotency and payment status. Seller.tsx needs draft revisions, signed uploads, grants, revocation and audit events. Portals.tsx needs conversation history and Socket.IO updates, moderation, RFQs and lesson progress. Server-side policies must enforce every grant. The demo's local storage and UI controls cannot provide account isolation.
+- app/demoStore.ts contains browser persistence. Replace the local demo workflows with authenticated domain services before a live pilot. Checkout.tsx needs server quotes, inventory, cart permissions, order idempotency and payment status. Seller.tsx needs draft revisions, signed uploads, grants, revocation and audit events. Portals.tsx needs conversation history and Socket.IO updates, moderation and lesson progress. Quotes.tsx needs authenticated buyer and supplier services. Server-side policies must enforce every grant. The demo's local storage and UI controls cannot provide account isolation.
 - The demo assumes a single language and mock accounts. It does not implement the full production sitemap, live bidding, shipping integrations or payouts. Verify image rights and replace illustrative claims before public release.
 
 ## Verification

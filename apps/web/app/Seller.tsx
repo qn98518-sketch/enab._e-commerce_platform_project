@@ -673,6 +673,9 @@ export default function Seller({
                 )}
               </button>
             ))}
+            <button type="button" disabled={helperMode} onClick={() => go("/business?view=inbox")}>
+              <FileText size={19} /><span>Yêu cầu báo giá</span>
+            </button>
           </nav>
           <div className="seller-sidebar-foot">
             <button
