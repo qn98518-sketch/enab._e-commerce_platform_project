@@ -736,7 +736,7 @@ body:has(dialog[open]) {
 .crumb a,
 .merchant a,
 .choices a,
-.facets a {
+.facets .clearFilters {
   color: var(--teal);
   font-weight: 500;
 }
@@ -803,12 +803,29 @@ body:has(dialog[open]) {
   background: white;
   min-width: 0;
 }
-.facets .cta,
-.facets a {
+.facets .clearFilters {
   width: 100%;
-  display: block;
-  text-align: center;
-  margin-top: 16px;
+  min-height: 44px;
+  margin-top: 8px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sheet:has(.filterCount) .sheethead {
+  margin-bottom: 8px;
+}
+.filterCount {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  background: var(--aqua);
+  color: var(--teal);
+  border-radius: 8px;
+  font-weight: 600;
+}
+.facets input {
+  scroll-margin-block: 5rem;
 }
 .sort {
   margin-bottom: 16px;
@@ -1316,7 +1333,9 @@ body:has(dialog[open]) {
     font-size: 0.875rem;
   }
   .sort span {
-    display: none;
+    flex-basis: 100%;
+    order: 1;
+    font-size: 0.875rem;
   }
   .sort .cta,
   .sort select {

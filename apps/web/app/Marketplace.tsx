@@ -611,14 +611,23 @@ function Sheet({
     </dialog>
   );
 }
-function Listing({ params, path }: { params: URLSearchParams; path: string }) {
+function Listing({
+  params,
+  path,
+  replaceFilters,
+}: {
+  params: URLSearchParams;
+  path: string;
+  replaceFilters: Go;
+}) {
   const { products, go, fav } = useMarket();
   const q = params.get("q") || "",
     cat = params.get("category") || "",
     made = params.has("made"),
     order = params.get("sort") || "",
     tab = params.get("tab") || "",
-    limit = Number(params.get("max")) || 0;
+    max = params.get("max") || "",
+    limit = max && Number(max) >= 0 ? Number(max) : Infinity;
   const [mobile, setMobile] = useState(false);
   const title =
     path === "/saved"
@@ -638,14 +647,14 @@ function Listing({ params, path }: { params: URLSearchParams; path: string }) {
     p.delete("page");
     if (value) p.set(key, value);
     else p.delete(key);
-    return path + "?" + p;
+    return p.size ? path + "?" + p : path;
   }
   const all = products.filter(
     (p) =>
       (path !== "/saved" || fav.includes(p.id)) &&
       (!made || p.made) &&
       (!cat || p.category === cat) &&
-      (!limit || p.price <= limit) &&
+      p.price <= limit &&
       (!params.has("stock") || p.stock > 0) &&
       normalize([p.name, p.shop, p.category].join(" ")).includes(normalize(q)),
   );
@@ -664,22 +673,14 @@ function Listing({ params, path }: { params: URLSearchParams; path: string }) {
       parseInt(params.get("page") || "1") || 1,
     ),
   );
+  function clearFilters() {
+    const next = new URLSearchParams(params);
+    for (const key of ["category", "made", "stock", "max", "page"])
+      next.delete(key);
+    replaceFilters(next.size ? path + "?" + next : path);
+  }
   const filter = (
-    <form
-      className="facets"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const form = new FormData(e.currentTarget);
-        const p = new URLSearchParams();
-        if (q) p.set("q", q);
-        if (order) p.set("sort", order);
-        form.forEach((v, k) => {
-          if (v) p.set(k, String(v));
-        });
-        setMobile(false);
-        go(path + "?" + p);
-      }}
-    >
+    <form className="facets" onSubmit={(event) => event.preventDefault()}>
       <h3>
         <SlidersHorizontal size={19} /> Bộ lọc
       </h3>
@@ -691,7 +692,8 @@ function Listing({ params, path }: { params: URLSearchParams; path: string }) {
               type="radio"
               name="category"
               value={c}
-              defaultChecked={cat === c}
+              checked={cat === c}
+              onChange={() => replaceFilters(url("category", c))}
             />
             {c || "Tất cả"}
           </label>
@@ -703,25 +705,36 @@ function Listing({ params, path }: { params: URLSearchParams; path: string }) {
           type="number"
           min="0"
           name="max"
-          defaultValue={limit || ""}
+          inputMode="numeric"
+          value={max}
+          onChange={(event) => {
+            const value = event.target.value;
+            if (Number(value) >= 0) replaceFilters(url("max", value));
+          }}
           placeholder="Không giới hạn"
         />
       </label>
       <label>
-        <input type="checkbox" name="made" value="1" defaultChecked={made} />
+        <input
+          type="checkbox"
+          name="made"
+          checked={made}
+          onChange={(event) => replaceFilters(url("made", event.target.checked ? "1" : ""))}
+        />
         NKT sản xuất
       </label>
       <label>
         <input
           type="checkbox"
           name="stock"
-          value="1"
-          defaultChecked={params.has("stock")}
+          checked={params.has("stock")}
+          onChange={(event) => replaceFilters(url("stock", event.target.checked ? "1" : ""))}
         />
         Còn hàng
       </label>
-      <button className="cta">Áp dụng</button>
-      <a href={path + "?q=" + encodeURIComponent(q)}>Xóa bộ lọc</a>
+      <button type="button" className="clearFilters" onClick={clearFilters}>
+        Xóa bộ lọc
+      </button>
     </form>
   );
   return (
@@ -816,6 +829,9 @@ function Listing({ params, path }: { params: URLSearchParams; path: string }) {
       )}
       {mobile && (
         <Sheet title="Bộ lọc" close={() => setMobile(false)}>
+          <div className="filterCount" role="status" aria-atomic="true">
+            {all.length} sản phẩm
+          </div>
           {filter}
         </Sheet>
       )}
@@ -1180,6 +1196,11 @@ export default function Marketplace({
     const timer = setTimeout(() => notify(""), 3400);
     return () => clearTimeout(timer);
   }, [status]);
+  // Update the shareable URL without moving focus or closing the filter sheet.
+  function replaceFilters(url: string) {
+    window.history.replaceState(window.history.state, "", url);
+    setRoute(url);
+  }
   function go(url: string) {
     open("");
     notify("");
@@ -1283,7 +1304,12 @@ export default function Marketplace({
             ].includes(path) ? (
             <Portals path={route} go={go} products={products} />
           ) : ["/products", "/saved", "/stores"].includes(path) ? (
-            <Listing key={route} path={path} params={params} />
+            <Listing
+              key={JSON.stringify([path, params.get("q"), params.get("tab")])}
+              path={path}
+              params={params}
+              replaceFilters={replaceFilters}
+            />
           ) : path.startsWith("/product/") && p ? (
             <Detail key={p.id} p={p} />
           ) : path === "/store" ? (
