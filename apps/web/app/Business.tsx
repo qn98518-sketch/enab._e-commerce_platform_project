@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import {
+  Accessibility,
+  Menu,
   ArrowRight,
   ChevronRight,
   FileText,
@@ -263,21 +265,19 @@ function Profile({ items, name }: { items: Product[]; name: string }) {
     </section>
   );
 }
-export default function Business(props: Props) {
-  const { params, products } = props,
-    view = params.get("view") || "home",
-    shop = params.get("shop") || "";
-  const names = unique(products.map((p) => p.shop));
-  const featured = [
-    ...picks.flatMap((id) => products.filter((p) => p.id === id)),
-    ...products.filter((p) => !picks.includes(p.id)),
-  ].slice(0, 4);
+export function BusinessHeader({
+  view,
+  open,
+}: {
+  view: string;
+  open: (panel: "menu" | "access") => void;
+}) {
   const active =
     view === "supplier" ? "suppliers" : view === "new" ? "requests" : view;
   return (
-    <div className="biz">
+    <header className="mast biz-header">
       <div className="biz-bar">
-        <a href="/business">
+        <a className="biz-brand" href="/business">
           <img src="/business-logo.png" alt="enab. Business" />
         </a>
         <nav aria-label="Mua hàng doanh nghiệp">
@@ -291,7 +291,42 @@ export default function Business(props: Props) {
             </a>
           ))}
         </nav>
+        <div className="biz-tools">
+          <a href="/messages" aria-label="Tin nhắn" title="Tin nhắn">
+            <MessageCircle size={21} />
+          </a>
+          <button
+            aria-label="Trợ năng"
+            title="Trợ năng"
+            aria-haspopup="dialog"
+            onClick={() => open("access")}
+          >
+            <Accessibility size={22} />
+          </button>
+          <button
+            aria-label="Mở menu"
+            title="Mở menu"
+            aria-haspopup="dialog"
+            onClick={() => open("menu")}
+          >
+            <Menu size={22} />
+          </button>
+        </div>
       </div>
+    </header>
+  );
+}
+export default function Business(props: Props) {
+  const { params, products } = props,
+    view = params.get("view") || "home",
+    shop = params.get("shop") || "";
+  const names = unique(products.map((p) => p.shop));
+  const featured = [
+    ...picks.flatMap((id) => products.filter((p) => p.id === id)),
+    ...products.filter((p) => !picks.includes(p.id)),
+  ].slice(0, 4);
+  return (
+    <div className="biz">
       {view === "catalog" || view === "suppliers" ? (
         <Discovery
           key={view}

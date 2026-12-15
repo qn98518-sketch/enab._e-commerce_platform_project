@@ -27,6 +27,11 @@ try {
   };
   async function shot(name) {
     await page.locator("main h1").first().waitFor();
+    assert.equal(await page.locator(".biz-bar nav").count(), 1);
+    assert.equal(
+      await page.locator(".shopnav, .bottomnav, .topbar").count(),
+      0,
+    );
     await page.evaluate(async () => {
       await document.fonts.ready;
       await Promise.all(
@@ -83,6 +88,33 @@ try {
     }
   }
   await visit("/business");
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.ok(
+      await page
+        .locator('.eco [aria-current="page"][href="/business"]')
+        .isVisible(),
+    );
+    await byName("Trợ năng").click();
+    await page.locator("dialog[open] .preferences").waitFor();
+    await page.keyboard.press("Escape");
+    await byName("Mở menu").click();
+    await page.locator("dialog[open] .menuLinks").waitFor();
+    if (width !== 320) {
+      await page.screenshot({
+        path:
+          "screenshots/business-menu" + (width === 390 ? "-390" : "") + ".png",
+        animations: "disabled",
+      });
+    }
+    await page.keyboard.press("Escape");
+    await page.locator('.eco a[href="/"]').click();
+    await page.locator(".campaign").waitFor();
+    assert.equal(await page.locator(".biz-bar").count(), 0);
+    assert.equal(await page.locator(".topbar").count(), 1);
+    await page.goBack();
+    await page.locator(".biz-hero").waitFor();
+  }
   await shot("business");
   await page.getByText("Tất cả sản phẩm", { exact: true }).click();
   await shot("business-catalog");
@@ -109,6 +141,10 @@ try {
   await byName("Kiểm tra yêu cầu").click();
   assert.equal(await form.evaluate((el) => el.checkValidity()), false);
   await form.locator("[type=number]").fill("120");
+  await byName("Trợ năng").click();
+  await page.locator("dialog[open] .preferences").waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(await form.locator("[type=number]").inputValue(), "120");
   await shot("business-rfq");
   await byName("Kiểm tra yêu cầu").click();
   await shot("business-review");

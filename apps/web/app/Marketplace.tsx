@@ -42,6 +42,8 @@ import {
   Truck,
   RotateCcw,
   Palette,
+  Pause,
+  Play,
 } from "lucide-react";
 import {
   gateway,
@@ -56,6 +58,7 @@ import {
 import Seller from "./Seller";
 import Checkout from "./Checkout";
 import Portals from "./Portals";
+import { BusinessHeader } from "./Business";
 type Go = (url: string) => void;
 type Bag = Record<string, number>;
 type Context = {
@@ -155,6 +158,37 @@ function Categories() {
     </div>
   );
 }
+function ServiceSwitcher({ path }: { path: string }) {
+  const active = ecosystem.slice(1).find((x) => x[1] === path)?.[1] ?? "/";
+  return (
+    <>
+      <a className="skip" href="#main">
+        Bỏ qua điều hướng
+      </a>
+      <nav
+        className={path === "/business" ? "eco biz-switcher" : "eco"}
+        aria-label="Hệ sinh thái"
+      >
+        <div className="shell">
+          {ecosystem.map(([name, url], i) => (
+            <a
+              href={url}
+              key={name}
+              aria-current={active === url ? "page" : undefined}
+            >
+              {i === 4 ? (
+                <Store size={16} />
+              ) : i === 5 ? (
+                <CircleHelp size={16} />
+              ) : null}
+              {name}
+            </a>
+          ))}
+        </div>
+      </nav>
+    </>
+  );
+}
 function Header({
   path,
   count,
@@ -204,30 +238,8 @@ function Header({
     mq.addEventListener("change", update);
     return () => mq.removeEventListener("change", update);
   }, []);
-  const active = ecosystem.slice(1).find((x) => x[1] === path)?.[1] ?? "/";
   return (
     <>
-      <a className="skip" href="#main">
-        Bỏ qua điều hướng
-      </a>
-      <nav className="eco" aria-label="Hệ sinh thái">
-        <div className="shell">
-          {ecosystem.map(([name, url], i) => (
-            <a
-              href={url}
-              key={name}
-              aria-current={active === url ? "page" : undefined}
-            >
-              {i === 4 ? (
-                <Store size={16} />
-              ) : i === 5 ? (
-                <CircleHelp size={16} />
-              ) : null}
-              {name}
-            </a>
-          ))}
-        </div>
-      </nav>
       <header className="mast">
         <div className="shell topbar">
           <a className="wordmark" href="/" aria-label="enab. Trang chủ">
@@ -346,9 +358,35 @@ function Header({
     </>
   );
 }
-function Hero() {
+function Hero({ reducedMotion }: { reducedMotion: boolean }) {
+  const [paused, setPaused] = useState(true);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const playing = !paused && !hovered && !focused && !hidden;
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setPaused(reducedMotion || media.matches);
+    const visibility = () => setHidden(document.hidden);
+    sync();
+    visibility();
+    media.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      media.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", visibility);
+    };
+  }, [reducedMotion]);
   const [index, set] = useState(0),
     start = useRef<number | null>(null);
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setTimeout(
+      () => set((i) => (i + 1) % slides.length),
+      5000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [playing, index]);
   const s = slides[index];
   const step = (n: number) =>
     set((i) => (i + n + slides.length) % slides.length);
@@ -356,7 +394,29 @@ function Hero() {
     <section
       aria-label="Bộ sưu tập nổi bật"
       className="campaign"
-      onTouchStart={(e) => (start.current = e.touches[0].clientX)}
+      aria-roledescription="Trình chiếu"
+      tabIndex={0}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") setHovered(true);
+      }}
+      onPointerLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          e.preventDefault();
+          step(e.key === "ArrowLeft" ? -1 : 1);
+        }
+      }}
+      onTouchStart={(e) => {
+        start.current = e.touches[0].clientX;
+      }}
+      onTouchCancel={() => {
+        start.current = null;
+      }}
       onTouchEnd={(e) => {
         if (start.current !== null) {
           const dx = e.changedTouches[0].clientX - start.current;
@@ -368,13 +428,23 @@ function Hero() {
       <div className="campaignPhoto">
         <img key={index} src={s[5]} alt={s[6]} fetchPriority="high" />
       </div>
-      <div className="copy" aria-live="polite">
+      <div
+        className="copy"
+        aria-live={playing ? "off" : "polite"}
+        aria-atomic="true"
+      >
         <h1>
           {s[0]}
           <br />
           <span>{s[1]}</span>
         </h1>
-        <p>{s[2]}</p>
+        <p>
+          {slides.map((slide, i) => (
+            <span key={i} aria-hidden={i !== index}>
+              {slide[2]}
+            </span>
+          ))}
+        </p>
         <a href={s[4]} className="cta amber">
           {s[3]}
           <ArrowRight size={20} />
@@ -393,6 +463,19 @@ function Hero() {
         ))}
       </div>
       <div className="arrows">
+        <button
+          aria-label={paused ? "Phát trình chiếu" : "Tạm dừng trình chiếu"}
+          onClick={() => {
+            // Explicit play resumes even while the control still has focus.
+            if (paused) {
+              setHovered(false);
+              setFocused(false);
+            }
+            setPaused(!paused);
+          }}
+        >
+          {paused ? <Play size={19} /> : <Pause size={19} />}
+        </button>
         <button aria-label="Ảnh trước" onClick={() => step(-1)}>
           <ChevronLeft />
         </button>
@@ -475,7 +558,7 @@ function Heading({ title, href }: { title: string; href?: string }) {
     </div>
   );
 }
-function Home() {
+function Home({ reducedMotion }: { reducedMotion: boolean }) {
   const { products } = useMarket();
   const pick = (ids: string[]) =>
     ids
@@ -486,7 +569,7 @@ function Home() {
     : pick(["1", "12", "10", "6", "16", "13", "24", "8", "2", "29"]);
   return (
     <div className="shell landing">
-      <Hero />
+      <Hero reducedMotion={reducedMotion} />
       <Categories />
       <Heading title="Sản phẩm nổi bật" href="/products" />
       <Cards items={recommended} />
@@ -629,6 +712,7 @@ function Listing({
     max = params.get("max") || "",
     limit = max && Number(max) >= 0 ? Number(max) : Infinity;
   const [mobile, setMobile] = useState(false);
+  const inclusive = path === "/products" && made && !q && !tab;
   const title =
     path === "/saved"
       ? "Sản phẩm yêu thích"
@@ -636,12 +720,14 @@ function Listing({
         ? "Gian hàng"
         : q
           ? "Kết quả cho “" + q + "”"
-          : cat ||
-            (made
-              ? "Sản phẩm do NKT sản xuất"
-              : order === "new"
-                ? "Hàng mới"
-                : "Tất cả sản phẩm");
+          : inclusive
+            ? "Mua sắm hòa nhập"
+            : cat ||
+              (made
+                ? "Sản phẩm do NKT sản xuất"
+                : order === "new"
+                  ? "Hàng mới"
+                  : "Tất cả sản phẩm");
   function url(key: string, value: string) {
     const p = new URLSearchParams(params);
     p.delete("page");
@@ -719,7 +805,9 @@ function Listing({
           type="checkbox"
           name="made"
           checked={made}
-          onChange={(event) => replaceFilters(url("made", event.target.checked ? "1" : ""))}
+          onChange={(event) =>
+            replaceFilters(url("made", event.target.checked ? "1" : ""))
+          }
         />
         NKT sản xuất
       </label>
@@ -728,7 +816,9 @@ function Listing({
           type="checkbox"
           name="stock"
           checked={params.has("stock")}
-          onChange={(event) => replaceFilters(url("stock", event.target.checked ? "1" : ""))}
+          onChange={(event) =>
+            replaceFilters(url("stock", event.target.checked ? "1" : ""))
+          }
         />
         Còn hàng
       </label>
@@ -740,12 +830,26 @@ function Listing({
   return (
     <div className="shell browse">
       <Crumb name={title} />
-      <h1>{title}</h1>
-      {made && (
-        <p>
-          NKT là người khuyết tật. Các sản phẩm này minh họa sự tham gia của NKT
-          trong quá trình sản xuất.
-        </p>
+      {inclusive ? (
+        <section className="inclusiveIntro" aria-labelledby="inclusiveTitle">
+          <div>
+            <h1 id="inclusiveTitle">{title}</h1>
+            <p>
+              Khám phá những sản phẩm có sự góp sức của người khuyết tật (NKT).
+              Nhãn “NKT sản xuất” cho biết họ trực tiếp tham gia làm ra sản
+              phẩm.
+            </p>
+            <a href="/community?story=vai">
+              Đọc câu chuyện người thợ <ArrowRight size={18} />
+            </a>
+          </div>
+          <img
+            src="/story3.jpg"
+            alt="Đôi tay người thợ ghép từng cánh hoa bằng vải"
+          />
+        </section>
+      ) : (
+        <h1>{title}</h1>
       )}
       {path === "/products" && (
         <div className="tabs">
@@ -1270,11 +1374,16 @@ export default function Marketplace({
           }
         }}
       >
-        <Header
-          path={path}
-          q={params.get("q") || ""}
-          count={Object.values(cart).reduce((a, b) => a + b, 0)}
-        />
+        <ServiceSwitcher path={path} />
+        {path === "/business" ? (
+          <BusinessHeader view={params.get("view") || "home"} open={open} />
+        ) : (
+          <Header
+            path={path}
+            q={params.get("q") || ""}
+            count={Object.values(cart).reduce((a, b) => a + b, 0)}
+          />
+        )}
         <Wrapper id="main" tabIndex={-1}>
           {error ? (
             <div role="alert" className="surface blank">
@@ -1289,7 +1398,7 @@ export default function Marketplace({
               Đang tải…
             </p>
           ) : path === "/" ? (
-            <Home />
+            <Home reducedMotion={motion} />
           ) : checkout ? (
             <Checkout {...{ path, cart, setCart, products, go }} />
           ) : path === "/seller" ? (
@@ -1348,10 +1457,13 @@ export default function Marketplace({
             ) : sheet === "menu" ? (
               <div className="menuLinks">
                 {[
-                  ...ecosystem,
-                  ...nav,
+                  ...ecosystem.filter(
+                    ([, url]) => path !== "/business" || url !== "/business",
+                  ),
+                  ...(path === "/business"
+                    ? [["Giỏ hàng", "/cart"]]
+                    : [...nav, ["Danh mục", "/products"]]),
                   ["Tài khoản", "/account"],
-                  ["Danh mục", "/products"],
                 ].map(([n, u]) => (
                   <a key={n} href={u}>
                     {n}

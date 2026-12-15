@@ -325,11 +325,19 @@ body:has(dialog[open]) {
 .copy h1 span {
   color: var(--amber);
 }
+/* Reserve the tallest caption so autoplay never shifts the catalog below it. */
 .copy p {
+  display: grid;
   max-width: 410px;
   font-size: 1.125rem;
   line-height: 1.55;
   margin: 16px 0 24px;
+}
+.copy p > span {
+  grid-area: 1 / 1;
+}
+.copy p > [aria-hidden="true"] {
+  visibility: hidden;
 }
 .cta {
   border-radius: 8px;
@@ -485,7 +493,13 @@ body:has(dialog[open]) {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  transition: border-color 0.18s;
+}
+.tile,
+.biz-item {
+  transition:
+    border-color 180ms,
+    box-shadow 180ms var(--ease),
+    transform 180ms var(--ease);
 }
 .pLink {
   display: block;
@@ -725,6 +739,56 @@ body:has(dialog[open]) {
   line-height: 1.25;
   letter-spacing: -0.035em;
   margin: 0 0 24px;
+}
+.inclusiveIntro {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  background: var(--aqua);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.inclusiveIntro > div {
+  padding: clamp(24px, 3vw, 44px);
+}
+.inclusiveIntro h1 {
+  color: var(--teal);
+  margin-bottom: 12px;
+}
+.inclusiveIntro p {
+  max-width: 54ch;
+  line-height: 1.65;
+  margin: 0 0 10px;
+}
+.inclusiveIntro a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--teal);
+  font-weight: 600;
+}
+.inclusiveIntro a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.inclusiveIntro img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  contain: size;
+}
+@media (max-width: 680px) {
+  .inclusiveIntro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inclusiveIntro img {
+    grid-row: 1;
+    height: clamp(120px, 37vw, 200px);
+  }
+  .inclusiveIntro > div {
+    padding: 20px;
+  }
 }
 .crumb {
   font-size: 0.875rem;
@@ -970,6 +1034,14 @@ body:has(dialog[open]) {
   .arrows button:hover,
   .heart:hover {
     background: var(--aqua);
+  }
+  :is(.tile, .biz-item):hover {
+    box-shadow: 0 0.8px 20px rgba(0, 0, 0, 0.12);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    body:not(.still) :is(.tile, .biz-item):hover {
+      transform: translateY(-2px);
+    }
   }
   .tile:hover,
   .stories a:hover {
