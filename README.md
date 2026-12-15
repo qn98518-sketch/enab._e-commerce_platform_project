@@ -1,6 +1,6 @@
-# enab. Marketplace frontend prototype
+# enab. Marketplace frontend prototype (Stage 1)
 
-Temporary setup guide for the `do-hong-minh` demo branch. You can remove this README when the prototype is retired. The app does not load it.
+Temporary setup guide for the `main` demo branch. You can remove this README when the prototype is retired. The app does not load it.
 
 This Vietnamese marketplace runs locally with sample data. You need **Git**, **Node.js 24** with npm, and **pnpm 12.25.1**. No database, backend, account, API key or environment file is required. Use fictional details for orders and invitations.
 
@@ -18,7 +18,7 @@ This Vietnamese marketplace runs locally with sample data. You need **Git**, **N
 2. Clone the prototype branch and enter the project folder.
 
    ```sh
-   git clone --branch do-hong-minh --single-branch https://github.com/qn98518-sketch/enab._e-commerce_platform_project.git
+   git clone https://github.com/qn98518-sketch/enab._e-commerce_platform_project.git
    cd enab._e-commerce_platform_project
    ```
 
