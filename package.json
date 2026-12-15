@@ -1,0 +1,17 @@
+{
+  "name": "enab",
+  "private": true,
+  "packageManager": "pnpm@12.25.1",
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "turbo run build",
+    "start": "pnpm --filter web start",
+    "check": "pnpm --filter web check"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "playwright": "^1.55.0",
+    "@axe-core/playwright": "^4.10.0",
+    "prettier": "^3.6.0"
+  }
+}
