@@ -17,6 +17,7 @@ import {
   Menu,
   MessageCircle,
   ShoppingCart,
+  FileText,
   UserRound,
   Store,
   CircleHelp,
@@ -58,7 +59,7 @@ import {
 import Seller from "./Seller";
 import Checkout from "./Checkout";
 import Portals from "./Portals";
-import { BusinessHeader } from "./Business";
+import { needs } from "./businessCatalog";
 type Go = (url: string) => void;
 type Bag = Record<string, number>;
 type Context = {
@@ -189,23 +190,53 @@ function ServiceSwitcher({ path }: { path: string }) {
     </>
   );
 }
+const businessNav = [
+  ["Tổng quan", "/business", "home"],
+  ["Sản phẩm", "/business?view=catalog", "catalog"],
+  ["Nhà cung cấp", "/business?view=suppliers", "suppliers"],
+  ["Yêu cầu của tôi", "/business?view=requests", "requests"],
+];
 function Header({
+  params,
+  replaceFilters,
   path,
   count,
   q,
 }: {
   path: string;
   count: number;
+  params: URLSearchParams;
+  replaceFilters: Go;
   q: string;
 }) {
   const { go, open, notify } = useMarket();
+  const business = path === "/business";
+  const view = params.get("view") || "home";
+  const active =
+    view === "product"
+      ? "catalog"
+      : view === "supplier"
+        ? "suppliers"
+        : view === "new"
+          ? "requests"
+          : view;
+  const liveSearch = business && (view === "catalog" || view === "suppliers");
+  function updateQuery(value: string) {
+    setQuery(value);
+    if (liveSearch) {
+      const next = new URLSearchParams(params);
+      if (value) next.set("q", value);
+      else next.delete("q");
+      replaceFilters("/business?" + next);
+    }
+  }
   const [query, setQuery] = useState(q),
     [voice, setVoice] = useState(false),
     [listening, listen] = useState(false);
   const recognition = useRef<{ abort: () => void } | null>(null);
   useEffect(() => {
     setQuery(q);
-  }, [q, path]);
+  }, [q, path, view]);
   useEffect(() => {
     setVoice(
       "SpeechRecognition" in window || "webkitSpeechRecognition" in window,
@@ -222,7 +253,7 @@ function Header({
     recognition.current = api;
     api.lang = "vi-VN";
     api.onresult = (e: any) => {
-      setQuery(e.results[0][0].transcript);
+      updateQuery(e.results[0][0].transcript);
       document.getElementById("query")?.focus();
     };
     api.onend = () => listen(false);
@@ -232,23 +263,43 @@ function Header({
   }
   const [compact, setCompact] = useState(false);
   useEffect(() => {
-    const mq = matchMedia("(max-width:820px)");
+    const mq = matchMedia(
+      business ? "(max-width:1100px)" : "(max-width:820px)",
+    );
     const update = () => setCompact(mq.matches);
     update();
     mq.addEventListener("change", update);
     return () => mq.removeEventListener("change", update);
-  }, []);
+  }, [business]);
   return (
     <>
-      <header className="mast">
+      <header className={business ? "mast biz-header" : "mast"}>
         <div className="shell topbar">
-          <a className="wordmark" href="/" aria-label="enab. Trang chủ">
-            <img alt="enab." src="/logo.svg" />
+          <a
+            className="wordmark"
+            href={business ? "/business" : "/"}
+            aria-label={business ? "enab. Business" : "enab. Trang chủ"}
+          >
+            <img
+              alt="enab."
+              src={business ? "/business-logo.png" : "/logo.svg"}
+            />
           </a>
           <form
             role="search"
             onSubmit={(e) => {
               e.preventDefault();
+              if (business) {
+                if (liveSearch) updateQuery(query.trim());
+                else
+                  go(
+                    "/business?view=catalog" +
+                      (query.trim()
+                        ? "&q=" + encodeURIComponent(query.trim())
+                        : ""),
+                  );
+                return;
+              }
               go(
                 "/products" +
                   (query.trim()
@@ -261,15 +312,23 @@ function Header({
             <input
               id="query"
               type="search"
-              aria-label="Tìm sản phẩm, gian hàng, câu chuyện"
+              aria-label={
+                business
+                  ? "Tìm sản phẩm, nhà cung cấp"
+                  : "Tìm sản phẩm, gian hàng, câu chuyện"
+              }
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => updateQuery(e.target.value)}
               placeholder={
                 listening
                   ? "Đang nghe…"
                   : compact
-                    ? "Tìm sản phẩm…"
-                    : "Tìm sản phẩm, gian hàng, câu chuyện…"
+                    ? business
+                      ? "Tìm hàng B2B…"
+                      : "Tìm sản phẩm…"
+                    : business
+                      ? "Tìm sản phẩm, nhà cung cấp…"
+                      : "Tìm sản phẩm, gian hàng, câu chuyện…"
               }
             />
             {voice && (
@@ -296,11 +355,18 @@ function Header({
               <UserRound />
               <span>Tài khoản</span>
             </a>
-            <a href="/cart" aria-label={"Giỏ hàng (" + count + ")"}>
-              <ShoppingCart />
-              <span>Giỏ hàng</span>
-              <b aria-live="polite">{count}</b>
-            </a>
+            {business ? (
+              <a href="/business?view=new" aria-label="Yêu cầu báo giá">
+                <FileText />
+                <span>Yêu cầu báo giá</span>
+              </a>
+            ) : (
+              <a href="/cart" aria-label={"Giỏ hàng (" + count + ")"}>
+                <ShoppingCart />
+                <span>Giỏ hàng</span>
+                <b aria-live="polite">{count}</b>
+              </a>
+            )}
             <button onClick={() => open("access")} aria-label="Trợ năng">
               <Accessibility />
             </button>
@@ -309,15 +375,22 @@ function Header({
             </button>
           </div>
         </div>
-        <nav className="shopnav" aria-label="Mua sắm">
+        <nav
+          className="shopnav"
+          aria-label={business ? "Mua hàng doanh nghiệp" : "Mua sắm"}
+        >
           <div className="shell">
             <button onClick={() => open("cats")}>
               <Menu size={20} />
-              Danh mục
+              {business ? "Danh mục B2B" : "Danh mục"}
               <ChevronDown size={16} />
             </button>
-            {nav.map(([name, url]) => (
-              <a key={name} href={url}>
+            {(business ? businessNav : nav).map(([name, url, key]) => (
+              <a
+                key={name}
+                href={url}
+                aria-current={business && key === active ? "page" : undefined}
+              >
                 {name}
               </a>
             ))}
@@ -328,33 +401,35 @@ function Header({
           </div>
         </nav>
       </header>
-      <nav className="bottomnav" aria-label="Điều hướng nhanh">
-        <a aria-current={path === "/" ? "page" : undefined} href="/">
-          <House />
-          Trang chủ
-        </a>
-        <button onClick={() => open("cats")}>
-          <LayoutGrid />
-          Danh mục
-        </button>
-        <button
-          onClick={() => {
-            window.scrollTo(0, 0);
-            document.getElementById("query")?.focus();
-          }}
-        >
-          <Search />
-          Tìm kiếm
-        </button>
-        <a href="/cart">
-          <ShoppingCart />
-          Giỏ hàng {count || ""}
-        </a>
-        <a href="/account" aria-label="Tài khoản">
-          <UserRound />
-          Tài khoản
-        </a>
-      </nav>
+      {!business && (
+        <nav className="bottomnav" aria-label="Điều hướng nhanh">
+          <a aria-current={path === "/" ? "page" : undefined} href="/">
+            <House />
+            Trang chủ
+          </a>
+          <button onClick={() => open("cats")}>
+            <LayoutGrid />
+            Danh mục
+          </button>
+          <button
+            onClick={() => {
+              window.scrollTo(0, 0);
+              document.getElementById("query")?.focus();
+            }}
+          >
+            <Search />
+            Tìm kiếm
+          </button>
+          <a href="/cart">
+            <ShoppingCart />
+            Giỏ hàng {count || ""}
+          </a>
+          <a href="/account" aria-label="Tài khoản">
+            <UserRound />
+            Tài khoản
+          </a>
+        </nav>
+      )}
     </>
   );
 }
@@ -1375,15 +1450,13 @@ export default function Marketplace({
         }}
       >
         <ServiceSwitcher path={path} />
-        {path === "/business" ? (
-          <BusinessHeader view={params.get("view") || "home"} open={open} />
-        ) : (
-          <Header
-            path={path}
-            q={params.get("q") || ""}
-            count={Object.values(cart).reduce((a, b) => a + b, 0)}
-          />
-        )}
+        <Header
+          path={path}
+          params={params}
+          replaceFilters={replaceFilters}
+          q={params.get("q") || ""}
+          count={Object.values(cart).reduce((a, b) => a + b, 0)}
+        />
         <Wrapper id="main" tabIndex={-1}>
           {error ? (
             <div role="alert" className="surface blank">
@@ -1435,10 +1508,24 @@ export default function Marketplace({
           <div className="shell">
             <img src="/reverse.svg" alt="enab." />
             <a href="/seller">Kênh người bán</a>
-            <a href="/business">Business</a>
+            {path === "/business" ? (
+              <>
+                <a href="/business?view=catalog">Danh mục B2B</a>
+                <a href="/business?view=suppliers">Nhà cung cấp</a>
+                <a href="/business?view=requests">Yêu cầu của tôi</a>
+                {!params.has("view") && (
+                  <>
+                    <a href="#biz-solutions">Giải pháp</a>
+                    <a href="#biz-faq">Câu hỏi thường gặp</a>
+                  </>
+                )}
+              </>
+            ) : (
+              <a href="/business">Business</a>
+            )}
             <a href="/help">Trợ giúp</a>
             <button onClick={() => open("trust")}>Nhãn xác minh</button>
-            <a href="/admin">Quản trị</a>
+            {path !== "/business" && <a href="/admin">Quản trị</a>}
             <p>
               Bản trải nghiệm · Ảnh và nhãn xác minh mang tính minh họa. Không
               có giao dịch thật. NKT là người khuyết tật.
@@ -1447,7 +1534,20 @@ export default function Marketplace({
         </footer>
         {sheet && (
           <Sheet key={sheet} title={titles[sheet]} close={() => open("")}>
-            {sheet === "cats" ? (
+            {sheet === "cats" && path === "/business" ? (
+              <div className="menuLinks">
+                <a href="/business?view=catalog">
+                  Tất cả sản phẩm B2B
+                  <ChevronRight size={18} />
+                </a>
+                {needs.map(({ key, title }) => (
+                  <a key={key} href={"/business?view=catalog&need=" + key}>
+                    {title}
+                    <ChevronRight size={18} />
+                  </a>
+                ))}
+              </div>
+            ) : sheet === "cats" ? (
               <>
                 <Categories />
                 <a className="cta" href="/products">
@@ -1457,11 +1557,17 @@ export default function Marketplace({
             ) : sheet === "menu" ? (
               <div className="menuLinks">
                 {[
+                  ...(path === "/business"
+                    ? [
+                        ...businessNav,
+                        ["Yêu cầu báo giá", "/business?view=new"],
+                      ]
+                    : []),
                   ...ecosystem.filter(
                     ([, url]) => path !== "/business" || url !== "/business",
                   ),
                   ...(path === "/business"
-                    ? [["Giỏ hàng", "/cart"]]
+                    ? []
                     : [...nav, ["Danh mục", "/products"]]),
                   ["Tài khoản", "/account"],
                 ].map(([n, u]) => (

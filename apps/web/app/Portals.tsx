@@ -28,6 +28,7 @@ import {
 import type { Product } from "./model";
 import "./portals.css";
 import Business from "./Business";
+import { businessProducts } from "./businessCatalog";
 
 import { readLocal, writeLocal } from "./demoStore";
 type Go = (path: string) => void;
@@ -187,6 +188,7 @@ function Inbox({
   const shopParam = params.get("shop");
   const orderId = params.get("order");
   const productId = params.get("product");
+  const business = params.get("source") === "business";
   const notifications = params.get("tab") === "notifications";
   const [threads, setThreads] = useLocal("enab-inbox-v1", chatInitial);
   const [readNoticeIds, setReadNoticeIds] = useLocal<string[]>(
@@ -201,8 +203,9 @@ function Inbox({
   const composer = useRef<HTMLInputElement>(null);
   const chat = threads.find((thread) => thread.id === active) ?? threads[0];
   const product =
-    products.find((item) => item.id === productId && item.shop === chat.name) ??
-    products.find((item) => item.shop === chat.name);
+    (business ? businessProducts(products) : products).find(
+      (item) => item.id === productId && item.shop === chat.name,
+    ) ?? products.find((item) => item.shop === chat.name);
   const filteredThreads = threads.filter((thread) =>
     thread.name
       .toLocaleLowerCase("vi")
@@ -460,7 +463,13 @@ function Inbox({
                 </div>
                 <button
                   className="pt-button pt-outline"
-                  onClick={() => go(`/product/${product.id}`)}
+                  onClick={() =>
+                    go(
+                      business
+                        ? `/business?view=product&product=${product.id}`
+                        : `/product/${product.id}`,
+                    )
+                  }
                 >
                   Xem sản phẩm <ChevronRight size={16} />
                 </button>

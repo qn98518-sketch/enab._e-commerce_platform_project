@@ -1,20 +1,18 @@
 "use client";
 import { useState } from "react";
 import {
-  Accessibility,
-  Menu,
   ArrowRight,
   ChevronRight,
-  FileText,
+  ChevronDown,
   MessageCircle,
-  Search,
   ShieldCheck,
   Store,
-  ClipboardList,
+  Handshake,
   PackageCheck,
-  MessagesSquare,
 } from "lucide-react";
-import { money, normalize, remote, type Product } from "./model";
+import { normalize, remote, type Product } from "./model";
+import { businessProducts, matchesNeed, needs } from "./businessCatalog";
+import BusinessGuide from "./BusinessGuide";
 import Quotes from "./Quotes";
 import "./business.css";
 
@@ -27,13 +25,6 @@ const link = (view: string, extra: Record<string, string> = {}) =>
   "/business?" + new URLSearchParams({ view, ...extra });
 const shopLink = (shop: string) => link("supplier", { shop });
 const ask = (product: string) => link("new", { product });
-const tabs = [
-  ["home", "Tổng quan"],
-  ["catalog", "Sản phẩm"],
-  ["suppliers", "Nhà cung cấp"],
-  ["requests", "Yêu cầu của tôi"],
-];
-const picks = ["1", "12", "13", "28"];
 const skills: Record<string, string> = {
   "Nhà Mây": "Đan thủ công, phối màu và đóng gói quà theo bộ.",
   "Mộc Studio": "Phối bộ gốm sứ và chuẩn bị văn phòng phẩm theo danh sách.",
@@ -49,7 +40,7 @@ function Products({ items }: { items: Product[] }) {
         <article className="biz-item pt-card" key={p.id}>
           <a
             className="biz-photo"
-            href={"/product/" + p.id}
+            href={link("product", { product: p.id })}
             aria-label={"Chi tiết " + p.name}
           >
             <img src={p.image} alt={p.alt || p.name} />
@@ -60,11 +51,9 @@ function Products({ items }: { items: Product[] }) {
               {p.shop}
             </a>
             <h3>
-              <a href={"/product/" + p.id}>{p.name}</a>
+              <a href={link("product", { product: p.id })}>{p.name}</a>
             </h3>
-            <p>
-              <strong>{money(p.price)}</strong> / sản phẩm
-            </p>
+            <p>Giá theo số lượng</p>
             <a
               className="pt-button pt-outline"
               aria-label={"Yêu cầu báo giá " + p.name}
@@ -90,44 +79,64 @@ function Suppliers({
       {names.map((name) => {
         const items = products.filter((p) => p.shop === name);
         return (
-          <a key={name} href={shopLink(name)} className="pt-card biz-company">
+          <article key={name} className="pt-card biz-company">
             <div className="biz-strip">
               {items.slice(0, 3).map((p) => (
                 <img key={p.id} src={p.image} alt="" />
               ))}
             </div>
             <h3>
-              {name}
-              <ChevronRight size={20} />
+              <a className="biz-link" href={shopLink(name)}>
+                {name}
+                <ChevronRight size={20} />
+              </a>
             </h3>
-            <p>{unique(items.map((p) => p.category)).join(" · ")}</p>
+            <p>
+              {(!remote && Object.hasOwn(skills, name) && skills[name]) ||
+                unique(items.map((p) => p.category)).join(" · ")}
+            </p>
             {items.some((p) => p.verified) && (
               <span className="biz-proof">
                 <ShieldCheck size={17} />
                 Đã xác minh gian hàng
               </span>
             )}
-          </a>
+            <p className="biz-capacity">Sản lượng và lịch giao cần xác nhận.</p>
+            <div className="biz-supplier-actions">
+              <a className="biz-link" href={shopLink(name)}>
+                Hồ sơ năng lực
+              </a>
+              <a className="pt-button pt-outline" href={ask(items[0].id)}>
+                Hỏi giá
+              </a>
+            </div>
+          </article>
         );
       })}
     </div>
   );
 }
 function Discovery({
+  go,
   products,
   suppliers,
+  params,
 }: {
+  go: Props["go"];
+  params: URLSearchParams;
   products: Product[];
   suppliers: boolean;
 }) {
-  const [q, search] = useState(""),
-    [category, filter] = useState(""),
+  const q = params.get("q") || "";
+  const [need, setNeed] = useState(params.get("need") || ""),
+    [category, filter] = useState(params.get("category") || ""),
     [verified, verify] = useState(false);
   const verifiedShops = new Set(
     products.filter((p) => p.verified).map((p) => p.shop),
   );
   const results = products.filter(
     (p) =>
+      matchesNeed(p, need) &&
       (!category || category === p.category) &&
       (!verified || verifiedShops.has(p.shop)) &&
       normalize([p.name, p.shop, p.category].join(" ")).includes(
@@ -138,17 +147,8 @@ function Discovery({
   return (
     <section className="biz-section">
       <h1>{suppliers ? "Nhà cung cấp" : "Sản phẩm cho doanh nghiệp"}</h1>
+      {!suppliers && <NeedPicker need={need} choose={setNeed} />}
       <div className="biz-filters">
-        <label>
-          <Search size={19} />
-          <input
-            type="search"
-            aria-label="Tìm sản phẩm hoặc nhà cung cấp"
-            placeholder="Tìm sản phẩm, nhà cung cấp"
-            value={q}
-            onChange={(e) => search(e.target.value)}
-          />
-        </label>
         <select
           aria-label="Ngành hàng"
           value={category}
@@ -171,7 +171,8 @@ function Discovery({
       <p role="status" className="biz-count">
         {suppliers
           ? names.length + " nhà cung cấp"
-          : results.length + " sản phẩm · Giá bán lẻ chỉ để tham khảo"}
+          : results.length +
+            " sản phẩm · Giá và số lượng tối thiểu cần xác nhận"}
       </p>
       {!results.length ? (
         <div className="pt-card pt-panel">
@@ -180,8 +181,9 @@ function Discovery({
           <button
             className="pt-button pt-primary"
             onClick={() => {
+              setNeed("");
               filter("");
-              search("");
+              go(link(suppliers ? "suppliers" : "catalog"));
               verify(false);
             }}
           >
@@ -228,7 +230,11 @@ function Profile({ items, name }: { items: Product[]; name: string }) {
                   className="pt-button pt-outline"
                   href={
                     "/messages?" +
-                    new URLSearchParams({ shop: name, product: items[0].id })
+                    new URLSearchParams({
+                      shop: name,
+                      product: items[0].id,
+                      source: "business",
+                    })
                   }
                 >
                   <MessageCircle size={18} />
@@ -257,7 +263,7 @@ function Profile({ items, name }: { items: Product[]; name: string }) {
             <h2>Sản phẩm của {name}</h2>
           </div>
           <p className="biz-count">
-            Giá bán lẻ chỉ để tham khảo. Chọn sản phẩm để hỏi giá theo số lượng.
+            Chọn sản phẩm để hỏi giá theo số lượng, quy cách và lịch giao.
           </p>
           <Products items={items} />
         </>
@@ -265,163 +271,236 @@ function Profile({ items, name }: { items: Product[]; name: string }) {
     </section>
   );
 }
-export function BusinessHeader({
-  view,
-  open,
-}: {
-  view: string;
-  open: (panel: "menu" | "access") => void;
-}) {
-  const active =
-    view === "supplier" ? "suppliers" : view === "new" ? "requests" : view;
+function BusinessHome({ products }: { products: Product[] }) {
+  const [need, setNeed] = useState("");
+  const matches = products.filter((p) => matchesNeed(p, need));
+  const showcase =
+    !remote && !need
+      ? [
+          "biz-bags",
+          "biz-supplies",
+          "biz-basket",
+          "biz-gifts",
+          "biz-paper",
+        ].flatMap((id) => matches.filter((item) => item.id === id))
+      : matches.slice(0, 5);
+  const names = unique(products.map((p) => p.shop));
   return (
-    <header className="mast biz-header">
-      <div className="biz-bar">
-        <a className="biz-brand" href="/business">
-          <img src="/business-logo.png" alt="enab. Business" />
-        </a>
-        <nav aria-label="Mua hàng doanh nghiệp">
-          {tabs.map(([key, title]) => (
-            <a
-              key={key}
-              href={key === "home" ? "/business" : link(key)}
-              aria-current={active === key ? "page" : undefined}
-            >
-              {title}
+    <>
+      <section className="biz-hero">
+        <div className="biz-intro">
+          <h1>
+            Mỗi đơn hàng.
+            <br />
+            <span>Thêm một cơ hội.</span>
+          </h1>
+          <p>
+            Tìm nguồn hàng từ những xưởng có người khuyết tật tham gia sản xuất.
+            Trao đổi trực tiếp về mẫu mã, số lượng và lịch giao.
+          </p>
+          <div className="biz-actions">
+            <a href="#biz-needs" className="pt-button">
+              Khám phá nguồn cung <ArrowRight size={19} />
             </a>
-          ))}
-        </nav>
-        <div className="biz-tools">
-          <a href="/messages" aria-label="Tin nhắn" title="Tin nhắn">
-            <MessageCircle size={21} />
+            <a href={link("new")} className="biz-link">
+              Gửi yêu cầu báo giá <ArrowRight size={17} />
+            </a>
+          </div>
+        </div>
+        <div className="biz-mosaic">
+          <img
+            src="/business/tailor.webp"
+            alt="Người thợ sử dụng xe lăn đang may túi tại xưởng"
+          />
+          <img src="/business/sewing.webp" alt="Đường may trên túi vải" />
+          <img src="/business/impact.webp" alt="Nhóm thợ đan giỏ tại xưởng" />
+          <small>Ảnh minh họa</small>
+        </div>
+      </section>
+      <div className="biz-rail">
+        <a className="biz-teaser" href="/community?story=may">
+          <img src="/business/weave.webp" alt="" />
+          <div>
+            <small>Câu chuyện làm nghề</small>
+            <h2>Từ sợi mây đến chiếc giỏ</h2>
+            <span>
+              Đọc câu chuyện <ArrowRight size={16} />
+            </span>
+          </div>
+        </a>
+        <div className="biz-principles">
+          <a href={link("suppliers")}>
+            <ShieldCheck />
+            <span>Nguồn cung minh bạch</span>
           </a>
-          <button
-            aria-label="Trợ năng"
-            title="Trợ năng"
-            aria-haspopup="dialog"
-            onClick={() => open("access")}
-          >
-            <Accessibility size={22} />
-          </button>
-          <button
-            aria-label="Mở menu"
-            title="Mở menu"
-            aria-haspopup="dialog"
-            onClick={() => open("menu")}
-          >
-            <Menu size={22} />
-          </button>
+          <a href="#biz-solutions">
+            <PackageCheck />
+            <span>Đặt hàng theo nhu cầu</span>
+          </a>
+          <a href="#biz-impact">
+            <Handshake />
+            <span>Mua sắm hòa nhập</span>
+          </a>
         </div>
       </div>
-    </header>
+      <section id="biz-needs" className="business-block">
+        <div className="biz-top">
+          <h2>Mua sắm theo nhu cầu</h2>
+          <a className="biz-link" href={link("catalog")}>
+            Tất cả sản phẩm <ArrowRight size={18} />
+          </a>
+        </div>
+        <div className="biz-needs">
+          {needs.map((n) => (
+            <a key={n.key} href={link("catalog", { need: n.key })}>
+              <img src={"/business/" + n.photo} alt="" />
+              <span>
+                {n.title}
+                <ChevronRight size={17} />
+              </span>
+            </a>
+          ))}
+        </div>
+      </section>
+      <section className="business-block">
+        <div className="biz-top">
+          <h2>Nguồn hàng nổi bật</h2>
+          <a href={link("catalog", need ? { need } : {})} className="biz-link">
+            Xem danh mục B2B <ArrowRight size={18} />
+          </a>
+        </div>
+        <NeedPicker need={need} choose={setNeed} />
+        <p className="biz-count" role="status">
+          {matches.length > 5 ? "5 trong số " : ""}
+          {matches.length} sản phẩm · Giá và số lượng tối thiểu do nhà cung cấp
+          xác nhận.
+        </p>
+        <Products items={showcase} />
+      </section>
+      <section className="business-block">
+        <div className="biz-top">
+          <h2>Nhà cung cấp nổi bật</h2>
+          <a href={link("suppliers")} className="biz-link">
+            Tất cả nhà cung cấp <ArrowRight size={18} />
+          </a>
+        </div>
+        <Suppliers names={names.slice(0, 3)} products={products} />
+      </section>
+      <details className="biz-fair">
+        <summary>
+          <img src="/business/fair.webp" alt="" />
+          <span>
+            <small>Gặp gỡ nhà cung cấp</small>Phiên chợ thủ công enab.
+          </span>
+          <ChevronDown />
+        </summary>
+        <div>
+          <p>
+            Khám phá các xưởng đan, may và làm gốm. Chọn mẫu trong danh mục và
+            hỏi người bán về cách xem mẫu trực tiếp. Đây là phiên chợ trực tuyến
+            minh họa.
+          </p>
+          <a
+            className="biz-link"
+            href={link("catalog", { category: "Thủ công" })}
+          >
+            Xem sản phẩm thủ công <ArrowRight size={17} />
+          </a>
+        </div>
+      </details>
+      <BusinessGuide />
+    </>
+  );
+}
+function NeedPicker({
+  need,
+  choose,
+}: {
+  need: string;
+  choose: (next: string) => void;
+}) {
+  return (
+    <div className="biz-need-picker" role="group" aria-label="Nhu cầu mua hàng">
+      {[{ key: "", title: "Tất cả" }, ...needs].map((n) => (
+        <button
+          key={n.key}
+          type="button"
+          aria-pressed={need === n.key}
+          onClick={() => choose(need === n.key ? "" : n.key)}
+        >
+          {n.title}
+        </button>
+      ))}
+    </div>
+  );
+}
+function SupplyDetail({ product }: { product?: Product }) {
+  if (!product)
+    return (
+      <section>
+        <h1>Không tìm thấy sản phẩm</h1>
+        <a className="biz-link" href={link("catalog")}>
+          Xem danh mục B2B
+        </a>
+      </section>
+    );
+  return (
+    <section className="biz-section">
+      <a className="biz-link" href={link("catalog")}>
+        Danh mục B2B <ChevronRight size={16} />
+      </a>
+      <div className="biz-supply">
+        <img src={product.image} alt={product.alt || product.name} />
+        <div>
+          <a className="biz-link" href={shopLink(product.shop)}>
+            <Store size={17} />
+            {product.shop}
+          </a>
+          <h1>{product.name}</h1>
+          <p>{product.description}</p>
+          <dl>
+            <dt>Đơn giá và số lượng tối thiểu</dt>
+            <dd>Theo báo giá của nhà cung cấp</dd>
+            <dt>Mẫu thử và ngày giao</dt>
+            <dd>Thống nhất trước khi đặt hàng</dd>
+          </dl>
+          <a className="pt-button pt-primary" href={ask(product.id)}>
+            Yêu cầu báo giá <ArrowRight size={18} />
+          </a>
+        </div>
+      </div>
+    </section>
   );
 }
 export default function Business(props: Props) {
-  const { params, products } = props,
+  const { params } = props,
     view = params.get("view") || "home",
     shop = params.get("shop") || "";
-  const names = unique(products.map((p) => p.shop));
-  const featured = [
-    ...picks.flatMap((id) => products.filter((p) => p.id === id)),
-    ...products.filter((p) => !picks.includes(p.id)),
-  ].slice(0, 4);
+  const products = businessProducts(props.products);
   return (
     <div className="biz">
       {view === "catalog" || view === "suppliers" ? (
         <Discovery
-          key={view}
+          key={JSON.stringify([
+            view,
+            params.get("need"),
+            params.get("category"),
+          ])}
+          go={props.go}
+          params={params}
           products={products}
           suppliers={view === "suppliers"}
+        />
+      ) : view === "product" ? (
+        <SupplyDetail
+          product={products.find((p) => p.id === params.get("product"))}
         />
       ) : view === "supplier" ? (
         <Profile name={shop} items={products.filter((p) => p.shop === shop)} />
       ) : ["new", "requests", "inbox"].includes(view) ? (
-        <Quotes {...props} key={view} />
+        <Quotes {...props} products={products} key={view} />
       ) : (
-        <>
-          <section className="biz-hero">
-            <div>
-              <h1>
-                Mua hàng cho
-                <br />
-                doanh nghiệp
-              </h1>
-              <p>
-                Tìm nhà cung cấp và nhận báo giá theo số lượng, quy cách và lịch
-                giao hàng của bạn.
-              </p>
-              <div className="biz-actions">
-                <a href={link("new")} className="pt-button pt-primary">
-                  <FileText size={18} />
-                  Tạo yêu cầu báo giá
-                </a>
-                <a className="biz-link" href={link("suppliers")}>
-                  Tìm nhà cung cấp <ArrowRight size={18} />
-                </a>
-              </div>
-            </div>
-            <img
-              src="/portrait.jpg"
-              alt="Người thợ đan giỏ tại xưởng thủ công"
-            />
-          </section>
-          <section>
-            <div className="biz-top">
-              <h2>Gợi ý cho doanh nghiệp</h2>
-              <a className="biz-link" href={link("catalog")}>
-                Tất cả sản phẩm <ArrowRight size={18} />
-              </a>
-            </div>
-            <p className="biz-count">
-              Giá bán lẻ chỉ để tham khảo. Nhà cung cấp sẽ báo giá theo số
-              lượng.
-            </p>
-            <Products items={featured} />
-          </section>
-          <section>
-            <div className="biz-top">
-              <h2>Khám phá nhà cung cấp</h2>
-              <a className="biz-link" href={link("suppliers")}>
-                Tất cả nhà cung cấp <ArrowRight size={18} />
-              </a>
-            </div>
-            <Suppliers names={names.slice(0, 3)} products={products} />
-          </section>
-          <section className="biz-steps pt-card pt-panel">
-            <h2>Cách nhận báo giá</h2>
-            <div>
-              {(
-                [
-                  [
-                    ClipboardList,
-                    "Gửi nhu cầu",
-                    "Chọn sản phẩm, số lượng, địa điểm và ngày giao dự kiến.",
-                  ],
-                  [
-                    PackageCheck,
-                    "Xác nhận khả năng cung ứng",
-                    "Nhà cung cấp kiểm tra số lượng, đơn giá và thời gian giao.",
-                  ],
-                  [
-                    MessagesSquare,
-                    "Thống nhất điều kiện",
-                    "Xem phản hồi trong Yêu cầu của tôi và trao đổi trước khi đặt hàng.",
-                  ],
-                ] as const
-              ).map(([Icon, title, text]) => (
-                <div key={title}>
-                  <Icon size={24} />
-                  <h3>{title}</h3>
-                  <p>{text}</p>
-                </div>
-              ))}
-            </div>
-            <p>
-              Yêu cầu báo giá không tạo đơn hàng hay nghĩa vụ thanh toán. Thông
-              tin trong bản mẫu chỉ mang tính minh họa.
-            </p>
-          </section>
-        </>
+        <BusinessHome products={products} />
       )}
     </div>
   );

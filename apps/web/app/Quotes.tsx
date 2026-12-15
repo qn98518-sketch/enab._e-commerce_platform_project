@@ -17,9 +17,11 @@ import {
 } from "lucide-react";
 import { readLocal, tryWrite } from "./demoStore";
 import { money, type Product } from "./model";
+import QuoteFollowup, { type Followup } from "./QuoteFollowup";
 import "./quotes.css";
 
 const storageKey = "enab-rfqs-v1";
+const notesLimit = 800;
 const statuses = {
   pending: { label: "Chờ phản hồi", tone: "pt-warning" },
   capacity: { label: "Đã xác nhận khả năng cung ứng", tone: "pt-info" },
@@ -47,6 +49,7 @@ type Request = {
   created: string;
   status: Status;
   quote?: Quote;
+  followup?: Followup;
 };
 
 function rfqUrl(view: string, options: Record<string, string> = {}) {
@@ -147,11 +150,13 @@ function RequestFacts({
 function NewRequest({
   products,
   preselected,
+  initialNotes,
   go,
   save,
 }: {
   products: Product[];
   preselected: string;
+  initialNotes: string;
   go: Go;
   save: (request: Request) => boolean;
 }) {
@@ -160,7 +165,7 @@ function NewRequest({
     quantity: "",
     province: "",
     date: "",
-    notes: "",
+    notes: initialNotes,
   });
   const [review, setReview] = useState(false);
   const [error, setError] = useState("");
@@ -345,7 +350,7 @@ function NewRequest({
               Ghi chú <small>(tùy chọn)</small>
               <textarea
                 rows={3}
-                maxLength={800}
+                maxLength={notesLimit}
                 placeholder="Quy cách, tùy chỉnh hoặc đóng gói"
                 value={draft.notes}
                 onChange={(event) => setField("notes", event.target.value)}
@@ -573,11 +578,15 @@ function RequestDetail({
   seller,
   go,
   update,
+  saveFollowup,
+  canRequestAgain,
 }: {
   request: Request;
   seller: boolean;
   go: Go;
   update: (id: string, status: Status, quote?: Quote) => boolean;
+  saveFollowup: (id: string, changes: Partial<Followup>) => boolean;
+  canRequestAgain: boolean;
 }) {
   const { quote } = request;
   const status = statuses[request.status];
@@ -634,6 +643,7 @@ function RequestDetail({
                 "/messages?" +
                   new URLSearchParams({
                     shop: request.item.shop,
+                    source: "business",
                     product: request.item.id,
                   }),
               )
@@ -641,7 +651,23 @@ function RequestDetail({
           >
             <MessageCircle size={18} aria-hidden="true" /> Liên hệ nhà cung cấp
           </button>
+          {quote && canRequestAgain && (
+            <button
+              type="button"
+              className="pt-button pt-outline"
+              onClick={() => go(rfqUrl("new", { product: request.item.id }))}
+            >
+              Yêu cầu mới cho sản phẩm này
+            </button>
+          )}
         </div>
+      )}
+      {!seller && quote && request.status === "quoted" && (
+        <QuoteFollowup
+          key={request.id}
+          followup={request.followup}
+          save={(changes) => saveFollowup(request.id, changes)}
+        />
       )}
     </section>
   );
@@ -660,6 +686,7 @@ export default function Quotes({
   const seller = view === "inbox";
   const composing = view !== "requests" && !seller;
   const preselected = params.get("product") ?? "";
+  const initialNotes = (params.get("notes") ?? "").slice(0, notesLimit);
   const [requests, setRequests] = useState<Request[] | null>(null);
   const requestedId = params.get("id");
   const selected =
@@ -703,6 +730,20 @@ export default function Quotes({
     );
   }
 
+  function saveFollowup(id: string, changes: Partial<Followup>) {
+    const latest = readRequests();
+    const current = latest.find((request) => request.id === id);
+    if (current?.status !== "quoted" || !current.quote) return false;
+
+    return store(
+      latest.map((request) =>
+        request.id === id
+          ? { ...request, followup: { ...request.followup, ...changes } }
+          : request,
+      ),
+    );
+  }
+
   return (
     <div className="rq-workspace">
       <header className="rq-header">
@@ -734,9 +775,10 @@ export default function Quotes({
       </header>
       {composing ? (
         <NewRequest
-          key={preselected}
+          key={JSON.stringify([preselected, initialNotes])}
           products={products}
           preselected={preselected}
+          initialNotes={initialNotes}
           go={go}
           save={(request) => store([request, ...readRequests()])}
         />
@@ -790,6 +832,10 @@ export default function Quotes({
                   seller={seller}
                   go={go}
                   update={update}
+                  saveFollowup={saveFollowup}
+                  canRequestAgain={products.some(
+                    (product) => product.id === selected.item.id,
+                  )}
                 />
               ) : (
                 <div className="pt-card pt-panel">

@@ -254,6 +254,34 @@
   gap: 8px;
   color: var(--pt-teal);
 }
+
+.portals .rq-followup {
+  border-block: 1px solid var(--pt-line);
+}
+
+.portals .rq-followup > summary {
+  padding: 14px 8px;
+  min-height: 48px;
+  color: var(--pt-teal);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.portals .rq-followup-body {
+  display: grid;
+  gap: 16px;
+  padding: 4px 8px 16px;
+}
+
+.portals .rq-followup-body .pt-form-row {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+
+.portals .rq-followup-issue {
+  padding-top: 16px;
+  border-top: 1px solid var(--pt-line);
+}
+
 .portals .rq-error,
 .portals .rq-declined {
   background: #feeceb;

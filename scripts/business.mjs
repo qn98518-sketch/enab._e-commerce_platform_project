@@ -27,11 +27,9 @@ try {
   };
   async function shot(name) {
     await page.locator("main h1").first().waitFor();
-    assert.equal(await page.locator(".biz-bar nav").count(), 1);
-    assert.equal(
-      await page.locator(".shopnav, .bottomnav, .topbar").count(),
-      0,
-    );
+    assert.equal(await page.locator(".biz-header .shopnav").count(), 1);
+    assert.equal(await page.locator(".topbar").count(), 1);
+    assert.equal(await page.locator(".bottomnav").count(), 0);
     await page.evaluate(async () => {
       await document.fonts.ready;
       await Promise.all(
@@ -98,7 +96,7 @@ try {
     await byName("Trợ năng").click();
     await page.locator("dialog[open] .preferences").waitFor();
     await page.keyboard.press("Escape");
-    await byName("Mở menu").click();
+    await byName(width > 1023 ? "Danh mục B2B" : "Mở menu").click();
     await page.locator("dialog[open] .menuLinks").waitFor();
     if (width !== 320) {
       await page.screenshot({
@@ -110,25 +108,74 @@ try {
     await page.keyboard.press("Escape");
     await page.locator('.eco a[href="/"]').click();
     await page.locator(".campaign").waitFor();
-    assert.equal(await page.locator(".biz-bar").count(), 0);
+    assert.equal(await page.locator(".biz-header").count(), 0);
     assert.equal(await page.locator(".topbar").count(), 1);
     await page.goBack();
     await page.locator(".biz-hero").waitFor();
   }
   await shot("business");
+  await byName("Danh mục B2B").click();
+  await page.locator('dialog a[href*="need=office"]').click();
+  await page
+    .locator(".biz-need-picker [aria-pressed=true]")
+    .filter({ hasText: "Văn phòng phẩm" })
+    .waitFor();
+  await page.locator(".quick a[href*=new]").click();
+  await page.locator(".rq-compose").waitFor();
+  await visit("/business");
+  await page.locator(".biz-hero a").first().click();
+  await page.locator(".biz-needs a").nth(1).click();
+  assert.equal(
+    await page.locator(".biz-need-picker [aria-pressed=true]").innerText(),
+    "Văn phòng phẩm",
+  );
+  assert.ok((await page.locator(".biz-item").count()) > 0);
+  await page.locator(".biz-item .biz-photo").first().click();
+  await shot("business-item");
+  await page.locator(".biz-supply .pt-primary").click();
+  assert.equal(
+    await page.locator(".rq-compose select").inputValue(),
+    "biz-paper",
+  );
+  await visit("/business");
+  await page.locator(".biz-need-picker button").nth(2).click();
+  assert.ok((await page.locator(".biz-item").count()) < 5);
+  await page.locator("#biz-faq summary").first().click();
+  assert.ok(await page.locator("#biz-faq details[open] p").first().isVisible());
+  await page.locator("#biz-solutions a").first().click();
+  assert.match(
+    await page.locator(".rq-compose textarea").inputValue(),
+    /số lượng lớn/,
+  );
+  await visit("/business");
+  await page.locator("#query").fill("so tay");
+  await page.locator("#query").press("Enter");
+  await page.locator(".biz-item").first().waitFor();
+  await visit("/business");
   await page.getByText("Tất cả sản phẩm", { exact: true }).click();
   await shot("business-catalog");
   await page.locator(".biz-filters select").selectOption({ label: "Thủ công" });
-  await page.locator(".biz-filters input[type=search]").fill("no-such-product");
+  await page.locator("#query").fill("no-such-product");
   await byName("Xóa bộ lọc").click();
-  await page.locator(".biz-bar nav").getByText("Nhà cung cấp").click();
+  await page.locator(".biz-header .shopnav").getByText("Nhà cung cấp").click();
   await shot("business-suppliers");
-  await page.locator(".biz-filters input[type=search]").fill("nha may");
+  await page.locator("#query").fill("nha may");
   await page.locator(".biz-filters input[type=checkbox]").check();
   assert.equal(await page.locator(".biz-company").count(), 1);
-  await page.locator(".biz-company").click();
+  await page.locator(".biz-company h3 a").click();
   await shot("business-profile");
-  await page.locator('.biz-item a[href*="product=1"]').first().click();
+  await page.locator(".biz-profile .pt-outline").click();
+  await page
+    .locator(".pt-chat-product")
+    .getByText("Túi vải canvas", { exact: true })
+    .waitFor();
+  await page.locator(".pt-chat-product button").click();
+  await page.locator(".biz-supply h1").waitFor();
+  await page.goBack();
+  await page.waitForSelector(".pt-chat-product");
+  await page.goBack();
+  await page.waitForSelector(".biz-profile");
+  await page.locator('.biz-item .pt-button[href*="product=1"]').first().click();
   const form = page.locator(".rq-compose form");
   assert.equal(await form.locator("select").inputValue(), "1");
   const date = new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10);
@@ -166,13 +213,33 @@ try {
     .fill("Giao tại Hà Nội, đã bao gồm phí vận chuyển và thiệp.");
   await shot("business-reply");
   await byName("Gửi báo giá").click();
-  await page.locator(".biz-bar nav").getByText("Yêu cầu của tôi").click();
+  await page
+    .locator(".biz-header .shopnav")
+    .getByText("Yêu cầu của tôi")
+    .click();
   await page.reload();
   await page
     .getByText(/25\.800\.000/)
     .first()
     .waitFor();
   await shot("business-quote");
+  await page.locator(".rq-followup summary").click();
+  await page.locator("[name=sample]").selectOption("Đã xem mẫu");
+  await byName("Lưu theo dõi").click();
+  await page
+    .locator(".rq-followup [name=category]")
+    .selectOption("Giao hàng / nghiệm thu");
+  await page
+    .locator("[name=details]")
+    .fill("Cần xác nhận lại ngày giao lô thứ hai.");
+  await byName("Lưu vấn đề").click();
+  await page.reload();
+  await page.locator(".rq-followup summary").click();
+  assert.equal(await page.locator("[name=sample]").inputValue(), "Đã xem mẫu");
+  assert.match(await page.locator("[name=details]").inputValue(), /lô thứ hai/);
+  await shot("business-followup");
+  await byName("Yêu cầu mới cho sản phẩm này").click();
+  assert.equal(await page.locator(".rq-compose select").inputValue(), "1");
   assert.equal(
     await page.evaluate(() => localStorage.getItem("enab.orders")),
     null,
