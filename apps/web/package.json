@@ -8,17 +8,18 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
+    "@enab/shared": "workspace:*",
+    "@fontsource/be-vietnam-pro": "^5.2.0",
+    "lucide-react": "^0.560.0",
     "next": "16.5.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "lucide-react": "^0.560.0",
-    "@fontsource/be-vietnam-pro": "^5.2.0",
-    "@enab/shared": "workspace:*"
+    "zod": "4.1.0"
   },
   "devDependencies": {
-    "typescript": "^5.9.0",
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.0",
-    "@types/react-dom": "^19.2.0"
+    "@types/react-dom": "^19.2.0",
+    "typescript": "^5.9.0"
   }
 }

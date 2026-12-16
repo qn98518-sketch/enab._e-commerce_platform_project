@@ -1,3 +1,4 @@
+import { DocumentQuery } from "../seller/contracts";
 import { Controller, Inject, Req, Get, Query, Post } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags, ApiParam } from "@nestjs/swagger";
 import { z } from "zod";
@@ -12,6 +13,7 @@ import { OrdersService } from "./orders.service";
 export class OrdersController {
   constructor(@Inject(OrdersService) private readonly service: OrdersService) {}
   @Get("seller/orders")
+  @DocumentQuery(filters)
   list(
     @Req() req: AuthRequest,
     @Query(new ZodPipe(filters)) body: z.infer<typeof filters>,

@@ -1,6 +1,18 @@
 import { z } from "zod";
-import { Body, Param, Query } from "@nestjs/common";
-import { ApiBody } from "@nestjs/swagger";
+import { Body, Param, Query, applyDecorators } from "@nestjs/common";
+import { ApiBody, ApiQuery } from "@nestjs/swagger";
+export function DocumentQuery(schema: z.ZodType): MethodDecorator {
+  const query = z.toJSONSchema(schema, { target: "openapi-3.0", io: "input" });
+  return applyDecorators(
+    ...Object.entries(query.properties ?? {}).map(([name, field]) =>
+      ApiQuery({
+        name,
+        required: query.required?.includes(name) ?? false,
+        schema: field as Record<string, unknown>,
+      }),
+    ),
+  );
+}
 import { ZodPipe } from "../common/zod.pipe";
 export const Input = (schema: z.ZodType) => Body(new ZodPipe(schema));
 export const Id = () => Param("id", new ZodPipe(z.uuid()));

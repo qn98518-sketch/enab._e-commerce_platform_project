@@ -1,3 +1,4 @@
+import { DocumentQuery } from "../seller/contracts";
 import {
   Controller,
   Inject,
@@ -30,6 +31,7 @@ import { GrowthService } from "./growth.service";
 export class GrowthController {
   constructor(@Inject(GrowthService) private readonly service: GrowthService) {}
   @Get("seller/analytics/products")
+  @DocumentQuery(analytics)
   analytics(
     @Req() req: AuthRequest,
     @Query(new ZodPipe(analytics)) body: z.infer<typeof analytics>,
@@ -37,6 +39,7 @@ export class GrowthController {
     return this.service.analytics(req, body);
   }
   @Get("seller/finance/profit")
+  @DocumentQuery(period)
   profit(
     @Req() req: AuthRequest,
     @Query(new ZodPipe(period)) body: z.infer<typeof period>,
@@ -44,6 +47,7 @@ export class GrowthController {
     return this.service.profit(req, body);
   }
   @Get("seller/finance/expenses")
+  @DocumentQuery(listing)
   costs(
     @Req() req: AuthRequest,
     @Query(new ZodPipe(listing)) body: z.infer<typeof listing>,
@@ -69,6 +73,7 @@ export class GrowthController {
     return this.service.cost(req, body, id);
   }
   @Get("seller/promotions")
+  @DocumentQuery(listing)
   offers(
     @Req() req: AuthRequest,
     @Query(new ZodPipe(listing)) body: z.infer<typeof listing>,
@@ -102,6 +107,7 @@ export class GrowthController {
     return this.service.stop(req, id);
   }
   @Get("seller/reviews")
+  @DocumentQuery(listing)
   reviews(
     @Req() req: AuthRequest,
     @Query(new ZodPipe(listing)) body: z.infer<typeof listing>,

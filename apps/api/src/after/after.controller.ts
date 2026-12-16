@@ -1,3 +1,4 @@
+import { DocumentQuery } from "../seller/contracts";
 import {
   Controller,
   Inject,
@@ -37,6 +38,7 @@ export class AfterController {
     return this.service.claim(req, body);
   }
   @Get("seller/returns")
+  @DocumentQuery(page)
   returns(
     @Req() req: AuthRequest,
     @Query(new ZodPipe(page)) body: z.infer<typeof page>,
@@ -90,6 +92,7 @@ export class AfterController {
     return this.service.settle(req, id);
   }
   @Get("seller/conversations")
+  @DocumentQuery(page)
   conversations(
     @Req() req: AuthRequest,
     @Query(new ZodPipe(page)) body: z.infer<typeof page>,
@@ -97,6 +100,7 @@ export class AfterController {
     return this.service.conversations(req, body);
   }
   @Get("seller/conversations/:id/messages")
+  @DocumentQuery(page)
   @ApiParam({ name: "id", format: "uuid" })
   messages(
     @Req() req: AuthRequest,
@@ -124,6 +128,7 @@ export class AfterController {
     return this.service.read(req, id, false);
   }
   @Get("local/buyer/conversations/:id/messages")
+  @DocumentQuery(page)
   @ApiParam({ name: "id", format: "uuid" })
   messagesAsBuyer(
     @Req() req: AuthRequest,
@@ -151,6 +156,7 @@ export class AfterController {
     return this.service.read(req, id, true);
   }
   @Get("seller/quick-replies")
+  @DocumentQuery(page)
   templates(
     @Req() req: AuthRequest,
     @Query(new ZodPipe(page)) body: z.infer<typeof page>,
@@ -176,6 +182,7 @@ export class AfterController {
     return this.service.verification(req, id, body.eventId);
   }
   @Get("seller/notifications")
+  @DocumentQuery(page)
   notifications(
     @Req() req: AuthRequest,
     @Query(new ZodPipe(page)) body: z.infer<typeof page>,

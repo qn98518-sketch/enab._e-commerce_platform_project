@@ -1,5 +1,7 @@
 # enab. Marketplace frontend prototype (Stage 1)
 
+On the `Cuog` branch, the [local backend setup](docs/backend/README.md) and [Phases A–G test guide](docs/backend/phase-g.md) cover NestJS, PostgreSQL, fictional accounts and the opt-in seller review page. The frontend demo below runs independently. Stay on `Cuog` for backend testing.
+
 Temporary setup guide for the `main` demo branch. You can remove this README when the prototype is retired. The app does not load it.
 
 This Vietnamese marketplace runs locally with sample data. You need **Git**, **Node.js 24** with npm, and **pnpm 12.25.1**. No database, backend, account, API key or environment file is required. Use fictional details for orders and invitations.

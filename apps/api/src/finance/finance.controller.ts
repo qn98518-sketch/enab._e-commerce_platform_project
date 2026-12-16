@@ -1,3 +1,4 @@
+import { DocumentQuery } from "../seller/contracts";
 import { Controller, Inject, Req, Get, Query, Post } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags, ApiParam } from "@nestjs/swagger";
 import { z } from "zod";
@@ -22,6 +23,7 @@ export class FinanceController {
     @Inject(FinanceService) private readonly service: FinanceService,
   ) {}
   @Get("seller/finance/summary")
+  @DocumentQuery(period)
   summary(
     @Req() req: AuthRequest,
     @Query(new ZodPipe(period)) body: z.infer<typeof period>,
@@ -29,6 +31,7 @@ export class FinanceController {
     return this.service.summary(req, body);
   }
   @Get("seller/finance/transactions")
+  @DocumentQuery(listing)
   transactions(
     @Req() req: AuthRequest,
     @Query(new ZodPipe(listing)) body: z.infer<typeof listing>,
@@ -36,6 +39,7 @@ export class FinanceController {
     return this.service.list(req, body, "transactions");
   }
   @Get("seller/finance/settlements")
+  @DocumentQuery(listing)
   settlements(
     @Req() req: AuthRequest,
     @Query(new ZodPipe(listing)) body: z.infer<typeof listing>,
@@ -43,6 +47,7 @@ export class FinanceController {
     return this.service.list(req, body, "settlements");
   }
   @Get("seller/finance/payouts")
+  @DocumentQuery(listing)
   payouts(
     @Req() req: AuthRequest,
     @Query(new ZodPipe(listing)) body: z.infer<typeof listing>,
@@ -50,6 +55,7 @@ export class FinanceController {
     return this.service.list(req, body, "payouts");
   }
   @Get("seller/finance/reconciliation-cases")
+  @DocumentQuery(listing)
   cases(
     @Req() req: AuthRequest,
     @Query(new ZodPipe(listing)) body: z.infer<typeof listing>,

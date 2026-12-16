@@ -1,6 +1,6 @@
-# Local API · Phases A and B
+# Local API · Phases A–G
 
-Run these commands from the repository root with Docker Desktop running, Node 22 and pnpm 12.25.1.
+See the [final test guide](phase-g.md) for cross-phase scenarios and the local seller page. Run these commands from the repository root with Docker Desktop running, Node 22 and pnpm 12.25.1.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -46,3 +46,5 @@ See the [Phase B API and manual tests](phase-b.md) and [requirements and decisio
 [Phase E · Finance and reconciliation](phase-e.md)
 
 [Phase F · Seller growth](phase-f.md)
+
+[Phase G · Final test guide](phase-g.md)
