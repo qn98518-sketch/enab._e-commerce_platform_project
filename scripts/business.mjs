@@ -201,6 +201,7 @@ try {
   const id = new URL(page.url()).searchParams.get("id");
   assert.ok(id);
   await visit("/seller");
+  await byName("Mở tài khoản mẫu Nhà Mây").click();
   await byName("Yêu cầu báo giá").click();
   await page.getByText(id, { exact: false }).first().waitFor();
   await shot("business-inbox");

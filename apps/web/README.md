@@ -1,0 +1,26 @@
+# Web folder structure
+
+Start in the folder for the feature you are changing. The URL structure is independent of the feature folders.
+
+| Folder | What belongs here |
+| --- | --- |
+| [app](app) | Next.js layout, page entry and product API route |
+| [features/marketplace](features/marketplace) | Marketplace shell, homepage, navigation, listing and product views |
+| [features/catalog](features/catalog) | Catalog gateway, shops, ranking and category helpers. Sample products, taxonomy and specifications live in [data](features/catalog/data). |
+| [features/discovery](features/discovery) | Stories, collections and shopping needs. Story records live in [data](features/discovery/data). |
+| [features/account](features/account) | Buyer profile, history and account settings |
+| [features/checkout](features/checkout) | Cart, shared cart, vouchers, checkout and orders |
+| [features/seller](features/seller) | Seller entry, access state, dashboard and workspace |
+| [features/business](features/business) | Business catalog and guide. Quotation requests and follow-up live in [quotes](features/business/quotes). |
+| [features/portals](features/portals) | Portal routing, shared portal UI and extensions |
+| [features/information](features/information) | Information and policy pages |
+| [lib/storage](lib/storage) | Browser storage and demo session cleanup |
+| [styles](styles) | Global styles and shared design rules |
+| [public](public) | Public images, icons, offline page and service worker |
+
+## Adding a feature
+
+1. Put related components, styles and logic together. Add a subfolder when a feature develops its own workflow, as in business/quotes. Keep feature fixtures in a data subfolder.
+2. Use same-folder imports such as `./SellerEntry` and cross-folder imports such as `@/features/catalog/model`. The alias starts at apps/web. Keep shared contracts in [packages/shared](../../packages/shared).
+3. Keep route files small. Preserve public image URLs and avoid adding private records or credentials to browser data.
+4. When moving data, check [browser scripts](../../scripts) and [catalog preflight](../../database/phase1/catalog). From the repository root run `pnpm check`, `pnpm --filter web build` and `node database/phase1/catalog/preflight.mjs`. Use the [root setup guide](../../README.md) for local browser checks.

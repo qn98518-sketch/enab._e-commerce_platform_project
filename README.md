@@ -1,8 +1,11 @@
 # enab. Marketplace frontend prototype
+See the [project structure](PROJECT_STRUCTURE.md), [web folder guide](apps/web/README.md) and [agreed Phase 1 SQL design](database/phase1/README.md) for the separate v2.1 integration.
 
 Temporary setup guide for the `do-hong-minh` demo branch. You can remove this README when the prototype is retired. The app does not load it.
 
 This Vietnamese marketplace runs locally with sample data. You need **Git**, **Node.js 24** with npm, and **pnpm 12.25.1**. No database, backend, account, API key or environment file is required. Use fictional details for orders and invitations.
+
+For the separate Phase 1 NestJS API, see the [server setup and verification guide](apps/api/PHASE1.md). It uses Node 22 and PostgreSQL. The browser checkout remains a local simulation.
 
 ## Start from a fresh copy
 
@@ -70,9 +73,12 @@ Run `node scripts/business.mjs` with the local demo running to replay the flow a
 
 ## Integration handoff
 
-- The Next.js App Router entry is in apps/web/app/[[...path]]/page.tsx. Marketplace.tsx owns navigation and current catalog/cart state. Product and catalog definitions are in packages/shared/index.ts.
-- With no configuration, app/model.ts uses catalog.json plus locally published items. To connect a development catalog, set NEXT_PUBLIC_API_BASE in apps/web/.env.local and restart or rebuild. The proposed gateway expects GET /products to return a Product array and POST /products to accept and return one Product with a stable ID. The request includes Idempotency-Key. Coordinate URLs, authentication and signed image uploads with NestJS before enabling writes. Never put secrets in public environment variables.
-- app/demoStore.ts contains browser persistence. Replace the local demo workflows with authenticated domain services before a live pilot. Checkout.tsx needs server quotes, inventory, cart permissions, order idempotency and payment status. Seller.tsx needs draft revisions, signed uploads, grants, revocation and audit events. Portals.tsx needs conversation history and Socket.IO updates, moderation and lesson progress. Quotes.tsx needs authenticated buyer and supplier services. Server-side policies must enforce every grant. The demo's local storage and UI controls cannot provide account isolation.
+- The Next.js App Router entry is in apps/web/app/[[...path]]/page.tsx. [Marketplace.tsx](apps/web/features/marketplace/Marketplace.tsx) owns navigation and current catalog/cart state. Product and catalog definitions are in packages/shared/index.ts.
+- The demo reads public products from the Next.js server at `GET /api/products`. It uses sample catalog data. Browser-only publications and profile edits stay on their original device. Signing out or switching demo accounts removes private local records including orders and drafts. First sign-in keeps the guest cart.
+- For an external catalog set `NEXT_PUBLIC_API_BASE` to the service base including its API prefix, then restart or rebuild. The client supports both a product array and the team's `{ success: true, data: [...] }` response. The external service must provide its own products endpoint. The local read-only endpoint is disabled in this mode. Publishing to an external service still requires authenticated seller authorization and idempotency. Never put secrets in public environment variables.
+- The public route accepts `q`, `id`, `shopId`, `categoryId`, `need`, `sort` (new, best, asc, desc), `page` and `limit` (1–100). Unpaged reads return all public demo SKUs. Responses include total count, page, sales period when available, server time and a request ID header. Try `/api/products?q=tui+xach&page=1&limit=12`. This prototype reads a bundled public fixture. Keep real private records outside the web bundle.
+- With the local server running, run `node scripts/catalog-api.mjs`, `node scripts/catalog-browser.mjs` and `node scripts/logout-b08.mjs` from the repository root. The browser tests use isolated profiles and accept `BROWSER_BIN` and `APP_URL`.
+- apps/web/lib/storage/demoStore.ts contains browser persistence. Replace the local demo workflows with authenticated domain services before a live pilot. Checkout.tsx needs server quotes, inventory, cart permissions, order idempotency and payment status. Seller.tsx needs draft revisions, signed uploads, grants, revocation and audit events. Portals.tsx needs conversation history and Socket.IO updates, moderation and lesson progress. Quotes.tsx needs authenticated buyer and supplier services. Server-side policies must enforce every grant. The demo's local storage and UI controls cannot provide account isolation.
 - The demo assumes a single language and mock accounts. It does not implement the full production sitemap, live bidding, shipping integrations or payouts. Verify image rights and replace illustrative claims before public release.
 
 ## Verification

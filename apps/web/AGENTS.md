@@ -15,3 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Web folder structure
+
+Always follow [the web folder guide](README.md) for new and changed files. Keep Next.js routes and layouts in app/. Put each feature's UI, logic, feature styles and data under features/<feature>/. Reuse an existing feature folder when possible. Put shared browser infrastructure in lib/, global CSS in styles/ and public assets in public/. Use @/ for imports across folders and relative imports within a folder. Update the guide, affected scripts and data import paths when moving files. Keep public URLs stable and run the web build and relevant browser checks.

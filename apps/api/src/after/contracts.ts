@@ -1,0 +1,21 @@
+import { z } from "zod";
+import { note } from "../common/commerce";
+export { page } from "../seller/contracts";
+export const claim = z.strictObject({
+  id: z.uuid(),
+  lineId: z.uuid(),
+  quantity: z.int().positive().max(100000),
+  reason: note,
+  evidence: note.optional(),
+});
+export const answer = z.strictObject({
+  response: note,
+  dispute: z.boolean().default(false),
+});
+export const evidence = z.strictObject({ id: z.uuid(), evidence: note });
+export const decision = z.strictObject({ approve: z.boolean(), reason: note });
+export const message = z.strictObject({ id: z.uuid(), body: note });
+export const template = message.extend({
+  title: z.string().trim().min(1).max(80),
+});
+export const verification = z.strictObject({ eventId: z.uuid() });

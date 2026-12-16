@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 const app = process.env.APP_URL || "http://127.0.0.1:3000";
 const products = JSON.parse(
-  await readFile("apps/web/app/catalog.json", "utf8"),
+  await readFile("apps/web/features/catalog/data/catalog.json", "utf8"),
 );
 const browser = await chromium.launch({
   executablePath: process.env.BROWSER_BIN || "/usr/bin/brave",

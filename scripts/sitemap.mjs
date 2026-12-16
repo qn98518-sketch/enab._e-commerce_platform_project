@@ -90,6 +90,18 @@ try {
     try {
       await p.setViewportSize({ width: 1440, height: 960 });
       await p.goto(base + path, { timeout: 30000 });
+      if (path.startsWith("/seller")) {
+        const enter = p.getByRole("button", { name: "Mở tài khoản mẫu Nhà Mây" });
+        const sidebar = p.locator(".seller-sidebar");
+        await enter.or(sidebar).waitFor();
+        if (await enter.isVisible()) await enter.click();
+        await sidebar.waitFor();
+      } else if (path === "/sell") {
+        await p.getByRole("heading", { level: 1 }).waitFor();
+        await p.evaluate(() => localStorage.removeItem("enab.buyer-session"));
+        await p.reload();
+        await p.getByRole("heading", { name: "Điều kiện bán hàng" }).waitFor();
+      }
       await p.waitForSelector('html[style*="font-size"]', {
         state: "attached",
       });

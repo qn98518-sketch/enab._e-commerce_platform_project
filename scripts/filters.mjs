@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const products = JSON.parse(
-  await readFile("apps/web/app/catalog.json", "utf8"),
+  await readFile("apps/web/features/catalog/data/catalog.json", "utf8"),
 );
 const base = process.env.APP_URL || "http://127.0.0.1:3000";
 const browser = await chromium.launch({

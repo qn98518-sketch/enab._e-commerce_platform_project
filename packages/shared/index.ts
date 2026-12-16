@@ -9,6 +9,27 @@ export const productSchema = z.object({
   alt: z.string().optional(),
   image: z.string().min(1),
   shop: z.string(),
+  shopId: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]+$/)
+    .optional(),
+  shopStatus: z.enum(["active", "suspended"]).optional(),
+  shopBio: z.string().optional(),
+  shopPolicy: z.string().optional(),
+  verifiedUntil: z.string().optional(),
+  publicationStatus: z.enum(["published", "draft", "archived"]).optional(),
+  categoryId: z.string().optional(),
+  discontinued: z.boolean().optional(),
+  needTags: z.array(z.string()).optional(),
+  publishedAt: z.string().optional(),
+  // Inclusive reporting dates. Only confirmed, non-returned units count.
+  eligibleSales: z
+    .object({
+      from: z.string(),
+      through: z.string(),
+      units: z.number().int().nonnegative(),
+    })
+    .optional(),
   category: z.string(),
   description: z.string(),
   stock: z.number().int().nonnegative(),

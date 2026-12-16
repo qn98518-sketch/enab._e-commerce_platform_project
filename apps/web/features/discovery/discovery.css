@@ -1,0 +1,567 @@
+.ds-pair,
+.ds-journey,
+.ds-values,
+.ds-ecosystem,
+.ds-offer,
+.ds-links {
+  margin-top: 40px;
+}
+.ds-pair {
+  display: grid;
+  gap: 40px;
+}
+.ds-impact,
+.ds-business,
+.ds-journey {
+  display: grid;
+  overflow: hidden;
+  border-radius: 16px;
+  align-items: center;
+}
+.ds-impact {
+  grid-template-columns: 38% minmax(0, 1fr);
+  gap: 20px;
+  background: var(--teal);
+  color: white;
+  padding: 28px;
+}
+.ds-kicker {
+  text-transform: uppercase;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  color: var(--teal);
+}
+.ds-impact .ds-kicker {
+  color: var(--amber);
+}
+.ds-pair h2,
+.ds-journey h2,
+.ds-ecosystem h2,
+.ds-offer h2 {
+  font-size: clamp(1.65rem, 2.5vw, 2.125rem);
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+  margin: 8px 0 10px;
+}
+.ds-impact p {
+  font-size: 0.9375rem;
+  margin: 0 0 12px;
+  max-width: 46ch;
+}
+.ds-impact .cta {
+  background: white;
+  color: var(--teal);
+}
+.ds-impact .cta:focus-visible {
+  outline-color: var(--amber);
+}
+.ds-metrics,
+.ds-links,
+.ds-branches,
+.ds-collections {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.ds-metrics article {
+  padding: 16px 14px;
+  border-radius: 10px;
+  background: white;
+  color: var(--ink);
+}
+.ds-metrics h3 {
+  font-size: 1rem;
+  margin: 6px 0;
+  font-weight: 600;
+}
+.ds-metrics p,
+.ds-impact small {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  margin: 0;
+  color: var(--muted);
+}
+.ds-impact small {
+  display: block;
+  margin-top: 9px;
+  color: white;
+}
+.ds-business,
+.ds-journey {
+  grid-template-columns: 1.3fr 1fr;
+  background: white;
+  border: 1px solid var(--line);
+}
+.ds-business > div:first-child,
+.ds-journey > div {
+  padding: clamp(22px, 3vw, 36px);
+}
+.ds-business p,
+.ds-journey p,
+.ds-review p,
+.ds-offer p {
+  color: var(--muted);
+  max-width: 49ch;
+  margin: 0 0 20px;
+}
+.ds-art {
+  background: var(--aqua);
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.ds-art img {
+  width: 50%;
+  height: 220px;
+  object-fit: contain;
+}
+.ds-row,
+.ds-offer,
+.ds-link,
+.ds-links a,
+.ds-directory :is(a, button),
+.ds-branches a,
+.ds-collections strong {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ds-row,
+.ds-offer {
+  flex-wrap: wrap;
+}
+.ds-journey {
+  grid-template-columns: 2fr 3fr;
+}
+.ds-journey img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--aqua);
+}
+.ds-ecosystem .ds-links,
+.ds-values .ds-links {
+  margin: 18px 0;
+}
+.ds-links a {
+  border-block: 1px solid var(--line);
+  padding: 20px 8px;
+  color: var(--teal);
+}
+.ds-links a svg:last-child,
+.ds-values .ds-row a {
+  margin-left: auto;
+}
+.ds-links span {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.ds-links strong {
+  display: block;
+  font-size: 1rem;
+  color: var(--ink);
+}
+.ds-values {
+  background: var(--aqua);
+  padding: 24px;
+  border-radius: 16px;
+}
+.ds-values .ds-row strong {
+  font-size: 1.4rem;
+}
+.ds-values .ds-links {
+  margin-bottom: 0;
+}
+.ds-values a:not(.ds-link) {
+  border: none;
+  background: white;
+  padding: 16px;
+  border-radius: 10px;
+}
+.ds-link {
+  display: inline-flex;
+  color: var(--teal);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  min-height: 44px;
+}
+.ds-offer {
+  background: #fff1d1;
+  justify-content: space-between;
+  border-radius: 14px;
+  padding: 24px 32px;
+}
+.ds-offer h2 {
+  margin-bottom: 0;
+  font-size: 1.55rem;
+}
+.ds-offer p {
+  margin: 12px 0 0;
+}
+.ds-collections {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.ds-collections a {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  overflow: hidden;
+}
+.ds-collections img {
+  aspect-ratio: 1.65;
+  object-fit: cover;
+  width: 100%;
+}
+.ds-collections strong {
+  padding: 16px;
+  justify-content: space-between;
+}
+.ds-article {
+  max-width: 760px;
+  margin: 30px auto;
+  line-height: 1.75;
+}
+.ds-article img {
+  width: 100%;
+  max-height: 380px;
+  object-fit: cover;
+  border-radius: 16px;
+  margin: 24px 0;
+}
+.ds-article h2 {
+  font-size: 1.4rem;
+  margin-top: 28px;
+}
+.ds-article a {
+  min-height: auto;
+}
+.ds-input,
+.ds-select {
+  border: 1px solid var(--control);
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: white;
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+}
+.ds-input {
+  width: min(100%, 580px);
+  margin-bottom: 24px;
+}
+.ds-directory {
+  display: grid;
+  grid-template-columns: minmax(210px, 25%) minmax(0, 1fr);
+  gap: 30px;
+}
+.ds-directory nav,
+.ds-review {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  align-self: start;
+}
+.ds-directory button,
+.ds-branches a,
+.ds-directory h2 a {
+  width: 100%;
+  justify-content: space-between;
+  min-height: 44px;
+  text-align: left;
+  padding: 8px;
+  border-radius: 6px;
+}
+.ds-directory button[aria-pressed="true"] {
+  background: var(--aqua);
+  font-weight: 600;
+  color: var(--teal);
+}
+.ds-branches {
+  gap: 24px;
+}
+.ds-branches h3 {
+  border-bottom: 1px solid var(--line);
+  margin: 0;
+  font-size: 1.1rem;
+}
+.ds-review {
+  padding: 24px;
+  margin-top: 22px;
+}
+.ds-review h2 {
+  font-size: 1.35rem;
+  margin-bottom: 12px;
+}
+.ds-review p:last-child {
+  margin: 0;
+}
+.ds-rail {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 16px 0 22px;
+}
+.ds-rail a {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: white;
+  border: 1px solid var(--control);
+  min-height: 44px;
+  color: var(--teal);
+  font-size: 0.9375rem;
+}
+.ds-rail [aria-current] {
+  background: var(--teal);
+  color: white;
+}
+.ds-hero {
+  background: var(--aqua);
+  display: grid;
+  align-items: center;
+  grid-template-columns: 3fr 2fr;
+  overflow: hidden;
+  border-radius: 16px;
+}
+.ds-hero > div {
+  padding: 28px;
+}
+.ds-hero img {
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+}
+.ds-hero h1 {
+  margin: 0 0 16px;
+}
+@media (hover: hover) {
+  .ds-rail a:hover,
+  .ds-branches a:hover,
+  .ds-directory button:hover,
+  .ds-collections a:hover strong,
+  .ds-links a:hover strong,
+  .ds-impact .cta:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+@media (max-width: 1080px) {
+  .ds-impact {
+    grid-template-columns: 1fr;
+  }
+  .ds-impact p {
+    max-width: none;
+  }
+  .ds-collections,
+  .ds-branches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 800px) {
+  .ds-links,
+  .ds-directory,
+  .ds-business,
+  .ds-journey,
+  .ds-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ds-links {
+    gap: 0;
+  }
+  .ds-links a {
+    border-block-start: 0;
+    padding: 14px 4px;
+  }
+  .ds-values .ds-links {
+    gap: 10px;
+  }
+  .ds-art img,
+  .ds-hero img {
+    height: 164px;
+  }
+  .ds-directory nav {
+    display: flex;
+    overflow: auto;
+  }
+  .ds-directory nav button {
+    flex: none;
+    width: auto;
+    max-width: 85%;
+  }
+  .ds-journey img {
+    height: 190px;
+  }
+}
+@media (max-width: 680px) {
+  .ds-metrics,
+  .ds-branches {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ds-metrics article {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 4px 10px;
+  }
+  .ds-metrics article p {
+    grid-column: 2;
+  }
+  .ds-metrics h3 {
+    margin: 0;
+  }
+  .ds-impact,
+  .ds-values,
+  .ds-offer,
+  .ds-hero > div,
+  .ds-business > div:first-child {
+    padding: 20px;
+  }
+  .ds-art {
+    padding: 12px;
+  }
+  .ds-pair,
+  .ds-journey,
+  .ds-values,
+  .ds-ecosystem,
+  .ds-offer,
+  .ds-links {
+    margin-top: 24px;
+  }
+  .ds-pair {
+    gap: 24px;
+  }
+  .ds-collections {
+    gap: 10px;
+  }
+  .ds-collections strong {
+    padding: 12px;
+    font-size: 0.9rem;
+    gap: 4px;
+  }
+  .ds-values .ds-row a {
+    margin-left: 0;
+  }
+  .ds-article img {
+    height: auto;
+  }
+}
+html:is([style*="150%"], [style*="200%"])
+  :is(
+    .ds-impact,
+    .ds-metrics,
+    .ds-links,
+    .ds-branches,
+    .ds-business,
+    .ds-collections,
+    .ds-directory,
+    .ds-hero,
+    .ds-journey
+  ) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ds-arrows {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.ds-arrows button {
+  border: 1px solid var(--control);
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--teal);
+}
+.ds-arrows button:disabled {
+  border-color: var(--line);
+  cursor: default;
+}
+.ds-scroll {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 32px) / 3);
+  gap: 16px;
+  overflow: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--control) var(--line);
+}
+.ds-scroll a {
+  scroll-snap-align: start;
+  border-radius: 14px;
+  background: white;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.ds-scroll a:focus-visible {
+  outline-offset: -4px;
+}
+.ds-scroll img {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+}
+.ds-scroll strong,
+.ds-scroll span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 18px;
+}
+.ds-scroll span {
+  font-size: 0.9rem;
+  color: var(--teal);
+}
+@media (min-width: 900px) {
+  .ds-need .ds-arrows {
+    margin-top: -62px;
+    margin-right: 0;
+    margin-bottom: 18px;
+  }
+}
+@media (max-width: 780px) {
+  .ds-scroll {
+    grid-auto-columns: 78%;
+  }
+}
+html:not([style*="100%"]) .ds-need .ds-arrows {
+  margin: 0 0 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.still) .ds-scroll {
+    scroll-behavior: smooth;
+  }
+}
+
+.ds-offer + .ds-offer {
+  margin-block-start: 16px;
+}
+.ds-voucher-terms {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 18px;
+  margin-block: 18px 0;
+}
+.ds-voucher-terms dt {
+  font-weight: 600;
+}
+.ds-voucher-terms dd {
+  margin: 0;
+}
+@media (max-width: 480px) {
+  .ds-voucher-terms {
+    grid-template-columns: 1fr;
+  }
+  .ds-voucher-terms dd + dt {
+    margin-top: 4px;
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "weave": {
+    "status": "published",
+    "image": "/story1.jpg",
+    "imageAlt": "Đôi tay người thợ đan những sợi cói trên mặt giỏ",
+    "title": "Từng sợi cói, một sinh kế",
+    "person": "Mã Thị Thơm và Đỗ Văn Hội",
+    "location": "Tân Thọ, Thanh Hóa",
+    "ids": [
+      1,
+      10
+    ],
+    "intro": "Hai người thợ tại Thanh Hóa tìm được công việc phù hợp thông qua nghề đan lát và hợp tác xã thủ công mỹ nghệ Tân Thọ.",
+    "paragraphs": [
+      "Ông Đỗ Văn Hội gặp khó khăn khi tìm việc do khuyết tật vận động. Ông học đan lát từ năm 1996, nhưng ban đầu đầu ra thiếu ổn định. Sau khi hợp tác xã thành lập năm 2010, ông tiếp tục học và làm nghề.",
+      "Chị Mã Thị Thơm, người gặp khó khăn khi di chuyển, cũng học nghề qua các buổi hướng dẫn tại địa phương. Hợp tác xã đưa nguyên liệu đến nhà để chị có thể làm việc. Theo bài báo năm 2023, thu nhập từ nghề giúp chị trang trải cuộc sống.",
+      "Các thành viên hợp tác xã tạo ra túi, giỏ, thảm và đồ gia dụng bằng cói, lạt; sản phẩm được xuất khẩu sang nhiều thị trường châu Âu và châu Á."
+    ],
+    "sources": [
+      {
+        "name": "Dân trí",
+        "date": "20/05/2023",
+        "title": "Người khuyết tật tạo ra những sản phẩm xuất sang “trời tây”",
+        "url": "https://dantri.com.vn/lao-dong-viec-lam/nguoi-khuyet-tat-tao-ra-nhung-san-pham-xuat-sang-troi-tay-20230518231913301.htm"
+      }
+    ]
+  },
+  "ceramic": {
+    "status": "published",
+    "image": "/story2.jpg",
+    "imageAlt": "Người thợ dùng tay nắn miệng bình gốm trên bàn xoay",
+    "title": "Giữ lửa gốm bằng đôi tay",
+    "person": "Nghệ nhân Phạm Anh Đạo",
+    "location": "Bát Tràng, Hà Nội",
+    "ids": [
+      5,
+      12
+    ],
+    "intro": "Giữa những thay đổi của làng nghề Bát Tràng, nghệ nhân khiếm thính Phạm Anh Đạo vẫn chọn theo đuổi kỹ thuật tạo hình gốm thủ công.",
+    "paragraphs": [
+      "Lớn lên trong gia đình làm gốm, anh Đạo học nghề từ cha và từng làm phụ việc tại xí nghiệp gốm địa phương. Sau khi thành thạo kỹ thuật, anh có xưởng riêng tại nhà.",
+      "Những mẫu gốm đầu tiên khó tìm khách. Thay vì chuyển sang sản xuất công nghiệp, anh tiếp tục phát triển các tác phẩm mang dấu ấn cá nhân. Gia đình hỗ trợ khâu giới thiệu và bán hàng; xưởng dần nhận được đơn từ nhiều nước.",
+      "Năm 2016, cặp chóe Tứ Linh do anh chế tác được ghi nhận kỷ lục Việt Nam. Câu chuyện cho thấy giá trị thương mại của kỹ thuật, sự sáng tạo và lựa chọn nghề nghiệp."
+    ],
+    "sources": [
+      {
+        "name": "Quân đội nhân dân",
+        "date": "13/04/2024",
+        "title": "Nghệ nhân khiếm thính giữ lửa nghề gốm vuốt tay",
+        "url": "https://www.qdnd.vn/xa-hoi/cac-van-de/nghe-nhan-khiem-thinh-giu-lua-nghe-gom-vuot-tay-772444"
+      },
+      {
+        "name": "Nhân Dân",
+        "date": "2013",
+        "title": "Gìn vàng giữ ngọc cho hay",
+        "url": "https://hochiminh.nhandan.vn/gin-vang-giu-ngoc-cho-hay-1397.html"
+      }
+    ]
+  },
+  "art": {
+    "status": "published",
+    "image": "/story3.jpg",
+    "imageAlt": "Đôi tay người thợ ghép những mảnh vải thành hình hoa sen",
+    "title": "Mảnh lụa nhỏ, giá trị lớn",
+    "person": "Lê Việt Cường và HTX Vụn Art",
+    "location": "Vạn Phúc, Hà Nội",
+    "ids": [
+      20
+    ],
+    "intro": "Từ lụa thừa của làng nghề Vạn Phúc, Vụn Art phát triển các sản phẩm thủ công và việc làm cho người khuyết tật.",
+    "paragraphs": [
+      "Năm 2017, ông Lê Việt Cường bắt đầu xây dựng mô hình sản xuất đồ thủ công từ vải vụn. Việc đào tạo và phát triển kỹ thuật phải được điều chỉnh để phù hợp với người lao động và nhu cầu của thị trường.",
+      "Người thợ sử dụng các công đoạn cắt, ghép và ép để tạo họa tiết trên tranh, túi vải, áo và những sản phẩm khác. Nhiều thiết kế lấy cảm hứng từ văn hóa Việt Nam.",
+      "Theo VnExpress ngày 06/07/2025, Vụn Art có 38 lao động khuyết tật trong tổng số 43 lao động tại thời điểm bài viết. Mô hình còn phát triển hoạt động trải nghiệm và đào tạo nghề. Đây là số liệu của Vụn Art, không phải tác động của enab."
+    ],
+    "sources": [
+      {
+        "name": "VnExpress",
+        "date": "06/07/2025",
+        "title": "Biến hàng tấn vải lụa phế phẩm thành tranh, túi xuất khẩu",
+        "url": "https://vnexpress.net/bien-hang-tan-vai-lua-phe-pham-thanh-tranh-tui-xuat-khau-4909552.html"
+      },
+      {
+        "name": "Báo Tin tức – TTXVN",
+        "date": "15/04/2022",
+        "title": "Hợp tác xã Vụn Art – mái nhà của người khuyết tật",
+        "url": "https://baotintuc.vn/van-de-quan-tam/hop-tac-xa-vun-art-mai-nha-cua-nguoi-khuyet-tat-20220415223301494.htm"
+      }
+    ]
+  },
+  "business": {
+    "status": "published",
+    "image": "/journey.svg",
+    "imageAlt": "Minh họa chiếc điện thoại dùng để giới thiệu sản phẩm trực tuyến",
+    "title": "Tự chủ, từ một buổi livestream",
+    "person": "Đỗ Xuân Hào",
+    "location": "Hóc Môn, TP.HCM",
+    "ids": [],
+    "intro": "Anh Đỗ Xuân Hào chọn thử sức với bán hàng trực tuyến để linh hoạt thời gian làm việc và chăm lo cho gia đình.",
+    "paragraphs": [
+      "Theo Thanh Niên tháng 10/2023, anh Hào chuyển hướng sang bán hàng online khi nhận thấy sức khỏe không còn phù hợp với công việc ngoài đường. Anh trao đổi với vợ và bắt đầu thử cách kinh doanh mới.",
+      "Việc đặt điện thoại lên giá đỡ, cầm sản phẩm giới thiệu và tương tác với người xem đều là những thao tác không dễ đối với anh. Dù lượng người xem mỗi buổi còn thấp, anh vẫn duy trì việc livestream.",
+      "Câu chuyện đặt ra nhu cầu thiết kế công cụ bán hàng dễ tiếp cận, hỗ trợ thao tác và tôn trọng quyền chủ động của người bán. Đây là góc nhìn thiết kế của enab., không phải lời xác nhận anh Hào sử dụng nền tảng."
+    ],
+    "sources": [
+      {
+        "name": "Thanh Niên",
+        "date": "02/10/2023",
+        "title": "Người cha khuyết tật livestream bán hàng nuôi con: “Chỉ vài người xem vẫn live”",
+        "url": "https://thanhnien.vn/nguoi-cha-khuyet-tat-livestream-ban-hang-nuoi-con-chi-vai-nguoi-xem-van-live-185231002115022889.htm"
+      }
+    ]
+  }
+}
