@@ -1,5 +1,5 @@
 import { ForbiddenException, Inject, Injectable } from "@nestjs/common";
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { memberships } from "../database/schema";
 import { Database } from "../database/database";
 
@@ -13,6 +13,14 @@ export class PolicyService {
     allowed: readonly Role[],
     db: Pick<Database["db"], "select"> = this.database.db,
   ): Promise<Role> {
+    if (process.env.ENAB_DATABASE === "shared") {
+      const result = await this.database.db.execute(
+        sql`select case when owner_id=${userId} then 'owner' else 'staff' end role from enab.shop s where s.id=${storeId} and exists(select from enab.permissions p where enab.has_permission(${userId},p.code,s.id) and p.scope in ('shop','owner'))`,
+      );
+      const role = result.rows[0]?.role as Role;
+      if (!role || !allowed.includes(role)) throw new ForbiddenException();
+      return role;
+    }
     const [member] = await db
       .select({ role: memberships.role })
       .from(memberships)

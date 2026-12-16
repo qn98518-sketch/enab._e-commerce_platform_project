@@ -21,11 +21,11 @@ try {
       docker exec $name pg_isready -h 127.0.0.1 -U enab_owner -d enab_local
       if (!$LASTEXITCODE) { break }
     }
-    foreach ($step in "db:migrate","db:migrate","test:db") {
+    foreach ($step in "db:migrate","db:migrate","shared:verify","shared:migrate","shared:migrate","test:shared","test:db") {
       pnpm.cmd run $step
       if ($LASTEXITCODE) { throw "$step failed" }
     }
-  } finally { docker stop $name }
+  } catch {docker logs $name 2>&1 | Select-String "ERROR:|CONTEXT:" | Select-Object -Last 14;throw} finally { docker stop $name }
 } finally {
   Pop-Location
   foreach ($key in $previous.Keys) { [Environment]::SetEnvironmentVariable($key,$previous[$key]) }

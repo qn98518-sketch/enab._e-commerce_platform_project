@@ -16,7 +16,12 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/database/migrate.ts",
     "local:session": "tsx src/auth/local-session.ts",
-    "test:db": "jest --runInBand --testMatch **/*.integration.ts"
+    "test:db": "jest --runInBand --testMatch **/*.integration.ts",
+    "shared:migrate": "tsx src/shared/migrate.ts",
+    "shared:verify": "tsx src/shared/migrate.ts --verify",
+    "shared:demo": "tsx src/shared/demo.ts",
+    "shared:start": "node dist/shared/start.js",
+    "test:shared": "jest --runInBand --testMatch **/*.shared.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11",

@@ -25,6 +25,9 @@ export class SessionService {
       .where(
         and(
           eq(sessions.digest, digest),
+          process.env.ENAB_DATABASE === "shared"
+            ? sql`exists(select 1 from enab.account a where a.id=${sessions.userId} and a.status='active')`
+            : undefined,
           isNull(sessions.revokedAt),
           gt(sessions.expiresAt, sql`now()`),
         ),
