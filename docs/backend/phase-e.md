@@ -1,0 +1,10 @@
+# Phase E · Finance and reconciliation
+
+Use only fictional data. No transfers occur. Settlement amounts are whole VND and PostgreSQL returns exact totals as decimal strings. Owners can read only their store and request review. All local settlement writes require the finance token.
+
+1. Complete the Phase C order. POST /api/local/finance/settlements with id, storeId, from and to ISO timestamps covering the order, fees, deductions and basis. Include a new UUID and a non-overlapping period. For the local model, sales use completed captured orders by placement date. Paid refunds from already recognized sales enter once. Fees and deductions are period-level operator inputs pending a confirmed allocation model.
+2. SEL-07.01–04. Inspect /api/seller/finance/summary, transactions, settlements and payouts. Filter by ISO from/to enclosing whole periods and by status on lists. Inspect individual settlements and payouts for source entries. Confirm net equals sales minus fees, deductions and refunds plus signed adjustments.
+3. TC01. Before initiating a payout, POST seller/finance/reconciliation-cases with id, lineId, description and private text evidence. The period is held for review. Use local/finance/cases/{id}/resolve with reason and a signed adjustment. Zero rejects the request. A nonzero correction appends a line and preserves the source. The local model allows one unresolved case per period. Post-payment adjustments require a future approved policy.
+4. TC02. POST local/finance/settlements/{id}/payout with id and fictional last4. Use the resulting provider_ref as reference in local/finance/payouts/{id}/callback. Try result unknown, verify no second payment can start, then simulate confirmed result paid against the same reference twice. Check a single paid amount, masked destination and one success audit.
+
+The finance and operations fixtures are privileged local identities, never credentials for browser distribution. These provisional workflows require BA and provider review before production.

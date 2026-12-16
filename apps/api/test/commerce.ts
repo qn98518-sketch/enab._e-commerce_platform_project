@@ -23,12 +23,23 @@ export function commerce() {
       s.finance,
     ].map((x) => x.id);
     try {
+      await pool.query("delete from cases where actor_id=$1", [s.owner.id]);
+      for (const table of ["payouts", "ledger"])
+        await pool.query(
+          "delete from " +
+            table +
+            " where settlement_id in(select id from settlements where store_id=$1)",
+          [s.storeId],
+        );
+      await pool.query("delete from settlements where store_id=$1", [
+        s.storeId,
+      ]);
       await pool.query("delete from audit_events where actor_id=any($1)", [
         ids,
       ]);
       await pool.query(
-        "delete from messages where conversation_id in (select id from conversations where order_id=$1)",
-        [s.orderId],
+        "delete from messages where conversation_id in (select id from conversations where order_id in ($1,$2))",
+        [s.orderId, s.cancelled],
       );
       await pool.query("delete from conversations where order_id in ($1,$2)", [
         s.orderId,

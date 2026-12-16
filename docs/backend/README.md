@@ -42,3 +42,5 @@ See the [Phase B API and manual tests](phase-b.md) and [requirements and decisio
 [Phase C · Orders and shipping](phase-c.md)
 
 [Phase D · Returns and communication](phase-d.md)
+
+[Phase E · Finance and reconciliation](phase-e.md)
