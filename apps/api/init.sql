@@ -1,0 +1,3 @@
+\getenv password API_PASSWORD
+CREATE ROLE enab_app LOGIN PASSWORD :'password';
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;

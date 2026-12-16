@@ -1,0 +1,58 @@
+{
+  "name": "@enab/api",
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "dev": "tsx watch src/main.ts",
+    "check": "tsc --noEmit",
+    "lint": "eslint src test",
+    "format": "prettier --write src test *.ts *.mjs",
+    "test": "jest --runInBand",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx src/database/migrate.ts",
+    "local:session": "tsx src/auth/local-session.ts",
+    "test:db": "jest --runInBand --testMatch **/*.integration.ts"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11",
+    "@nestjs/core": "^11",
+    "@nestjs/platform-express": "^11",
+    "@nestjs/swagger": "^11",
+    "@nestjs/throttler": "^6",
+    "drizzle-orm": "^0.45",
+    "pg": "^8",
+    "helmet": "^8",
+    "zod": "^4",
+    "dotenv": "^17",
+    "reflect-metadata": "^0.2",
+    "rxjs": "^7"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/express": "^5",
+    "@types/pg": "^8",
+    "@types/supertest": "^6",
+    "@types/jest": "^30",
+    "jest": "^30",
+    "ts-jest": "^29",
+    "supertest": "^7",
+    "typescript": "~5.9.3",
+    "tsx": "^4",
+    "drizzle-kit": "^0.31",
+    "eslint": "^9",
+    "typescript-eslint": "^8",
+    "prettier": "^3"
+  },
+  "jest": {
+    "transform": {
+      "^.+\\.ts$": "ts-jest"
+    },
+    "testMatch": [
+      "**/*.spec.ts"
+    ]
+  }
+}
