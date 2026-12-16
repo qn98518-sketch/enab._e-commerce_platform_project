@@ -32,7 +32,12 @@ export async function createApp(): Promise<INestApplication> {
   });
   app.enableCors({
     origin: config.WEB_ORIGIN,
-    allowedHeaders: ["Authorization", "Content-Type", "Idempotency-Key"],
+    allowedHeaders: [
+      "Authorization",
+      "Content-Type",
+      "Idempotency-Key",
+      "X-Store-Id",
+    ],
     exposedHeaders: ["X-Request-Id"],
   });
   app.useGlobalFilters(new ErrorFilter());

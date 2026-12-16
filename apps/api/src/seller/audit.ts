@@ -6,7 +6,7 @@ export type Context = Pick<AuthRequest, "actor" | "requestId">;
 export async function record(
   tx: Tx,
   ctx: Context,
-  targetType: "draft" | "delegation" | "ticket",
+  targetType: "draft" | "delegation" | "ticket" | "order" | "shipment",
   targetId: string,
   action: string,
   after?: unknown,
