@@ -341,7 +341,7 @@ function Header({
               aria-label={
                 business
                   ? "Tìm sản phẩm, nhà cung cấp"
-                  : "Tìm sản phẩm, gian hàng, câu chuyện"
+                  : "Tìm sản phẩm, gian hàng"
               }
               value={query}
               onChange={(e) => updateQuery(e.target.value)}
@@ -354,7 +354,7 @@ function Header({
                       : "Tìm sản phẩm…"
                     : business
                       ? "Tìm sản phẩm, nhà cung cấp…"
-                      : "Tìm sản phẩm, gian hàng, câu chuyện…"
+                      : "Tìm sản phẩm, gian hàng…"
               }
             />
             {!business && (
@@ -815,7 +815,7 @@ function Listing({
     cat = params.get("category") || "",
     made = params.has("made"),
     order = params.get("sort") || "",
-    tab = params.get("tab") || "",
+    tab = params.get("tab") === "stores" ? "stores" : "",
     max = params.get("max") || "",
     limit = max && Number(max) >= 0 ? Number(max) : Infinity;
   const [mobile, setMobile] = useState(false);
@@ -1063,7 +1063,6 @@ function Listing({
           {[
             ["", "Sản phẩm"],
             ["stores", "Gian hàng"],
-            ["stories", "Câu chuyện"],
           ].map(([v, n]) => (
             <a
               key={v}
@@ -1120,8 +1119,6 @@ function Listing({
           </div>
           <Stores names={shops(all).sort((a, b) => a.localeCompare(b, "vi"))} />
         </>
-      ) : tab === "stories" ? (
-        <StoryGrid q={q} />
       ) : path === "/saved" ? (
         all.length ? (
           <Cards items={all} />
@@ -1296,7 +1293,7 @@ function Detail({ p }: { p: Product }) {
               className="cta outline"
               onClick={() => add(p, n)}
             >
-              <ShoppingCart size={20} />
+              <ShoppingCart size={18} />
               Thêm vào giỏ
             </button>
             <button
@@ -1600,7 +1597,21 @@ function DiscoveryPage({
                 Câu chuyện từ báo chí. Hình ảnh minh họa, nhân vật không đại
                 diện cho các gian hàng trải nghiệm.
               </p>
-              <StoryGrid />
+              <input
+                className="ds-input"
+                type="search"
+                aria-label="Tìm câu chuyện"
+                placeholder="Tìm câu chuyện…"
+                value={params.get("q") || ""}
+                onChange={(event) =>
+                  replace(
+                    event.target.value
+                      ? "/stories?q=" + encodeURIComponent(event.target.value)
+                      : "/stories",
+                  )
+                }
+              />
+              <StoryGrid q={params.get("q") || ""} />
             </>
           ) : path === "/inclusive" ? (
             <>

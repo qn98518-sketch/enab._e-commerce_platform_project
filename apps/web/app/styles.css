@@ -983,8 +983,21 @@ body:has(dialog[open]) {
   flex-wrap: wrap;
   gap: 12px;
 }
-.buy button {
-  flex: auto;
+.buy .cta {
+  min-height: 44px;
+  min-width: min(136px, 100%);
+  padding: 8px 18px;
+  gap: 8px;
+}
+@media (max-width: 680px) {
+  .buy {
+    gap: 8px;
+  }
+  .buy .cta {
+    min-width: min(100px, 100%);
+    padding-inline: 10px;
+    gap: 6px;
+  }
 }
 .merchant {
   border-top: 1px solid var(--line);
