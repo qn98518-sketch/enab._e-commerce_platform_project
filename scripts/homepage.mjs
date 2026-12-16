@@ -13,6 +13,7 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.setDefaultTimeout(6000);
+  page.setDefaultNavigationTimeout(30000);
   await page.clock.install({ time: new Date("2026-01-02T12:00:00Z") });
   await page.clock.pauseAt(new Date("2026-01-02T12:00:10Z"));
   const hero = page.locator(".campaign");
@@ -72,8 +73,13 @@ try {
     reducedMotion: "no-preference",
   });
   p.setDefaultTimeout(7000);
+  p.setDefaultNavigationTimeout(30000);
   p.on("pageerror", (e) => errors.push(e.message));
   async function capture(name, fullPage = false) {
+    if (fullPage)
+      await p.evaluate(() => {
+        for (const image of document.images) image.loading = "eager";
+      });
     await p.evaluate(async () => {
       await document.fonts.ready;
       await Promise.all(
@@ -117,7 +123,7 @@ try {
   await p.mouse.move(1, 1);
   await p.goto(base + "/products?made=1");
   await p.locator(".inclusiveIntro").waitFor();
-  assert.equal(await p.locator(".tile").count(), 5);
+  assert.equal(await p.locator(".tile").count(), 7);
   await capture("inclusive");
   await p.locator(".inclusiveIntro a").click();
   await p.waitForURL("**/community?story=vai");

@@ -59,6 +59,27 @@ import {
 import Seller from "./Seller";
 import Checkout from "./Checkout";
 import Portals from "./Portals";
+import {
+  HomeClose,
+  NeedsRail,
+  Entrances,
+  InclusiveLinks,
+  Journey,
+  CollectionGrid,
+  Offer,
+  StoryGrid,
+  StoryDetail,
+  Directory,
+  ShopReviews,
+  categoryLink,
+  collections,
+  nodes,
+  claims,
+  spec,
+  taxon,
+} from "./Discovery";
+import Information from "./Information";
+import BuyerAccount from "./BuyerAccount";
 import { needs } from "./businessCatalog";
 type Go = (url: string) => void;
 type Bag = Record<string, number>;
@@ -97,22 +118,13 @@ const ecosystem = [
   ["Trợ giúp", "/help"],
 ];
 const nav = [
-  ["Mua sắm hòa nhập", "/products?made=1"],
-  ["Câu chuyện", "/community"],
+  ["Mua sắm hòa nhập", "/inclusive"],
+  ["Câu chuyện", "/stories"],
   ["Hàng mới", "/products?sort=new"],
   ["Ưu đãi", "/offers"],
   ["Bộ sưu tập", "/collections"],
   ["Gian hàng", "/stores"],
 ];
-const account = [
-  ["Đơn hàng của tôi", "/orders", Package],
-  ["Sản phẩm yêu thích", "/saved", Heart],
-  ["Giỏ hàng chung", "/shared", Users],
-  ["Tin nhắn", "/messages", MessageCircle],
-  ["Thông tin cá nhân", "/profile", UserRound],
-  ["Kênh người bán", "/seller", Store],
-  ["Trợ giúp", "/help", CircleHelp],
-] as const;
 const slides = [
   [
     "Mỗi sản phẩm.",
@@ -148,7 +160,7 @@ function Categories() {
       {cats.map((n, i) => {
         const Icon = icons[i];
         return (
-          <a key={n} href={category(n)}>
+          <a key={n} href={categoryLink(i)}>
             <span>
               <Icon size={29} />
             </span>
@@ -209,7 +221,10 @@ function Header({
   replaceFilters: Go;
   q: string;
 }) {
-  const { go, open, notify } = useMarket();
+  const { go, open, notify, products } = useMarket();
+  const [recent, setRecent] = useState<string[]>([]);
+  useEffect(() => setRecent(read("recentSearch", [])), []);
+
   const business = path === "/business";
   const view = params.get("view") || "home";
   const active =
@@ -300,6 +315,16 @@ function Header({
                   );
                 return;
               }
+              if (query.trim()) {
+                const next = [
+                  query.trim(),
+                  ...recent.filter((t) => t !== query.trim()),
+                ].slice(0, 6);
+                setRecent(next);
+                try {
+                  save("recentSearch", next);
+                } catch {}
+              }
               go(
                 "/products" +
                   (query.trim()
@@ -311,6 +336,7 @@ function Header({
             <Search aria-hidden="true" className="searchIcon" size={21} />
             <input
               id="query"
+              list={business ? undefined : "search-suggestions"}
               type="search"
               aria-label={
                 business
@@ -331,6 +357,24 @@ function Header({
                       : "Tìm sản phẩm, gian hàng, câu chuyện…"
               }
             />
+            {!business && (
+              <datalist id="search-suggestions">
+                {(query.trim()
+                  ? [
+                      ...new Set([
+                        ...products.map((p) => p.name),
+                        ...shops(products),
+                        ...cats,
+                      ]),
+                    ]
+                      .filter((n) => normalize(n).includes(normalize(query)))
+                      .slice(0, 6)
+                  : recent
+                ).map((n) => (
+                  <option key={n} value={n} />
+                ))}
+              </datalist>
+            )}
             {voice && (
               <button
                 type="button"
@@ -603,18 +647,11 @@ function Cards({ items }: { items: Product[] }) {
             </a>
           </div>
           <button
-            className="cta outline"
+            className="cta"
             disabled={!p.stock}
-            onClick={() => add(p)}
+            onClick={() => add(p, 1, true)}
           >
-            {p.stock ? (
-              <>
-                <ShoppingCart size={18} />
-                Thêm vào giỏ
-              </>
-            ) : (
-              "Hết hàng"
-            )}
+            {p.stock ? "Mua ngay" : "Hết hàng"}
           </button>
         </article>
       ))}
@@ -645,38 +682,33 @@ function Home({ reducedMotion }: { reducedMotion: boolean }) {
   return (
     <div className="shell landing">
       <Hero reducedMotion={reducedMotion} />
+      <Entrances />
+      <Heading title="Khám phá danh mục" href="/categories" />
       <Categories />
-      <Heading title="Sản phẩm nổi bật" href="/products" />
+      <Heading
+        title="Sản phẩm do người khuyết tật làm ra"
+        href="/products?made=1"
+      />
+      <Cards items={products.filter((p) => p.made).slice(0, 5)} />
+      <Heading title="Mỗi sản phẩm, một câu chuyện." href="/stories" />
+      <StoryGrid home />
+      <Offer />
+      <Heading title="Lựa chọn cho mỗi ngày" href="/products" />
       <Cards items={recommended} />
-      <Heading title="Câu chuyện làm nghề" href="/community" />
-      <Stories />
+      <Heading title="Bộ sưu tập dành cho bạn" href="/collections" />
+      <CollectionGrid end={4} />
+      <Heading title="Khám phá thêm" href="/collections" />
+      <CollectionGrid start={4} />
+      <Journey />
+      <Heading title="Khám phá theo nhu cầu" />
+      <NeedsRail />
+      <Heading title="Hàng mới" href="/products?sort=new" />
+      <Cards items={products.slice(-5).reverse()} />
+      <InclusiveLinks />
       <Heading title="Gian hàng nổi bật" href="/stores" />
       <Stores names={shops(products).slice(0, 3)} />
+      <HomeClose />
     </div>
-  );
-}
-function Stories({ q = "" }: { q?: string }) {
-  const stories = [
-    "Từ sợi mây đến chiếc giỏ",
-    "Một ngày ở xưởng gốm",
-    "Giữ nét riêng trong từng mũi chỉ",
-  ]
-    .map((title, i) => ({ title, i }))
-    .filter((x) => normalize(x.title).includes(normalize(q)));
-  return stories.length ? (
-    <div className="stories">
-      {stories.map(({ title, i }) => (
-        <a href={"/community?story=" + ["may", "gom", "vai"][i]} key={i}>
-          <img alt="" src={"/story" + (i + 1) + ".jpg"} />
-          <strong>
-            {title}
-            <ArrowRight size={20} />
-          </strong>
-        </a>
-      ))}
-    </div>
-  ) : (
-    <Empty />
   );
 }
 function Stores({ names }: { names: string[] }) {
@@ -787,6 +819,32 @@ function Listing({
     max = params.get("max") || "",
     limit = max && Number(max) >= 0 ? Number(max) : Infinity;
   const [mobile, setMobile] = useState(false);
+  const node = nodes.find((n) => n[0] === params.get("categoryId"));
+  const min = params.get("min") || "";
+  const facets = [
+    ["brand", "Thương hiệu"],
+    ["connection", "Kết nối"],
+    ["type", "Loại tai nghe"],
+    ["color", "Màu sắc"],
+    ["anc", "Chống ồn"],
+    ["mic", "Micrô"],
+  ] as const;
+  const labels: Record<string, string> = {
+    bt: "Bluetooth",
+    wired: "Có dây",
+    over: "Chụp / áp tai",
+    buds: "True Wireless",
+    neck: "Vòng cổ",
+    yes: "Có",
+    no: "Không",
+  };
+  const scope = products.filter(
+    (p) =>
+      (!node || taxon(p).startsWith(node[0])) &&
+      normalize([p.name, p.shop, p.category, spec(p).brand].join(" ")).includes(
+        normalize(q),
+      ),
+  );
   const inclusive = path === "/products" && made && !q && !tab;
   const title =
     path === "/saved"
@@ -797,7 +855,8 @@ function Listing({
           ? "Kết quả cho “" + q + "”"
           : inclusive
             ? "Mua sắm hòa nhập"
-            : cat ||
+            : node?.[1] ||
+              cat ||
               (made
                 ? "Sản phẩm do NKT sản xuất"
                 : order === "new"
@@ -810,14 +869,17 @@ function Listing({
     else p.delete(key);
     return p.size ? path + "?" + p : path;
   }
-  const all = products.filter(
+  const all = scope.filter(
     (p) =>
       (path !== "/saved" || fav.includes(p.id)) &&
       (!made || p.made) &&
       (!cat || p.category === cat) &&
+      p.price >= Number(min) &&
       p.price <= limit &&
-      (!params.has("stock") || p.stock > 0) &&
-      normalize([p.name, p.shop, p.category].join(" ")).includes(normalize(q)),
+      facets.every(([k]) => !params.get(k) || spec(p)[k] === params.get(k)) &&
+      (!params.get("verified") || p.verified) &&
+      (!params.get("rating") || p.rating >= Number(params.get("rating"))) &&
+      (!params.has("stock") || p.stock > 0),
   );
   if (order === "asc" || order === "desc")
     all.sort((a, b) => (a.price - b.price) * (order === "asc" ? 1 : -1));
@@ -836,7 +898,17 @@ function Listing({
   );
   function clearFilters() {
     const next = new URLSearchParams(params);
-    for (const key of ["category", "made", "stock", "max", "page"])
+    for (const key of [
+      "category",
+      "made",
+      "stock",
+      "min",
+      "max",
+      "page",
+      "rating",
+      "verified",
+      ...facets.map(([k]) => k),
+    ])
       next.delete(key);
     replaceFilters(next.size ? path + "?" + next : path);
   }
@@ -860,6 +932,20 @@ function Listing({
           </label>
         ))}
       </fieldset>
+      <label className="priceFilter">
+        Giá tối thiểu (₫)
+        <input
+          type="number"
+          name="min"
+          min="0"
+          value={min}
+          placeholder="0"
+          onChange={(e) => {
+            if (Number(e.target.value) >= 0)
+              replaceFilters(url("min", e.target.value));
+          }}
+        />
+      </label>
       <label className="priceFilter">
         Giá tối đa (₫)
         <input
@@ -897,6 +983,52 @@ function Listing({
         />
         Còn hàng
       </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={params.has("verified")}
+          onChange={(e) =>
+            replaceFilters(url("verified", e.target.checked ? "1" : ""))
+          }
+        />
+        Người bán đã xác minh
+      </label>
+      {facets.map(([k, label]) => {
+        const values = [
+          ...new Set(scope.map((p) => spec(p)[k]).filter(Boolean)),
+        ];
+        return values.length ? (
+          <label key={k} className="priceFilter">
+            {label}
+            <select
+              className="ds-select"
+              value={params.get(k) || ""}
+              onChange={(e) => replaceFilters(url(k, e.target.value))}
+            >
+              <option value="">Tất cả</option>
+              {values.map((v) => (
+                <option key={v} value={v}>
+                  {labels[v] || v}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null;
+      })}
+      {scope.some((p) => p.rating > 0) && (
+        <label className="priceFilter">
+          Đánh giá
+          <select
+            className="ds-select"
+            value={params.get("rating") || ""}
+            onChange={(e) => replaceFilters(url("rating", e.target.value))}
+          >
+            <option value="">Tất cả</option>
+            <option value="4">Từ 4 sao</option>
+            <option value="4.5">Từ 4,5 sao</option>
+          </select>
+        </label>
+      )}
       <button type="button" className="clearFilters" onClick={clearFilters}>
         Xóa bộ lọc
       </button>
@@ -943,14 +1075,53 @@ function Listing({
           ))}
         </div>
       )}
+      {node && (
+        <a className="ds-link" href={"/category?categoryId=" + node[0]}>
+          Về trang ngành hàng
+        </a>
+      )}
+      {q && path === "/products" && !tab && (
+        <div className="ds-rail">
+          {Array.from(new Set(scope.map((p) => p.category))).map((c) => (
+            <a
+              key={c}
+              href={url("category", cat === c ? "" : c)}
+              aria-current={c === cat ? "page" : undefined}
+            >
+              {c}
+            </a>
+          ))}
+        </div>
+      )}
       {tab === "stores" || path === "/stores" ? (
-        <Stores
-          names={shops(products).filter((n) =>
-            normalize(n).includes(normalize(q)),
-          )}
-        />
+        <>
+          <div className="ds-row">
+            {path === "/stores" && (
+              <input
+                type="search"
+                aria-label="Tìm gian hàng"
+                className="ds-input"
+                placeholder="Tìm gian hàng"
+                value={q}
+                onChange={(e) => replaceFilters(url("q", e.target.value))}
+              />
+            )}
+            <label>
+              <input
+                type="checkbox"
+                checked={params.has("verified")}
+                onChange={(e) =>
+                  replaceFilters(url("verified", e.target.checked ? "1" : ""))
+                }
+              />{" "}
+              Đã xác minh
+            </label>
+            <span role="status">{shops(all).length} gian hàng</span>
+          </div>
+          <Stores names={shops(all).sort((a, b) => a.localeCompare(b, "vi"))} />
+        </>
       ) : tab === "stories" ? (
-        <Stories q={q} />
+        <StoryGrid q={q} />
       ) : path === "/saved" ? (
         all.length ? (
           <Cards items={all} />
@@ -987,7 +1158,22 @@ function Listing({
             {all.length ? (
               <Cards items={all.slice((page - 1) * 12, page * 12)} />
             ) : (
-              <Empty />
+              <div className="surface blank">
+                <h2>Không tìm thấy sản phẩm</h2>
+                <p>
+                  {min && Number(min) > limit
+                    ? "Giá tối thiểu phải nhỏ hơn hoặc bằng giá tối đa."
+                    : "Thử từ khóa khác hoặc điều chỉnh bộ lọc."}
+                </p>
+                <div className="ds-row">
+                  <button className="cta outline" onClick={clearFilters}>
+                    Bỏ các điều kiện lọc
+                  </button>
+                  <a className="cta" href="/categories">
+                    Xem danh mục
+                  </a>
+                </div>
+              </div>
             )}
             {all.length > 12 && (
               <nav className="pages" aria-label="Phân trang">
@@ -1019,6 +1205,17 @@ function Listing({
 }
 function Detail({ p }: { p: Product }) {
   const { add, open, products, notify } = useMarket();
+  useEffect(() => {
+    try {
+      save(
+        "viewed",
+        [
+          p.id,
+          ...read<string[]>("viewed", []).filter((id) => id !== p.id),
+        ].slice(0, 50),
+      );
+    } catch {}
+  }, [p.id]);
   const [n, set] = useState(1),
     [zoom, z] = useState(false);
   return (
@@ -1034,6 +1231,11 @@ function Detail({ p }: { p: Product }) {
         <div className="choices">
           <h1>{p.name}</h1>
           <strong>{money(p.price)}</strong>
+          {p.rating > 0 && (
+            <p>
+              {p.rating}/5 · {spec(p).reviews} đánh giá minh họa
+            </p>
+          )}
           {p.made && (
             <button className="trustBtn" onClick={() => open("trust")}>
               <Badge made /> <CircleHelp size={16} />
@@ -1143,6 +1345,12 @@ function Detail({ p }: { p: Product }) {
           Sao chép liên kết
         </button>
       </section>
+      <div className="ds-rail">
+        <a href="/policy?id=shipping">Vận chuyển</a>
+        <a href="/policy?id=returns">Đổi trả và hoàn tiền</a>
+        <a href="/trust">Thông tin xác minh</a>
+      </div>
+      <ShopReviews items={[p]} />
       <Heading title="Có thể bạn cũng thích" />
       <Cards
         items={products
@@ -1162,7 +1370,7 @@ function Detail({ p }: { p: Product }) {
     </div>
   );
 }
-function Shop({ shop }: { shop: string }) {
+function Shop({ shop, tab }: { shop: string; tab: string }) {
   const { products, open } = useMarket();
   const [following, set] = useState<string[]>([]);
   useEffect(() => set(read("following", [])), []);
@@ -1198,94 +1406,263 @@ function Shop({ shop }: { shop: string }) {
           Nhắn tin
         </a>
       </section>
-      <Heading title="Sản phẩm của gian hàng" />
-      <Cards items={items} />
+      <nav className="tabs" aria-label="Thông tin gian hàng">
+        {[
+          ["", "Sản phẩm"],
+          ["about", "Giới thiệu"],
+          ["reviews", "Đánh giá"],
+        ].map(([id, label]) => (
+          <a
+            key={id}
+            href={storeUrl(shop) + (id ? "&tab=" + id : "")}
+            aria-current={id === tab ? "page" : undefined}
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+      {tab === "reviews" ? (
+        <ShopReviews items={items} />
+      ) : tab === "about" ? (
+        <section className="ds-review">
+          <h2>Giới thiệu {shop}</h2>
+          <p>
+            {items.length} sản phẩm ·{" "}
+            {Array.from(new Set(items.map((p) => p.category))).join(", ")}
+          </p>
+          {Object.entries(claims)
+            .filter(([, names]) => names.includes(shop))
+            .map(([id]) => (
+              <p key={id}>
+                <a className="ds-link" href={"/trust?id=" + id}>
+                  {id === "owned"
+                    ? "Gian hàng NKT làm chủ"
+                    : "Doanh nghiệp Vì NKT"}{" "}
+                  · Nhãn minh họa
+                </a>
+              </p>
+            ))}
+          <a className="ds-link" href="/policy">
+            Xem chính sách mua hàng
+          </a>
+        </section>
+      ) : (
+        <>
+          <Heading title="Sản phẩm của gian hàng" />
+          <Cards items={items} />
+        </>
+      )}
     </div>
   ) : (
     <Empty />
   );
 }
-function Account({ profile }: { profile: boolean }) {
-  const { go, notify } = useMarket();
-  const [name, setName] = useState("Minh Anh");
-  useEffect(() => setName(read("name", "Minh Anh")), []);
-  return (
-    <div className="shell browse">
-      <Crumb name="Tài khoản" />
-      <section className="surface accountBox">
-        {profile ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              save("name", name.trim());
-              go("/account");
-              notify("Đã cập nhật thông tin");
-            }}
-          >
-            <h1>Thông tin cá nhân</h1>
-            <label>
-              Tên hiển thị
-              <input
-                required
-                pattern=".*\S.*"
-                value={name}
-                maxLength={64}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </label>
-            <button className="cta">Lưu thay đổi</button>
-          </form>
-        ) : (
-          <>
-            <h1>Xin chào, {name}</h1>
-            <p>Tài khoản trải nghiệm</p>
-            {account.map(([title, url, Icon]) => (
-              <a key={url} href={url}>
-                <Icon />
-                {title}
-                <ChevronRight />
-              </a>
-            ))}
-          </>
-        )}
-      </section>
-    </div>
+function DiscoveryPage({
+  path,
+  params,
+  replace,
+}: {
+  path: string;
+  params: URLSearchParams;
+  replace: Go;
+}) {
+  const { products } = useMarket();
+  const id = params.get("id") || "",
+    cat =
+      params.get("category") ||
+      (path === "/collections/detail" ? "Thủ công" : "");
+  const node =
+    path === "/category"
+      ? nodes.find((n) => n[0] === (params.get("categoryId") || id || "C04"))
+      : undefined;
+  const collection = collections.find((c) => c[1] === cat);
+  const group = path.split("/").pop() || "";
+  const title =
+    (
+      {
+        "/categories": "Tất cả danh mục",
+        "/category": node?.[1],
+        "/inclusive": "Mua sắm hòa nhập",
+        "/inclusive/owned": "Gian hàng NKT làm chủ",
+        "/inclusive/benefiting": "Doanh nghiệp Vì NKT",
+        "/stories": "Câu chuyện làm nghề",
+        "/stories/detail": "Chi tiết câu chuyện",
+        "/offers": "Ưu đãi",
+        "/collections": "Bộ sưu tập",
+        "/collections/detail": collection?.[0],
+      } as Record<string, string | undefined>
+    )[path] || "Khám phá";
+  const items = products.filter((p) =>
+    node ? taxon(p).startsWith(node[0]) : p.category === cat,
   );
-}
-function Extras({ offers }: { offers: boolean }) {
+  const url = node ? "/products?categoryId=" + node[0] : category(cat);
   return (
     <div className="shell browse">
-      <Crumb name={offers ? "Ưu đãi" : "Bộ sưu tập"} />
-      {offers ? (
-        <div className="surface blank">
-          <Gift size={36} />
-          <h1>Ưu đãi</h1>
-          <p>
-            Nhập mã ENAB10 trong giỏ hàng để giảm 10%, tối đa 30.000₫ cho mỗi
-            đơn trải nghiệm.
-          </p>
-          <a className="cta" href="/products?max=200000">
-            Sản phẩm đến 200.000₫
-          </a>
-        </div>
+      <Crumb name={title} />
+      {path === "/categories" ? (
+        <Directory products={products} params={params} replace={replace} />
+      ) : path === "/stories/detail" ? (
+        <StoryDetail
+          id={id || params.get("story") || "weave"}
+          related={(ids) => (
+            <>
+              <Heading title="Sản phẩm cùng ngành" />
+              <Cards
+                items={products.filter((p) => ids.includes(Number(p.id)))}
+              />
+            </>
+          )}
+        />
+      ) : path === "/category" || path === "/collections/detail" ? (
+        <>
+          <section className="ds-hero">
+            <div>
+              <span className="ds-kicker">
+                {node ? "Ngành hàng" : "Bộ sưu tập"}
+              </span>
+              <h1>{title}</h1>
+              <a className="cta" href={items.length ? url : "/categories"}>
+                {items.length
+                  ? "Xem " + items.length + " sản phẩm"
+                  : "Khám phá ngành hàng khác"}
+              </a>
+            </div>
+            {items.length > 0 && (
+              <img
+                src={
+                  collection
+                    ? "/" + collection[2] + ".jpg"
+                    : node?.[0] === "C04"
+                      ? "/tech.jpg"
+                      : items[0].image
+                }
+                alt=""
+              />
+            )}
+          </section>
+          {node && (
+            <nav className="ds-rail" aria-label="Danh mục liên quan">
+              <a href="/categories">Tất cả danh mục</a>
+              {nodes
+                .filter((n) => node[0].startsWith(n[0] + "-"))
+                .concat(node[2])
+                .map((n) => (
+                  <a key={n[0]} href={"/category?categoryId=" + n[0]}>
+                    {n[1]}
+                  </a>
+                ))}
+            </nav>
+          )}
+          {items.length ? (
+            <>
+              {node?.[0] === "C04" && (
+                <>
+                  <Heading title="Khám phá theo nhu cầu" />
+                  <div className="ds-rail">
+                    {[
+                      ["Làm việc và học tập", "C04-02"],
+                      ["Âm thanh và giải trí", "C04-03"],
+                      ["Công nghệ di động", "C04-01"],
+                      ["Phụ kiện", "C04-04"],
+                    ].map(([label, code]) => (
+                      <a key={code} href={"/category?categoryId=" + code}>
+                        {label}
+                      </a>
+                    ))}
+                  </div>
+                </>
+              )}
+              <Heading title="Sản phẩm nổi bật" href={url} />
+              <Cards items={items.slice(0, 5)} />
+              {items.length > 5 && (
+                <>
+                  <Heading title="Hàng mới" href={url + "&sort=new"} />
+                  <Cards items={items.slice(-5).reverse()} />
+                </>
+              )}
+              <Heading title="Gian hàng trong danh mục" />
+              <Stores names={shops(items)} />
+            </>
+          ) : (
+            <p role="status">Chưa có sản phẩm trong danh mục này.</p>
+          )}
+        </>
       ) : (
         <>
-          <h1>Bộ sưu tập</h1>
-          <div className="stories">
-            {[
-              ["Góc sống mỗi ngày", "Gia dụng", "home"],
-              ["Quà tặng thủ công", "Thủ công", "craft"],
-              ["Chăm sóc bản thân", "Làm đẹp", "beauty"],
-            ].map(([title, c, img]) => (
-              <a key={c} href={category(c)}>
-                <img alt="" src={"/" + img + ".jpg"} />
-                <strong>
-                  {title}
-                  <ArrowRight />
-                </strong>
+          <h1>{title}</h1>
+          {path === "/offers" ? (
+            <Offer details />
+          ) : path === "/collections" ? (
+            <CollectionGrid />
+          ) : path === "/stories" ? (
+            <>
+              <p>
+                Câu chuyện từ báo chí. Hình ảnh minh họa, nhân vật không đại
+                diện cho các gian hàng trải nghiệm.
+              </p>
+              <StoryGrid />
+            </>
+          ) : path === "/inclusive" ? (
+            <>
+              <section className="inclusiveIntro">
+                <div>
+                  <h2>
+                    Chọn sản phẩm.
+                    <br />
+                    Mở thêm cơ hội.
+                  </h2>
+                  <p>
+                    Tìm hiểu vai trò của người khuyết tật (NKT) trong từng sản
+                    phẩm, gian hàng và doanh nghiệp.
+                  </p>
+                  <a href="/trust">
+                    Tìm hiểu cách xác minh <ArrowRight size={18} />
+                  </a>
+                </div>
+                <img alt="" src="/story3.jpg" />
+              </section>
+              <InclusiveLinks />
+              <Heading title="Sản phẩm NKT sản xuất" href="/products?made=1" />
+              <Cards items={products.filter((p) => p.made).slice(0, 5)} />
+              {Object.entries(claims).map(([key, names]) => (
+                <section key={key}>
+                  <Heading
+                    title={
+                      key === "owned"
+                        ? "Gian hàng NKT làm chủ"
+                        : "Doanh nghiệp Vì NKT"
+                    }
+                    href={"/inclusive/" + key}
+                  />
+                  <Stores names={names} />
+                </section>
+              ))}
+              <Heading title="Khám phá theo ngành hàng" href="/categories" />
+              <div className="ds-rail">
+                {cats.map((c) => (
+                  <a key={c} href={category(c) + "&made=1"}>
+                    {c}
+                  </a>
+                ))}
+              </div>
+              <Heading title="Câu chuyện phía sau giá trị" href="/stories" />
+              <StoryGrid home />
+              <HomeClose />
+            </>
+          ) : (
+            <>
+              <p>
+                {group === "owned"
+                  ? "Người khuyết tật sở hữu và điều hành gian hàng."
+                  : "Doanh nghiệp có cơ chế tạo lợi ích kinh tế cho người khuyết tật."}{" "}
+                Dữ liệu minh họa, nhãn không áp dụng cho từng sản phẩm.
+              </p>
+              <a className="ds-link" href={"/trust?id=" + group}>
+                Xem phạm vi xác minh
               </a>
-            ))}
-          </div>
+              <Stores names={claims[group] || []} />
+            </>
+          )}
         </>
       )}
     </div>
@@ -1314,9 +1691,38 @@ export default function Marketplace({
     [motion, setMotion] = useState(false),
     [loaded, ready] = useState(false),
     [error, fail] = useState(false);
-  const [path, search] = route.split("?"),
+  const [requested, search] = route.split("?"),
+    path =
+      requested === "/product"
+        ? "/product/" + (new URLSearchParams(search).get("id") || "")
+        : (
+            {
+              "/home": "/",
+              "/search": "/products",
+              "/inclusive/made": "/products",
+              "/auth": "/account",
+              "/account/messages": "/messages",
+              "/account/orders": "/orders",
+              "/rfq": "/business",
+              "/business/catalogue": "/business",
+              "/sell": "/seller",
+            } as Record<string, string>
+          )[requested] || requested,
     params = new URLSearchParams(search),
     p = products.find((x) => x.id === path.slice(9));
+  if (requested === "/inclusive/made") params.set("made", "1");
+  if (requested === "/auth") params.set("view", "signin");
+  if (requested === "/rfq") params.set("view", "new");
+  if (requested === "/business/catalogue") params.set("view", "catalog");
+  if (requested === "/store" && !params.has("shop"))
+    params.set("shop", params.get("name") || "Nhà Mây");
+  const purchase =
+    path === "/checkout" && params.has("buy")
+      ? {
+          id: params.get("buy")!,
+          quantity: Number(params.get("quantity") ?? 1),
+        }
+      : undefined;
   const checkout = [
     "/cart",
     "/checkout",
@@ -1400,16 +1806,20 @@ export default function Marketplace({
     }
   }
   function add(item: Product, n = 1, buy = false) {
+    if (buy) {
+      go(
+        "/checkout?" +
+          new URLSearchParams({ buy: item.id, quantity: String(n) }),
+      );
+      return;
+    }
     const qty = (cart[item.id] || 0) + n;
     if (qty > item.stock) {
       notify("Vượt số lượng có sẵn. Vui lòng kiểm tra giỏ hàng.");
       return;
     }
     setCart({ ...cart, [item.id]: qty });
-    if (buy) {
-      save("checkout-source", "personal");
-      go("/checkout");
-    } else notify("Đã thêm vào giỏ hàng");
+    notify("Đã thêm vào giỏ hàng");
   }
   function like(id: string) {
     const next = fav.includes(id) ? fav.filter((f) => f !== id) : [...fav, id];
@@ -1473,9 +1883,18 @@ export default function Marketplace({
           ) : path === "/" ? (
             <Home reducedMotion={motion} />
           ) : checkout ? (
-            <Checkout {...{ path, cart, setCart, products, go }} />
+            <Checkout
+              key={purchase ? route : "cart"}
+              {...{ path, cart, setCart, products, go, purchase }}
+            />
           ) : path === "/seller" ? (
-            <Seller {...{ go, publish }} />
+            <Seller
+              key={route}
+              start={
+                requested === "/sell" ? "onboarding" : params.get("section")
+              }
+              {...{ go, publish }}
+            />
           ) : [
               "/messages",
               "/business",
@@ -1484,10 +1903,18 @@ export default function Marketplace({
               "/help",
               "/admin",
             ].includes(path) ? (
-            <Portals path={route} go={go} products={products} />
+            <Portals
+              path={requested === path ? route : path + "?" + params}
+              go={go}
+              products={products}
+            />
           ) : ["/products", "/saved", "/stores"].includes(path) ? (
             <Listing
-              key={JSON.stringify([path, params.get("q"), params.get("tab")])}
+              key={JSON.stringify([
+                path,
+                path === "/stores" ? "" : params.get("q"),
+                params.get("tab"),
+              ])}
               path={path}
               params={params}
               replaceFilters={replaceFilters}
@@ -1495,11 +1922,42 @@ export default function Marketplace({
           ) : path.startsWith("/product/") && p ? (
             <Detail key={p.id} p={p} />
           ) : path === "/store" ? (
-            <Shop shop={params.get("shop") || ""} />
+            <Shop
+              key={route}
+              tab={params.get("tab") || ""}
+              shop={params.get("shop") || ""}
+            />
           ) : ["/account", "/profile"].includes(path) ? (
-            <Account profile={path === "/profile"} />
-          ) : ["/offers", "/collections"].includes(path) ? (
-            <Extras offers={path === "/offers"} />
+            <BuyerAccount
+              key={route}
+              params={params}
+              products={products}
+              go={go}
+              favorites={fav}
+              openAccess={() => open("access")}
+              profile={path === "/profile"}
+            />
+          ) : [
+              "/offers",
+              "/collections",
+              "/collections/detail",
+              "/stories",
+              "/stories/detail",
+              "/categories",
+              "/category",
+              "/inclusive",
+              "/inclusive/owned",
+              "/inclusive/benefiting",
+            ].includes(path) ? (
+            <DiscoveryPage
+              path={path}
+              params={params}
+              replace={replaceFilters}
+            />
+          ) : ["/trust", "/impact", "/policy", "/about", "/contact"].includes(
+              path,
+            ) ? (
+            <Information key={route} path={path} id={params.get("id") || ""} />
           ) : (
             <Empty />
           )}
@@ -1524,8 +1982,14 @@ export default function Marketplace({
               <a href="/business">Business</a>
             )}
             <a href="/help">Trợ giúp</a>
+            <a href="/policy">Chính sách</a>
+            <a href="/about">Về enab.</a>
+            <a href="/impact">Tác động xã hội</a>
+            <a href="/contact">Liên hệ</a>
             <button onClick={() => open("trust")}>Nhãn xác minh</button>
-            {path !== "/business" && <a href="/admin">Quản trị</a>}
+            {path !== "/business" && (
+              <a href="/admin?section=login">Quản trị</a>
+            )}
             <p>
               Bản trải nghiệm · Ảnh và nhãn xác minh mang tính minh họa. Không
               có giao dịch thật. NKT là người khuyết tật.
@@ -1550,6 +2014,9 @@ export default function Marketplace({
             ) : sheet === "cats" ? (
               <>
                 <Categories />
+                <a className="ds-link" href="/categories">
+                  Tất cả danh mục
+                </a>
                 <a className="cta" href="/products">
                   Xem tất cả sản phẩm
                 </a>
@@ -1568,7 +2035,7 @@ export default function Marketplace({
                   ),
                   ...(path === "/business"
                     ? []
-                    : [...nav, ["Danh mục", "/products"]]),
+                    : [...nav, ["Danh mục", "/categories"]]),
                   ["Tài khoản", "/account"],
                 ].map(([n, u]) => (
                   <a key={n} href={u}>
@@ -1635,6 +2102,9 @@ export default function Marketplace({
                   Người khuyết tật tham gia sản xuất mặt hàng cụ thể. Nhãn không
                   áp dụng cho mọi sản phẩm của gian hàng.
                 </p>
+                <a className="ds-link" href="/trust">
+                  Trung tâm xác minh
+                </a>
               </>
             )}
           </Sheet>

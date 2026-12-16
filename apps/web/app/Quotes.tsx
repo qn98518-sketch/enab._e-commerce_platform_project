@@ -38,7 +38,12 @@ type Draft = {
   date: string;
   notes: string;
 };
-type Quote = { unitPrice: number; terms: string; delivery: string };
+type Quote = {
+  unitPrice: number;
+  terms: string;
+  delivery: string;
+  tier?: { quantity: number; price: number };
+};
 type Request = {
   id: string;
   item: Pick<Product, "id" | "name" | "shop" | "image" | "variant">;
@@ -424,7 +429,27 @@ function SellerResponse({
       );
       return;
     }
-    respond("quoted", { unitPrice, terms, delivery });
+    const quantity = Number(data.get("tierQuantity")),
+      price = Number(data.get("tierPrice"));
+    if (
+      (quantity || price) &&
+      (!Number.isSafeInteger(quantity) ||
+        quantity <= request.quantity ||
+        !Number.isSafeInteger(price) ||
+        price <= 0 ||
+        price >= unitPrice)
+    ) {
+      setError(
+        "Mốc số lượng cần cao hơn yêu cầu hiện tại và đơn giá cần thấp hơn giá gốc.",
+      );
+      return;
+    }
+    respond("quoted", {
+      unitPrice,
+      terms,
+      delivery,
+      tier: quantity ? { quantity, price } : undefined,
+    });
   }
 
   if (request.status === "declined" || request.status === "quoted") return null;
@@ -459,6 +484,29 @@ function SellerResponse({
                 />
               </label>
             </div>
+            <details className="rq-extra">
+              <summary>Giá theo số lượng (tùy chọn)</summary>
+              <div className="pt-form-row">
+                <label>
+                  Từ số lượng
+                  <input
+                    name="tierQuantity"
+                    type="number"
+                    min={request.quantity + 1}
+                    max={1000000}
+                  />
+                </label>
+                <label>
+                  Đơn giá ưu đãi (₫)
+                  <input
+                    type="number"
+                    name="tierPrice"
+                    min={1}
+                    max={1000000000}
+                  />
+                </label>
+              </div>
+            </details>
             <label>
               Điều kiện báo giá
               <textarea
@@ -625,6 +673,12 @@ function RequestDetail({
               <dd>{displayDate(quote.delivery)}</dd>
             </div>
           </dl>
+          {quote.tier && (
+            <p>
+              Từ {number.format(quote.tier.quantity)} sản phẩm ·{" "}
+              {money(quote.tier.price)} / sản phẩm
+            </p>
+          )}
           <div className="rq-notes">
             <strong>Điều kiện báo giá</strong>
             <p>{quote.terms}</p>
@@ -663,16 +717,131 @@ function RequestDetail({
         </div>
       )}
       {!seller && quote && request.status === "quoted" && (
-        <QuoteFollowup
-          key={request.id}
-          followup={request.followup}
-          save={(changes) => saveFollowup(request.id, changes)}
-        />
+        <>
+          <PurchasePreview
+            key={"po" + request.id}
+            request={request}
+            save={(changes) => saveFollowup(request.id, changes)}
+          />
+          <QuoteFollowup
+            key={request.id}
+            followup={request.followup}
+            save={(changes) => saveFollowup(request.id, changes)}
+          />
+        </>
       )}
     </section>
   );
 }
 
+function CompareQuotes({ requests }: { requests: Request[] }) {
+  const choices = requests.filter((r) => r.status === "quoted" && r.quote);
+  const [chosen, choose] = useState<string[]>([]);
+  if (choices.length < 2) return null;
+  return (
+    <details className="rq-extra pt-card pt-panel">
+      <summary>So sánh báo giá ({choices.length})</summary>
+      <p>
+        Chọn các báo giá để đối chiếu. Tổng tiền hàng chưa bao gồm chi phí ngoài
+        báo giá.
+      </p>
+      {choices.map((r) => (
+        <label key={r.id}>
+          <input
+            type="checkbox"
+            checked={chosen.includes(r.id)}
+            onChange={(e) =>
+              choose(
+                e.target.checked
+                  ? [...chosen, r.id]
+                  : chosen.filter((id) => id !== r.id),
+              )
+            }
+          />{" "}
+          {r.id} · {r.item.shop} · {r.item.name}
+        </label>
+      ))}
+      {chosen.length > 1 && (
+        <div className="rq-compare">
+          {choices
+            .filter((r) => chosen.includes(r.id))
+            .map((r) => (
+              <article key={r.id}>
+                <a className="biz-link" href={rfqUrl("requests", { id: r.id })}>
+                  {r.id} · {r.item.shop}
+                </a>
+                <h3>{r.item.name}</h3>
+                <p>
+                  {r.quantity} × {money(r.quote!.unitPrice)}
+                </p>
+                <strong>{money(r.quantity * r.quote!.unitPrice)}</strong>
+                <p>Giao dự kiến {displayDate(r.quote!.delivery)}</p>
+                <p>{r.quote!.terms}</p>
+              </article>
+            ))}
+        </div>
+      )}
+    </details>
+  );
+}
+function PurchasePreview({
+  request,
+  save,
+}: {
+  request: Request;
+  save: (changes: Partial<Followup>) => boolean;
+}) {
+  const [message, setMessage] = useState("");
+  const purchase = request.followup?.purchase;
+  return (
+    <details className="rq-extra">
+      <summary>Phiếu đặt hàng và phê duyệt nội bộ</summary>
+      <p>
+        Bản thử nghiệm trên thiết bị này. Phiếu không tạo giao dịch và không gửi
+        tới nhà cung cấp.
+      </p>
+      <form
+        className="pt-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const data = new FormData(e.currentTarget);
+          const code = String(data.get("code")).trim();
+          if (!code) return;
+          setMessage(
+            save({ purchase: { code, stage: String(data.get("stage")) } })
+              ? "Đã lưu trạng thái phiếu trên thiết bị."
+              : "Không lưu được phiếu.",
+          );
+        }}
+      >
+        <label>
+          Mã phiếu đặt hàng (PO)
+          <input
+            name="code"
+            defaultValue={purchase?.code || "PO-" + request.id}
+            required
+            maxLength={60}
+            pattern=".*\S.*"
+          />
+        </label>
+        <label>
+          Trạng thái phê duyệt mẫu
+          <select name="stage" defaultValue={purchase?.stage || "Bản nháp"}>
+            <option>Bản nháp</option>
+            <option>Chờ phê duyệt</option>
+            <option>Đã phê duyệt</option>
+            <option>Cần chỉnh sửa</option>
+          </select>
+        </label>
+        <button className="pt-button pt-outline">Lưu phiếu mẫu</button>
+        <span role="status">{message}</span>
+      </form>
+      <a href="/help?view=new" className="biz-link">
+        Liên hệ hỗ trợ về giao dịch
+      </a>
+    </details>
+  );
+}
 export default function Quotes({
   products,
   go,
@@ -793,6 +962,7 @@ export default function Quotes({
           {seller && (
             <Feedback text="Hộp thư mô phỏng trên thiết bị này. Phản hồi sẽ xuất hiện trong lịch sử của người mua." />
           )}
+          {!seller && requests && <CompareQuotes requests={requests} />}
           {requests === null ? (
             <p role="status">Đang tải yêu cầu báo giá…</p>
           ) : requests.length === 0 ? (

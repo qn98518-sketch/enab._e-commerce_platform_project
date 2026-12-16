@@ -30,64 +30,17 @@ import "./portals.css";
 import Business from "./Business";
 import { businessProducts } from "./businessCatalog";
 
-import { readLocal, writeLocal } from "./demoStore";
-type Go = (path: string) => void;
-
-function useLocal<T>(key: string, initial: T) {
-  const [value, setValue] = useState(initial);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    try {
-      setValue(readLocal(key, initial));
-    } catch {
-      // The demo remains usable when browser storage is unavailable.
-    }
-    setLoaded(true);
-  }, [key]);
-
-  useEffect(() => {
-    if (!loaded) return;
-    try {
-      writeLocal(key, value);
-    } catch {
-      // Keep the current value in memory.
-    }
-  }, [key, loaded, value]);
-
-  return [value, setValue] as const;
-}
-
-function Heading({
-  title,
-  description,
-  go,
-  action,
-}: {
-  title: string;
-  description: string;
-  go: Go;
-  action?: ReactNode;
-}) {
-  return (
-    <>
-      <nav className="pt-crumb" aria-label="Đường dẫn">
-        <button type="button" onClick={() => go("/")}>
-          Trang chủ
-        </button>
-        <ChevronRight size={14} />
-        <span aria-current="page">{title}</span>
-      </nav>
-      <div className="pt-heading">
-        <div>
-          <h1>{title}</h1>
-          <p>{description}</p>
-        </div>
-        {action}
-      </div>
-    </>
-  );
-}
+import { Heading, useLocal, type Go } from "./PortalUI";
+import {
+  AcademySessions,
+  type AdminDecision,
+  AcademyExercise,
+  HelpRequests,
+  CommunityBoard,
+  CommunityResources,
+  AdminOperations,
+  AdminNavigation,
+} from "./PortalExtensions";
 
 const chatInitial = [
   {
@@ -604,9 +557,24 @@ const lessons = [
   },
 ];
 
-function Academy({ go, lessonId }: { go: Go; lessonId: string | null }) {
+function Academy({
+  go,
+  lessonId,
+  view,
+}: {
+  go: Go;
+  lessonId: string | null;
+  view: string | null;
+}) {
+  const [query, setQuery] = useState("");
   const [completed, setCompleted] = useLocal<string[]>("enab-lessons-v1", []);
   const lesson = lessons.find((item) => item.id === lessonId);
+  const visibleLessons = lessons.filter((item) =>
+    item.title
+      .toLocaleLowerCase("vi")
+      .includes(query.trim().toLocaleLowerCase("vi")),
+  );
+  if (view === "sessions") return <AcademySessions go={go} />;
   if (lesson)
     return (
       <>
@@ -617,7 +585,7 @@ function Academy({ go, lessonId }: { go: Go; lessonId: string | null }) {
           action={
             <button
               className="pt-button pt-outline"
-              onClick={() => go("/academy")}
+              onClick={() => go("/academy?view=courses")}
             >
               <ArrowLeft size={18} /> Tất cả bài học
             </button>
@@ -634,6 +602,7 @@ function Academy({ go, lessonId }: { go: Go; lessonId: string | null }) {
                 <p>{content}</p>
               </section>
             ))}
+            <AcademyExercise key={lesson.id} lessonId={lesson.id} />
             <button
               className="pt-button pt-primary"
               disabled={completed.includes(lesson.id)}
@@ -675,36 +644,63 @@ function Academy({ go, lessonId }: { go: Go; lessonId: string | null }) {
         description="Học kỹ năng bán hàng theo từng tác vụ, theo nhịp của bạn."
         go={go}
       />
-      <div className="pt-editorial-hero pt-academy-hero">
-        <div>
-          <span className="pt-tag">
-            <BookOpen size={16} /> enab. Academy
-          </span>
-          <h2>Học để bán hàng tự tin hơn</h2>
-          <p>
-            Từ đăng sản phẩm đến giao hàng, mỗi bài học giúp bạn thực hành một
-            kỹ năng cụ thể.
-          </p>
-          <button
-            className="pt-button pt-primary"
-            onClick={() => go("/academy?lesson=listing")}
-          >
-            Mở bài học đầu tiên <ArrowRight size={18} />
-          </button>
+      <nav className="pt-route-links" aria-label="Điều hướng Academy">
+        <a href="/academy" aria-current={!view ? "page" : undefined}>
+          Tổng quan
+        </a>
+        <a
+          href="/academy?view=courses"
+          aria-current={view === "courses" ? "page" : undefined}
+        >
+          Danh mục học liệu
+        </a>
+        <a href="/academy?view=sessions">Buổi học & chuyên gia</a>
+      </nav>
+      {view !== "courses" && (
+        <div className="pt-editorial-hero pt-academy-hero">
+          <div>
+            <span className="pt-tag">
+              <BookOpen size={16} /> enab. Academy
+            </span>
+            <h2>Học để bán hàng tự tin hơn</h2>
+            <p>
+              Từ đăng sản phẩm đến giao hàng, mỗi bài học giúp bạn thực hành một
+              kỹ năng cụ thể.
+            </p>
+            <button
+              className="pt-button pt-primary"
+              onClick={() => go("/academy?lesson=listing")}
+            >
+              Mở bài học đầu tiên <ArrowRight size={18} />
+            </button>
+          </div>
+          <img
+            src="/story1.jpg"
+            alt="Người thợ đang hoàn thiện sản phẩm tại xưởng"
+          />
         </div>
-        <img
-          src="/story1.jpg"
-          alt="Người thợ đang hoàn thiện sản phẩm tại xưởng"
-        />
-      </div>
+      )}
       <div className="pt-section-top pt-list-heading">
         <h2>Bài học dành cho người bán</h2>
         <p>
           {completed.length}/{lessons.length} bài đã hoàn thành
         </p>
       </div>
+      {view === "courses" && (
+        <label className="pt-search-label">
+          Tìm bài học
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+      )}
+      {!visibleLessons.length && (
+        <p role="status">Không tìm thấy bài học phù hợp.</p>
+      )}
       <div className="pt-tiles">
-        {lessons.map((item) => (
+        {visibleLessons.map((item) => (
           <article className="pt-card pt-tile" key={item.id}>
             <img src={item.image} alt="" />
             <div>
@@ -762,10 +758,28 @@ const stories = [
   },
 ];
 
-function Community({ go, storyId }: { go: Go; storyId: string | null }) {
+function Community({
+  go,
+  storyId,
+  params,
+}: {
+  go: Go;
+  storyId: string | null;
+  params: URLSearchParams;
+}) {
   const [saved, setSaved] = useLocal<string[]>("enab-stories-v1", []);
   const [filter, setFilter] = useState<"all" | "saved">("all");
   const story = stories.find((item) => item.id === storyId);
+  const view = params.get("view");
+  if (view === "board")
+    return (
+      <CommunityBoard
+        key={params.get("post") || "feed"}
+        go={go}
+        postId={params.get("post")}
+      />
+    );
+  if (view === "resources") return <CommunityResources go={go} />;
   if (story)
     return (
       <>
@@ -821,6 +835,13 @@ function Community({ go, storyId }: { go: Go; storyId: string | null }) {
         description="Khám phá câu chuyện của những người làm nghề và chia sẻ kinh nghiệm cùng cộng đồng."
         go={go}
       />
+      <nav className="pt-route-links" aria-label="Điều hướng Community">
+        <a href="/community" aria-current="page">
+          Câu chuyện
+        </a>
+        <a href="/community?view=board">Bảng tin & hỏi đáp</a>
+        <a href="/community?view=resources">Mentor & nguồn lực</a>
+      </nav>
       <div className="pt-editorial-hero pt-community-hero">
         <div>
           <span className="pt-tag">
@@ -919,6 +940,9 @@ function Admin({ go }: { go: Go }) {
   const [decisions, setDecisions] = useLocal<
     Record<string, { status: ReviewStatus; reason: string; date: string }>
   >("enab-review-v1", {});
+  const [role] = useLocal("enab-admin-preview-role-v1", "");
+  const [, setLog] = useLocal<AdminDecision[]>("enab-admin-log-v1", []);
+  const canEdit = role !== "Chỉ xem";
   const [filter, setFilter] = useState("all");
   const [selected, setSelected] = useState<string | null>(null);
   const [decision, setDecision] = useState<ReviewStatus>("Đã duyệt");
@@ -939,15 +963,24 @@ function Admin({ go }: { go: Go }) {
 
   function save(event: FormEvent) {
     event.preventDefault();
-    if (!selected || !reason.trim()) return;
+    if (!selected || !reason.trim() || !canEdit) return;
+    const date = new Intl.DateTimeFormat("vi-VN", {
+      dateStyle: "short",
+      timeStyle: "short",
+      timeZone: "Asia/Bangkok",
+    }).format(new Date());
     setDecisions((previous) => ({
       ...previous,
       [selected]: {
         status: decision,
         reason: reason.trim(),
-        date: new Date().toLocaleDateString("vi-VN"),
+        date,
       },
     }));
+    setLog((previous) => [
+      { id: selected, state: decision, note: reason.trim(), date },
+      ...previous,
+    ]);
     setReason("");
   }
 
@@ -958,6 +991,7 @@ function Admin({ go }: { go: Go }) {
         description="Xem và xử lý hồ sơ xác minh trong môi trường mẫu."
         go={go}
       />
+      <AdminNavigation active="verify" />
       <div className="pt-stats">
         {(["Chờ duyệt", "Cần bổ sung", "Đã duyệt"] as const).map((status) => (
           <button
@@ -1065,37 +1099,41 @@ function Admin({ go }: { go: Go }) {
           <p className="pt-muted">
             <LockKeyhole size={16} /> {active.scope} · Thông tin nội bộ
           </p>
-          <form className="pt-form" onSubmit={save}>
-            <label>
-              Quyết định
-              <select
-                value={decision}
-                onChange={(event) =>
-                  setDecision(event.target.value as ReviewStatus)
-                }
+          {canEdit ? (
+            <form className="pt-form" onSubmit={save}>
+              <label>
+                Quyết định
+                <select
+                  value={decision}
+                  onChange={(event) =>
+                    setDecision(event.target.value as ReviewStatus)
+                  }
+                >
+                  <option>Đã duyệt</option>
+                  <option>Cần bổ sung</option>
+                </select>
+              </label>
+              <label>
+                Lý do xử lý
+                <textarea
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  rows={3}
+                  required
+                  maxLength={550}
+                />
+              </label>
+              <button
+                className="pt-button pt-primary"
+                type="submit"
+                disabled={!reason.trim()}
               >
-                <option>Đã duyệt</option>
-                <option>Cần bổ sung</option>
-              </select>
-            </label>
-            <label>
-              Lý do xử lý
-              <textarea
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-                rows={3}
-                required
-                maxLength={550}
-              />
-            </label>
-            <button
-              className="pt-button pt-primary"
-              type="submit"
-              disabled={!reason.trim()}
-            >
-              <ShieldCheck size={18} /> Lưu quyết định
-            </button>
-          </form>
+                <ShieldCheck size={18} /> Lưu quyết định
+              </button>
+            </form>
+          ) : (
+            <p>Vai trò chỉ xem.</p>
+          )}
           {decisions[active.id] && (
             <div className="pt-feedback pt-info" role="status">
               <FileText size={18} />
@@ -1116,30 +1154,35 @@ function Admin({ go }: { go: Go }) {
 
 const questions = [
   {
+    id: "orders",
     category: "Đơn hàng",
     title: "Tôi theo dõi đơn hàng ở đâu?",
     answer:
       "Vào Tài khoản và chọn Đơn hàng. Mở đơn hàng cần xem để kiểm tra trạng thái, sản phẩm đã đặt và địa chỉ nhận.",
   },
   {
+    id: "shops",
     category: "Gian hàng",
     title: "Tôi liên hệ gian hàng như thế nào?",
     answer:
       "Mở Tin nhắn để tiếp tục cuộc trò chuyện. Bạn có thể hỏi về tình trạng hàng, thông số, tùy chỉnh hoặc ngày giao dự kiến.",
   },
   {
+    id: "shipping",
     category: "Giao hàng",
     title: "Phí giao hàng được tính thế nào?",
     answer:
       "Kiểm tra phí giao hàng trong bước thanh toán sau khi chọn địa chỉ nhận. Mức phí có thể thay đổi theo địa chỉ, trọng lượng và phương thức giao.",
   },
   {
+    id: "quotes",
     category: "Business",
     title: "Làm sao để yêu cầu báo giá số lượng lớn?",
     answer:
       "Vào Business, chọn sản phẩm và nhập số lượng, tỉnh/thành và ngày giao mong muốn. Gian hàng sẽ cần xác nhận chi tiết trước khi đặt hàng.",
   },
   {
+    id: "verification",
     category: "Xác minh",
     title: "Nhãn xác minh người bán có ý nghĩa gì?",
     answer:
@@ -1147,7 +1190,7 @@ const questions = [
   },
 ];
 
-function Help({ go }: { go: Go }) {
+function Help({ go, params }: { go: Go; params: URLSearchParams }) {
   const [query, setQuery] = useState("");
   const normalized = query.trim().toLocaleLowerCase("vi");
   const visible = questions.filter((item) =>
@@ -1155,6 +1198,47 @@ function Help({ go }: { go: Go }) {
       .toLocaleLowerCase("vi")
       .includes(normalized),
   );
+  const view = params.get("view");
+  const article = questions.find((item) => item.id === params.get("id"));
+  if (view === "tickets" || view === "new")
+    return (
+      <HelpRequests
+        key={view}
+        go={go}
+        view={view}
+        verification={params.get("topic") === "verification"}
+      />
+    );
+  if (view === "article")
+    return (
+      <>
+        <Heading
+          title={article?.title ?? "Không tìm thấy bài hướng dẫn"}
+          description={
+            article?.category ?? "Chọn một bài khác trong Trung tâm trợ giúp."
+          }
+          go={go}
+          action={
+            <a className="pt-button pt-outline" href="/help">
+              Trung tâm trợ giúp
+            </a>
+          }
+        />
+        {article && (
+          <article className="pt-card pt-panel">
+            <p>{article.answer}</p>
+            <a
+              className="pt-button pt-primary"
+              href={article.id === "verification" ? "/trust" : "/help?view=new"}
+            >
+              {article.id === "verification"
+                ? "Xem Trung tâm xác minh"
+                : "Gửi yêu cầu hỗ trợ"}
+            </a>
+          </article>
+        )}
+      </>
+    );
   return (
     <>
       <Heading
@@ -1162,6 +1246,12 @@ function Help({ go }: { go: Go }) {
         description="Tìm câu trả lời về đơn hàng, gian hàng và các dịch vụ trên enab."
         go={go}
       />
+      <nav className="pt-route-links" aria-label="Điều hướng trợ giúp">
+        <a href="/help?view=new">Gửi yêu cầu hỗ trợ</a>
+        <a href="/help?view=tickets">Yêu cầu của tôi</a>
+        <a href="/policy">Chính sách</a>
+        <a href="/trust">Trung tâm xác minh</a>
+      </nav>
       <div className="pt-help-hero">
         <span className="pt-tag">
           <Headphones size={16} /> Trung tâm trợ giúp
@@ -1191,6 +1281,12 @@ function Help({ go }: { go: Go }) {
                 <ChevronDown size={18} />
               </summary>
               <p>{item.answer}</p>
+              <a
+                className="pt-button pt-outline"
+                href={`/help?view=article&id=${item.id}`}
+              >
+                Đọc bài hướng dẫn
+              </a>
             </details>
           ))}
           {visible.length === 0 && (
@@ -1239,16 +1335,33 @@ export default function Portals({
       content = <Business go={go} products={products} params={params} />;
       break;
     case "/academy":
-      content = <Academy go={go} lessonId={params.get("lesson")} />;
+      content = (
+        <Academy
+          go={go}
+          lessonId={params.get("lesson")}
+          view={params.get("view")}
+        />
+      );
       break;
     case "/community":
-      content = <Community go={go} storyId={params.get("story")} />;
+      content = (
+        <Community go={go} storyId={params.get("story")} params={params} />
+      );
       break;
     case "/admin":
-      content = <Admin go={go} />;
+      content =
+        params.get("section") === "verify" ? (
+          <Admin go={go} />
+        ) : (
+          <AdminOperations
+            key={params.get("section")}
+            section={params.get("section")}
+            go={go}
+          />
+        );
       break;
     default:
-      content = <Help go={go} />;
+      content = <Help go={go} params={params} />;
   }
   return (
     <div className="portals">

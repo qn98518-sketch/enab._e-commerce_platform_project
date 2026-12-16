@@ -42,6 +42,7 @@ const issueTypes = [
 export type Followup = {
   tracking?: Record<string, string>;
   termsNote?: string;
+  purchase?: { code: string; stage: string };
   issue?: { category: string; details: string };
 };
 

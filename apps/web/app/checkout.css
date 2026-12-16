@@ -713,3 +713,18 @@
     transition: none;
   }
 }
+.checkout .ck-address-picker {
+  margin-top: 15px;
+}
+.checkout .ck-invoice-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 8px;
+}
+.checkout .ck-invoice-choice input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+}

@@ -459,6 +459,9 @@ body:has(dialog[open]) {
   justify-content: space-between;
   margin: 36px 0 18px;
 }
+.landing .sectionTitle h2 {
+  text-wrap: balance;
+}
 .sectionTitle h2,
 .sheethead h2,
 .browse h2 {
@@ -904,6 +907,7 @@ body:has(dialog[open]) {
   display: none;
 }
 .pages {
+  flex-wrap: wrap;
   justify-content: center;
   margin-top: 24px;
 }

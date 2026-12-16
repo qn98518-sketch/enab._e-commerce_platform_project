@@ -78,3 +78,7 @@ Run `node scripts/business.mjs` with the local demo running to replay the flow a
 ## Verification
 
 Run `pnpm check` for types. With the preview running, use `node scripts/demo.mjs` for screenshots, browser assertions and automated accessibility findings, and `node scripts/reflow.mjs` for document overflow at 100% and 200% text. Set BROWSER_BIN to a Chromium executable and APP_URL to the local preview if different. The tests use a fresh context and submit synthetic orders and listings. Run only against the local mock app. Open screenshots/index.html for the gallery.
+
+## Sitemap review
+
+Open [the sitemap gallery](screenshots/sitemap/index.html) from a local copy to compare the supplied homepage reference with both screen sizes. See [the coverage notes](docs/sitemap-review.md) for design choices and demo limits. With the app running, use `node scripts/sitemap.mjs` for route and reflow checks, `node scripts/sitemap-flows.mjs` for the populated buyer and quote examples, and `node scripts/sitemap-gallery.mjs` to refresh the index. The reference image is a fixed capture of the supplied HTML. Run `node scripts/buy-now.mjs` to check direct purchases and refresh the featured and checkout screenshots before rebuilding the gallery. Use `node scripts/discovery.mjs` for browser assertions and targeted accessibility checks.

@@ -33,8 +33,15 @@ import type { ChangeEvent, FormEvent } from "react";
 import type { Product } from "./model";
 import { initial } from "./model";
 import "./seller.css";
+import SellerWorkspace, {
+  sellerWorkspaces,
+  SellerDelivery,
+  SellerHelpRequest,
+  type SellerWorkspaceId,
+} from "./SellerWorkspace";
 
-type Section = "overview" | "products" | "orders" | "helper";
+type Section =
+  "overview" | "products" | "orders" | "helper" | SellerWorkspaceId;
 type Draft = {
   id: string;
   name: string;
@@ -46,6 +53,9 @@ type Draft = {
   stock: string;
   step: number;
   updated: number;
+  sku?: string;
+  capacity?: string;
+  origin?: string;
 };
 type Grant = {
   email: string;
@@ -75,6 +85,11 @@ const DRAFT_KEY = "enab:seller:draft";
 const GRANT_KEY = "enab:seller:grant";
 const ORDERS_KEY = "enab:seller:orders";
 const PRODUCTS_KEY = "enab:seller:products";
+const DETAILS_KEY = "enab:seller:product-details";
+type ProductDetails = Record<
+  string,
+  Pick<Draft, "sku" | "capacity" | "origin">
+>;
 const SHOP = "Nhà Mây";
 const DAY = 24 * 60 * 60 * 1000;
 const categories = [
@@ -129,6 +144,7 @@ const nav = [
   { id: "overview", label: "Tổng quan", icon: LayoutDashboard },
   { id: "products", label: "Sản phẩm", icon: Package },
   { id: "orders", label: "Đơn hàng", icon: ClipboardList },
+  ...sellerWorkspaces,
   { id: "helper", label: "Trợ năng & hỗ trợ", icon: Handshake },
 ] as const;
 
@@ -270,17 +286,22 @@ function OrderTable({
 }
 
 export default function Seller({
+  start,
   publish,
   go,
 }: {
+  start?: string | null;
   publish: (product: Product) => Promise<void>;
   go: (path: string) => void;
 }) {
-  const [section, setSection] = useState<Section>("overview");
+  const [section, setSection] = useState<Section>(
+    nav.find((item) => item.id === start)?.id || "overview",
+  );
   const [draft, setDraft] = useState<Draft | null>(null);
   const [editing, setEditing] = useState(false);
   const [orders, setOrders] = useState(initialOrders);
   const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [productDetails, setProductDetails] = useState<ProductDetails>({});
   const [orderFilter, setOrderFilter] = useState<Status | "all">("all");
   const [selectedOrder, setSelectedOrder] = useState("");
   const [grant, setGrant] = useState<Grant | null>(null);
@@ -304,6 +325,7 @@ export default function Seller({
       setGrant(liveGrant(read<Grant | null>(GRANT_KEY, null)));
       setOrders(sellerOrders());
       setProducts(read(PRODUCTS_KEY, initialProducts));
+      setProductDetails(read(DETAILS_KEY, {}));
       setSimple(read("enab:seller:simple", false));
     };
     load();
@@ -540,6 +562,15 @@ export default function Seller({
       ];
       save(PRODUCTS_KEY, next);
       setProducts(next);
+      const details = {
+        ...read<ProductDetails>(DETAILS_KEY, {}),
+        [product.id]: {
+          sku: draft.sku,
+          capacity: draft.capacity,
+          origin: draft.origin,
+        },
+      };
+      if (save(DETAILS_KEY, details)) setProductDetails(details);
       save(DRAFT_KEY, null);
       setDraft(null);
       if (
@@ -673,8 +704,13 @@ export default function Seller({
                 )}
               </button>
             ))}
-            <button type="button" disabled={helperMode} onClick={() => go("/business?view=inbox")}>
-              <FileText size={19} /><span>Yêu cầu báo giá</span>
+            <button
+              type="button"
+              disabled={helperMode}
+              onClick={() => go("/business?view=inbox")}
+            >
+              <FileText size={19} />
+              <span>Yêu cầu báo giá</span>
             </button>
           </nav>
           <div className="seller-sidebar-foot">
@@ -728,6 +764,15 @@ export default function Seller({
               </>
             )}
           </div>
+
+          {sellerWorkspaces.some((item) => item.id === section) && (
+            <SellerWorkspace
+              key={section}
+              section={section as SellerWorkspaceId}
+              heading={heading}
+              {...{ products, orders, go }}
+            />
+          )}
 
           {section === "overview" && (
             <>
@@ -971,7 +1016,18 @@ export default function Seller({
                         <strong>{product.name}</strong>
                         <p>
                           {product.category} · Còn {product.stock}
+                          {productDetails[product.id]?.sku &&
+                            ` · SKU ${productDetails[product.id].sku}`}
                         </p>
+                        {productDetails[product.id]?.capacity && (
+                          <p>
+                            Công suất {productDetails[product.id].capacity} sản
+                            phẩm/tuần
+                          </p>
+                        )}
+                        {productDetails[product.id]?.origin && (
+                          <p>Nguồn gốc {productDetails[product.id].origin}</p>
+                        )}
                       </div>
                       <strong className="seller-numeric">
                         {money.format(product.price)}
@@ -1093,6 +1149,17 @@ export default function Seller({
                           }
                           placeholder="Chất liệu, kích thước và cách sử dụng"
                         />
+                        <label htmlFor="seller-field-origin">
+                          Nguồn gốc & chứng từ tham chiếu
+                        </label>
+                        <input
+                          {...fieldProps("origin")}
+                          value={draft.origin ?? ""}
+                          maxLength={180}
+                          onChange={(event) =>
+                            change("origin", event.target.value)
+                          }
+                        />
                       </>
                     )}
                     {currentStep === 1 && (
@@ -1178,6 +1245,30 @@ export default function Seller({
                           }
                           placeholder="10"
                         />
+                        <label htmlFor="seller-field-sku">
+                          Mã sản phẩm (SKU)
+                        </label>
+                        <input
+                          {...fieldProps("sku")}
+                          maxLength={40}
+                          value={draft.sku ?? ""}
+                          onChange={(event) =>
+                            change("sku", event.target.value)
+                          }
+                        />
+                        <label htmlFor="seller-field-capacity">
+                          Công suất cung ứng (sản phẩm/tuần)
+                        </label>
+                        <input
+                          {...fieldProps("capacity")}
+                          type="number"
+                          min={0}
+                          step={1}
+                          value={draft.capacity ?? ""}
+                          onChange={(event) =>
+                            change("capacity", event.target.value)
+                          }
+                        />
                       </>
                     )}
                     {currentStep === 3 && (
@@ -1193,6 +1284,11 @@ export default function Seller({
                           </strong>
                           <p>{draft.description}</p>
                           <p>Còn {draft.stock} sản phẩm</p>
+                          {draft.sku && <p>Mã sản phẩm {draft.sku}</p>}
+                          {draft.capacity && (
+                            <p>Công suất {draft.capacity} sản phẩm/tuần</p>
+                          )}
+                          {draft.origin && <p>Nguồn gốc {draft.origin}</p>}
                         </div>
                       </div>
                     )}
@@ -1281,60 +1377,67 @@ export default function Seller({
                 </div>
               </div>
               {activeOrder ? (
-                <section className="seller-panel seller-order-detail">
-                  <div className="seller-panel-heading">
-                    <h2>Thông tin đơn hàng</h2>
-                    <span
-                      className="seller-status"
-                      data-status={activeOrder.status}
-                    >
-                      {statusIcon(activeOrder.status)}
-                      {activeOrder.status}
-                    </span>
-                  </div>
-                  <dl>
-                    <div>
-                      <dt>Khách hàng</dt>
-                      <dd>{activeOrder.customer}</dd>
+                <>
+                  <section className="seller-panel seller-order-detail">
+                    <div className="seller-panel-heading">
+                      <h2>Thông tin đơn hàng</h2>
+                      <span
+                        className="seller-status"
+                        data-status={activeOrder.status}
+                      >
+                        {statusIcon(activeOrder.status)}
+                        {activeOrder.status}
+                      </span>
                     </div>
-                    <div>
-                      <dt>Sản phẩm</dt>
-                      <dd>{activeOrder.product}</dd>
-                    </div>
-                    <div>
-                      <dt>Tổng tiền</dt>
-                      <dd className="seller-numeric">
-                        {money.format(activeOrder.price)}
-                      </dd>
-                    </div>
-                  </dl>
-                  {error && (
-                    <p className="seller-form-error" role="alert">
-                      {error}
-                    </p>
-                  )}
-                  <div className="seller-buttons seller-order-actions">
-                    <button
-                      type="button"
-                      className="seller-button seller-secondary"
-                      onClick={() => go("/messages")}
-                    >
-                      <MessageCircle size={18} /> Mở tin nhắn
-                    </button>
-                    {activeOrder.status !== "Hoàn tất" && (
+                    <dl>
+                      <div>
+                        <dt>Khách hàng</dt>
+                        <dd>{activeOrder.customer}</dd>
+                      </div>
+                      <div>
+                        <dt>Sản phẩm</dt>
+                        <dd>{activeOrder.product}</dd>
+                      </div>
+                      <div>
+                        <dt>Tổng tiền</dt>
+                        <dd className="seller-numeric">
+                          {money.format(activeOrder.price)}
+                        </dd>
+                      </div>
+                    </dl>
+                    {error && (
+                      <p className="seller-form-error" role="alert">
+                        {error}
+                      </p>
+                    )}
+                    <div className="seller-buttons seller-order-actions">
                       <button
                         type="button"
-                        className="seller-button seller-primary"
-                        onClick={() => actionOrder(activeOrder)}
+                        className="seller-button seller-secondary"
+                        onClick={() => go("/messages")}
                       >
-                        <Check size={18} />
-                        {activeOrder.status === "Chờ xác nhận"
-                          ? "Xác nhận đơn"
-                          : "Đánh dấu hoàn tất"}
+                        <MessageCircle size={18} /> Mở tin nhắn
                       </button>
-                    )}
-                  </div>
-                </section>
+                      {activeOrder.status !== "Hoàn tất" && (
+                        <button
+                          type="button"
+                          className="seller-button seller-primary"
+                          onClick={() => actionOrder(activeOrder)}
+                        >
+                          <Check size={18} />
+                          {activeOrder.status === "Chờ xác nhận"
+                            ? "Xác nhận đơn"
+                            : "Đánh dấu hoàn tất"}
+                        </button>
+                      )}
+                    </div>
+                  </section>
+                  <SellerDelivery
+                    key={activeOrder.id}
+                    id={activeOrder.id}
+                    status={activeOrder.status}
+                  />
+                </>
               ) : (
                 <section className="seller-panel seller-order-panel">
                   <div
@@ -1568,6 +1671,25 @@ export default function Seller({
                     </ul>
                   </div>
                 </section>
+              )}
+              {!helperMode && (
+                <>
+                  <SellerHelpRequest draftName={draft?.name} />
+                  <div className="seller-buttons">
+                    <a
+                      className="seller-button seller-secondary"
+                      href="/academy"
+                    >
+                      Hướng dẫn trên Academy
+                    </a>
+                    <a
+                      className="seller-button seller-secondary"
+                      href="/community"
+                    >
+                      Cố vấn và Community
+                    </a>
+                  </div>
+                </>
               )}
               <section className="seller-support-band">
                 <span className="seller-task-icon">

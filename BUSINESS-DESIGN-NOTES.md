@@ -48,17 +48,8 @@ Thay đổi này chỉ áp dụng cho giao diện Business. Quy trình báo giá
 | RFQ-01, RFQ-02, RFQ-03 | Tạo, kiểm tra, gửi thử, nhận mã, xem lịch sử, trạng thái và báo giá. | Mỗi yêu cầu hiện gửi tới một nhà cung cấp cho một sản phẩm. Chưa có hạn phản hồi, hủy hay gửi nhiều bên. |
 | Seller Hub | Hộp thư mẫu, xác nhận năng lực, từ chối hoặc báo giá, điều kiện và ngày giao. | Cần phân quyền máy chủ, tách hộp thư từng gian hàng và bảo vệ lịch sử. |
 | Thực hiện giao dịch có điều kiện | Người mua tự ghi tiến độ về điều khoản, chứng từ, mẫu thử, chất lượng, giao nhận, nghiệm thu và thanh toán. Mỗi yêu cầu có một ghi nhận vấn đề có thể chỉnh sửa. | Chưa ký hợp đồng, tải bằng chứng, tạo đơn, thu tiền, mở hồ sơ tranh chấp hay gửi cho hỗ trợ. Thông tin chỉ lưu trên trình duyệt. |
-| Mở rộng P2 | Có thể bắt đầu yêu cầu mới cho cùng mặt hàng. | Chưa có so sánh nhiều báo giá, đơn mua hàng (PO), duyệt nhiều cấp, mua lại tự động hay giá bậc thang. |
+| Mở rộng P2 | Khi có hai phản hồi, người mua có thể so sánh báo giá. Có thể ghi mã PO, trạng thái phê duyệt mẫu và tạo lại yêu cầu. Nhà cung cấp có thể thêm một mức giá theo số lượng. | Cần luồng duyệt nhiều cấp trên máy chủ, phân quyền theo tổ chức, hợp đồng, giá nhiều bậc và mua lại tự động. |
 
-### Khoảng trống ngoài Business
+### Đối chiếu các khu vực khác
 
-Danh sách ưu tiên theo các nhánh sitemap, không phải kiểm thử nghiệm thu toàn bộ hệ thống.
-
-| Trang | Chức năng đã có một phần | Hạng mục nên làm tiếp |
-| --- | --- | --- |
-| 2–4 · Marketplace | Tìm kiếm, lọc tự động, cửa hàng, sản phẩm, giỏ hàng, đơn thử, hỗ trợ và giới thiệu hòa nhập | Danh mục nhiều cấp và trang ngành, phân biệt ba phạm vi hòa nhập, đăng nhập và khôi phục tài khoản, trung tâm xác minh, trả hàng, hoàn tiền và đánh giá |
-| 5–6 · Seller Hub | Đăng sản phẩm, bản nháp, phân quyền hỗ trợ và báo giá | Đăng ký và xác minh người bán, khiếu nại, đối soát và chi trả |
-| 8 · Academy và Community | Bài học và câu chuyện mẫu | Danh mục học liệu đầy đủ, hỏi đáp, cố vấn và quản lý nội dung |
-| 9–10 · Quản trị | Bảng điều khiển và duyệt hồ sơ mẫu | Phân quyền, nhật ký, bằng chứng, tranh chấp, kháng nghị và đối soát |
-
-**Đề xuất ưu tiên.** Hoàn thiện các luồng P0 về tài khoản, xác minh, hậu mãi và phân quyền trước khi đầu tư vào PO hoặc phê duyệt nhiều cấp. Hình ảnh và hồ sơ thử nghiệm không phải bằng chứng xác minh thực tế.
+Xem [bảng đối chiếu sitemap](docs/sitemap-review.md) và [bộ ảnh máy tính, điện thoại](screenshots/sitemap/index.html). Các màn hình dùng dữ liệu mô phỏng. Việc chuyển trạng thái trên thiết bị không thể thay thế xác thực, phân quyền hay phê duyệt trên máy chủ.

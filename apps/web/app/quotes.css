@@ -320,3 +320,27 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.rq-extra {
+  margin: 16px 0;
+  min-width: 0;
+}
+.rq-extra summary {
+  padding: 12px 0;
+  color: var(--teal);
+  font-weight: 600;
+  cursor: pointer;
+}
+.rq-extra > label {
+  display: block;
+  padding: 10px 0;
+}
+.rq-compare {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.rq-compare article {
+  padding: 16px;
+  background: var(--canvas);
+  border-radius: 12px;
+}

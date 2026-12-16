@@ -1,0 +1,100 @@
+.buyer-account .buyer-body {
+  margin-top: 22px;
+}
+.buyer-account .buyer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.buyer-account .buyer-group {
+  padding: 18px;
+}
+.buyer-account .buyer-group h2 {
+  margin: 0 0 8px;
+}
+.buyer-account .buyer-list-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 12px;
+  color: var(--ck-teal);
+  text-align: start;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.buyer-account .buyer-group .buyer-list-row + .buyer-list-row {
+  border-top: 1px solid var(--ck-line);
+}
+.buyer-account button.buyer-list-row {
+  background: transparent;
+  border: none;
+  width: 100%;
+  cursor: pointer;
+}
+.buyer-account .buyer-list-row span {
+  flex: 1;
+}
+.buyer-account .buyer-list-row img {
+  flex: none;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.buyer-account .buyer-list-row:hover {
+  background: var(--ck-surface);
+}
+.buyer-account .buyer-form,
+.buyer-account .buyer-empty {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 44rem);
+  padding: clamp(14px, 3vw, 24px);
+  overflow-wrap: anywhere;
+}
+.buyer-account .buyer-form > .ck-button,
+.buyer-account .buyer-empty > .ck-button {
+  justify-self: start;
+}
+.buyer-account .buyer-form textarea {
+  width: 100%;
+  min-height: 100px;
+  border: 1px solid #6d8580;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ck-ink);
+  padding: 10px 11px;
+  resize: vertical;
+}
+.buyer-account label.buyer-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.buyer-account label.buyer-check input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+}
+.buyer-account .buyer-row {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.buyer-account .buyer-tracking {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding-inline-start: 24px;
+}
+.buyer-account .buyer-tracking li[aria-current] {
+  color: var(--ck-teal);
+}
+
+@media (max-width: 760px) {
+  .buyer-account .buyer-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

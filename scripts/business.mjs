@@ -212,6 +212,9 @@ try {
     .locator("[name=terms]")
     .fill("Giao tại Hà Nội, đã bao gồm phí vận chuyển và thiệp.");
   await shot("business-reply");
+  await page.locator("details.rq-extra summary").click();
+  await page.locator("[name=tierQuantity]").fill("200");
+  await page.locator("[name=tierPrice]").fill("199000");
   await byName("Gửi báo giá").click();
   await page
     .locator(".biz-header .shopnav")
@@ -223,6 +226,20 @@ try {
     .first()
     .waitFor();
   await shot("business-quote");
+  await page
+    .getByText(/Từ 200 sản phẩm/)
+    .first()
+    .waitFor();
+  await page.locator(".rq-detail .rq-extra summary").click();
+  await page.locator("[name=stage]").selectOption("Chờ phê duyệt");
+  await byName("Lưu phiếu mẫu").click();
+  await page.reload();
+  await page.locator(".rq-detail .rq-extra summary").click();
+  assert.equal(
+    await page.locator("[name=stage]").inputValue(),
+    "Chờ phê duyệt",
+  );
+  await page.locator(".rq-detail .rq-extra summary").click();
   await page.locator(".rq-followup summary").click();
   await page.locator("[name=sample]").selectOption("Đã xem mẫu");
   await byName("Lưu theo dõi").click();

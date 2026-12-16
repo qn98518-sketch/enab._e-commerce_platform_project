@@ -13,6 +13,7 @@ import {
   Banknote,
   Check,
   CircleCheck,
+  Clock3,
   CreditCard,
   HandHeart,
   LockKeyhole,
@@ -36,7 +37,8 @@ import "./checkout.css";
 
 type Cart = Record<string, number>;
 type Item = Product & { quantity: number };
-type Order = {
+type Recipient = { name: string; phone: string; city: string; address: string };
+export type BuyerOrder = {
   id: string;
   createdAt: string;
   items: Pick<Item, "id" | "name" | "price" | "quantity" | "image" | "shop">[];
@@ -45,6 +47,8 @@ type Order = {
   shipping: number;
   discount: number;
   payment: "cod" | "online";
+  status?: "pending";
+  invoice?: { name: string; email: string };
 };
 type Shared = {
   cart: Cart;
@@ -53,6 +57,7 @@ type Shared = {
   invitedAt: number;
 };
 type CheckoutProps = {
+  purchase?: { id: string; quantity: number };
   path: string;
   cart: Cart;
   setCart: (cart: Cart) => void;
@@ -89,7 +94,7 @@ function sumItems(items: Item[]) {
   return items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 }
 
-function Steps({ step }: { step: number }) {
+function Steps({ step, direct = false }: { step: number; direct?: boolean }) {
   return (
     <ol className="ck-steps" aria-label="Tiến trình đặt hàng">
       {stages.map((label, index) => (
@@ -101,7 +106,7 @@ function Steps({ step }: { step: number }) {
           <span aria-hidden="true">
             {index < step ? <Check size={15} /> : index + 1}
           </span>
-          {label}
+          {direct && index === 0 ? "Sản phẩm" : label}
         </li>
       ))}
     </ol>
@@ -258,13 +263,14 @@ function ItemList({
 }
 
 export default function Checkout({
+  purchase,
   path,
   cart,
   setCart,
   products,
   go,
 }: CheckoutProps) {
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [orders, setOrders] = useState<BuyerOrder[]>([]);
   const [shared, setShared] = useState<Shared>(EMPTY_SHARED);
   const [source, setSource] = useState<"personal" | "shared">("personal");
   const [role, setRole] = useState<"buyer" | "helper">("buyer");
@@ -272,7 +278,7 @@ export default function Checkout({
   const [voucher, setVoucher] = useState("");
   const [discountApplied, setDiscountApplied] = useState(false);
   const [voucherMessage, setVoucherMessage] = useState("");
-  const [payment, setPayment] = useState<Order["payment"]>("online");
+  const [payment, setPayment] = useState<BuyerOrder["payment"]>("online");
   const [delivery, setDelivery] = useState("standard");
   const [recipient, setRecipient] = useState({
     name: "",
@@ -280,6 +286,15 @@ export default function Checkout({
     city: "",
     address: "",
   });
+  const [savedAddresses, setSavedAddresses] = useState<
+    (Recipient & { id: string })[]
+  >([]);
+  const [savedAddressId, setSavedAddressId] = useState("");
+  const [invoiceEnabled, setInvoiceEnabled] = useState(false);
+  const [invoice, setInvoice] = useState({ name: "", email: "" });
+  const [paymentOutcome, setPaymentOutcome] = useState<
+    "success" | "pending" | "failure"
+  >("success");
   const [isReview, setIsReview] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [candidate, setCandidate] = useState("");
@@ -288,7 +303,7 @@ export default function Checkout({
   const confirming = useRef(false);
 
   useEffect(() => {
-    setOrders(readLocal<Order[]>(ORDERS_KEY, []));
+    setOrders(readLocal<BuyerOrder[]>(ORDERS_KEY, []));
     const refresh = () => setShared(readLocal(SHARED_KEY, EMPTY_SHARED));
     refresh();
     function sync(e: StorageEvent) {
@@ -296,6 +311,8 @@ export default function Checkout({
     }
     window.addEventListener("storage", sync);
     setSource(readLocal(SOURCE_KEY, "personal"));
+    setPayment(readLocal("enab.buyer-payment", "online"));
+    setSavedAddresses(readLocal("enab.addresses", []));
     setLoaded(true);
     return () => window.removeEventListener("storage", sync);
   }, []);
@@ -304,11 +321,20 @@ export default function Checkout({
     if (path !== "/checkout") setIsReview(false);
     if (path !== "/shared") setRole("buyer");
     if (path === "/orders" || path === "/success")
-      setOrders(readLocal<Order[]>(ORDERS_KEY, []));
+      setOrders(readLocal<BuyerOrder[]>(ORDERS_KEY, []));
   }, [path]);
 
-  const sharedCheckout = path === "/checkout" && source === "shared";
-  const items = getItems(sharedCheckout ? shared.cart : cart, products);
+  const sharedCheckout =
+    !purchase && path === "/checkout" && source === "shared";
+  const selected = purchase && products.find((p) => p.id === purchase.id);
+  const items = purchase
+    ? selected &&
+      Number.isSafeInteger(purchase.quantity) &&
+      purchase.quantity > 0 &&
+      purchase.quantity <= selected.stock
+      ? [{ ...selected, quantity: purchase.quantity }]
+      : []
+    : getItems(sharedCheckout ? shared.cart : cart, products);
   const subtotal = sumItems(items);
   const shipping = items.length
     ? delivery === "express" && path === "/checkout"
@@ -389,6 +415,12 @@ export default function Checkout({
   function confirmOrder() {
     if (confirming.current || stockIssue || items.length === 0 || !isReview)
       return;
+    if (payment === "online" && paymentOutcome === "failure") {
+      setError(
+        "Thanh toán thử thất bại. Giỏ hàng và thông tin nhận hàng vẫn được giữ. Chọn Chỉnh sửa thông tin để thử lại.",
+      );
+      return;
+    }
     if (sharedCheckout) {
       const latest = readLocal(SHARED_KEY, EMPTY_SHARED);
       if (
@@ -409,7 +441,7 @@ export default function Checkout({
       .join("")
       .toUpperCase();
     confirming.current = true;
-    const order: Order = {
+    const order: BuyerOrder = {
       id: "EN-" + orderCode,
       createdAt: new Date().toISOString(),
       items: items.map(({ id, name, price, quantity, image, shop }) => ({
@@ -425,9 +457,13 @@ export default function Checkout({
       shipping,
       discount,
       payment,
+      ...(payment === "online" && paymentOutcome === "pending"
+        ? { status: "pending" as const }
+        : {}),
+      ...(invoiceEnabled ? { invoice } : {}),
     };
     try {
-      const next = [order, ...readLocal<Order[]>(ORDERS_KEY, [])];
+      const next = [order, ...readLocal<BuyerOrder[]>(ORDERS_KEY, [])];
       writeLocal(ORDERS_KEY, next);
       setOrders(next);
     } catch {
@@ -439,10 +475,14 @@ export default function Checkout({
     }
     if (sharedCheckout) {
       updateShared({ ...shared, cart: {}, status: "completed" });
-    } else {
+    } else if (!purchase) {
       setCart({});
     }
     setRecipient({ name: "", phone: "", city: "", address: "" });
+    setSavedAddressId("");
+    setInvoiceEnabled(false);
+    setInvoice({ name: "", email: "" });
+    setPaymentOutcome("success");
     setDiscountApplied(false);
     setVoucher("");
     setVoucherMessage("");
@@ -485,9 +525,17 @@ export default function Checkout({
             <Steps step={3} />
             <section className="ck-panel ck-empty ck-success">
               <div className="ck-empty-icon">
-                <CircleCheck size={34} aria-hidden="true" />
+                {lastOrder.status === "pending" ? (
+                  <Clock3 size={34} aria-hidden="true" />
+                ) : (
+                  <CircleCheck size={34} aria-hidden="true" />
+                )}
               </div>
-              <h1>Đặt hàng thành công!</h1>
+              <h1>
+                {lastOrder.status === "pending"
+                  ? "Đơn hàng đang xử lý"
+                  : "Đặt hàng thành công!"}
+              </h1>
               <p>
                 Đơn thử <strong>{lastOrder.id}</strong> đã được ghi nhận trên
                 thiết bị này.
@@ -535,7 +583,10 @@ export default function Checkout({
                         </time>
                       </div>
                       <span className="ck-chip ck-confirmed">
-                        <Check size={15} /> Đã tiếp nhận
+                        <Check size={15} />{" "}
+                        {order.status === "pending"
+                          ? "Đang xử lý"
+                          : "Đã tiếp nhận"}
                       </span>
                     </header>
                     <ul className="ck-order-items">
@@ -577,6 +628,15 @@ export default function Checkout({
                         <strong>{currency.format(order.total)}</strong>
                       </div>
                       <div className="ck-order-contact">
+                        <a
+                          className="ck-button ck-secondary"
+                          href={
+                            "/account?" +
+                            new URLSearchParams({ view: "order", id: order.id })
+                          }
+                        >
+                          Chi tiết đơn hàng
+                        </a>
                         {[...new Set(order.items.map((item) => item.shop))].map(
                           (shop) => (
                             <button
@@ -883,20 +943,31 @@ export default function Checkout({
     const cartRoute = sharedCheckout ? "/shared" : "/cart";
     return (
       <main className="checkout ck-container">
-        {back(
-          sharedCheckout ? "Về giỏ hàng chia sẻ" : "Về giỏ hàng",
-          cartRoute,
-        )}
+        {purchase
+          ? back(
+              selected ? "Về sản phẩm" : "Xem sản phẩm",
+              selected ? "/product/" + selected.id : "/products",
+            )
+          : back(
+              sharedCheckout ? "Về giỏ hàng chia sẻ" : "Về giỏ hàng",
+              cartRoute,
+            )}
         <h1>Thanh toán</h1>
         <p className="ck-intro">
           Kiểm tra thông tin nhận hàng và tổng chi phí trước khi đặt đơn thử.
         </p>
-        <Steps step={isReview ? 2 : 1} />
+        <Steps step={isReview ? 2 : 1} direct={!!purchase} />
         {loaded && !items.length ? (
           <Empty
             icon={<ShoppingBag size={32} />}
-            title="Giỏ hàng đang trống"
-            description="Thêm sản phẩm để tiếp tục thanh toán."
+            title={
+              purchase ? "Không thể mua sản phẩm này" : "Giỏ hàng đang trống"
+            }
+            description={
+              purchase
+                ? "Sản phẩm hoặc số lượng đã chọn không còn khả dụng."
+                : "Thêm sản phẩm để tiếp tục thanh toán."
+            }
             action={browse}
           />
         ) : (
@@ -910,6 +981,7 @@ export default function Checkout({
                     và đặt đơn với số tiền mô phỏng.
                   </span>
                 </div>
+                {purchase && !isReview && <ItemList items={items} />}
                 {currentError}
                 {stockIssue && (
                   <p role="alert" className="ck-alert ck-error">
@@ -952,6 +1024,14 @@ export default function Checkout({
                               : "Thanh toán khi nhận hàng thử"}
                           </dd>
                         </div>
+                        {invoiceEnabled && (
+                          <div>
+                            <dt>Thông tin hóa đơn</dt>
+                            <dd>
+                              {invoice.name} · {invoice.email}
+                            </dd>
+                          </div>
+                        )}
                       </dl>
                       <button
                         type="button"
@@ -977,6 +1057,28 @@ export default function Checkout({
                       <h2>
                         <MapPin size={23} /> Thông tin nhận hàng
                       </h2>
+                      {savedAddresses.length > 0 && (
+                        <label className="ck-address-picker">
+                          Chọn địa chỉ đã lưu
+                          <select
+                            value={savedAddressId}
+                            onChange={(event) => {
+                              setSavedAddressId(event.target.value);
+                              const selected = savedAddresses.find(
+                                ({ id }) => id === event.target.value,
+                              );
+                              if (selected) setRecipient(selected);
+                            }}
+                          >
+                            <option value="">Nhập địa chỉ</option>
+                            {savedAddresses.map((entry) => (
+                              <option key={entry.id} value={entry.id}>
+                                {entry.name} · {entry.address}, {entry.city}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
                       <div className="ck-fields">
                         <label>
                           Họ và tên{" "}
@@ -1036,6 +1138,52 @@ export default function Checkout({
                           />
                         </label>
                       </div>
+                    </section>
+                    <section className="ck-panel ck-section">
+                      <h2>Hóa đơn</h2>
+                      <label className="ck-invoice-choice">
+                        <input
+                          type="checkbox"
+                          checked={invoiceEnabled}
+                          onChange={(event) =>
+                            setInvoiceEnabled(event.target.checked)
+                          }
+                        />{" "}
+                        Thêm thông tin hóa đơn thử
+                      </label>
+                      {invoiceEnabled && (
+                        <div className="ck-fields">
+                          <label>
+                            Tên cá nhân hoặc đơn vị
+                            <input
+                              required
+                              pattern=".*\S.*"
+                              maxLength={100}
+                              value={invoice.name}
+                              onChange={(event) =>
+                                setInvoice({
+                                  ...invoice,
+                                  name: event.target.value,
+                                })
+                              }
+                            />
+                          </label>
+                          <label>
+                            Email nhận hóa đơn
+                            <input
+                              required
+                              type="email"
+                              value={invoice.email}
+                              onChange={(event) =>
+                                setInvoice({
+                                  ...invoice,
+                                  email: event.target.value,
+                                })
+                              }
+                            />
+                          </label>
+                        </div>
+                      )}
                     </section>
                     <fieldset className="ck-panel ck-section ck-options">
                       <legend>
@@ -1098,6 +1246,26 @@ export default function Checkout({
                         <Banknote size={20} aria-hidden="true" />
                       </label>
                     </fieldset>
+                    {payment === "online" && (
+                      <details className="ck-panel ck-section">
+                        <summary>Kịch bản thanh toán thử</summary>
+                        <label className="ck-address-picker">
+                          Kết quả mô phỏng
+                          <select
+                            value={paymentOutcome}
+                            onChange={(event) =>
+                              setPaymentOutcome(
+                                event.target.value as typeof paymentOutcome,
+                              )
+                            }
+                          >
+                            <option value="success">Thành công</option>
+                            <option value="pending">Đang xử lý</option>
+                            <option value="failure">Thất bại</option>
+                          </select>
+                        </label>
+                      </details>
+                    )}
                   </form>
                 )}
               </div>
