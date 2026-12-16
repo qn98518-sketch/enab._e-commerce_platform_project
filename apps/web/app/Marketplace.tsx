@@ -56,6 +56,15 @@ import {
 import Seller from "./Seller";
 import Checkout from "./Checkout";
 import Portals from "./Portals";
+import DemoSignIn from "./DemoSignIn";
+import { readDemoSession, writeDemoSession, type DemoRole } from "./demoSession";
+import { demoRequest, submitDemoProduct } from "./demoApi";
+import ReviewWorkspace from "./ReviewWorkspace";
+import { DemoPolicyAdmin, DemoPolicyPage } from "./DemoPolicies";
+import { Conversations, NotificationCenter, SupportTickets } from "./Communications";
+import {History,Wallet} from "./BuyerLibrary";
+import HelpAdmin from "./HelpAdmin";
+import CategoryRules, { type CategoryRule } from "./CategoryRules";
 type Go = (url: string) => void;
 type Bag = Record<string, number>;
 type Context = {
@@ -66,6 +75,7 @@ type Context = {
   like: (id: string) => void;
   add: (item: Product, qty?: number, buy?: boolean) => void;
   notify: (s: string) => void;
+  requireSignIn: () => void;
 };
 const Market = createContext<Context>(null!);
 const useMarket = () => useContext(Market);
@@ -103,6 +113,8 @@ const nav = [
 const account = [
   ["Đơn hàng của tôi", "/orders", Package],
   ["Sản phẩm yêu thích", "/saved", Heart],
+  ["Lịch sử xem","/history",BookOpen],
+  ["Ví ưu đãi","/wallet",Gift],
   ["Giỏ hàng chung", "/shared", Users],
   ["Tin nhắn", "/messages", MessageCircle],
   ["Thông tin cá nhân", "/profile", UserRound],
@@ -284,10 +296,10 @@ function Header({
               <UserRound />
               <span>Tài khoản</span>
             </a>
-            <a href="/cart" aria-label={"Giỏ hàng (" + count + ")"}>
+            <a href="/cart" aria-labelledby="cart-label cart-count">
               <ShoppingCart />
-              <span>Giỏ hàng</span>
-              <b aria-live="polite">{count}</b>
+              <span id="cart-label">Giỏ hàng</span>{" "}
+              <b id="cart-count" aria-live="polite">{count}</b>
             </a>
             <button onClick={() => open("access")} aria-label="Trợ năng">
               <Accessibility />
@@ -620,7 +632,8 @@ function Listing({
   path: string;
   replaceFilters: Go;
 }) {
-  const { products, go, fav } = useMarket();
+  const { products, go, fav, like } = useMarket();
+  const unavailable = fav.filter(id=>!products.some(product=>product.id===id));
   const q = params.get("q") || "",
     cat = params.get("category") || "",
     made = params.has("made"),
@@ -773,8 +786,8 @@ function Listing({
       ) : tab === "stories" ? (
         <Stories q={q} />
       ) : path === "/saved" ? (
-        all.length ? (
-          <Cards items={all} />
+        all.length || unavailable.length ? (
+          <>{all.length>0 && <Cards items={all} />}{unavailable.map(id=><article className="surface review-card" key={id}><h2>{initial.find(item=>item.id===id)?.name || "Sản phẩm "+id}</h2><p>Đã ngừng bán hoặc tạm ẩn</p><button className="cta outline" onClick={()=>like(id)}>Bỏ khỏi yêu thích</button></article>)}</>
         ) : (
           <div className="surface blank">
             <Heart />
@@ -840,6 +853,8 @@ function Listing({
 }
 function Detail({ p }: { p: Product }) {
   const { add, open, products, notify } = useMarket();
+  const [categoryRules, setCategoryRules] = useState<CategoryRule[]>([]);
+  useEffect(() => { void demoRequest<CategoryRule[]>("/categories").then(setCategoryRules).catch(() => {}); }, []);
   const [n, set] = useState(1),
     [zoom, z] = useState(false);
   return (
@@ -949,6 +964,7 @@ function Detail({ p }: { p: Product }) {
       <section className="surface desc">
         <h2>Mô tả sản phẩm</h2>
         <p>{p.description}</p>
+        {p.attributes && Object.keys(p.attributes).length > 0 && <dl>{Object.entries(p.attributes).filter(([,value]) => value.trim()).map(([key,value]) => <div key={key}><dt>{p.attributeLabels?.[key] || categoryRules.find((rule) => rule.name === p.category)?.attributes.find((field) => field.key === key)?.label || key}</dt><dd>{value}</dd></div>)}</dl>}
         <button
           className="cta outline"
           onClick={async () => {
@@ -984,17 +1000,27 @@ function Detail({ p }: { p: Product }) {
   );
 }
 function Shop({ shop }: { shop: string }) {
-  const { products, open } = useMarket();
+  const { products, open, requireSignIn, notify } = useMarket();
   const [following, set] = useState<string[]>([]);
-  useEffect(() => set(read("following", [])), []);
-  const followed = following.includes(shop);
-  const items = products.filter((p) => p.shop === shop);
+  const [followers,setFollowers]=useState<number|null>(null);
+  const [followingUpdate, setFollowingUpdate] = useState(false);
+  const [profile, setProfile] = useState<{ name: string; introduction: string; contact: string; shippingPolicy: string; returnPolicy: string; logo: string; banner: string } | null>(null);
+  useEffect(() => {
+    const role = readDemoSession();
+    if (role === "buyer" || role === "seller") void demoRequest<string[]>("/preferences/follows").then(set).catch(() => notify("Không tải được danh sách gian hàng theo dõi."));
+  }, []);
+  useEffect(() => { void demoRequest<typeof profile>("/shops/demo-seller/profile").then(setProfile).catch(() => {}); }, []);
+  const currentName = profile && (shop === "Nhà Mây" || shop === profile.name) ? profile.name : shop;
+  const followKey = currentName==="Nhà Mây" || (profile && currentName === profile.name) ? "demo-seller" : currentName;
+  useEffect(()=>{let active=true;setFollowers(null);void demoRequest<{count:number}>("/preferences/followers/"+encodeURIComponent(followKey)).then(data=>{if(active)setFollowers(data.count)}).catch(()=>{}); return ()=>{active=false}},[followKey]);
+  const followed = following.includes(followKey) || (followKey === "demo-seller" && following.includes("Nhà Mây"));
+  const items = products.filter((p) => p.shop === currentName);
   return items.length ? (
     <div className="shell browse">
-      <Crumb name={shop} />
+      <Crumb name={currentName} />
       <section className="surface shopbox">
         <div>
-          <h1>{shop}</h1>
+          <h1>{currentName}</h1>{followers!==null && <p role="status">{followers} người theo dõi</p>}
           {items.some((x) => x.verified) && (
             <button className="trustBtn" onClick={() => open("trust")}>
               <Badge />
@@ -1005,20 +1031,33 @@ function Shop({ shop }: { shop: string }) {
         <button
           aria-pressed={followed}
           className="cta outline"
-          onClick={() => {
-            const a = followed
-              ? following.filter((x) => x !== shop)
-              : [...following, shop];
-            set(a);
-            save("following", a);
+          disabled={followingUpdate}
+          onClick={async () => {
+            const role = readDemoSession();
+            if (!role) { requireSignIn(); return; }
+            if (role !== "buyer" && role !== "seller") { notify("Hãy dùng vai trò người mua hoặc người bán."); return; }
+            setFollowingUpdate(true);
+            try {
+              const saved=await demoRequest<{id:string;count:number}>("/preferences/follows", { method: "PUT", body: JSON.stringify({ id: followKey, selected: !followed }) });
+              setFollowers(saved.count);set((previous) => followed ? previous.filter((x) => x !== saved.id && !(saved.id==="demo-seller" && x==="Nhà Mây")) : [...previous,saved.id]);
+            } catch { notify("Chưa lưu được lựa chọn theo dõi. Vui lòng thử lại."); }
+            finally { setFollowingUpdate(false); }
           }}
         >
           {followed ? "Đang theo dõi" : "Theo dõi"}
         </button>
-        <a className="cta" href={"/messages?shop=" + encodeURIComponent(shop)}>
+        <a className="cta" href={"/messages?shop=" + encodeURIComponent(currentName)}>
           Nhắn tin
         </a>
       </section>
+      {profile && currentName === profile.name && <section className="surface review-card">
+        {profile.banner && <img className="shop-profile-banner" src={profile.banner} alt="" />}
+        {profile.logo && <img className="shop-profile-logo" src={profile.logo} alt={`Logo ${profile.name}`} />}
+        {profile.introduction && <p>{profile.introduction}</p>}
+        {profile.contact && <p><strong>Liên hệ:</strong> {profile.contact}</p>}
+        {profile.shippingPolicy && <p><strong>Vận chuyển:</strong> {profile.shippingPolicy}</p>}
+        {profile.returnPolicy && <p><strong>Đổi trả:</strong> {profile.returnPolicy}</p>}
+      </section>}
       <Heading title="Sản phẩm của gian hàng" />
       <Cards items={items} />
     </div>
@@ -1082,8 +1121,7 @@ function Extras({ offers }: { offers: boolean }) {
           <Gift size={36} />
           <h1>Ưu đãi</h1>
           <p>
-            Nhập mã ENAB10 trong giỏ hàng để giảm 10%, tối đa 30.000₫ cho mỗi
-            đơn trải nghiệm.
+            Mã mẫu ENAB10 giảm 10% tiền hàng từ 100.000 đ, tối đa 30.000 đ, một lần mỗi tài khoản. <a href="/wallet">Xem ví ưu đãi</a>
           </p>
           <a className="cta" href="/products?max=200000">
             Sản phẩm đến 200.000₫
@@ -1135,6 +1173,10 @@ export default function Marketplace({
     [motion, setMotion] = useState(false),
     [loaded, ready] = useState(false),
     [error, fail] = useState(false);
+  const [demoRole, setDemoRole] = useState<DemoRole | null>(null);
+  const favoritePending = useRef(new Set<string>());
+  const [sessionLoaded, setSessionLoaded] = useState(false);
+  const [signInReturn, setSignInReturn] = useState("/");
   const [path, search] = route.split("?"),
     params = new URLSearchParams(search),
     p = products.find((x) => x.id === path.slice(9));
@@ -1155,8 +1197,11 @@ export default function Marketplace({
   }
   useEffect(() => {
     load();
-    setBag(read("cart", {}));
-    setFav(read("favorites", []));
+    const role = readDemoSession();
+    setDemoRole(role);
+    setBag(role ? read(`cart.${role}`, {}) : {});
+    setFav(role ? read(`favorites.${role}`, []) : []);
+    setSessionLoaded(true);
     resize(read("size", 100));
     setContrast(read("contrast", false));
     setMotion(read("motion", false));
@@ -1165,7 +1210,8 @@ export default function Marketplace({
       setRoute(location.pathname + location.search);
     };
     const sync = (e: StorageEvent) => {
-      if (e.key === "enab.cart") setBag(read("cart", {}));
+      const role = readDemoSession();
+      if (role && e.key === `enab.cart.${role}`) setBag(read(`cart.${role}`, {}));
       if (e.key === "enab.published") load();
     };
     window.addEventListener("popstate", change);
@@ -1177,6 +1223,14 @@ export default function Marketplace({
       window.removeEventListener("storage", sync);
     };
   }, []);
+  useEffect(() => {
+    if (demoRole !== "buyer" && demoRole !== "seller") return;
+    let cancelled = false;
+    const refresh=()=>{void demoRequest<string[]>("/preferences/favorites").then((items) => { if (!cancelled) setFav(items); }).catch(() => { if (!cancelled) notify("Không tải được danh sách yêu thích."); });};
+    refresh(); const sync=(e:StorageEvent)=>{if(e.key==="enab.favorites.changed")refresh()};window.addEventListener("storage",sync);
+    return () => { cancelled = true; window.removeEventListener("storage",sync); };
+  }, [demoRole,path]);
+  useEffect(()=>{if(path==="/saved")load()},[path]);
   useEffect(() => {
     document.documentElement.style.fontSize = size + "%";
     document.body.classList.toggle("contrast", contrast);
@@ -1213,14 +1267,23 @@ export default function Marketplace({
     );
   }
   function setCart(c: Bag) {
+    if (!demoRole) return;
     setBag(c);
     try {
-      save("cart", c);
+      save(`cart.${demoRole}`, c);
     } catch {
       notify("Giỏ hàng chỉ được lưu trong phiên này");
     }
   }
+  function requireSignIn() {
+    setSignInReturn(route);
+    go("/sign-in");
+  }
   function add(item: Product, n = 1, buy = false) {
+    if (!demoRole) {
+      requireSignIn();
+      return;
+    }
     const qty = (cart[item.id] || 0) + n;
     if (qty > item.stock) {
       notify("Vượt số lượng có sẵn. Vui lòng kiểm tra giỏ hàng.");
@@ -1232,21 +1295,40 @@ export default function Marketplace({
       go("/checkout");
     } else notify("Đã thêm vào giỏ hàng");
   }
-  function like(id: string) {
-    const next = fav.includes(id) ? fav.filter((f) => f !== id) : [...fav, id];
-    setFav(next);
+  async function like(id: string) {
+    if (!demoRole) {
+      requireSignIn();
+      return;
+    }
+    if (demoRole !== "buyer" && demoRole !== "seller") { notify("Hãy dùng vai trò người mua hoặc người bán."); return; }
+    const pendingKey = `${demoRole}:${id}`;
+    if (favoritePending.current.has(pendingKey)) return;
+    favoritePending.current.add(pendingKey);
+    const selected = !fav.includes(id);
     try {
-      save("favorites", next);
-    } catch {}
-    notify(next.includes(id) ? "Đã lưu vào yêu thích" : "Đã bỏ khỏi yêu thích");
+      await demoRequest("/preferences/favorites", { method: "PUT", body: JSON.stringify({ id, selected }) });
+      if (readDemoSession() !== demoRole) return;
+      setFav((current) => selected ? [...current.filter((item) => item !== id), id] : current.filter((item) => item !== id));
+      try {localStorage.setItem("enab.favorites.changed",crypto.randomUUID())} catch {}
+      notify(selected ? "Đã lưu vào yêu thích" : "Đã bỏ khỏi yêu thích");
+    } catch { notify("Chưa lưu được sản phẩm yêu thích. Vui lòng thử lại."); }
+    finally { favoritePending.current.delete(pendingKey); }
   }
   async function publish(product: Product) {
-    const result = await gateway.publish(product);
-    setProducts((old) => [result, ...old.filter((x) => x.id !== result.id)]);
+    await submitDemoProduct(product);
   }
+  function signIn(role: DemoRole, destination = signInReturn) {
+    writeDemoSession(role);
+    setDemoRole(role);
+    setBag(read(`cart.${role}`, {}));
+    setFav(read(`favorites.${role}`, []));
+    go(destination || "/");
+  }
+  useEffect(()=>{if(loaded && p && path.startsWith("/product/") && (demoRole==="buyer"||demoRole==="seller")) void demoRequest("/preferences/history",{method:"POST",body:JSON.stringify({id:p.id})}).catch(()=>notify("Không lưu được lịch sử xem."))},[loaded,p?.id,demoRole,path]);
+  const protectedPath = checkout || ["/history","/wallet","/saved", "/messages", "/account", "/profile", "/seller", "/review", "/support", "/policy-admin", "/help-admin", "/category-rules"].includes(path);
   const Wrapper = checkout || path === "/seller" ? "div" : "main";
   return (
-    <Market.Provider value={{ go, open, products, fav, add, like, notify }}>
+    <Market.Provider value={{ go, open, products, fav, add, like, notify, requireSignIn }}>
       <div
         className="site"
         onClick={(e) => {
@@ -1275,6 +1357,17 @@ export default function Marketplace({
           q={params.get("q") || ""}
           count={Object.values(cart).reduce((a, b) => a + b, 0)}
         />
+        {demoRole && process.env.NODE_ENV === "development" && (
+          <div className="shell demo-session" role="status">
+            Phiên thử nghiệm: {demoRole === "buyer" ? "Người mua" : demoRole === "seller" ? "Người bán" : demoRole === "reviewer" ? "Người duyệt" : "Người quản lý chính sách"}
+            <a href="/messages?tab=notifications">Thông báo</a>
+            {(demoRole === "seller" || demoRole === "reviewer") && <a href="/review">{demoRole === "reviewer" ? "Duyệt thử nghiệm" : "Hồ sơ & duyệt"}</a>}
+            {demoRole === "reviewer" && <a href="/help-admin">Quản lý trợ giúp</a>}
+            {demoRole === "reviewer" && <a href="/category-rules">Quy tắc danh mục</a>}
+            {demoRole === "policy-owner" && <a href="/policy-admin">Quản lý chính sách</a>}
+            <button type="button" onClick={() => { writeDemoSession(null); setDemoRole(null); setBag({}); setFav([]); go("/"); }}>Đăng xuất</button>
+          </div>
+        )}
         <Wrapper id="main" tabIndex={-1}>
           {error ? (
             <div role="alert" className="surface blank">
@@ -1288,10 +1381,30 @@ export default function Marketplace({
             <p className="shell" role="status">
               Đang tải…
             </p>
+          ) : path === "/sign-in" ? (
+            <DemoSignIn signIn={signIn} destination={signInReturn !== "/" ? signInReturn : ""} />
+          ) : protectedPath && (!sessionLoaded || !demoRole) ? (
+            sessionLoaded ? <DemoSignIn signIn={(role) => signIn(role, route)} destination={route} /> : <p className="shell" role="status">Đang tải…</p>
           ) : path === "/" ? (
             <Home />
+          ) : path === "/review" && demoRole ? (
+            <ReviewWorkspace role={demoRole} focus={params.get("focus")} />
+          ) : path === "/history" ? (<History key={demoRole} products={products}/>) : path === "/wallet" ? (<Wallet key={demoRole}/>) : path === "/policies" ? (
+            <DemoPolicyPage />
+          ) : path === "/policy-admin" && demoRole ? (
+            <DemoPolicyAdmin />
+          ) : path === "/help-admin" && demoRole ? (
+            <HelpAdmin role={demoRole} />
+          ) : path === "/category-rules" && demoRole ? (
+            <CategoryRules role={demoRole} />
+          ) : path === "/messages" && params.get("tab") === "notifications" && demoRole ? (
+            <NotificationCenter go={go} />
+          ) : path === "/messages" && demoRole ? (
+            <Conversations key={route+demoRole} role={demoRole} params={params} />
+          ) : path === "/support" && demoRole ? (
+            <SupportTickets key={route+demoRole} role={demoRole} params={params} />
           ) : checkout ? (
-            <Checkout {...{ path, cart, setCart, products, go }} />
+            <Checkout voucherCode={params.get("voucher") || ""} {...{ path, cart, setCart, products, go }} />
           ) : path === "/seller" ? (
             <Seller {...{ go, publish }} />
           ) : [
@@ -1328,6 +1441,8 @@ export default function Marketplace({
             <a href="/seller">Kênh người bán</a>
             <a href="/business">Business</a>
             <a href="/help">Trợ giúp</a>
+            <a href="/support">Yêu cầu hỗ trợ</a>
+            <a href="/policies">Chính sách</a>
             <button onClick={() => open("trust")}>Nhãn xác minh</button>
             <a href="/admin">Quản trị</a>
             <p>

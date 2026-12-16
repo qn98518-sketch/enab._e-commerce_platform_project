@@ -1516,3 +1516,59 @@ html:not([style*="100%"])[style*="%"] .site {
   background: var(--aqua);
   box-shadow: inset 0 0 0 1px var(--teal);
 }
+.demo-signin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.demo-session {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-block: 8px;
+  font-size: 0.875rem;
+}
+
+.demo-session button {
+  color: inherit;
+  text-decoration: underline;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.review-workspace { padding-block: 32px 64px; }
+.review-card { padding: 20px; margin-block: 16px; display: grid; gap: 12px; }
+.review-card, .review-card > *, .review-card label { min-width: 0; }
+.review-card input[type="file"] { width: 100%; max-width: 100%; }
+.review-card pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-card p, .review-card button, .policy-body { overflow-wrap: anywhere; }
+.review-card label, .review-reason { display: grid; gap: 8px; }
+.review-card input, .review-card select, .review-card textarea, .review-reason textarea { padding: 10px; border: 1px solid #8a9b98; border-radius: 6px; max-width: 100%; }
+.review-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.review-image { width: min(100%, 280px); max-height: 280px; object-fit: contain; }
+.shop-profile-banner { width: 100%; max-height: 240px; object-fit: cover; }
+.shop-profile-logo { width: 80px; height: 80px; object-fit: contain; }
+.policy-gate { padding: 20px; display: grid; gap: 12px; }
+.policy-gate details { border: 1px solid #b2c3bf; border-radius: 8px; padding: 12px; }
+.policy-gate summary { cursor: pointer; font-weight: 600; }
+.policy-scroll { max-height: 9rem; overflow-y: auto; padding: 12px; margin-top: 8px; border: 1px solid #b2c3bf; }
+.policy-scroll:focus-visible { outline: 3px solid #00574f; outline-offset: 2px; }
+.policy-body { white-space: pre-wrap; }
+.communication-layout { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 3fr); gap: 16px; }
+.communication-layout nav button { text-align: left; padding: 10px; }
+.communication-messages { min-height: 8rem; max-height: 24rem; overflow-y: auto; }
+.communication-compose { display: grid; gap: 8px; }
+.communication-compose textarea { min-height: 6rem; padding: 10px; border: 1px solid #8a9b98; border-radius: 6px; }
+@media (max-width: 640px) { .communication-layout { grid-template-columns: 1fr; } }
+.policy-article { display:block; }
+.policy-article summary, .order-policies > summary { cursor:pointer; font-weight:700; line-height:1.5; padding:6px 0; overflow-wrap:anywhere; }
+.policy-article[open] summary { margin-bottom:12px; }
+.policy-article .policy-body { line-height:1.65; margin:12px 0; }
+.order-policies { text-align:left; flex:1 1 100%; min-width:0; }
+.order-policies .policy-article { margin:8px 0; padding:12px; border:1px solid #b2c3bf; }
+.order-policies .review-actions a { white-space:normal; height:auto; }

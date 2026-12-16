@@ -532,25 +532,17 @@ export default function Seller({
     };
     try {
       await publish(product);
-      const next = [
-        product,
-        ...read(PRODUCTS_KEY, initialProducts).filter(
-          (item) => item.id !== product.id,
-        ),
-      ];
-      save(PRODUCTS_KEY, next);
-      setProducts(next);
       save(DRAFT_KEY, null);
       setDraft(null);
       if (
         grant?.draftId === draft.id &&
         ["pending", "active"].includes(grant.status)
       )
-        grantEvent("Chủ gian hàng đã đăng sản phẩm.", "completed");
+        grantEvent("Chủ gian hàng đã gửi sản phẩm để duyệt.", "completed");
       open("products");
-      setNotice("Đã đăng sản phẩm lên Marketplace.");
+      setNotice("Đã gửi sản phẩm để duyệt. Sản phẩm chỉ hiển thị sau khi được duyệt.");
     } catch {
-      setError("Chưa thể đăng sản phẩm. Bản nháp vẫn còn, hãy thử lại.");
+      setError(product.category === "Thực phẩm" ? "Danh mục thực phẩm mẫu cần thành phần và tài liệu nguồn gốc. Hãy dùng bản nháp trên máy chủ trong Hồ sơ & duyệt." : "Chưa thể gửi sản phẩm. Đăng nhập vai trò người bán và kiểm tra API; bản nháp vẫn còn.");
     } finally {
       publishing.current = false;
       setSubmitting(false);
@@ -1243,9 +1235,9 @@ export default function Seller({
                           disabled={reading || submitting}
                         >
                           {submitting
-                            ? "Đang đăng…"
+                            ? "Đang gửi…"
                             : currentStep === 3
-                              ? "Đăng sản phẩm"
+                              ? "Gửi để duyệt"
                               : "Tiếp tục"}
                           <ArrowRight size={17} />
                         </button>

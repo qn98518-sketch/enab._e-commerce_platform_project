@@ -15,6 +15,8 @@ export const productSchema = z.object({
   rating: z.number(),
   sold: z.number(),
   made: z.boolean(),
+  attributes: z.record(z.string(), z.string()).optional(),
+  attributeLabels: z.record(z.string(), z.string()).optional(),
 });
 export type Product = z.infer<typeof productSchema>;
 export const catalogSchema = z.array(productSchema);

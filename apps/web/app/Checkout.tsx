@@ -32,6 +32,9 @@ import {
   UsersRound,
 } from "lucide-react";
 import type { Product } from "./model";
+import { readDemoSession } from "./demoSession";
+import { PolicyArticles, DemoPolicyGate, loadDemoPolicies, readDemoPolicyReceipt, type DisplayPolicy } from "./DemoPolicies";
+import { demoRequest } from "./demoApi";
 import "./checkout.css";
 
 type Cart = Record<string, number>;
@@ -45,6 +48,9 @@ type Order = {
   shipping: number;
   discount: number;
   payment: "cod" | "online";
+  policyVersion?: string;
+  policySnapshot?:DisplayPolicy[];
+  voucherCode?:string;
 };
 type Shared = {
   cart: Cart;
@@ -53,6 +59,7 @@ type Shared = {
   invitedAt: number;
 };
 type CheckoutProps = {
+  voucherCode:string;
   path: string;
   cart: Cart;
   setCart: (cart: Cart) => void;
@@ -258,6 +265,7 @@ function ItemList({
 }
 
 export default function Checkout({
+  voucherCode,
   path,
   cart,
   setCart,
@@ -269,8 +277,11 @@ export default function Checkout({
   const [source, setSource] = useState<"personal" | "shared">("personal");
   const [role, setRole] = useState<"buyer" | "helper">("buyer");
   const [loaded, setLoaded] = useState(false);
-  const [voucher, setVoucher] = useState("");
-  const [discountApplied, setDiscountApplied] = useState(false);
+  const [voucher, setVoucher] = useState(voucherCode);
+  const [quote,setQuote]=useState<{code:string;discount:number;cart:string}|null>(null);
+  const [checking,setChecking]=useState(false);
+  const pendingOrder=useRef<{key:string;id:string}|null>(null);
+  const [placing,setPlacing]=useState(false);
   const [voucherMessage, setVoucherMessage] = useState("");
   const [payment, setPayment] = useState<Order["payment"]>("online");
   const [delivery, setDelivery] = useState("standard");
@@ -281,6 +292,8 @@ export default function Checkout({
     address: "",
   });
   const [isReview, setIsReview] = useState(false);
+  const [policyGate, setPolicyGate] = useState(false);
+  const [gatePolicies, setGatePolicies] = useState<DisplayPolicy[]>([]);
   const [inviteEmail, setInviteEmail] = useState("");
   const [candidate, setCandidate] = useState("");
   const [notice, setNotice] = useState("");
@@ -308,17 +321,21 @@ export default function Checkout({
   }, [path]);
 
   const sharedCheckout = path === "/checkout" && source === "shared";
-  const items = getItems(sharedCheckout ? shared.cart : cart, products);
+  const activeCart = sharedCheckout ? shared.cart : cart;
+  const items = getItems(activeCart, products);
   const subtotal = sumItems(items);
   const shipping = items.length
     ? delivery === "express" && path === "/checkout"
       ? 40_000
       : 25_000
     : 0;
-  const discount = discountApplied
-    ? Math.min(Math.round(subtotal * 0.1), 30_000)
-    : 0;
-  const stockIssue = items.some((item) => item.quantity > item.stock);
+  const lines=items.map(({id,quantity,price})=>({id,quantity,price}));
+  const cartKey=JSON.stringify(lines);
+  const discount=quote && quote.cart===cartKey && !sharedCheckout ? quote.discount:0;
+  useEffect(()=>{
+    if(quote && quote.cart!==cartKey){setQuote(null);setVoucherMessage("Giỏ đã thay đổi. Hãy áp dụng lại mã.")}
+  },[cartKey,quote]);
+  const stockIssue = Object.entries(activeCart).some(([id, quantity]) => quantity > 0 && (!products.some((item) => item.id === id) || quantity > (products.find((item) => item.id === id)?.stock ?? 0)));
   const lastOrder = orders[0];
 
   function updateShared(next: Shared) {
@@ -365,7 +382,7 @@ export default function Checkout({
     }
     setSource(nextSource);
     if (nextSource === "shared") {
-      setDiscountApplied(false);
+      setQuote(null);
       setVoucher("");
       setVoucherMessage("");
     }
@@ -375,20 +392,32 @@ export default function Checkout({
     go("/checkout");
   }
 
-  function applyVoucher(event: FormEvent) {
+  async function applyVoucher(event:FormEvent){
     event.preventDefault();
-    const valid = voucher.trim().toUpperCase() === "ENAB10";
-    setDiscountApplied(valid);
-    setVoucherMessage(
-      valid
-        ? "Đã áp dụng mã ENAB10."
-        : "Mã chưa hợp lệ. Bạn có thể dùng mã thử ENAB10.",
-    );
+    setChecking(true);setQuote(null);setVoucherMessage("");
+    try{
+     const result=await demoRequest<{code:string;discount:number}>("/preferences/vouchers/quote",{method:"POST",body:JSON.stringify({code:voucher,lines})});
+     setQuote({...result,cart:cartKey});setVoucherMessage("Đã áp dụng mã "+result.code+". Giảm "+currency.format(result.discount));
+    }catch(e){setVoucherMessage(e instanceof Error?e.message:"Không thể kiểm tra mã.")}
+    finally{setChecking(false)}
   }
 
-  function confirmOrder() {
+  async function confirmOrder() {
     if (confirming.current || stockIssue || items.length === 0 || !isReview)
       return;
+    confirming.current = true;
+    let policies: DisplayPolicy[];
+    try { policies = await loadDemoPolicies(); }
+    catch { confirming.current = false; setError("Không thể kiểm tra phiên bản chính sách. Vui lòng thử lại."); return; }
+    let receipt = readDemoPolicyReceipt(policies);
+    if(receipt){
+      try{
+        const accepted=await demoRequest<{policy_version_id:string}[]>("/policies/acceptances");
+        if(!policies.every(p=>p.key==="accessibility"||accepted.some(a=>a.policy_version_id===p.ref)))receipt=null;
+      } catch{confirming.current=false;setError("Không kiểm tra được xác nhận điều khoản.");return}
+    }
+    if(quote && !discount){confirming.current=false;setError("Giỏ đã thay đổi. Hãy kiểm tra lại mã.");return}
+    if (!receipt) { confirming.current = false; setGatePolicies(policies); setPolicyGate(true); return; }
     if (sharedCheckout) {
       const latest = readLocal(SHARED_KEY, EMPTY_SHARED);
       if (
@@ -397,8 +426,25 @@ export default function Checkout({
         JSON.stringify(latest.cart) !== JSON.stringify(shared.cart)
       ) {
         setShared(latest);
+        confirming.current = false;
         setIsReview(false);
         setError("Giỏ chia sẻ đã thay đổi. Hãy quay lại giỏ để duyệt lại.");
+        return;
+      }
+    }
+    const serverItems = items.filter((item) => /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(item.id));
+    if (serverItems.length) {
+      try {
+        const latest = await demoRequest<Product[]>("/products");
+        if (serverItems.some((item) => { const current = latest.find((product) => product.id === item.id); return !current || current.stock < item.quantity || current.price !== item.price; })) {
+          confirming.current = false;
+          setIsReview(false);
+          setError("Sản phẩm, giá hoặc số lượng đã thay đổi. Vui lòng kiểm tra lại giỏ hàng.");
+          return;
+        }
+      } catch {
+        confirming.current = false;
+        setError("Không kiểm tra được tình trạng sản phẩm. Vui lòng thử lại.");
         return;
       }
     }
@@ -408,7 +454,6 @@ export default function Checkout({
     )
       .join("")
       .toUpperCase();
-    confirming.current = true;
     const order: Order = {
       id: "EN-" + orderCode,
       createdAt: new Date().toISOString(),
@@ -425,9 +470,21 @@ export default function Checkout({
       shipping,
       discount,
       payment,
+      policyVersion: receipt.version,policySnapshot:policies,voucherCode:quote?.code,
     };
+    if(quote && discount){
+      const key=JSON.stringify([readDemoSession(),quote,shipping,payment,receipt.version]);
+      if(pendingOrder.current?.key===key)order.id=pendingOrder.current.id;
+      pendingOrder.current={key,id:order.id};
+      setPlacing(true);
+      try{
+        await demoRequest("/preferences/vouchers/redeem",{method:"POST",body:JSON.stringify({code:quote.code,lines,discount,orderId:order.id})});
+      }catch(e){
+        confirming.current=false;setError((e instanceof Error?e.message:"Không kiểm tra được mã.")+" Thử lại hoặc quay lại giỏ để thay đổi mã.");return;
+      }finally{setPlacing(false)}
+    }
     try {
-      const next = [order, ...readLocal<Order[]>(ORDERS_KEY, [])];
+      const next = [order, ...readLocal<Order[]>(ORDERS_KEY, []).filter(item=>item.id!==order.id)];
       writeLocal(ORDERS_KEY, next);
       setOrders(next);
     } catch {
@@ -442,8 +499,9 @@ export default function Checkout({
     } else {
       setCart({});
     }
+    pendingOrder.current=null;
     setRecipient({ name: "", phone: "", city: "", address: "" });
-    setDiscountApplied(false);
+    setQuote(null);
     setVoucher("");
     setVoucherMessage("");
     setIsReview(false);
@@ -577,6 +635,11 @@ export default function Checkout({
                         <strong>{currency.format(order.total)}</strong>
                       </div>
                       <div className="ck-order-contact">
+                        {order.voucherCode && <p>Mã {order.voucherCode} · Giảm {currency.format(order.discount)}</p>}
+                        {order.policySnapshot ? <details className="order-policies"><summary>Chính sách áp dụng cho đơn {order.id}</summary>
+                          <p>Bản mẫu tại thời điểm đặt đơn. Các đường dẫn hỗ trợ giữ mã đơn này.</p>
+                          <PolicyArticles policies={order.policySnapshot} order={order.id}/></details>:<a href="/policies">Xem chính sách hiện tại (đơn cũ chưa lưu bản áp dụng)</a>}
+                        <button type="button" className="ck-button ck-secondary" onClick={()=>go("/support?order="+encodeURIComponent(order.id))}>Yêu cầu hỗ trợ</button>
                         {[...new Set(order.items.map((item) => item.shop))].map(
                           (shop) => (
                             <button
@@ -911,6 +974,9 @@ export default function Checkout({
                   </span>
                 </div>
                 {currentError}
+                <a href="/policies" target="_blank" rel="noopener noreferrer">Đọc điều kiện mua và chính sách trước khi đặt (mở thẻ mới)</a>
+                {quote && <p>Mã {quote.code} · Giảm {currency.format(discount)}</p>}
+                {policyGate && <DemoPolicyGate key={gatePolicies.map(p=>p.ref).join(",")} policies={gatePolicies} onCancel={() => setPolicyGate(false)} onAccept={() => { setPolicyGate(false); void confirmOrder(); }} />}
                 {stockIssue && (
                   <p role="alert" className="ck-alert ck-error">
                     Số lượng trong giỏ vượt quá tồn kho. Vui lòng cập nhật giỏ
@@ -1106,7 +1172,7 @@ export default function Checkout({
                   <button
                     type="button"
                     className="ck-button ck-block"
-                    disabled={stockIssue}
+                    disabled={stockIssue || policyGate || placing}
                     onClick={confirmOrder}
                   >
                     Xác nhận đặt đơn thử <ArrowRight size={18} />
@@ -1168,17 +1234,18 @@ export default function Checkout({
               <h2>
                 <Tag size={22} /> Mã ưu đãi
               </h2>
+              <a href="/wallet">Xem ví và điều kiện áp dụng</a>
               <form onSubmit={applyVoucher} className="ck-invite-form">
                 <label>
                   Nhập mã ưu đãi{" "}
                   <input
                     value={voucher}
-                    onChange={(event) => setVoucher(event.target.value)}
+                    disabled={checking} onChange={(event) => {setQuote(null);setVoucherMessage("");setVoucher(event.target.value)}}
                     placeholder="ENAB10"
                     required
                   />
                 </label>
-                <button type="submit" className="ck-button ck-secondary">
+                <button type="submit" className="ck-button ck-secondary" disabled={checking || !voucher.trim()}>
                   Áp dụng
                 </button>
               </form>
@@ -1192,7 +1259,7 @@ export default function Checkout({
               <button
                 type="button"
                 className="ck-button ck-block"
-                disabled={stockIssue}
+                disabled={stockIssue||checking}
                 onClick={() => beginCheckout("personal")}
               >
                 Tiếp tục thanh toán <ArrowRight size={18} />

@@ -1,0 +1,2595 @@
+{
+  "schema": "enab",
+  "version": "2.1",
+  "source": "enab_CSDL_GD1_v2_1.docx",
+  "tables": {
+    "account": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "auth_subject": {
+          "type": "text",
+          "nullable": false
+        },
+        "email": {
+          "type": "text",
+          "nullable": false
+        },
+        "display_name": {
+          "type": "text",
+          "nullable": false
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        },
+        "avatar_key": {
+          "type": "text",
+          "nullable": true
+        },
+        "phone_e164": {
+          "type": "text",
+          "nullable": true
+        },
+        "locale": {
+          "type": "text",
+          "nullable": false
+        },
+        "time_zone": {
+          "type": "text",
+          "nullable": false
+        },
+        "preferences": {
+          "type": "jsonb",
+          "nullable": false
+        },
+        "created_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "email_verified_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "phone_verified_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "last_login_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "closed_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "updated_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "account_identity": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "account_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "issuer": {
+          "type": "text",
+          "nullable": false
+        },
+        "subject": {
+          "type": "text",
+          "nullable": false
+        },
+        "linked_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "disabled_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      }
+    },
+    "account_roles": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "user_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "granted_by": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "revoked_by": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "role_code": {
+          "type": "text",
+          "nullable": false
+        },
+        "scope": {
+          "type": "text",
+          "nullable": true
+        },
+        "reason": {
+          "type": "text",
+          "nullable": false
+        },
+        "revoke_reason": {
+          "type": "text",
+          "nullable": true
+        },
+        "granted_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "expires_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "revoked_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      }
+    },
+    "address": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "account_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "recipient": {
+          "type": "text",
+          "nullable": false
+        },
+        "phone": {
+          "type": "text",
+          "nullable": false
+        },
+        "city": {
+          "type": "text",
+          "nullable": false
+        },
+        "detail": {
+          "type": "text",
+          "nullable": false
+        },
+        "label": {
+          "type": "text",
+          "nullable": true
+        },
+        "country_code": {
+          "type": "text",
+          "nullable": false
+        },
+        "province_code": {
+          "type": "text",
+          "nullable": true
+        },
+        "ward_code": {
+          "type": "text",
+          "nullable": true
+        },
+        "ward_name": {
+          "type": "text",
+          "nullable": true
+        },
+        "postal_code": {
+          "type": "text",
+          "nullable": true
+        },
+        "delivery_note": {
+          "type": "text",
+          "nullable": true
+        },
+        "is_default": {
+          "type": "boolean",
+          "nullable": false
+        },
+        "updated_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "application": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "applicant_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "previous_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "reviewed_by": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "subject_type": {
+          "type": "text",
+          "nullable": false
+        },
+        "legal_name": {
+          "type": "text",
+          "nullable": false
+        },
+        "evidence_ref": {
+          "type": "text",
+          "nullable": true
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        },
+        "reason": {
+          "type": "text",
+          "nullable": true
+        },
+        "authority_basis": {
+          "type": "text",
+          "nullable": true
+        },
+        "organization_name": {
+          "type": "text",
+          "nullable": true
+        },
+        "registration_ref": {
+          "type": "text",
+          "nullable": true
+        },
+        "created_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "submitted_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "reviewed_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "updated_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "authority_until": {
+          "type": "date",
+          "nullable": true
+        }
+      }
+    },
+    "audit_event": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "actor_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "entity_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "correlation_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "shop_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "action": {
+          "type": "text",
+          "nullable": false
+        },
+        "entity_type": {
+          "type": "text",
+          "nullable": false
+        },
+        "result": {
+          "type": "text",
+          "nullable": false
+        },
+        "reason": {
+          "type": "text",
+          "nullable": true
+        },
+        "actor_kind": {
+          "type": "text",
+          "nullable": true
+        },
+        "created_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "changed_fields": {
+          "type": "text[]",
+          "nullable": true
+        }
+      }
+    },
+    "cart": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "owner_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "kind": {
+          "type": "text",
+          "nullable": false
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        },
+        "revision": {
+          "type": "integer",
+          "nullable": false
+        }
+      }
+    },
+    "cart_invite": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "cart_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "owner_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "helper_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "revoked_by": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "kind": {
+          "type": "text",
+          "nullable": false
+        },
+        "email": {
+          "type": "text",
+          "nullable": false
+        },
+        "closed_reason": {
+          "type": "text",
+          "nullable": true
+        },
+        "invited_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "invite_until": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "expires_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "accepted_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "revoked_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      }
+    },
+    "cart_item": {
+      "primaryKey": [
+        "cart_id",
+        "sku_id"
+      ],
+      "columns": {
+        "cart_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "sku_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "quantity": {
+          "type": "integer",
+          "nullable": false
+        },
+        "selected": {
+          "type": "boolean",
+          "nullable": false
+        }
+      }
+    },
+    "category": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "parent_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "name": {
+          "type": "text",
+          "nullable": false
+        },
+        "active": {
+          "type": "boolean",
+          "nullable": false
+        }
+      }
+    },
+    "claim": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "shop_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "sku_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "submitted_by": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "reviewed_by": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "consent_by": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "kind": {
+          "type": "text",
+          "nullable": false
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        },
+        "evidence_ref": {
+          "type": "text",
+          "nullable": false
+        },
+        "consent_version": {
+          "type": "text",
+          "nullable": true
+        },
+        "decision_reason": {
+          "type": "text",
+          "nullable": true
+        },
+        "appeal_reason": {
+          "type": "text",
+          "nullable": true
+        },
+        "consent_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "withdrawn_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "valid_from": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "valid_until": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "reviewed_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "updated_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "consent": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "user_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "content_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "accepted": {
+          "type": "boolean",
+          "nullable": false
+        },
+        "recorded_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "content": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "kind": {
+          "type": "text",
+          "nullable": false
+        },
+        "slug": {
+          "type": "text",
+          "nullable": false
+        },
+        "title": {
+          "type": "text",
+          "nullable": false
+        },
+        "body": {
+          "type": "text",
+          "nullable": false
+        },
+        "version": {
+          "type": "integer",
+          "nullable": false
+        },
+        "published_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "ends_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      }
+    },
+    "content_product": {
+      "primaryKey": [
+        "content_id",
+        "product_id"
+      ],
+      "columns": {
+        "content_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "product_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "position": {
+          "type": "integer",
+          "nullable": false
+        }
+      }
+    },
+    "conversation": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "buyer_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "shop_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "order_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "sku_id": {
+          "type": "uuid",
+          "nullable": true
+        }
+      }
+    },
+    "draft_grant": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "listing_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "invited_by": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "helper_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "revoked_by": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "invite_email": {
+          "type": "text",
+          "nullable": false
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        },
+        "closed_reason": {
+          "type": "text",
+          "nullable": true
+        },
+        "can_edit": {
+          "type": "boolean",
+          "nullable": false
+        },
+        "invited_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "invite_until": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "expires_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "accepted_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "revoked_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      }
+    },
+    "expense": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "shop_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "incurred_on": {
+          "type": "date",
+          "nullable": false
+        },
+        "amount": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "note": {
+          "type": "text",
+          "nullable": true
+        }
+      }
+    },
+    "external_event": {
+      "primaryKey": [
+        "provider",
+        "event_key"
+      ],
+      "columns": {
+        "provider": {
+          "type": "text",
+          "nullable": false
+        },
+        "event_key": {
+          "type": "text",
+          "nullable": false
+        },
+        "payload_hash": {
+          "type": "text",
+          "nullable": false
+        },
+        "event_type": {
+          "type": "text",
+          "nullable": true
+        },
+        "last_error_code": {
+          "type": "text",
+          "nullable": true
+        },
+        "received_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "processed_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "correlation_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "attempts": {
+          "type": "integer",
+          "nullable": false
+        }
+      }
+    },
+    "inventory_event": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "sku_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "item_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "actor_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "event_key": {
+          "type": "text",
+          "nullable": false
+        },
+        "action": {
+          "type": "text",
+          "nullable": false
+        },
+        "reason": {
+          "type": "text",
+          "nullable": true
+        },
+        "stock_delta": {
+          "type": "integer",
+          "nullable": false
+        },
+        "held_delta": {
+          "type": "integer",
+          "nullable": false
+        },
+        "occurred_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "ledger_entry": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "settlement_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "shop_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "order_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "source_key": {
+          "type": "text",
+          "nullable": false
+        },
+        "kind": {
+          "type": "text",
+          "nullable": false
+        },
+        "reason": {
+          "type": "text",
+          "nullable": true
+        },
+        "amount": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "occurred_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "listing": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "product_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "created_by": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "updated_by": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "reviewed_by": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "version": {
+          "type": "integer",
+          "nullable": false
+        },
+        "revision": {
+          "type": "integer",
+          "nullable": false
+        },
+        "step": {
+          "type": "smallint",
+          "nullable": false
+        },
+        "title": {
+          "type": "text",
+          "nullable": true
+        },
+        "description": {
+          "type": "text",
+          "nullable": true
+        },
+        "origin": {
+          "type": "text",
+          "nullable": true
+        },
+        "evidence_ref": {
+          "type": "text",
+          "nullable": true
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        },
+        "reason": {
+          "type": "text",
+          "nullable": true
+        },
+        "attributes": {
+          "type": "jsonb",
+          "nullable": false
+        },
+        "updated_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "submitted_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "reviewed_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "created_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      }
+    },
+    "listing_image": {
+      "primaryKey": [
+        "listing_id",
+        "position"
+      ],
+      "columns": {
+        "listing_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "position": {
+          "type": "integer",
+          "nullable": false
+        },
+        "object_key": {
+          "type": "text",
+          "nullable": false
+        },
+        "alt": {
+          "type": "text",
+          "nullable": false
+        },
+        "mime_type": {
+          "type": "text",
+          "nullable": true
+        },
+        "byte_size": {
+          "type": "bigint",
+          "nullable": true
+        }
+      }
+    },
+    "message": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "conversation_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "sender_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "client_key": {
+          "type": "text",
+          "nullable": false
+        },
+        "body": {
+          "type": "text",
+          "nullable": false
+        },
+        "sent_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "notification": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "recipient_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "event_key": {
+          "type": "text",
+          "nullable": false
+        },
+        "body": {
+          "type": "text",
+          "nullable": false
+        },
+        "created_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "read_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      }
+    },
+    "notification_preference": {
+      "primaryKey": [
+        "user_id",
+        "topic",
+        "channel"
+      ],
+      "columns": {
+        "user_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "topic": {
+          "type": "text",
+          "nullable": false
+        },
+        "channel": {
+          "type": "text",
+          "nullable": false
+        },
+        "enabled": {
+          "type": "boolean",
+          "nullable": false
+        },
+        "updated_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "order_event": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "order_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "actor_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "event_key": {
+          "type": "text",
+          "nullable": false
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        },
+        "reason": {
+          "type": "text",
+          "nullable": true
+        },
+        "occurred_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "order_item": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "order_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "shop_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "sku_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "item_name": {
+          "type": "text",
+          "nullable": false
+        },
+        "variant": {
+          "type": "text",
+          "nullable": true
+        },
+        "image_key": {
+          "type": "text",
+          "nullable": true
+        },
+        "sku_code_snapshot": {
+          "type": "text",
+          "nullable": true
+        },
+        "unit_price": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "line_total": {
+          "type": "bigint",
+          "nullable": true
+        },
+        "allocated_discount": {
+          "type": "bigint",
+          "nullable": true
+        },
+        "quantity": {
+          "type": "integer",
+          "nullable": false
+        }
+      }
+    },
+    "outbox": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "event_key": {
+          "type": "text",
+          "nullable": false
+        },
+        "topic": {
+          "type": "text",
+          "nullable": false
+        },
+        "last_error_code": {
+          "type": "text",
+          "nullable": true
+        },
+        "entity_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "correlation_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "payload": {
+          "type": "jsonb",
+          "nullable": false
+        },
+        "created_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "available_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "locked_until": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "sent_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "attempts": {
+          "type": "integer",
+          "nullable": false
+        }
+      }
+    },
+    "payment": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "order_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "provider": {
+          "type": "text",
+          "nullable": false
+        },
+        "external_ref": {
+          "type": "text",
+          "nullable": false
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        },
+        "currency": {
+          "type": "text",
+          "nullable": false
+        },
+        "failure_code": {
+          "type": "text",
+          "nullable": true
+        },
+        "amount": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "created_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "settled_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "updated_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "payment_method": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "account_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "provider": {
+          "type": "text",
+          "nullable": false
+        },
+        "token_ref": {
+          "type": "text",
+          "nullable": false
+        },
+        "masked_label": {
+          "type": "text",
+          "nullable": false
+        },
+        "is_default": {
+          "type": "boolean",
+          "nullable": false
+        },
+        "removed_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "created_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      }
+    },
+    "payout": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "settlement_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "shop_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "destination_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "request_key": {
+          "type": "text",
+          "nullable": false
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        },
+        "external_ref": {
+          "type": "text",
+          "nullable": true
+        },
+        "request_hash": {
+          "type": "text",
+          "nullable": true
+        },
+        "provider": {
+          "type": "text",
+          "nullable": true
+        },
+        "failure_code": {
+          "type": "text",
+          "nullable": true
+        },
+        "amount": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "paid_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "updated_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "payout_account": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "shop_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "recipient_ref": {
+          "type": "text",
+          "nullable": false
+        },
+        "masked_label": {
+          "type": "text",
+          "nullable": false
+        },
+        "verified_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      }
+    },
+    "permissions": {
+      "primaryKey": [
+        "code"
+      ],
+      "columns": {
+        "code": {
+          "type": "text",
+          "nullable": false
+        },
+        "scope": {
+          "type": "text",
+          "nullable": false
+        },
+        "label": {
+          "type": "text",
+          "nullable": false
+        }
+      }
+    },
+    "product": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "shop_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "category_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        },
+        "published_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      }
+    },
+    "product_mark": {
+      "primaryKey": [
+        "user_id",
+        "sku_id",
+        "kind"
+      ],
+      "columns": {
+        "user_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "sku_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "kind": {
+          "type": "text",
+          "nullable": false
+        },
+        "marked_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "refund": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "order_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "payment_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "case_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "approved_by": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "request_key": {
+          "type": "text",
+          "nullable": false
+        },
+        "external_ref": {
+          "type": "text",
+          "nullable": true
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        },
+        "request_hash": {
+          "type": "text",
+          "nullable": true
+        },
+        "failure_code": {
+          "type": "text",
+          "nullable": true
+        },
+        "amount": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "created_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "approved_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "settled_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "updated_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "reservation": {
+      "primaryKey": [
+        "item_id"
+      ],
+      "columns": {
+        "item_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "expires_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        }
+      }
+    },
+    "return_case": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "item_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "order_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "buyer_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "decision_by": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "quantity": {
+          "type": "integer",
+          "nullable": false
+        },
+        "reason": {
+          "type": "text",
+          "nullable": false
+        },
+        "evidence_ref": {
+          "type": "text",
+          "nullable": true
+        },
+        "reply": {
+          "type": "text",
+          "nullable": true
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        },
+        "detail": {
+          "type": "text",
+          "nullable": true
+        },
+        "requested_resolution": {
+          "type": "text",
+          "nullable": true
+        },
+        "decision_reason": {
+          "type": "text",
+          "nullable": true
+        },
+        "created_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "decision_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "received_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "updated_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "review": {
+      "primaryKey": [
+        "item_id"
+      ],
+      "columns": {
+        "item_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "order_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "buyer_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "reply_by": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "stars": {
+          "type": "smallint",
+          "nullable": false
+        },
+        "body": {
+          "type": "text",
+          "nullable": true
+        },
+        "seller_reply": {
+          "type": "text",
+          "nullable": true
+        },
+        "visibility": {
+          "type": "text",
+          "nullable": false
+        },
+        "updated_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "replied_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      }
+    },
+    "role_history": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "scope": {
+          "type": "text",
+          "nullable": false
+        },
+        "role_code": {
+          "type": "text",
+          "nullable": false
+        },
+        "event": {
+          "type": "text",
+          "nullable": false
+        },
+        "reason": {
+          "type": "text",
+          "nullable": true
+        },
+        "user_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "shop_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "actor_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "happened_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "expires_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      }
+    },
+    "role_permissions": {
+      "primaryKey": [
+        "role_code",
+        "permission_code"
+      ],
+      "columns": {
+        "role_code": {
+          "type": "text",
+          "nullable": false
+        },
+        "permission_code": {
+          "type": "text",
+          "nullable": false
+        },
+        "scope": {
+          "type": "text",
+          "nullable": false
+        }
+      }
+    },
+    "roles": {
+      "primaryKey": [
+        "code"
+      ],
+      "columns": {
+        "code": {
+          "type": "text",
+          "nullable": false
+        },
+        "scope": {
+          "type": "text",
+          "nullable": false
+        },
+        "label": {
+          "type": "text",
+          "nullable": false
+        },
+        "enabled": {
+          "type": "boolean",
+          "nullable": false
+        }
+      }
+    },
+    "sales_order": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "buyer_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "shop_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "cart_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "voucher_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "policy_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "request_key": {
+          "type": "text",
+          "nullable": false
+        },
+        "source": {
+          "type": "text",
+          "nullable": false
+        },
+        "delivery": {
+          "type": "text",
+          "nullable": false
+        },
+        "method": {
+          "type": "text",
+          "nullable": false
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        },
+        "request_hash": {
+          "type": "text",
+          "nullable": true
+        },
+        "currency": {
+          "type": "text",
+          "nullable": false
+        },
+        "shop_name_snapshot": {
+          "type": "text",
+          "nullable": true
+        },
+        "voucher_code_snapshot": {
+          "type": "text",
+          "nullable": true
+        },
+        "buyer_note": {
+          "type": "text",
+          "nullable": true
+        },
+        "cancel_reason": {
+          "type": "text",
+          "nullable": true
+        },
+        "cart_revision": {
+          "type": "integer",
+          "nullable": true
+        },
+        "recipient": {
+          "type": "jsonb",
+          "nullable": false
+        },
+        "invoice": {
+          "type": "jsonb",
+          "nullable": true
+        },
+        "fee_breakdown": {
+          "type": "jsonb",
+          "nullable": true
+        },
+        "subtotal": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "shipping": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "discount": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "extra_fees": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "total": {
+          "type": "bigint",
+          "nullable": true
+        },
+        "order_no": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "created_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "confirm_by": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "handover_by": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "cancelled_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "completed_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "updated_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "schema_version": {
+      "primaryKey": [
+        "version"
+      ],
+      "columns": {
+        "version": {
+          "type": "text",
+          "nullable": false
+        },
+        "applied_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "settlement": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "shop_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "approved_by": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "starts_on": {
+          "type": "date",
+          "nullable": false
+        },
+        "ends_on": {
+          "type": "date",
+          "nullable": false
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        },
+        "approved_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "closed_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      }
+    },
+    "shipment": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "order_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "carrier": {
+          "type": "text",
+          "nullable": false
+        },
+        "tracking_no": {
+          "type": "text",
+          "nullable": false
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        },
+        "handover_ref": {
+          "type": "text",
+          "nullable": true
+        },
+        "service_level": {
+          "type": "text",
+          "nullable": true
+        },
+        "pickup_address_ref": {
+          "type": "text",
+          "nullable": true
+        },
+        "failure_reason": {
+          "type": "text",
+          "nullable": true
+        },
+        "pickup_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "updated_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "handed_over_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "estimated_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "delivered_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      }
+    },
+    "shipment_event": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "shipment_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "event_key": {
+          "type": "text",
+          "nullable": false
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        },
+        "reason": {
+          "type": "text",
+          "nullable": true
+        },
+        "occurred_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "received_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "shipment_item": {
+      "primaryKey": [
+        "shipment_id",
+        "item_id"
+      ],
+      "columns": {
+        "shipment_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "order_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "item_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "quantity": {
+          "type": "integer",
+          "nullable": false
+        }
+      }
+    },
+    "shop": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "owner_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "application_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "name": {
+          "type": "text",
+          "nullable": false
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        },
+        "slug": {
+          "type": "text",
+          "nullable": true
+        },
+        "support_email": {
+          "type": "text",
+          "nullable": true
+        },
+        "support_phone": {
+          "type": "text",
+          "nullable": true
+        },
+        "logo_key": {
+          "type": "text",
+          "nullable": true
+        },
+        "cover_key": {
+          "type": "text",
+          "nullable": true
+        },
+        "description": {
+          "type": "text",
+          "nullable": true
+        },
+        "profile": {
+          "type": "jsonb",
+          "nullable": false
+        },
+        "published_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "updated_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "shop_follow": {
+      "primaryKey": [
+        "user_id",
+        "shop_id"
+      ],
+      "columns": {
+        "user_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "shop_id": {
+          "type": "uuid",
+          "nullable": false
+        }
+      }
+    },
+    "shop_role": {
+      "primaryKey": [
+        "shop_id",
+        "user_id",
+        "role"
+      ],
+      "columns": {
+        "shop_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "user_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "granted_by": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "revoked_by": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "role": {
+          "type": "text",
+          "nullable": false
+        },
+        "scope": {
+          "type": "text",
+          "nullable": true
+        },
+        "reason": {
+          "type": "text",
+          "nullable": true
+        },
+        "revoke_reason": {
+          "type": "text",
+          "nullable": true
+        },
+        "revoked_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "granted_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "expires_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      }
+    },
+    "sku": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "product_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "shop_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "code": {
+          "type": "text",
+          "nullable": false
+        },
+        "legacy_id": {
+          "type": "text",
+          "nullable": true
+        },
+        "variant": {
+          "type": "text",
+          "nullable": true
+        },
+        "barcode": {
+          "type": "text",
+          "nullable": true
+        },
+        "image_key": {
+          "type": "text",
+          "nullable": true
+        },
+        "image_alt": {
+          "type": "text",
+          "nullable": true
+        },
+        "unit": {
+          "type": "text",
+          "nullable": false
+        },
+        "price": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "stock": {
+          "type": "integer",
+          "nullable": false
+        },
+        "held": {
+          "type": "integer",
+          "nullable": false
+        },
+        "capacity": {
+          "type": "integer",
+          "nullable": true
+        },
+        "weight_g": {
+          "type": "integer",
+          "nullable": true
+        },
+        "lead_days": {
+          "type": "integer",
+          "nullable": true
+        },
+        "capacity_period_days": {
+          "type": "integer",
+          "nullable": true
+        },
+        "active": {
+          "type": "boolean",
+          "nullable": false
+        },
+        "variant_options": {
+          "type": "jsonb",
+          "nullable": false
+        },
+        "updated_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "ticket": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "requester_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "order_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "claim_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "listing_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "settlement_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "assigned_to": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "topic": {
+          "type": "text",
+          "nullable": false
+        },
+        "detail": {
+          "type": "text",
+          "nullable": false
+        },
+        "evidence_ref": {
+          "type": "text",
+          "nullable": true
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        },
+        "priority": {
+          "type": "text",
+          "nullable": false
+        },
+        "resolution": {
+          "type": "text",
+          "nullable": true
+        },
+        "created_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "due_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "resolved_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "updated_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "ticket_reply": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "ticket_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "author_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "body": {
+          "type": "text",
+          "nullable": false
+        },
+        "created_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "voucher": {
+      "primaryKey": [
+        "id"
+      ],
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "shop_id": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "created_by": {
+          "type": "uuid",
+          "nullable": true
+        },
+        "code": {
+          "type": "text",
+          "nullable": false
+        },
+        "title": {
+          "type": "text",
+          "nullable": false
+        },
+        "suspended_reason": {
+          "type": "text",
+          "nullable": true
+        },
+        "percent_off": {
+          "type": "integer",
+          "nullable": false
+        },
+        "max_uses": {
+          "type": "integer",
+          "nullable": true
+        },
+        "per_user_limit": {
+          "type": "integer",
+          "nullable": true
+        },
+        "min_spend": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "max_discount": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "budget_vnd": {
+          "type": "bigint",
+          "nullable": true
+        },
+        "starts_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "ends_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "updated_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        "published_at": {
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        "enabled": {
+          "type": "boolean",
+          "nullable": false
+        }
+      }
+    },
+    "voucher_sku": {
+      "primaryKey": [
+        "voucher_id",
+        "sku_id"
+      ],
+      "columns": {
+        "voucher_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "sku_id": {
+          "type": "uuid",
+          "nullable": false
+        }
+      }
+    },
+    "voucher_use": {
+      "primaryKey": [
+        "order_id"
+      ],
+      "columns": {
+        "order_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "voucher_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "buyer_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "amount": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        },
+        "created_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    },
+    "wallet": {
+      "primaryKey": [
+        "user_id",
+        "voucher_id"
+      ],
+      "columns": {
+        "user_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "voucher_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "saved_at": {
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      }
+    }
+  },
+  "views": [
+    "catalog",
+    "visible_claim",
+    "settlement_total"
+  ],
+  "functionSignatures": [
+    "enab.place_order(text,jsonb,timestamp with time zone)"
+  ],
+  "functionArities": {
+    "accept_cart_invite": 2,
+    "accept_draft_invite": 2,
+    "can_assist_cart": 2,
+    "can_assist_draft": 3,
+    "has_permission": 3
+  }
+}

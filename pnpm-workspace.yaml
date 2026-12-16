@@ -1,3 +1,7 @@
 packages:
   - apps/*
+  - backend/api
   - packages/*
+
+allowBuilds:
+  esbuild: true

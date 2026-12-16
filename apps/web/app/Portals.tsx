@@ -28,6 +28,7 @@ import {
 import type { Product } from "./model";
 import "./portals.css";
 import Business from "./Business";
+import { demoRequest } from "./demoApi";
 
 import { readLocal, writeLocal } from "./demoStore";
 type Go = (path: string) => void;
@@ -1138,12 +1139,31 @@ const questions = [
   },
 ];
 
+function HelpText({ value }: { value: string }) {
+  return <>{value.split(/(https?:\/\/[^\s]+)/gi).map((part, index) => {
+    if (!/^https?:\/\//i.test(part)) return part;
+    const trimmed = part.replace(/[.,!?;:)]*$/, "");
+    const trailing = part.slice(trimmed.length);
+    try {
+      const url = new URL(trimmed);
+      if (url.protocol !== "http:" && url.protocol !== "https:") return part;
+      return <span key={index}><a href={url.href} target="_blank" rel="noopener noreferrer">{trimmed}</a>{trailing}</span>;
+    } catch { return part; }
+  })}</>;
+}
+
 function Help({ go }: { go: Go }) {
   const [query, setQuery] = useState("");
-  const normalized = query.trim().toLocaleLowerCase("vi");
-  const visible = questions.filter((item) =>
-    `${item.title} ${item.category} ${item.answer}`
-      .toLocaleLowerCase("vi")
+  const [category, setCategory] = useState("");
+  const [articles, setArticles] = useState<{ id: string; kind: string; title: string; category: string; body: string; updated_at: string }[]>([]);
+  useEffect(() => { void demoRequest<typeof articles>("/help/articles").then(setArticles).catch(() => {}); }, []);
+  const fold = (s:string)=>s.trim().toLocaleLowerCase("vi").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replaceAll("đ","d");
+  const normalized = fold(query);
+  const all = [...questions.map((item) => ({ ...item, id: `sample-${item.title}`, updated: "", kind: "faq" })), ...articles.map((item) => ({ id: item.id, title: item.title, category: item.category, answer: item.body, updated: item.updated_at, kind: item.kind }))];
+  const categories = [...new Set(all.map((item) => item.category))];
+  const visible = all.filter((item) =>
+    (!category || item.category === category) &&
+    fold(`${item.title} ${item.category} ${item.answer}`)
       .includes(normalized),
   );
   return (
@@ -1171,22 +1191,24 @@ function Help({ go }: { go: Go }) {
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
+        <label>Chủ đề <select value={category} onChange={(event) => setCategory(event.target.value)}><option value="">Tất cả chủ đề</option>{categories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
       </div>
       <div className="pt-split">
         <section className="pt-card pt-panel">
           <h2>{normalized ? "Kết quả tìm kiếm" : "Câu hỏi thường gặp"}</h2>
           {visible.map((item) => (
-            <details className="pt-question" key={item.title}>
+            <details className="pt-question" key={item.id}>
               <summary>
                 {item.title}
                 <ChevronDown size={18} />
               </summary>
-              <p>{item.answer}</p>
+              {item.kind==="guide" ? <><ol className="help-steps">{item.answer.split(/\n+/).filter(Boolean).map((step,i)=><li key={i}><HelpText value={step}/></li>)}</ol><p><a href="/orders">Xem đơn hàng</a> · <a href="/support">Liên hệ hỗ trợ</a></p></> : <p className="policy-body"><HelpText value={item.answer} /></p>}
+              {item.updated && <small>{item.kind === "guide" ? "Hướng dẫn" : "Câu hỏi"} · Cập nhật {new Date(item.updated).toLocaleDateString("vi-VN")}</small>}
             </details>
           ))}
           {visible.length === 0 && (
             <p className="pt-muted" role="status">
-              Không tìm thấy câu hỏi phù hợp.
+              Không tìm thấy câu hỏi phù hợp. <button type="button" className="pt-button pt-outline" onClick={()=>{setQuery("");setCategory("");}}>Xóa bộ lọc</button> <a href="/support">Liên hệ hỗ trợ</a>
             </p>
           )}
         </section>
@@ -1204,6 +1226,7 @@ function Help({ go }: { go: Go }) {
           >
             Mở tin nhắn <ArrowRight size={17} />
           </button>
+          <button className="pt-button pt-outline" onClick={() => go("/support")}>Gửi yêu cầu hỗ trợ</button>
         </aside>
       </div>
     </>

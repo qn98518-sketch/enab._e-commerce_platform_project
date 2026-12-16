@@ -6,7 +6,10 @@
     "dev": "pnpm --filter web dev",
     "build": "turbo run build",
     "start": "pnpm --filter web start",
-    "check": "pnpm --filter web check"
+    "check": "pnpm --filter web check && pnpm --filter @enab/api check",
+    "api:dev": "pnpm --filter @enab/api dev",
+    "api:migrate": "pnpm --filter @enab/api migrate",
+    "api:test": "pnpm --filter @enab/api test"
   },
   "devDependencies": {
     "turbo": "^2.5.0",
