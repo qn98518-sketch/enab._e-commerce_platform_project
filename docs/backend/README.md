@@ -44,3 +44,5 @@ See the [Phase B API and manual tests](phase-b.md) and [requirements and decisio
 [Phase D · Returns and communication](phase-d.md)
 
 [Phase E · Finance and reconciliation](phase-e.md)
+
+[Phase F · Seller growth](phase-f.md)
