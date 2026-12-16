@@ -40,3 +40,5 @@ Helmet, loopback binding, a single configured browser origin and an in-memory 10
 See the [Phase B API and manual tests](phase-b.md) and [requirements and decisions](requirements-tracker.md).
 
 [Phase C · Orders and shipping](phase-c.md)
+
+[Phase D · Returns and communication](phase-d.md)

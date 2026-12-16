@@ -26,6 +26,28 @@ export function commerce() {
       await pool.query("delete from audit_events where actor_id=any($1)", [
         ids,
       ]);
+      await pool.query(
+        "delete from messages where conversation_id in (select id from conversations where order_id=$1)",
+        [s.orderId],
+      );
+      await pool.query("delete from conversations where order_id in ($1,$2)", [
+        s.orderId,
+        s.cancelled,
+      ]);
+      for (const table of ["refunds", "return_evidence"])
+        await pool.query(
+          "delete from " +
+            table +
+            " where return_id in(select id from return_requests where line_id=$1)",
+          [s.lineId],
+        );
+      await pool.query("delete from return_requests where line_id=$1", [
+        s.lineId,
+      ]);
+      for (const table of ["quick_replies", "notifications"])
+        await pool.query("delete from " + table + " where store_id=$1", [
+          s.storeId,
+        ]);
       for (const table of ["shipment_events", "handovers"])
         await pool.query(
           "delete from " +

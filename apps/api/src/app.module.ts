@@ -9,6 +9,7 @@ import { SessionController } from "./auth/session.controller";
 import { PolicyService } from "./authorization/policy.service";
 import { Global } from "@nestjs/common";
 import { SellerModule } from "./seller/seller.module";
+import { AfterModule } from "./after/after.module";
 import { OrdersModule } from "./orders/orders.module";
 
 @Controller()
@@ -44,6 +45,7 @@ class AuthModule {}
     DatabaseModule,
     AuthModule,
     SellerModule,
+    AfterModule,
     OrdersModule,
   ],
   controllers: [HealthController],

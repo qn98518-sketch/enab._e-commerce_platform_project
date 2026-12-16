@@ -7,6 +7,7 @@ import helmet from "helmet";
 import { randomUUID } from "node:crypto";
 import { map } from "rxjs";
 import { AppModule } from "./app.module";
+import { Live } from "./after/live";
 import { settings } from "./config";
 import { ErrorFilter } from "./common/error.filter";
 
@@ -18,6 +19,7 @@ export async function createApp(): Promise<INestApplication> {
     abortOnError: false,
   });
   app.setGlobalPrefix("api");
+  app.get(Live).attach(app);
   app.use(helmet());
   app.use((req: Request, res: Response, next: NextFunction) => {
     const requestId = randomUUID();
