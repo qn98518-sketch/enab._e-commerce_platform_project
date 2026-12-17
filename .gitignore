@@ -4,3 +4,7 @@ node_modules/
 *.tsbuildinfo
 .env*
 !.env.example
+.local-postgres/
+apps/api/dist/
+.pnpm-store/
+packages/shared/dist/

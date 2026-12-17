@@ -1,0 +1,131 @@
+import "reflect-metadata";
+import {
+  Controller,
+  Get,
+  Module,
+  ServiceUnavailableException,
+} from "@nestjs/common";
+import { NestFactory } from "@nestjs/core";
+import { sql } from "drizzle-orm";
+import { connectDatabase } from "./database";
+import { authController } from "./auth";
+import { accountController } from "./account";
+
+async function main() {
+  const { pool, db } = connectDatabase();
+  const versions = await pool.query(
+    "SELECT version FROM enab.schema_version WHERE version='2.1'",
+  );
+  if (!versions.rowCount) throw new Error("Database schema 2.1 is required");
+
+  @Controller()
+  class CatalogController {
+    @Get("health")
+    async health() {
+      try {
+        await pool.query("SELECT 1");
+        return { status: "ok" };
+      } catch {
+        throw new ServiceUnavailableException("Database unavailable");
+      }
+    }
+
+    @Get("products")
+    async products() {
+      const result = await db.execute(sql`
+        SELECT c.*, g.name AS category_name,
+          coalesce(r.rating, 0) AS rating, coalesce(s.sold, 0) AS sold
+        FROM enab.catalog c JOIN enab.category g ON g.id=c.category_id
+        LEFT JOIN LATERAL (
+          SELECT avg(v.stars)::float8 AS rating FROM enab.review v
+          JOIN enab.order_item i ON i.id=v.item_id
+          WHERE i.sku_id=c.id AND v.visibility='public'
+        ) r ON true
+        LEFT JOIN LATERAL (
+          SELECT sum(i.quantity) AS sold FROM enab.order_item i
+          JOIN enab.sales_order o ON o.id=i.order_id
+          WHERE i.sku_id=c.id AND o.status IN ('delivered','completed')
+        ) s ON true
+        ORDER BY c.id
+      `);
+      return result.rows.map((r: Record<string, unknown>) => {
+        const price = Number(r.price);
+        const stock = Number(r.available);
+        const sold = Number(r.sold);
+        if (![price, stock, sold].every(Number.isSafeInteger))
+          throw new ServiceUnavailableException(
+            "Catalog value exceeds supported range",
+          );
+        const key = String(r.object_key);
+        const base = process.env.PRODUCT_IMAGE_BASE_URL;
+        const image =
+          /^https:\/\//.test(key) || key.startsWith("/")
+            ? key
+            : base
+              ? `${base.replace(/\/$/, "")}/${key.split("/").map(encodeURIComponent).join("/")}`
+              : "";
+        if (!image)
+          throw new ServiceUnavailableException(
+            "Product image delivery is not configured",
+          );
+        return {
+          id: String(r.legacy_id ?? r.id),
+          family: String(r.product_id),
+          variant: r.variant ? String(r.variant) : undefined,
+          name: String(r.title),
+          description: String(r.description),
+          price,
+          stock,
+          sold,
+          rating: Number(r.rating),
+          image,
+          alt: String(r.alt ?? r.title),
+          shop: String(r.shop_name),
+          category: String(r.category_name),
+          made: Boolean(r.made),
+        };
+      });
+    }
+  }
+
+  @Module({
+    controllers: [
+      CatalogController,
+      authController(pool),
+      accountController(pool),
+    ],
+  })
+  class AppModule {}
+  const app = await NestFactory.create(AppModule);
+  app.use(
+    (
+      _request: unknown,
+      response: { setHeader: (name: string, value: string) => unknown },
+      next: () => void,
+    ) => {
+      response.setHeader("Cache-Control", "no-store");
+      next();
+    },
+  );
+  const origins = (process.env.WEB_ORIGIN ?? "http://localhost:3000")
+    .split(",")
+    .map((x) => x.trim());
+  app.enableCors({
+    origin: origins,
+    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  });
+  app.enableShutdownHooks();
+  const close = app.close.bind(app);
+  app.close = async () => {
+    await close();
+    await pool.end();
+  };
+  await app.listen(Number(process.env.PORT ?? 4000));
+}
+main().catch(() => {
+  console.error(
+    "API startup failed. Check database connection, permissions and schema 2.1.",
+  );
+  process.exit(1);
+});

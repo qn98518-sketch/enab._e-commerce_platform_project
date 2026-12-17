@@ -39,6 +39,10 @@ import {
   UsersRound,
 } from "lucide-react";
 import type { Product } from "@/features/catalog/model";
+import { addressSchema } from "@enab/shared/account";
+import { currentAccount } from "@/lib/auth/session";
+import { accountRequest } from "@/features/account/account-api";
+import type { AccountSnapshot } from "@/features/account/AccountSettings";
 import "./checkout.css";
 
 type Cart = Record<string, number>;
@@ -56,6 +60,7 @@ export type BuyerOrder = {
   shipping: number;
   discount: number;
   payment: "cod" | "online";
+  recipient?: Recipient;
   status?: "pending";
   invoice?: { name: string; email: string };
 };
@@ -293,7 +298,7 @@ export default function Checkout({
   const [voucher, setVoucher] = useState("");
   const [appliedCode, setAppliedCode] = useState("");
   const [voucherMessage, setVoucherMessage] = useState("");
-  const [payment, setPayment] = useState<BuyerOrder["payment"]>("online");
+  const [payment, setPayment] = useState<BuyerOrder["payment"]>("cod");
   const [delivery, setDelivery] = useState("standard");
   const [recipient, setRecipient] = useState({
     name: "",
@@ -305,6 +310,13 @@ export default function Checkout({
     (Recipient & { id: string })[]
   >([]);
   const [savedAddressId, setSavedAddressId] = useState("");
+  const [addressInvalid, setAddressInvalid] = useState(false);
+  const selectedAddress = useRef("");
+  const initializedAddress = useRef(false);
+  const [accountLoading, setAccountLoading] = useState(false);
+  const [accountError, setAccountError] = useState("");
+  const [accountRevision, setAccountRevision] = useState(0);
+  const [availablePayments, setAvailablePayments] = useState<string[]>(["cod"]);
   const [invoiceEnabled, setInvoiceEnabled] = useState(false);
   const [invoice, setInvoice] = useState({ name: "", email: "" });
   const [paymentOutcome, setPaymentOutcome] = useState<
@@ -326,8 +338,7 @@ export default function Checkout({
     }
     window.addEventListener("storage", sync);
     setSource(readLocal(SOURCE_KEY, "personal"));
-    setPayment(readLocal("enab.buyer-payment", "online"));
-    setSavedAddresses(readLocal("enab.addresses", []));
+
     setLoaded(true);
     return () => window.removeEventListener("storage", sync);
   }, []);
@@ -338,6 +349,64 @@ export default function Checkout({
     if (path === "/orders" || path === "/success")
       setOrders(readLocal<BuyerOrder[]>(ORDERS_KEY, []));
   }, [path]);
+
+  useEffect(() => {
+    if (path !== "/checkout" || !currentAccount()) return;
+    let live = true;
+    const refresh = async () => {
+      setAccountLoading(true);
+      try {
+        const data = await accountRequest<AccountSnapshot>();
+        if (!live) return;
+        const addresses = data.addresses.map((a) => ({
+          id: a.id,
+          name: a.recipient,
+          phone: a.phone,
+          city: a.city,
+          address: a.detail,
+        }));
+        setSavedAddresses(addresses);
+        setAvailablePayments(data.availablePayments);
+        setPayment(data.paymentChoice);
+        setAccountError("");
+        const selected = selectedAddress.current;
+        if (selected && !addresses.some((a) => a.id === selected)) {
+          selectedAddress.current = "";
+          setSavedAddressId("");
+          setRecipient({ name: "", phone: "", city: "", address: "" });
+          setIsReview(false);
+          setAddressInvalid(true);
+          setError(
+            "Địa chỉ đã chọn đã bị xóa. Vui lòng chọn hoặc nhập lại địa chỉ.",
+          );
+        } else if (!initializedAddress.current) {
+          initializedAddress.current = true;
+          const preferred = data.addresses.find((a) => a.isDefault);
+          const found = addresses.find((a) => a.id === preferred?.id);
+          if (found) {
+            selectedAddress.current = found.id;
+            setSavedAddressId(found.id);
+            setRecipient(found);
+          }
+        }
+      } catch (e) {
+        if (live)
+          setAccountError(
+            e instanceof Error
+              ? e.message
+              : "Không thể tải thông tin tài khoản.",
+          );
+      } finally {
+        if (live) setAccountLoading(false);
+      }
+    };
+    void refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      live = false;
+      window.removeEventListener("focus", refresh);
+    };
+  }, [path, accountRevision]);
 
   const sharedCheckout =
     !purchase && path === "/checkout" && source === "shared";
@@ -437,6 +506,13 @@ export default function Checkout({
   }
 
   function confirmOrder() {
+    if (
+      accountLoading ||
+      accountError ||
+      addressInvalid ||
+      !availablePayments.includes(payment)
+    )
+      return;
     if (confirming.current || stockIssue || items.length === 0 || !isReview)
       return;
     if (offer && isVoucherExpired(offer)) {
@@ -489,6 +565,7 @@ export default function Checkout({
       shipping,
       discount,
       payment,
+      recipient: { ...recipient },
       ...(payment === "online" && paymentOutcome === "pending"
         ? { status: "pending" as const }
         : {}),
@@ -989,6 +1066,25 @@ export default function Checkout({
           Kiểm tra thông tin nhận hàng và tổng chi phí trước khi đặt đơn thử.
         </p>
         <Steps step={isReview ? 2 : 1} direct={!!purchase} />
+        {accountLoading && (
+          <p role="status">Đang tải địa chỉ và phương thức thanh toán…</p>
+        )}
+        {accountError && (
+          <div role="alert">
+            <p>{accountError}</p>
+            <button
+              type="button"
+              className="ck-button ck-secondary"
+              onClick={() => {
+                setAccountError("");
+                setAccountRevision((n) => n + 1);
+              }}
+            >
+              Tải lại thông tin tài khoản
+            </button>
+          </div>
+        )}
+
         {loaded && !items.length ? (
           <Empty
             icon={<ShoppingBag size={32} />}
@@ -1081,6 +1177,23 @@ export default function Checkout({
                     className="ck-stack"
                     onSubmit={(event) => {
                       event.preventDefault();
+                      if (
+                        accountLoading ||
+                        accountError ||
+                        addressInvalid ||
+                        !availablePayments.includes(payment)
+                      )
+                        return;
+                      const parsed = addressSchema.safeParse({
+                        recipient: recipient.name,
+                        phone: recipient.phone,
+                        city: recipient.city,
+                        detail: recipient.address,
+                      });
+                      if (!parsed.success) {
+                        setError(parsed.error.issues[0].message);
+                        return;
+                      }
                       setIsReview(true);
                       setError("");
                     }}
@@ -1095,6 +1208,8 @@ export default function Checkout({
                           <select
                             value={savedAddressId}
                             onChange={(event) => {
+                              setAddressInvalid(false);
+                              selectedAddress.current = event.target.value;
                               setSavedAddressId(event.target.value);
                               const selected = savedAddresses.find(
                                 ({ id }) => id === event.target.value,
@@ -1118,12 +1233,16 @@ export default function Checkout({
                             autoComplete="name"
                             required
                             value={recipient.name}
-                            onChange={(event) =>
+                            onChange={(event) => {
+                              setAddressInvalid(false);
+                              selectedAddress.current = "";
+                              initializedAddress.current = true;
+                              setSavedAddressId("");
                               setRecipient({
                                 ...recipient,
                                 name: event.target.value,
-                              })
-                            }
+                              });
+                            }}
                           />
                         </label>
                         <label>
@@ -1133,12 +1252,15 @@ export default function Checkout({
                             type="tel"
                             required
                             value={recipient.phone}
-                            onChange={(event) =>
+                            onChange={(event) => {
+                              selectedAddress.current = "";
+                              initializedAddress.current = true;
+                              setSavedAddressId("");
                               setRecipient({
                                 ...recipient,
                                 phone: event.target.value,
-                              })
-                            }
+                              });
+                            }}
                           />
                         </label>
                         <label>
@@ -1147,12 +1269,15 @@ export default function Checkout({
                             autoComplete="street-address"
                             required
                             value={recipient.address}
-                            onChange={(event) =>
+                            onChange={(event) => {
+                              selectedAddress.current = "";
+                              initializedAddress.current = true;
+                              setSavedAddressId("");
                               setRecipient({
                                 ...recipient,
                                 address: event.target.value,
-                              })
-                            }
+                              });
+                            }}
                           />
                         </label>
                         <label>
@@ -1161,12 +1286,15 @@ export default function Checkout({
                             autoComplete="address-level1"
                             required
                             value={recipient.city}
-                            onChange={(event) =>
+                            onChange={(event) => {
+                              selectedAddress.current = "";
+                              initializedAddress.current = true;
+                              setSavedAddressId("");
                               setRecipient({
                                 ...recipient,
                                 city: event.target.value,
-                              })
-                            }
+                              });
+                            }}
                           />
                         </label>
                       </div>
@@ -1252,20 +1380,23 @@ export default function Checkout({
                       <legend>
                         <CreditCard size={23} /> Phương thức thanh toán
                       </legend>
-                      <label>
-                        <input
-                          type="radio"
-                          name="payment"
-                          value="online"
-                          checked={payment === "online"}
-                          onChange={() => setPayment("online")}
-                        />
-                        <span>
-                          Thanh toán trực tuyến thử{" "}
-                          <small>Mô phỏng xử lý giao dịch</small>
-                        </span>
-                        <CreditCard size={20} aria-hidden="true" />
-                      </label>
+                      {availablePayments.includes("online") && (
+                        <label>
+                          <input
+                            type="radio"
+                            name="payment"
+                            value="online"
+                            disabled={!availablePayments.includes("online")}
+                            checked={payment === "online"}
+                            onChange={() => setPayment("online")}
+                          />
+                          <span>
+                            Thanh toán trực tuyến thử{" "}
+                            <small>Mô phỏng xử lý giao dịch</small>
+                          </span>
+                          <CreditCard size={20} aria-hidden="true" />
+                        </label>
+                      )}
                       <label>
                         <input
                           type="radio"
@@ -1306,7 +1437,12 @@ export default function Checkout({
                   <button
                     type="button"
                     className="ck-button ck-block"
-                    disabled={stockIssue}
+                    disabled={
+                      stockIssue ||
+                      accountLoading ||
+                      !!accountError ||
+                      addressInvalid
+                    }
                     onClick={confirmOrder}
                   >
                     Xác nhận đặt đơn thử <ArrowRight size={18} />

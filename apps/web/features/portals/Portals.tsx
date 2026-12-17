@@ -1349,16 +1349,7 @@ export default function Portals({
       );
       break;
     case "/admin":
-      content =
-        params.get("section") === "verify" ? (
-          <Admin go={go} />
-        ) : (
-          <AdminOperations
-            key={params.get("section")}
-            section={params.get("section")}
-            go={go}
-          />
-        );
+      content = <section className="pt-card"><h1>Quản trị</h1><p>Khu vực này cần quyền quản trị được cấp bởi hệ thống.</p><a href="/account?view=signin">Đăng nhập</a></section>;
       break;
     default:
       content = <Help go={go} params={params} />;

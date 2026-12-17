@@ -32,7 +32,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import type { Product } from "@/features/catalog/model";
 import { initial } from "@/features/catalog/model";
-import { demoSeller } from "./sellerAccount";
+
 import "./seller.css";
 import SellerWorkspace, {
   sellerWorkspaces,
@@ -170,7 +170,7 @@ function belongsToShop(
 ) {
   return item.shopId
     ? item.shopId === shopId
-    : shopId === demoSeller.shopId && item.shop === demoSeller.shopName;
+    : false;
 }
 
 function sellerOrders(shopId: string) {

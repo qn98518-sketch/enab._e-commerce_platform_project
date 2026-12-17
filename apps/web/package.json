@@ -2,12 +2,14 @@
   "name": "web",
   "private": true,
   "scripts": {
-    "dev": "next dev --webpack",
+    "dev": "pnpm --filter @enab/shared build && next dev --webpack",
     "start": "next start",
-    "build": "next build --webpack",
-    "check": "tsc --noEmit"
+    "build": "pnpm --filter @enab/shared build && next build --webpack",
+    "check": "pnpm --filter @enab/shared build && tsc --noEmit"
   },
   "dependencies": {
+    "zod": "^4.1.0",
+    "@supabase/supabase-js": "2.120.1",
     "next": "16.5.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

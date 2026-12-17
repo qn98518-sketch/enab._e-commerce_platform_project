@@ -1,5 +1,9 @@
 # enab. Marketplace frontend prototype (Stage 1)
 
+Account sign-in and registration now use Supabase Auth. Follow [Auth setup](apps/web/features/account/AUTH_SETUP.md) to configure the provider. Email-only demo sessions and seller/admin account shortcuts have been removed. Without Auth configuration, account forms are unavailable and no local identity is created.
+
+For the PostgreSQL 2.1 local backend and database setup, follow [the local database guide](enab_GD1_v2.1/LOCAL_DATABASE.md). When `NEXT_PUBLIC_API_BASE` is configured, the catalog loads from NestJS. Checkout and seller workflows still use the prototype's simulated persistence.
+
 Temporary setup guide for the `main` demo branch. You can remove this README when the prototype is retired. The app does not load it.
 
 This Vietnamese marketplace runs locally with sample data. You need **Git**, **Node.js 24** with npm, and **pnpm 12.25.1**. No database, backend, account, API key or environment file is required. Use fictional details for orders and invitations.

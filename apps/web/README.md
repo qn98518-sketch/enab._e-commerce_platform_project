@@ -14,6 +14,7 @@ Start in the folder for the feature you are changing. The URL structure is indep
 | [features/business](features/business) | Business catalog and guide. Quotation requests and follow-up live in [quotes](features/business/quotes). |
 | [features/portals](features/portals) | Portal routing, shared portal UI and extensions |
 | [features/information](features/information) | Information and policy pages |
+| [lib/auth](lib/auth) | Supabase session lifecycle, expiry and recovery form state |
 | [lib/storage](lib/storage) | Browser storage and demo session cleanup |
 | [styles](styles) | Global styles and shared design rules |
 | [public](public) | Public images, icons, offline page and service worker |
@@ -23,4 +24,4 @@ Start in the folder for the feature you are changing. The URL structure is indep
 1. Put related components, styles and logic together. Add a subfolder when a feature develops its own workflow, as in business/quotes. Keep feature fixtures in a data subfolder.
 2. Use same-folder imports such as `./SellerEntry` and cross-folder imports such as `@/features/catalog/model`. The alias starts at apps/web. Keep shared contracts in [packages/shared](../../packages/shared).
 3. Keep route files small. Preserve public image URLs and avoid adding private records or credentials to browser data.
-4. When moving data, check [browser scripts](../../scripts) and [catalog preflight](../../database/phase1/catalog). From the repository root run `pnpm check`, `pnpm --filter web build` and `node database/phase1/catalog/preflight.mjs`. Use the [root setup guide](../../README.md) for local browser checks.
+4. When moving data, check [browser scripts](../../scripts). From the repository root run `pnpm check`, `pnpm --filter web build`. Use the [root setup guide](../../README.md) for local browser checks.

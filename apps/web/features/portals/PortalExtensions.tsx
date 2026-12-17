@@ -835,44 +835,7 @@ export function AdminOperations({
       </section>
     );
   } else if (key === "access" || key === "login") {
-    content = (
-      <section className="pt-card pt-panel">
-        <h2>Phiên quản trị mẫu</h2>
-        <p>
-          Chọn vai trò để xem các thao tác trong hàng đợi. Phiên này chỉ thay
-          đổi giao diện trên thiết bị hiện tại.
-        </p>
-        <form
-          className="pt-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const next = getText(new FormData(event.currentTarget), "role");
-            try {
-              localStorage.setItem(
-                "enab-admin-preview-role-v1",
-                JSON.stringify(next),
-              );
-              setRole(next);
-              setRoleError("");
-              if (key === "login") go("/admin");
-            } catch {
-              setRoleError("Không thể lưu vai trò trên thiết bị này.");
-            }
-          }}
-        >
-          <label>
-            Vai trò
-            <select key={role} name="role" defaultValue={role || "Điều phối"}>
-              <option>Điều phối</option>
-              <option>Chỉ xem</option>
-            </select>
-          </label>
-          <button className="pt-button pt-primary">Mở phiên mẫu</button>
-          {roleError && <p role="alert">{roleError}</p>}
-          <p role="status">Vai trò đang xem: {role || "Điều phối"}</p>
-        </form>
-      </section>
-    );
+    content = <section className="pt-card"><h2>Quyền quản trị</h2><p>Vai trò được cấp bởi hệ thống.</p><a href="/account?view=signin">Đăng nhập</a></section>;
   } else if (key === "journal") {
     content = (
       <section className="pt-card pt-panel">

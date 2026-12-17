@@ -23,7 +23,9 @@ import {
   UserRound,
 } from "lucide-react";
 import { money, read, save, type Product } from "@/features/catalog/model";
-import { updateDemoSession } from "@/lib/storage/demoStore";
+import { currentAccount, signOut,accountUpdated } from "@/lib/auth/session";
+import AuthForm from "./AuthForm";
+import AccountSettings from "./AccountSettings";
 import type { BuyerOrder } from "@/features/checkout/Checkout";
 import "./buyer-account.css";
 
@@ -43,14 +45,6 @@ type ReturnRequest = {
   detail: string;
   date: string;
 };
-type Address = {
-  id: string;
-  name: string;
-  phone: string;
-  city: string;
-  address: string;
-};
-
 const links = [
   [
     "Đơn hàng",
@@ -78,6 +72,7 @@ const links = [
       ["Phương thức thanh toán", account("payment"), CreditCard],
       ["Bảo mật và quyền riêng tư", account("privacy"), ShieldCheck],
       ["Cài đặt thông báo", account("preferences"), Bell],
+      ["Tùy chọn trợ năng", account("accessibility"), UserRound],
     ],
   ],
   [
@@ -97,6 +92,7 @@ const titles: Record<string, string> = {
   payment: "Phương thức thanh toán",
   privacy: "Bảo mật và quyền riêng tư",
   preferences: "Cài đặt thông báo",
+  accessibility: "Tùy chọn trợ năng",
   returns: "Trả hàng và hoàn tiền",
   order: "Chi tiết đơn hàng",
   tracking: "Theo dõi vận chuyển",
@@ -132,36 +128,43 @@ export default function BuyerAccount({
 }) {
   const view = profile ? "profile" : (params.get("view") ?? "");
   const [loaded, setLoaded] = useState(false);
-  const [name, setName] = useState("Minh Anh");
+  const [name, setName] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [session, setSession] = useState("");
-  const [addresses, setAddresses] = useState<Address[]>([]);
+  const [signingOut, setSigningOut] = useState(false);
+  async function handleSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    setError("");
+    try {
+      await signOut();
+      go("/account?view=signin");
+    } catch {
+      setError("Chưa thể đăng xuất. Vui lòng thử lại.");
+    } finally {
+      setSigningOut(false);
+    }
+  }
   const [orders, setOrders] = useState<BuyerOrder[]>([]);
   const [requests, setRequests] = useState<ReturnRequest[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [following, setFollowing] = useState<string[]>([]);
   const [viewed, setViewed] = useState<string[]>([]);
   const [vouchers, setVouchers] = useState<string[]>([]);
-  const [preferences, setPreferences] = useState({
-    orders: true,
-    offers: false,
-  });
-  const [payment, setPayment] = useState("online");
   useEffect(() => {
-    setName(read("name", "Minh Anh"));
-    setSession(read("buyer-session", ""));
-    setAddresses(read("addresses", []));
+    setName(currentAccount()?.displayName ?? "");
+    setSession(currentAccount()?.email ?? "");
     setOrders(read("orders", []));
     setRequests(read("returns", []));
     setReviews(read("reviews", []));
     setFollowing(read("following", []));
     setViewed(read("viewed", []));
     setVouchers(read("vouchers", []));
-    setPreferences(read("buyer-notify", { orders: true, offers: false }));
-    setPayment(read("buyer-payment", "online"));
     setLoaded(true);
   }, []);
+
+  useEffect(()=>{const refreshName=()=>setName(currentAccount()?.displayName??"");window.addEventListener(accountUpdated,refreshName);return()=>window.removeEventListener(accountUpdated,refreshName);},[]);
 
   const order = orders.find(({ id }) => id === params.get("id"));
   const request = requests.find(({ orderId }) => orderId === order?.id);
@@ -205,266 +208,15 @@ export default function BuyerAccount({
       {label}
     </a>
   );
-  const auth = ["signin", "register", "recover"].includes(view);
+  const auth = ["signin", "register", "recover", "reset"].includes(view);
   let body: ReactNode;
   if (!loaded) body = <p role="status">Đang tải…</p>;
   else if (auth) {
-    body = (
-      <form
-        className="ck-panel buyer-form"
-        onSubmit={submit((data) => {
-          if (view === "recover") {
-            setNotice(
-              "Đã ghi nhận địa chỉ email cho bước khôi phục mô phỏng. Hệ thống chưa gửi email.",
-            );
-            return;
-          }
-          try {
-            updateDemoSession(
-              value(data, "email"),
-              view === "register" ? value(data, "name") : undefined,
-            );
-            go("/account");
-          } catch {
-            setError("Không thể đổi tài khoản trên thiết bị này.");
-          }
-        })}
-      >
-        <p className="ck-muted">
-          Tài khoản dùng thử trên thiết bị này. Không cần nhập mật khẩu.
-        </p>
-        {view === "register" && (
-          <label>
-            Tên hiển thị
-            <input
-              name="name"
-              autoComplete="name"
-              maxLength={64}
-              pattern=".*\S.*"
-              required
-            />
-          </label>
-        )}
-        <label>
-          Email dùng thử
-          <input name="email" type="email" autoComplete="email" required />
-        </label>
-        {action(
-          view === "recover"
-            ? "Thử khôi phục"
-            : view === "register"
-              ? "Tạo tài khoản dùng thử"
-              : "Đăng nhập dùng thử",
-        )}
-        <div className="ck-inline">
-          {view !== "signin" && link("Đăng nhập", account("signin"))}
-          {view !== "register" && link("Đăng ký", account("register"))}
-          {view !== "recover" && link("Quên mật khẩu", account("recover"))}
-        </div>
-      </form>
-    );
-  } else if (view === "profile") {
-    body = (
-      <form
-        className="ck-panel buyer-form"
-        onSubmit={submit((data) =>
-          persist("name", value(data, "name"), setName),
-        )}
-      >
-        <label>
-          Tên hiển thị
-          <input
-            name="name"
-            defaultValue={name}
-            autoComplete="name"
-            required
-            maxLength={64}
-            pattern=".*\S.*"
-          />
-        </label>
-        {session && <p className="ck-muted">Email dùng thử · {session}</p>}
-        {action("Lưu thay đổi")}
-      </form>
-    );
-  } else if (view === "addresses") {
-    const editing = addresses.find(({ id }) => id === params.get("id"));
-    body = (
-      <div className="ck-stack">
-        {addresses.map((entry) => (
-          <article key={entry.id} className="ck-panel ck-section buyer-row">
-            <div>
-              <h2>{entry.name}</h2>
-              <p>
-                {entry.address}, {entry.city}
-              </p>
-              <p>{entry.phone}</p>
-            </div>
-            <div className="ck-inline">
-              {link("Sửa", account("addresses", { id: entry.id }))}
-              <button
-                type="button"
-                className="ck-button ck-secondary"
-                onClick={() =>
-                  persist(
-                    "addresses",
-                    addresses.filter((address) => address.id !== entry.id),
-                    setAddresses,
-                  )
-                }
-              >
-                Xóa địa chỉ của {entry.name}
-              </button>
-            </div>
-          </article>
-        ))}
-        <form
-          className="ck-panel buyer-form"
-          onSubmit={submit((data) => {
-            const entry = {
-              id: editing?.id ?? crypto.randomUUID(),
-              name: value(data, "name"),
-              phone: value(data, "phone"),
-              city: value(data, "city"),
-              address: value(data, "address"),
-            };
-            if (
-              persist(
-                "addresses",
-                [...addresses.filter(({ id }) => id !== entry.id), entry],
-                setAddresses,
-              ) &&
-              editing
-            )
-              go(account("addresses"));
-          })}
-        >
-          <h2>
-            {editing ? "Sửa địa chỉ nhận hàng" : "Thêm địa chỉ nhận hàng"}
-          </h2>
-          <label>
-            Người nhận
-            <input
-              name="name"
-              required
-              defaultValue={editing?.name}
-              pattern=".*\S.*"
-              autoComplete="name"
-            />
-          </label>
-          <label>
-            Số điện thoại
-            <input
-              name="phone"
-              required
-              defaultValue={editing?.phone}
-              type="tel"
-              autoComplete="tel"
-              pattern="[+0-9 ]{8,18}"
-            />
-          </label>
-          <label>
-            Địa chỉ
-            <input
-              name="address"
-              required
-              defaultValue={editing?.address}
-              pattern=".*\S.*"
-              autoComplete="street-address"
-            />
-          </label>
-          <label>
-            Tỉnh / thành phố
-            <input
-              name="city"
-              required
-              defaultValue={editing?.city}
-              pattern=".*\S.*"
-              autoComplete="address-level1"
-            />
-          </label>
-          {action("Lưu địa chỉ")}
-        </form>
-      </div>
-    );
-  } else if (view === "payment") {
-    body = (
-      <form
-        className="ck-panel buyer-form"
-        onSubmit={submit((data) =>
-          persist("buyer-payment", value(data, "payment"), setPayment),
-        )}
-      >
-        <label>
-          Phương thức ưu tiên
-          <select name="payment" defaultValue={payment}>
-            <option value="online">Thanh toán trực tuyến thử</option>
-            <option value="cod">Thanh toán khi nhận hàng thử</option>
-          </select>
-        </label>
-        <p className="ck-muted">
-          Dùng làm lựa chọn ban đầu ở bước thanh toán mô phỏng.
-        </p>
-        {action("Lưu phương thức")}
-      </form>
-    );
-  } else if (view === "privacy") {
-    body = (
-      <div className="ck-panel buyer-form">
-        <p>Dữ liệu dùng thử được lưu trong trình duyệt này.</p>
-        <a className="ck-text-action" href="/policy?id=privacy">
-          Chính sách quyền riêng tư
-        </a>
-        {session ? (
-          <button
-            className="ck-button"
-            type="button"
-            onClick={() => {
-              try {
-                updateDemoSession("");
-              } catch {
-                setError("Không thể xóa dữ liệu dùng thử trên thiết bị này.");
-              }
-            }}
-          >
-            Đăng xuất tài khoản dùng thử
-          </button>
-        ) : (
-          link("Đăng nhập dùng thử", account("signin"))
-        )}
-      </div>
-    );
-  } else if (view === "preferences") {
-    body = (
-      <form
-        className="ck-panel buyer-form"
-        onSubmit={submit((data) =>
-          persist(
-            "buyer-notify",
-            { orders: data.has("orders"), offers: data.has("offers") },
-            setPreferences,
-          ),
-        )}
-      >
-        <p className="ck-muted">Tùy chọn dùng thử được lưu trên thiết bị.</p>
-        <label className="buyer-check">
-          <input
-            type="checkbox"
-            name="orders"
-            defaultChecked={preferences.orders}
-          />{" "}
-          Cập nhật đơn hàng
-        </label>
-        <label className="buyer-check">
-          <input
-            type="checkbox"
-            name="offers"
-            defaultChecked={preferences.offers}
-          />{" "}
-          Ưu đãi và bộ sưu tập
-        </label>
-        {action("Lưu tùy chọn")}
-      </form>
-    );
+    body = <AuthForm key={view} view={view} go={go} />;
+  } else if (!session) {
+    body = <a className="ck-button" href="/account?view=signin">Đăng nhập để xem tài khoản</a>;
+  } else if (["profile","addresses","payment","privacy","preferences","accessibility"].includes(view)) {
+    body = <AccountSettings key={view} view={view} go={go}/>;
   } else if (
     ["order", "tracking", "request", "return", "review"].includes(view) &&
     !order
@@ -862,10 +614,20 @@ export default function BuyerAccount({
       </a>
       <header className="ck-heading">
         <div>
-          <h1>{titles[view] ?? "Tài khoản của tôi"}</h1>
+          <h1>{(view === "reset" ? "Đặt lại mật khẩu" : titles[view]) ?? "Tài khoản của tôi"}</h1>
           {!view && loaded && <p className="ck-intro">Xin chào, {name}</p>}
         </div>
-        {!view && !session && link("Đăng nhập dùng thử", account("signin"))}
+        {!view && loaded && (session ? (
+          <button
+            className="ck-button ck-secondary"
+            type="button"
+            onClick={handleSignOut}
+            disabled={signingOut}
+            aria-busy={signingOut}
+          >
+            {signingOut ? "Đang đăng xuất…" : "Đăng xuất"}
+          </button>
+        ) : link("Đăng nhập", account("signin")))}
       </header>
       <p className="ck-feedback" role="status">
         {notice}

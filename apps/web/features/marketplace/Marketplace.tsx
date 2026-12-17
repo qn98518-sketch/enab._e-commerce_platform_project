@@ -58,9 +58,25 @@ import {
   money,
   type Product,
 } from "@/features/catalog/model";
-import { usePublicCollections, collectionProducts } from "@/features/discovery/collections";
-import { demoSessionChanged, demoSessionKey } from "@/lib/storage/demoStore";
-import { byPublication, bySales, salesPeriod } from "@/features/catalog/ranking";
+import {
+  usePublicCollections,
+  collectionProducts,
+} from "@/features/discovery/collections";
+import {
+  sessionChanged,
+  observeAuth,
+  currentAccount,
+} from "@/lib/auth/session";
+import { accountRequest } from "@/features/account/account-api";
+import {
+  accessibilitySchema,
+  accessibilityDefaults,
+} from "@enab/shared/account";
+import {
+  byPublication,
+  bySales,
+  salesPeriod,
+} from "@/features/catalog/ranking";
 import { publicCatalog, resolveShop, storeUrl } from "@/features/catalog/shops";
 import {
   availableNeeds,
@@ -2024,12 +2040,24 @@ export default function Marketplace({
       if (event.persisted) resetSessionViews();
     };
     const sync = (e: StorageEvent) => {
-      if (e.key === demoSessionKey || e.key === null) resetSessionViews();
+      if (e.key === null) resetSessionViews();
       if (e.key === "enab.cart") setBag(read("cart", {}));
       if (e.key === "enab.published" || e.key?.startsWith("enab:seller:shop:"))
         load();
     };
-    window.addEventListener(demoSessionChanged, resetSessionViews);
+    const stopAuth = observeAuth();
+    const applyAccessibility = (event: Event) => {
+      const parsed = accessibilitySchema.safeParse(
+        (event as CustomEvent).detail,
+      );
+      if (parsed.success) {
+        resize(parsed.data.fontScale);
+        setContrast(parsed.data.contrast);
+        setMotion(parsed.data.reducedMotion);
+      }
+    };
+    window.addEventListener("enab:accessibility-changed", applyAccessibility);
+    window.addEventListener(sessionChanged, resetSessionViews);
     window.addEventListener("pageshow", restorePage);
     window.addEventListener("popstate", change);
     window.addEventListener("storage", sync);
@@ -2037,7 +2065,12 @@ export default function Marketplace({
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production")
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     return () => {
-      window.removeEventListener(demoSessionChanged, resetSessionViews);
+      stopAuth();
+      window.removeEventListener(
+        "enab:accessibility-changed",
+        applyAccessibility,
+      );
+      window.removeEventListener(sessionChanged, resetSessionViews);
       window.removeEventListener("pageshow", restorePage);
       window.removeEventListener("popstate", change);
       window.removeEventListener("storage", sync);
@@ -2132,7 +2165,10 @@ export default function Marketplace({
   }
   const Wrapper = checkout || path === "/seller" ? "div" : "main";
   return (
-    <Market.Provider key={sessionRevision} value={{ go, open, products, fav, add, like, notify }}>
+    <Market.Provider
+      key={sessionRevision}
+      value={{ go, open, products, fav, add, like, notify }}
+    >
       <div
         className="site"
         onClick={(e) => {
@@ -2377,7 +2413,40 @@ export default function Marketplace({
                   />
                   Giảm chuyển động
                 </label>
-                <button className="cta" onClick={() => open("")}>
+                <button
+                  className="cta outline"
+                  onClick={() => {
+                    resize(accessibilityDefaults.fontScale);
+                    setContrast(false);
+                    setMotion(false);
+                  }}
+                >
+                  Đặt lại mặc định
+                </button>
+                <button
+                  className="cta"
+                  onClick={async () => {
+                    if (currentAccount()) {
+                      try {
+                        await accountRequest("/preferences", "PATCH", {
+                          accessibility: {
+                            fontScale: size,
+                            contrast,
+                            reducedMotion: motion,
+                          },
+                        });
+                      } catch (e) {
+                        notify(
+                          e instanceof Error
+                            ? e.message
+                            : "Không thể lưu tùy chọn. Vui lòng thử lại.",
+                        );
+                        return;
+                      }
+                    }
+                    open("");
+                  }}
+                >
                   Hoàn tất
                 </button>
               </div>
