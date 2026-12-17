@@ -13,6 +13,10 @@ The workspace uses the existing pnpm monorepo. The Phase 1 database contract is 
 | [apps/api/src/inventory/phase1.ts](apps/api/src/inventory/phase1.ts) | v2.1 stock and order procedure adapter. No direct inventory writes. |
 | [apps/api/test/phase1](apps/api/test/phase1) | Isolated PostgreSQL adapter tests. |
 | [apps/api/src/inventory/legacy](apps/api/src/inventory/legacy) | Existing local demo HTTP handlers, using the separate Drizzle schema under apps/api/drizzle. |
+| [database/phase1/versions](database/phase1/versions/README.md) | Received SQL installations, migration and isolated comparison. |
+| [apps/api/src/settlement](apps/api/src/settlement) | Local signed payment events, timeout handling and reconciliation. |
+| [apps/api/src/privacy](apps/api/src/privacy) and [uploads](apps/api/src/uploads) | Consent, retention and private image quarantine. |
+| [scripts/performance](scripts/performance/README.md) and [operations](apps/api/OPERATIONS.md) | Benchmarks, availability probe, incident drills and browser checks. |
 | [scripts](scripts) | Storefront, browser and API contract checks. |
 | [docs](docs) | Feature notes and review guides. |
 

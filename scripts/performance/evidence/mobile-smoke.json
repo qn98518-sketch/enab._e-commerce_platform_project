@@ -1,0 +1,26 @@
+{
+  "mode": "smoke",
+  "browser": "159.0.8154.59",
+  "conditions": {
+    "latencyMs": 80,
+    "downMbps": 4,
+    "upMbps": 1,
+    "cpuSlowdown": 4
+  },
+  "repeats": 1,
+  "report": {
+    "home": {
+      "samples": [1604],
+      "p75Ms": 1604
+    },
+    "product": {
+      "samples": [2216],
+      "p75Ms": 2216
+    },
+    "seller-hub": {
+      "samples": [2148],
+      "p75Ms": 2148
+    }
+  },
+  "passesLabTarget": true
+}

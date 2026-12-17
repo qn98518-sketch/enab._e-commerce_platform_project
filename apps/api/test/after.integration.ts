@@ -46,8 +46,27 @@ it("checks eligibility, isolated evidence, approval authority and captured amoun
   expect((await api().get(detail)).body.data.refund_status).toBe("pending");
   const settle = "local/finance/returns/" + id + "/settle";
   await api().post(settle).expect(403);
-  await api(s.finance).post(settle).expect(201);
-  await api(s.finance).post(settle).expect(409);
+  const key = randomUUID();
+  const submit = () =>
+    api(s.finance).post(settle).set("Idempotency-Key", key).expect(201);
+  const paid = await Promise.all(Array.from({ length: 10 }, submit));
+  expect(new Set(paid.map(({ body }) => body.data.id)).size).toBe(1);
+  await api(s.finance)
+    .post("local/finance/returns/" + randomUUID() + "/settle")
+    .set("Idempotency-Key", key)
+    .expect(409);
+  await api(s.finance)
+    .post(settle)
+    .set("Idempotency-Key", "invalid")
+    .expect(400);
+  expect(
+    (
+      await pool.query(
+        "select id from audit_events where target_id=$1 and action='refund.mock_paid'",
+        [id],
+      )
+    ).rowCount,
+  ).toBe(1);
   expect((await api().get(detail)).body.data.refund_status).toBe("paid");
 });
 it("persists one message, restricts access and read receipts, isolates alerts", async () => {
@@ -114,6 +133,61 @@ it("authenticates live signals and disconnects revoked listeners", async () => {
     const changed = once(socket, "inbox.changed");
     await send();
     await changed;
+    const buyer = "local/buyer/conversations/" + id + "/messages";
+    const checkpoint = (
+      await api(s.buyer)
+        .get(buyer + "?after=0")
+        .expect(200)
+    ).body.data.at(-1).sequence as string;
+    socket.disconnect();
+    const writes = await Promise.all([send(), send(), send()]);
+    const replayed = connect(s.buyer.token);
+    try {
+      await once(replayed, "connect");
+      const first = (
+        await api(s.buyer)
+          .get(buyer + "?after=" + checkpoint + "&limit=2")
+          .expect(200)
+      ).body.data;
+      const second = (
+        await api(s.buyer)
+          .get(buyer + "?after=" + first[1].sequence)
+          .expect(200)
+      ).body.data;
+      const recovered = [...first, ...second];
+      expect(recovered).toHaveLength(3);
+      expect(new Set(recovered.map((row) => row.id))).toEqual(
+        new Set(writes.map(({ body }) => body.data.id)),
+      );
+      for (let i = 1; i < recovered.length; i++)
+        expect(
+          BigInt(recovered[i].sequence) > BigInt(recovered[i - 1].sequence),
+        ).toBe(true);
+      await api(s.buyer)
+        .get(buyer + "?after=9223372036854775808")
+        .expect(400);
+      await api(s.other)
+        .get(buyer + "?after=0")
+        .expect(403);
+      await pool.query(
+        "update memberships set role='staff' where user_id=$1 and store_id=$2",
+        [s.owner.id, s.storeId],
+      );
+      try {
+        await api()
+          .get("seller/conversations/" + id + "/messages?after=0")
+          .expect(403);
+      } finally {
+        await pool.query(
+          "update memberships set role='owner' where user_id=$1 and store_id=$2",
+          [s.owner.id, s.storeId],
+        );
+      }
+    } finally {
+      replayed.close();
+    }
+    socket.connect();
+    await once(socket, "connect");
     await pool.query(
       "update local_sessions set revoked_at=now() where user_id=$1",
       [s.buyer.id],
@@ -121,6 +195,9 @@ it("authenticates live signals and disconnects revoked listeners", async () => {
     const disconnected = once(socket, "disconnect");
     await send();
     await disconnected;
+    await api(s.buyer)
+      .get(buyer + "?after=" + checkpoint)
+      .expect(401);
   } finally {
     bad.close();
     socket.close();

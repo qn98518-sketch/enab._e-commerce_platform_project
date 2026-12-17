@@ -12,10 +12,17 @@ try {
   });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  const plainText = "<strong>Minh</strong> & enab.";
   let mode = "fail";
   await page.route("**/api/products", async (route) => {
     if (mode === "fail")
       return route.fulfill({ json: { success: false, data: [] } });
+    if (mode === "description") {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.data.find((item) => String(item.id) === "1").description = plainText;
+      return route.fulfill({ json: body });
+    }
     if (mode === "legacy") {
       const response = await route.fetch();
       return route.fulfill({ json: (await response.json()).data });
@@ -43,6 +50,24 @@ try {
   await page.reload();
   await page.waitForSelector('html[style*="font-size"]', { state: "attached" });
   await page.locator('.listing a[href="/product/1"]').waitFor();
+  mode = "description";
+  await page.goto(base + "/product/1");
+  await page
+    .getByText(plainText, { exact: true })
+    .scrollIntoViewIfNeeded({ timeout: 8000 });
+  if (process.env.EVIDENCE)
+    await page.screenshot({ path: process.env.EVIDENCE + "/description.jpg" });
+  await page.goto(base + "/messages");
+  await page.locator("#pt-chat-draft").fill(plainText, { timeout: 8000 });
+  await page.getByRole("button", { name: "Gửi tin nhắn" }).click();
+  await page
+    .locator(".pt-bubble")
+    .filter({ hasText: plainText })
+    .first()
+    .waitFor({ timeout: 8000 });
+  if (process.env.EVIDENCE)
+    await page.screenshot({ path: process.env.EVIDENCE + "/message.jpg" });
+  console.log("PASS descriptions and messages display markup as plain text");
   assert.deepEqual(errors, []);
   console.log("PASS error envelope, retry, server catalog and legacy array");
 } finally {

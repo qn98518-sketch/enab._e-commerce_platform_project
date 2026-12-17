@@ -5,6 +5,10 @@ import { createApp } from "../src/bootstrap";
 import { localPool } from "../src/database/database";
 import { hashToken } from "../src/auth/session.service";
 import { settings } from "../src/config";
+import { saveCredentials } from "../src/security/local-credentials";
+jest.mock("../src/security/local-credentials", () => ({
+  saveCredentials: jest.fn(),
+}));
 const pool = localPool(true);
 const person = () => ({
   id: randomUUID(),
@@ -102,17 +106,22 @@ async function invite(
   const result = await api().post(grants, body).expect(201);
   const data = result.body.data as {
     id: string;
-    localToken: string;
     draftId: string;
   };
+  const delivery = jest.mocked(saveCredentials).mock.lastCall?.[0] as {
+    invitationId: string;
+    token: string;
+  };
+  expect(delivery.invitationId).toBe(data.id);
+  expect(result.text).not.toContain(delivery.token);
   expect(result.body.data.status).toBe("pending");
   const path = grants + "/" + data.id;
   return {
     id: data.id,
     path,
     draft: drafts + data.draftId,
-    token: data.localToken,
-    accept: (who = helper, token = data.localToken) =>
+    token: delivery.token,
+    accept: (who = helper, token = delivery.token) =>
       api(who).post("delegations/" + data.id + "/accept", { token }),
   };
 }
@@ -211,6 +220,11 @@ it("edits only allowed fields on the selected draft, audits changes and blocks s
   const history = await api()
     .get(g.path + "/audit")
     .expect(200);
+  const stored = await pool.query(
+    "select before_data, after_data, reason from audit_events where target_id=$1",
+    [g.id],
+  );
+  expect(JSON.stringify(stored.rows)).not.toMatch(/Updated|finished|Bag/);
   expect(history.body.data).toHaveLength(5);
   expect(history.body.data).toEqual(
     expect.arrayContaining([

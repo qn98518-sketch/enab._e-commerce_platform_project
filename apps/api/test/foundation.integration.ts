@@ -79,6 +79,9 @@ it("isolates stores and validates UUIDs", async () => {
 });
 it("prevents runtime modification of audit and role records", async () => {
   await expect(
+    runtime.query("update audit_events set reason=null where false"),
+  ).rejects.toMatchObject({ code: "42501" });
+  await expect(
     runtime.query("delete from audit_events where false"),
   ).rejects.toMatchObject({ code: "42501" });
   await expect(

@@ -59,6 +59,10 @@ it("T06/T07 delivers, partially refunds and reconciles across five sessions", as
   await api(s.finance)
     .post("local/finance/returns/" + id + "/settle")
     .expect(201);
+  await pool.query(
+    "insert into local_payment_captures(event_id,order_id,order_reference,provider_reference,amount,currency,request_id) values ($1,$2,$3,$4,300000,'VND',$5)",
+    [randomUUID(), s.orderId, "DEMO-" + s.orderId, randomUUID(), randomUUID()],
+  );
   const settlement = {
     id: randomUUID(),
     storeId: s.storeId,
@@ -107,4 +111,33 @@ it("describes invalid fields and keeps private values out of errors", async () =
     .expect(400);
   expect(invalid.body.error.fields.category.length).toBeGreaterThan(0);
   expect(invalid.text).not.toContain("private note");
+});
+
+it("correlates denied writes without reflecting private request data", async () => {
+  const denied = await api(s.other)
+    .post("seller/orders/" + s.orderId + "/confirm")
+    .expect(403);
+  const { rows } = await pool.query(
+    "select * from audit_events where request_id=$1",
+    [denied.headers["x-request-id"]],
+  );
+  expect(rows).toEqual([
+    expect.objectContaining({
+      result: "denied",
+      actor_id: s.other.id,
+      target_id: s.orderId,
+      reason: "HTTP_403",
+      created_at: expect.any(Date),
+    }),
+  ]);
+  const invalid = await api()
+    .post("seller/tickets", { privateMarker900: "privateMarker901" })
+    .expect(400);
+  expect(invalid.text).not.toContain("privateMarker");
+  const events = await pool.query(
+    "select * from audit_events where request_id=$1",
+    [invalid.headers["x-request-id"]],
+  );
+  expect(events.rows[0].result).toBe("failed");
+  expect(JSON.stringify(events.rows)).not.toContain("privateMarker");
 });

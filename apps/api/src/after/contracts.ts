@@ -1,6 +1,19 @@
 import { z } from "zod";
 import { note } from "../common/commerce";
-export { page } from "../seller/contracts";
+import { page } from "../seller/contracts";
+export { page };
+export const messagePage = page
+  .extend({
+    after: z
+      .string()
+      .regex(/^(0|[1-9][0-9]{0,18})$/)
+      .refine((value) => value.length < 19 || value <= "9223372036854775807")
+      .describe(
+        "Replay messages after this sequence. Start with 0 and keep the last sequence as text.",
+      )
+      .optional(),
+  })
+  .refine(({ after, offset }) => after === undefined || offset === 0);
 export const claim = z.strictObject({
   id: z.uuid(),
   lineId: z.uuid(),

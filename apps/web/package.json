@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "next dev --webpack",
     "start": "next start",
-    "build": "next build --webpack",
+    "build": "next build --webpack && node scripts/security/check-browser.mjs",
     "check": "tsc --noEmit"
   },
   "dependencies": {

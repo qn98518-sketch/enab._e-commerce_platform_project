@@ -1387,9 +1387,10 @@ function Listing({
     </div>
   );
 }
-function Detail({ p }: { p: Product }) {
+function Detail({ p, loaded }: { p: Product; loaded: boolean }) {
   const { add, open, products, notify } = useMarket();
   useEffect(() => {
+    if (!loaded) return;
     try {
       save(
         "viewed",
@@ -1399,7 +1400,7 @@ function Detail({ p }: { p: Product }) {
         ].slice(0, 50),
       );
     } catch {}
-  }, [p.id]);
+  }, [p.id, loaded]);
   const [n, set] = useState(1),
     [zoom, z] = useState(false);
   return (
@@ -1408,7 +1409,7 @@ function Detail({ p }: { p: Product }) {
       <div className="surface detail">
         <div className="photo">
           <button aria-label="Phóng to ảnh" onClick={() => z(true)}>
-            <img src={p.image} alt={p.alt || p.name} />
+            <img fetchPriority="high" src={p.image} alt={p.alt || p.name} />
           </button>
           <Like p={p} />
         </div>
@@ -1480,7 +1481,7 @@ function Detail({ p }: { p: Product }) {
           </a>
           <div className="buy">
             <button
-              disabled={!p.stock}
+              disabled={!loaded || n > p.stock}
               className="cta outline"
               onClick={() => add(p, n)}
             >
@@ -1488,7 +1489,7 @@ function Detail({ p }: { p: Product }) {
               Thêm vào giỏ
             </button>
             <button
-              disabled={!p.stock}
+              disabled={!loaded || n > p.stock}
               className="cta"
               onClick={() => add(p, n, true)}
             >
@@ -1505,6 +1506,8 @@ function Detail({ p }: { p: Product }) {
               href={
                 "/messages?shop=" +
                 encodeURIComponent(p.shop) +
+                "&shopId=" +
+                encodeURIComponent(p.shopId!) +
                 "&product=" +
                 encodeURIComponent(p.id)
               }
@@ -1599,7 +1602,7 @@ function Shop({ shop, tab }: { shop: string; tab: string }) {
         </button>
         <a
           className="cta"
-          href={"/messages?shop=" + encodeURIComponent(profile.shop)}
+          href={"/messages?" + new URLSearchParams({shop:profile.shop,shopId:profile.shopId!})}
         >
           Nhắn tin
         </a>
@@ -2173,7 +2176,7 @@ export default function Marketplace({
               </button>
             </div>
           ) : !loaded &&
-            (remote || checkout || path.startsWith("/product/")) ? (
+            (remote || checkout || (path.startsWith("/product/") && !p)) ? (
             <p className="shell" role="status">
               Đang tải…
             </p>
@@ -2217,7 +2220,7 @@ export default function Marketplace({
               replaceFilters={replaceFilters}
             />
           ) : path.startsWith("/product/") && p ? (
-            <Detail key={p.id} p={p} />
+            <Detail key={p.id} p={p} loaded={loaded} />
           ) : path === "/store" ? (
             <Shop
               key={route}

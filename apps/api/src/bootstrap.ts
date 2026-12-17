@@ -1,3 +1,4 @@
+import { Database } from "./database/database";
 import "reflect-metadata";
 import { INestApplication, ConsoleLogger } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
@@ -42,7 +43,7 @@ export async function createApp(): Promise<INestApplication> {
     ],
     exposedHeaders: ["X-Request-Id"],
   });
-  app.useGlobalFilters(new ErrorFilter());
+  app.useGlobalFilters(new ErrorFilter(app.get(Database)));
   app.useGlobalInterceptors({
     intercept: (_context, next) =>
       next.handle().pipe(

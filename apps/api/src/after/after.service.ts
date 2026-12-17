@@ -19,6 +19,7 @@ import {
   evidence,
   decision,
   message,
+  messagePage,
   template,
 } from "./contracts";
 import { Live } from "./live";
@@ -167,16 +168,35 @@ export class AfterService {
       );
     });
   }
-  async settle(req: AuthRequest, id: string): Promise<Row> {
+  async settle(req: AuthRequest, id: string, key: string): Promise<Row> {
     return this.db.db.transaction(async (tx) => {
       await operator(tx, req, "finance");
-      const [f] = await rows(
-        tx,
-        sql`update refunds set status='paid' where return_id=${id} and status='pending' returning id,status`,
+      // Serialize a key even before its first use, including retries for a different return.
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${"refund:" + key.toLowerCase()}, 0))`,
       );
-      requireState(!!f);
+      const [existing] = await rows(
+        tx,
+        sql`select id,status,return_id from refunds where settlement_key=${key}`,
+      );
+      if (existing) {
+        requireState(existing.return_id === id.toLowerCase());
+        return { id: existing.id, status: existing.status };
+      }
+      // Serialize late refunds against settlement creation and payout checks.
+      await one(
+        tx,
+        sql`select o.id from seller_orders o join order_lines l on l.order_id=o.id
+        join return_requests r on r.line_id=l.id where r.id=${id} for update of o`,
+      );
+      const [refund] = await rows(
+        tx,
+        sql`update refunds set status='paid',settlement_key=${key} where return_id=${id}
+          and status='pending' returning id,status`,
+      );
+      requireState(!!refund);
       await record(tx, req, "return", id, "refund.mock_paid");
-      return f;
+      return refund;
     });
   }
   async conversations(req: AuthRequest, p: Page): Promise<Row[]> {
@@ -204,11 +224,17 @@ export class AfterService {
   async messages(
     req: AuthRequest,
     id: string,
-    p: Page,
+    p: z.infer<typeof messagePage>,
     buyer = false,
   ): Promise<Row[]> {
     return this.db.db.transaction(async (tx) => {
       await this.thread(tx, req, id, buyer);
+      if (p.after !== undefined)
+        return rows(
+          tx,
+          sql`select * from messages where conversation_id=${id}
+            and sequence > ${p.after}::bigint order by sequence limit ${p.limit}`,
+        );
       return rows(
         tx,
         sql`select * from messages where conversation_id=${id} order by sent_at desc,id limit ${p.limit} offset ${p.offset}`,
@@ -232,6 +258,11 @@ export class AfterService {
   ): Promise<Row> {
     const result = await this.db.db.transaction(async (tx) => {
       const thread = await this.thread(tx, req, id, buyer);
+      // Allocate cursors in commit order for each conversation. This avoids a
+      // later commit receiving a cursor that a reconnect has already passed.
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${"message:" + id.toLowerCase()}, 0))`,
+      );
       const [created] = await rows(
         tx,
         sql`insert into messages(id,conversation_id,sender_id,body) values(${b.id},${id},${req.actor.userId},${b.body}) on conflict do nothing returning *`,

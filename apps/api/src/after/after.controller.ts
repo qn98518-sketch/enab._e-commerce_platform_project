@@ -1,6 +1,7 @@
 import { DocumentQuery } from "../seller/contracts";
 import {
   Controller,
+  Headers,
   Inject,
   Req,
   Post,
@@ -8,7 +9,7 @@ import {
   Query,
   Patch,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags, ApiParam } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiTags, ApiParam, ApiHeader } from "@nestjs/swagger";
 import { z } from "zod";
 import { AuthRequest } from "../auth/auth.guard";
 import { Input, DocumentBody, Id } from "../seller/contracts";
@@ -20,6 +21,7 @@ import {
   evidence,
   decision,
   message,
+  messagePage,
   template,
   verification,
 } from "./contracts";
@@ -84,12 +86,20 @@ export class AfterController {
     return this.service.decide(req, id, body);
   }
   @Post("local/finance/returns/:id/settle")
+  @ApiHeader({
+    name: "Idempotency-Key",
+    required: false,
+    description:
+      "UUID used to safely replay a settlement. Defaults to the return ID.",
+  })
   @ApiParam({ name: "id", format: "uuid" })
   settle(
     @Req() req: AuthRequest,
     @Id() id: string,
+    @Headers("idempotency-key") key: unknown,
   ): ReturnType<AfterService["settle"]> {
-    return this.service.settle(req, id);
+    const parsedKey = new ZodPipe(z.uuid().optional()).transform(key);
+    return this.service.settle(req, id, parsedKey ?? id);
   }
   @Get("seller/conversations")
   @DocumentQuery(page)
@@ -100,12 +110,12 @@ export class AfterController {
     return this.service.conversations(req, body);
   }
   @Get("seller/conversations/:id/messages")
-  @DocumentQuery(page)
+  @DocumentQuery(messagePage)
   @ApiParam({ name: "id", format: "uuid" })
   messages(
     @Req() req: AuthRequest,
     @Id() id: string,
-    @Query(new ZodPipe(page)) body: z.infer<typeof page>,
+    @Query(new ZodPipe(messagePage)) body: z.infer<typeof messagePage>,
   ): ReturnType<AfterService["messages"]> {
     return this.service.messages(req, id, body, false);
   }
@@ -128,12 +138,12 @@ export class AfterController {
     return this.service.read(req, id, false);
   }
   @Get("local/buyer/conversations/:id/messages")
-  @DocumentQuery(page)
+  @DocumentQuery(messagePage)
   @ApiParam({ name: "id", format: "uuid" })
   messagesAsBuyer(
     @Req() req: AuthRequest,
     @Id() id: string,
-    @Query(new ZodPipe(page)) body: z.infer<typeof page>,
+    @Query(new ZodPipe(messagePage)) body: z.infer<typeof messagePage>,
   ): ReturnType<AfterService["messages"]> {
     return this.service.messages(req, id, body, true);
   }

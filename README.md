@@ -1,5 +1,7 @@
 # enab. Marketplace frontend prototype
 See the [project structure](PROJECT_STRUCTURE.md), [web folder guide](apps/web/README.md) and [agreed Phase 1 SQL design](database/phase1/README.md) for the separate v2.1 integration.
+[Minh’s Phase 1 handoff](docs/phase1/minh.md) lists local results and the remaining integration checks.
+
 
 Temporary setup guide for the `do-hong-minh` demo branch. You can remove this README when the prototype is retired. The app does not load it.
 

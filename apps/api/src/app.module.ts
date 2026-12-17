@@ -1,3 +1,6 @@
+import { SettlementModule } from "./settlement/settlement.module";
+import { PrivacyModule } from "./privacy/privacy.module";
+import { UploadsModule } from "./uploads/uploads.module";
 import { Controller, Get, Inject, Module } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
@@ -51,6 +54,9 @@ class AuthModule {}
     FinanceModule,
     AfterModule,
     OrdersModule,
+    PrivacyModule,
+    UploadsModule,
+    SettlementModule,
   ],
   controllers: [HealthController],
 })

@@ -63,6 +63,7 @@ export const audits = pgTable(
       .notNull()
       .references(() => users.id),
     action: text("action").notNull(),
+    result: text("result").notNull().default("success"),
     targetId: uuid("target_id"),
     targetType: text("target_type"),
     before: jsonb("before_data"),
@@ -73,6 +74,7 @@ export const audits = pgTable(
   },
   (t) => [
     index("audit_actor_time").on(t.actorId, t.createdAt),
+    index("audit_events_request_idx").on(t.requestId),
     index("audit_target").on(t.targetType, t.targetId, t.createdAt),
   ],
 );
