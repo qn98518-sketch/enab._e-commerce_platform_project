@@ -19,6 +19,13 @@ RETURNS boolean LANGUAGE sql STABLE SET search_path=pg_catalog,enab AS $$
  AND coalesce((SELECT c.accepted AND c.content_id=(SELECT id FROM enab.content WHERE kind='policy' AND slug='account-marketing-consent' AND published_at<=now() AND (ends_at IS NULL OR ends_at>now()) ORDER BY version DESC LIMIT 1) FROM enab.consent c JOIN enab.content d ON d.id=c.content_id WHERE c.user_id=p_user AND d.slug='account-marketing-consent' ORDER BY c.recorded_at DESC,c.id DESC LIMIT 1),false)
  ELSE false END
 $$;
-REVOKE ALL ON FUNCTION enab.can_send_account_notification(uuid,text,text) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION enab.can_send_account_notification(uuid,text,text) FROM PUBLIC;
+DO $$ DECLARE browser_role text; BEGIN
+ FOREACH browser_role IN ARRAY ARRAY['anon','authenticated'] LOOP
+  IF EXISTS(SELECT FROM pg_roles WHERE rolname=browser_role) THEN
+   EXECUTE format('REVOKE ALL ON FUNCTION enab.can_send_account_notification(uuid,text,text) FROM %I',browser_role);
+  END IF;
+ END LOOP;
+END $$;
 GRANT EXECUTE ON FUNCTION enab.can_send_account_notification(uuid,text,text) TO enab_app;
 COMMIT;

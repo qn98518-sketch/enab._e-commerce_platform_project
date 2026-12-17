@@ -124,6 +124,7 @@ try {
   await p.waitForURL("**/product/31");
   assert.equal(await p.locator(".buy button:disabled").count(), 2);
   await visit("/seller");
+  await btn("Mở tài khoản mẫu Nhà Mây").click();
   await btn("Đăng sản phẩm").click();
   await p.locator("#seller-field-name").fill("Giỏ mây đan thủ công");
   await p.locator("#seller-field-category").selectOption({ label: "Thủ công" });

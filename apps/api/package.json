@@ -19,25 +19,65 @@
     "test:verification": "tsx scripts/verification-database.test.ts",
     "db:account": "tsx scripts/database.ts account",
     "db:verification": "tsx scripts/database.ts verification",
-    "db:verification-assignment": "tsx scripts/database.ts verification-assignment"
+    "db:verification-assignment": "tsx scripts/database.ts verification-assignment",
+    "lint": "eslint src test",
+    "format": "prettier --write src test *.ts *.mjs",
+    "test": "jest --runInBand",
+    "db:generate": "drizzle-kit generate",
+    "test:db": "jest --runInBand --testMatch **/*.integration.ts",
+    "phase1:check": "tsx src/database/phase1/check.ts",
+    "legacy:dev": "tsx watch src/legacy-main.ts",
+    "legacy:start": "node dist/src/legacy-main.js",
+    "legacy:migrate": "tsx src/database/migrate.ts",
+    "legacy:demo": "tsx src/database/local-demo.ts",
+    "legacy:session": "tsx src/auth/local-session.ts"
   },
   "dependencies": {
-    "@enab/shared": "workspace:*",
-    "zod": "^4.1.0",
-    "@supabase/supabase-js": "2.120.1",
     "@nestjs/common": "^11.0.0",
     "@nestjs/core": "^11.0.0",
     "@nestjs/platform-express": "^11.0.0",
-    "dotenv": "^16.4.7",
-    "drizzle-orm": "^0.44.0",
+    "@nestjs/swagger": "^11",
+    "@nestjs/throttler": "^6",
+    "dotenv": "^17",
+    "drizzle-orm": "^0.45",
+    "helmet": "^8",
     "pg": "^8.16.0",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2"
+    "rxjs": "^7.8.2",
+    "sharp": "0.35.6",
+    "socket.io": "^4.8.4",
+    "zod": "^4.1.0",
+    "@enab/shared": "workspace:*",
+    "@supabase/supabase-js": "2.120.1"
   },
   "devDependencies": {
+    "@types/express": "^5",
+    "@types/jest": "^30",
     "@types/node": "^24.0.0",
     "@types/pg": "^8.15.0",
+    "@types/supertest": "^6",
+    "drizzle-kit": "^0.31",
+    "eslint": "^9",
+    "jest": "^30",
+    "prettier": "^3",
+    "socket.io-client": "^4.8.4",
+    "supertest": "^7",
+    "ts-jest": "^29",
     "tsx": "^4.20.0",
-    "typescript": "^5.9.0"
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8"
+  },
+  "jest": {
+    "transform": {
+      "^.+\\.ts$": [
+        "ts-jest",
+        {
+          "tsconfig": "tsconfig.jest.json"
+        }
+      ]
+    },
+    "testMatch": [
+      "**/*.spec.ts"
+    ]
   }
 }

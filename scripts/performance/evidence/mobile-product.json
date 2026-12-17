@@ -1,0 +1,49 @@
+{
+  "mode": "mobile-emulation",
+  "browser": "159.0.8154.59",
+  "conditions": {
+    "latencyMs": 80,
+    "downMbps": 4,
+    "upMbps": 1,
+    "cpuSlowdown": 4
+  },
+  "repeats": 30,
+  "report": {
+    "product": {
+      "samples": [
+        1028,
+        668,
+        664,
+        620,
+        624,
+        560,
+        544,
+        572,
+        692,
+        648,
+        620,
+        624,
+        660,
+        936,
+        648,
+        688,
+        524,
+        540,
+        460,
+        584,
+        652,
+        628,
+        684,
+        624,
+        792,
+        584,
+        656,
+        668,
+        740,
+        648
+      ],
+      "p75Ms": 668
+    }
+  },
+  "passesLabTarget": true
+}

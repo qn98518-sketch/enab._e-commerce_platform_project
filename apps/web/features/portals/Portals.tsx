@@ -25,6 +25,7 @@ import {
   Store,
   Users,
 } from "lucide-react";
+import { resolveShop } from "@/features/catalog/shops";
 import type { Product } from "@/features/catalog/model";
 import "./portals.css";
 import Business from "@/features/business/Business";
@@ -42,6 +43,12 @@ import {
   AdminNavigation,
 } from "./PortalExtensions";
 
+// Preserve the three original demo conversations when following stable shop links.
+const legacyThreads = new Map([
+  ["nha-may", "gom"],
+  ["moc-studio", "may"],
+  ["goc-song", "vai"],
+]);
 const chatInitial = [
   {
     id: "gom",
@@ -138,7 +145,14 @@ function Inbox({
   products: Product[];
   params: URLSearchParams;
 }) {
-  const shopParam = params.get("shop");
+  const shopId =
+    params.get("shopId") || resolveShop(products, params.get("shop") ?? "");
+  const shopParam =
+    (shopId && products.find((item) => item.shopId === shopId)?.shop) ||
+    params.get("shop");
+  const threadId = shopId
+    ? (legacyThreads.get(shopId) ?? "shop:" + shopId)
+    : null;
   const orderId = params.get("order");
   const productId = params.get("product");
   const business = params.get("source") === "business";
@@ -155,10 +169,15 @@ function Inbox({
   const messageList = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLInputElement>(null);
   const chat = threads.find((thread) => thread.id === active) ?? threads[0];
+  const activeShopId = chat.id.startsWith("shop:")
+    ? chat.id.slice(5)
+    : [...legacyThreads].find(([, id]) => id === chat.id)?.[0];
+  const matchesShop = (item: Product) =>
+    activeShopId ? item.shopId === activeShopId : item.shop === chat.name;
   const product =
     (business ? businessProducts(products) : products).find(
-      (item) => item.id === productId && item.shop === chat.name,
-    ) ?? products.find((item) => item.shop === chat.name);
+      (item) => item.id === productId && matchesShop(item),
+    ) ?? products.find(matchesShop);
   const filteredThreads = threads.filter((thread) =>
     thread.name
       .toLocaleLowerCase("vi")
@@ -169,17 +188,23 @@ function Inbox({
   useEffect(() => {
     if (!shopParam) return;
     setThreads((previous) => {
-      const existing = previous.find((thread) => thread.name === shopParam);
+      const existing = previous.find((thread) =>
+        threadId
+          ? thread.id === threadId
+          : thread.name === shopParam && !thread.id.startsWith("shop:"),
+      );
       if (existing)
-        return existing.unread === 0
+        return existing.unread === 0 && existing.name === shopParam
           ? previous
           : previous.map((thread) =>
-              thread.id === existing.id ? { ...thread, unread: 0 } : thread,
+              thread.id === existing.id
+                ? { ...thread, name: shopParam, unread: 0 }
+                : thread,
             );
       return [
         ...previous,
         {
-          id: shopParam,
+          id: threadId ?? shopParam,
           name: shopParam,
           initials: shopParam.charAt(0).toUpperCase(),
           color: "mint",
@@ -190,13 +215,17 @@ function Inbox({
       ];
     });
     setMobileOpen(true);
-  }, [shopParam, setThreads]);
+  }, [shopParam, threadId, setThreads]);
 
   useEffect(() => {
     if (!shopParam) return;
-    const requested = threads.find((thread) => thread.name === shopParam);
+    const requested = threads.find((thread) =>
+      threadId
+        ? thread.id === threadId
+        : thread.name === shopParam && !thread.id.startsWith("shop:"),
+    );
     if (requested && active !== requested.id) setActive(requested.id);
-  }, [shopParam, threads, active]);
+  }, [shopParam, threadId, threads, active]);
 
   useEffect(() => {
     const list = messageList.current;

@@ -1,84 +1,58 @@
-# enab. Marketplace frontend prototype (Stage 1)
+# enab. Marketplace và Seller Hub — Giai đoạn 1
 
-Account sign-in and registration now use Supabase Auth. Follow [Auth setup](apps/web/features/account/AUTH_SETUP.md) to configure the provider. Email-only demo sessions and seller/admin account shortcuts have been removed. Without Auth configuration, account forms are unavailable and no local identity is created.
+Next.js/React, NestJS, PostgreSQL schema `enab` 2.1 và Supabase Auth. Hướng dẫn thư mục: [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md), [web](apps/web/README.md).
 
-For the PostgreSQL 2.1 local backend and database setup, follow [the local database guide](enab_GD1_v2.1/LOCAL_DATABASE.md). When `NEXT_PUBLIC_API_BASE` is configured, the catalog loads from NestJS. Checkout and seller workflows still use the prototype's simulated persistence.
+## Cấu hình và chạy
 
-Temporary setup guide for the `main` demo branch. You can remove this README when the prototype is retired. The app does not load it.
+Dùng Node.js 24 và pnpm. Từ root:
 
-This Vietnamese marketplace runs locally with sample data. You need **Git**, **Node.js 24** with npm, and **pnpm 12.25.1**. No database, backend, account, API key or environment file is required. Use fictional details for orders and invitations.
-
-## Start from a fresh copy
-
-1. Check your tools in a terminal. If you already have pnpm 12.25.1, skip the npm install command.
-
-   ```sh
-   git --version
-   node --version
-   npm install --global pnpm@12.25.1
-   pnpm --version
-   ```
-
-2. Clone the prototype branch and enter the project folder.
-
-   ```sh
-   git clone https://github.com/qn98518-sketch/enab._e-commerce_platform_project.git
-   cd enab._e-commerce_platform_project
-   ```
-
-   Already have the repository? Save your changes first, then run `git fetch origin` and `git switch do-hong-minh` from the repository root.
-
-3. Install dependencies and start the web app from the folder containing `pnpm-workspace.yaml`.
-
-   ```sh
-   pnpm install --frozen-lockfile
-   pnpm dev
-   ```
-
-4. Open [the marketplace](http://localhost:3000) in your browser. If port 3000 is busy, use the local address printed in the terminal. You should see the enab. homepage and featured products. Keep the terminal open during the demo. Press **Ctrl+C** to stop it.
-
-For subsequent sessions, run `pnpm dev` from the same folder. To reset the demo, open a fresh private browsing session. Keep all roles in the same browser session and use the same address throughout.
-
-## Rehearse the production build
-
-Stop the development server first. Run these commands in order. The last command starts the preview at [localhost:3000](http://localhost:3000).
-
-```sh
+```powershell
+pnpm install --frozen-lockfile
 pnpm check
-pnpm build
-pnpm start
+pnpm dev:api
+# Terminal khác
+pnpm dev
 ```
 
-For a presentation without a running server, open [the screenshot gallery](screenshots/index.html) locally in a browser. Keep the PNG files alongside it. See the [three-minute walkthrough in Vietnamese](screenshots/DEMO.md).
+- Backend mặc định: `apps/api/src/main.ts`, cổng 4000; cấu hình private trong `apps/api/.env` theo `.env.example`. Dùng runtime role chuyên biệt, không dùng postgres/schema owner cho ứng dụng.
+- Web: cổng 3000; `apps/web/.env.local` chứa Supabase URL, publishable key và `NEXT_PUBLIC_API_BASE`. Chỉ dùng HTTPS ngoài loopback. Không đưa mật khẩu DB/service_role vào NEXT_PUBLIC.
+- Xem [Auth setup](apps/web/features/account/AUTH_SETUP.md), [database local](enab_GD1_v2.1/LOCAL_DATABASE.md), [Supabase](enab_GD1_v2.1/SUPABASE_CONNECTION.md).
+- Thiếu cấu hình Auth thì form tài khoản không tạo danh tính local. Email/role tự chọn trên trình duyệt không tạo quyền truy cập.
 
-## Walkthrough
+## Database
 
-1. Open the homepage. Use **Trợ năng** to enlarge text or reduce movement. Search for **tui xach** without accents, then open the woven bag and its verification explanation. Try **/product/29** to compare headphone colors, including an unavailable option.
-2. Add the bag, open the cart and apply **ENAB10**. The sample total is 259,000 − 25,900 + 25,000 = 258,100₫. Review with fictitious details, place the test order and open its message thread.
-3. Open **/shared**. Create an invitation using helper@example.com, preview the helper, accept, add a product and hand the cart back for buyer review. No invitation leaves the browser.
-4. In **/seller**, start a listing and reload. Resume under **Sản phẩm**. Try **Trợ năng & hỗ trợ** to delegate draft edits. Return as owner, review and publish. Search for the new item from the header.
-5. Explore **/business**, **/academy**, **/community** and **/admin** for sample quotation, lesson, story and review workflows.
+SQL chạy thật nằm trong `enab_GD1_v2.1`: schema, runtime, Auth, giới hạn phiên, `account_features.sql`, `verification_features.sql`, rồi `verification_assignment.sql`. Không chạy lại install lên dữ liệu đang dùng. Branch test không tự migrate/seed cloud.
 
-Use a fresh browser profile for a clean demo. The simulated roles share one browser. No real sign-in, transfers, payments, public publishing or backend permissions are enabled.
+[Gói database/phase1 của Minh](database/phase1/README.md) giữ contract/bàn giao cũ và adapter nội bộ; không phải schema thứ hai cần cài song song. Đối chiếu metadata với extension hiện hành trước khi dùng contract cũ.
 
-## Business demo for BA review
+## Phạm vi đã nối backend
 
-1. Open [Business](http://localhost:3000/business). Under **Nhà cung cấp**, search for **nha may** and open **Nhà Mây**. Review the capability profile and expand **Phạm vi xác minh**.
-2. Choose **Yêu cầu báo giá** on a product. Enter a positive whole quantity, a delivery date from tomorrow onward, a province or city, and any packaging instructions. Review, send and note the request code.
-3. In [Seller Hub](http://localhost:3000/seller), choose **Yêu cầu báo giá**. Select the code, confirm capacity, then enter a unit price, delivery date and terms. Alternatively, decline the request.
-4. Open [Yêu cầu của tôi](http://localhost:3000/business?view=requests) to see the reply. The goods subtotal is unit price times quantity. Discuss additional charges with the supplier before committing.
+- Supabase Auth và phiên tối đa 168 giờ; hồ sơ, địa chỉ, preferences, đồng thuận và lựa chọn thanh toán chính chủ.
+- Catalog, nhãn theo chủ thể/SKU, bằng chứng riêng, báo cáo, consent và công khai theo điều kiện hợp lệ.
+- Admin phân công; officer chỉ xem/xử lý nhiệm vụ được giao. [Phân quyền và kiểm thử](apps/api/PHASE1_VERIFICATION.md).
+- Không cấu hình API thì catalog minh họa vẫn duyệt được; không tạo nhãn xác minh thật từ dữ liệu minh họa.
 
-This demo routes one product to one supplier per request. The simulated inbox shows requests from all demo shops on this browser. Quote status and terms are stored locally under `enab-rfqs-v1`. Sending a quote creates no order, contract or payment. Authentication, seller-specific inboxes, server validation and durable records are required before live use.
+Checkout/giỏ chia sẻ, chat, báo giá và workflow seller còn có phần prototype lưu trên thiết bị. Kiểm tra voucher bằng server clock không biến đơn prototype thành đơn thương mại thật. Chưa có cổng thanh toán thật. Không dùng prototype làm bằng chứng nghiệm thu production.
 
-Run `node scripts/business.mjs` with the local demo running to replay the flow and capture desktop and mobile screenshots. Set `A11Y=1` to include automated accessibility checks. See the [Business gallery](screenshots/index.html#business) in the local copy.
+## Kiểm thử
 
-## Integration handoff
+```powershell
+pnpm check
+pnpm --filter @enab/api build
+pnpm --filter web build
+pnpm --filter @enab/api test:account
+pnpm --filter @enab/api test:verification
+```
 
-- The Next.js App Router entry is in apps/web/app/[[...path]]/page.tsx. Marketplace.tsx owns navigation and current catalog/cart state. Product and catalog definitions are in packages/shared/index.ts.
-- With no configuration, app/model.ts uses catalog.json plus locally published items. To connect a development catalog, set NEXT_PUBLIC_API_BASE in apps/web/.env.local and restart or rebuild. The proposed gateway expects GET /products to return a Product array and POST /products to accept and return one Product with a stable ID. The request includes Idempotency-Key. Coordinate URLs, authentication and signed image uploads with NestJS before enabling writes. Never put secrets in public environment variables.
-- app/demoStore.ts contains browser persistence. Replace the local demo workflows with authenticated domain services before a live pilot. Checkout.tsx needs server quotes, inventory, cart permissions, order idempotency and payment status. Seller.tsx needs draft revisions, signed uploads, grants, revocation and audit events. Portals.tsx needs conversation history and Socket.IO updates, moderation and lesson progress. Quotes.tsx needs authenticated buyer and supplier services. Server-side policies must enforce every grant. The demo's local storage and UI controls cannot provide account isolation.
-- The demo assumes a single language and mock accounts. It does not implement the full production sitemap, live bidding, shipping integrations or payouts. Verify image rights and replace illustrative claims before public release.
+SQL tests tài khoản/xác minh chỉ chạy `127.0.0.1:55432/enab_local`, fixture ngẫu nhiên và rollback. HTTP tests cần API test đang chạy. Build web kiểm tra credential marker trong browser assets. Các script browser cũ có giả lập danh tính demo không được dùng làm kiểm thử Supabase Auth thật.
 
-## Verification
+## Backend legacy của Minh — chỉ kiểm thử cô lập
 
-Run `pnpm check` for types. With the preview running, use `node scripts/demo.mjs` for screenshots, browser assertions and automated accessibility findings, and `node scripts/reflow.mjs` for document overflow at 100% and 200% text. Set BROWSER_BIN to a Chromium executable and APP_URL to the local preview if different. The tests use a fresh context and submit synthetic orders and listings. Run only against the local mock app. Open screenshots/index.html for the gallery.
+Các module Drizzle public-schema/local-token được giữ cùng test của Minh. Chúng không được import vào entrypoint Supabase; local token không thay thế Supabase Auth và email trình duyệt không tạo quyền backend.
+
+- Entrypoint riêng: `apps/api/src/legacy-main.ts`; development cần `ENAB_LEGACY_DEMO_ENABLED=1`.
+- Lệnh: `legacy:dev`, `legacy:start`, `legacy:migrate`, `legacy:demo`, `legacy:session`.
+- DB legacy development dùng loopback 55438, disposable test dùng 55439; tách khỏi 55432. Legacy migrator từ chối database có `enab.account`.
+- [PHASE1.md](apps/api/PHASE1.md), [OPERATIONS.md](apps/api/OPERATIONS.md), [handoff Minh](docs/phase1/minh.md) mô tả kết quả local và các tích hợp chưa phát hành. Thông tin legacy không ghi đè chính sách Auth/schema hiện hành.
+
+Các test callback thanh toán, đối soát, hoàn tiền, upload và replay của legacy dùng dữ liệu giả/tiền giả, chưa phải dịch vụ đã nối vào Supabase.

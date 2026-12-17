@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 async function main() {
-  const base = "http://localhost:4000",
+  const base = process.env.VERIFICATION_TEST_API ?? "http://localhost:4000",
     id = "00000000-0000-4000-8000-000000000001";
   const routes = [
     ["POST", "/evidence"],

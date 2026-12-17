@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS enab.verification_evidence (
  created_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
 CREATE INDEX IF NOT EXISTS verification_evidence_owner ON enab.verification_evidence(owner_id,created_at);
-REVOKE ALL ON enab.verification_evidence FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON enab.verification_evidence FROM PUBLIC;
 ALTER TABLE enab.claim ADD COLUMN IF NOT EXISTS public_summary text NOT NULL DEFAULT '' CHECK(length(public_summary)<=2000);
 ALTER TABLE enab.claim ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT clock_timestamp();
 ALTER TABLE enab.ticket ADD COLUMN IF NOT EXISTS target_type text CHECK(target_type IN ('shop','sku','claim'));
@@ -24,7 +24,7 @@ BEGIN
  RETURN NEW;
 END $$;
 DO $$ BEGIN IF NOT EXISTS(SELECT FROM pg_trigger WHERE tgrelid='enab.claim'::regclass AND tgname='claim_public_summary_guard') THEN CREATE TRIGGER claim_public_summary_guard BEFORE UPDATE ON enab.claim FOR EACH ROW EXECUTE FUNCTION enab.guard_claim_public_summary(); END IF; END $$;
-REVOKE ALL ON FUNCTION enab.guard_claim_public_summary() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION enab.guard_claim_public_summary() FROM PUBLIC;
 CREATE OR REPLACE VIEW enab.visible_claim AS
 SELECT c.id,c.shop_id,c.sku_id,c.kind FROM enab.claim c JOIN enab.shop s ON s.id=c.shop_id
 JOIN enab.application a ON a.id=s.application_id AND a.applicant_id=s.owner_id
@@ -34,7 +34,15 @@ WHERE c.status='approved' AND s.status='active' AND a.status='approved' AND u.st
  AND (c.kind<>'inclusive' OR (a.subject_type IN ('organization','representative') AND btrim(coalesce(a.organization_name,''))<>'' AND btrim(coalesce(a.registration_ref,''))<>''))
  AND c.consent_at<=statement_timestamp() AND c.consent_version IS NOT NULL AND c.consent_by IS NOT NULL AND c.withdrawn_at IS NULL
  AND btrim(c.public_summary)<>'' AND c.valid_from<=statement_timestamp() AND c.valid_until>statement_timestamp();
-REVOKE ALL ON enab.visible_claim FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON enab.visible_claim FROM PUBLIC;
+DO $$ DECLARE browser_role text; BEGIN
+ FOREACH browser_role IN ARRAY ARRAY['anon','authenticated'] LOOP
+  IF EXISTS(SELECT FROM pg_roles WHERE rolname=browser_role) THEN
+   EXECUTE format('REVOKE ALL ON enab.verification_evidence,enab.visible_claim FROM %I',browser_role);
+   EXECUTE format('REVOKE ALL ON FUNCTION enab.guard_claim_public_summary() FROM %I',browser_role);
+  END IF;
+ END LOOP;
+END $$;
 GRANT SELECT ON enab.visible_claim,enab.claim,enab.ticket,enab.verification_evidence,enab.application,enab.shop,enab.sku,enab.product,enab.listing,enab.roles,enab.permissions,enab.role_permissions,enab.account_roles,enab.shop_role TO enab_app;
 GRANT INSERT ON enab.verification_evidence,enab.claim,enab.ticket TO enab_app;
 GRANT UPDATE(status,reviewed_by,reviewed_at,decision_reason,valid_from,valid_until,public_summary,consent_at,consent_version,consent_by,withdrawn_at,updated_at) ON enab.claim TO enab_app;

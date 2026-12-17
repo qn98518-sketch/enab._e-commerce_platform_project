@@ -108,7 +108,7 @@ const titles: Record<string, string> = {
   recover: "Khôi phục tài khoản",
 };
 
-const date = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" });
+const date = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" });
 const displayDate = (value: string) => date.format(new Date(value));
 
 export default function BuyerAccount({

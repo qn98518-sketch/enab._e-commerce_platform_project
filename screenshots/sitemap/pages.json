@@ -1,0 +1,392 @@
+[
+  {
+    "name": "home",
+    "path": "/",
+    "title": "Mỗi sản phẩm.Một khả năng."
+  },
+  {
+    "name": "categories",
+    "path": "/categories",
+    "title": "Tất cả danh mục"
+  },
+  {
+    "name": "industry",
+    "path": "/category?categoryId=C04",
+    "title": "Công nghệ & Điện tử"
+  },
+  {
+    "name": "headphones",
+    "path": "/products?categoryId=C04-03-01",
+    "title": "Tai nghe"
+  },
+  {
+    "name": "search",
+    "path": "/products?q=tai+nghe",
+    "title": "Kết quả cho “tai nghe”"
+  },
+  {
+    "name": "inclusive",
+    "path": "/inclusive",
+    "title": "Mua sắm hòa nhập"
+  },
+  {
+    "name": "made",
+    "path": "/products?made=1",
+    "title": "Mua sắm hòa nhập"
+  },
+  {
+    "name": "owned",
+    "path": "/inclusive/owned",
+    "title": "Gian hàng NKT làm chủ"
+  },
+  {
+    "name": "benefit",
+    "path": "/inclusive/benefiting",
+    "title": "Doanh nghiệp Vì NKT"
+  },
+  {
+    "name": "stories",
+    "path": "/stories",
+    "title": "Câu chuyện làm nghề"
+  },
+  {
+    "name": "story",
+    "path": "/stories/detail?id=business",
+    "title": "Tự chủ, từ một buổi livestream"
+  },
+  {
+    "name": "collections",
+    "path": "/collections",
+    "title": "Bộ sưu tập"
+  },
+  {
+    "name": "collection",
+    "path": "/collections/detail?category=Thủ+công",
+    "title": "Thủ công & mỹ nghệ"
+  },
+  {
+    "name": "offers",
+    "path": "/offers",
+    "title": "Ưu đãi"
+  },
+  {
+    "name": "stores",
+    "path": "/stores",
+    "title": "Gian hàng"
+  },
+  {
+    "name": "store",
+    "path": "/store?shop=Nhà+Mây&tab=about",
+    "title": "Nhà Mây"
+  },
+  {
+    "name": "reviews",
+    "path": "/store?shop=Nhà+Mây&tab=reviews",
+    "title": "Nhà Mây"
+  },
+  {
+    "name": "product",
+    "path": "/product/32",
+    "title": "Tai nghe Bluetooth chụp tai – đen"
+  },
+  {
+    "name": "trust",
+    "path": "/trust",
+    "title": "Trung tâm xác minh"
+  },
+  {
+    "name": "policy",
+    "path": "/policy",
+    "title": "Chính sách mua hàng"
+  },
+  {
+    "name": "about",
+    "path": "/about",
+    "title": "Về enab."
+  },
+  {
+    "name": "impact",
+    "path": "/impact",
+    "title": "Tác động xã hội"
+  },
+  {
+    "name": "contact",
+    "path": "/contact",
+    "title": "Liên hệ và hợp tác"
+  },
+  {
+    "name": "help",
+    "path": "/help",
+    "title": "Trợ giúp"
+  },
+  {
+    "name": "report",
+    "path": "/help?view=new&topic=verification",
+    "title": "Báo cáo thông tin xác minh"
+  },
+  {
+    "name": "tickets",
+    "path": "/help?view=tickets",
+    "title": "Yêu cầu hỗ trợ của tôi"
+  },
+  {
+    "name": "account",
+    "path": "/account",
+    "title": "Tài khoản của tôi"
+  },
+  {
+    "name": "auth",
+    "path": "/auth",
+    "title": "Đăng nhập"
+  },
+  {
+    "name": "cart",
+    "path": "/cart",
+    "title": "Giỏ hàng"
+  },
+  {
+    "name": "checkout",
+    "path": "/checkout",
+    "title": "Thanh toán"
+  },
+  {
+    "name": "orders",
+    "path": "/orders",
+    "title": "Đơn hàng của tôi"
+  },
+  {
+    "name": "shared",
+    "path": "/shared",
+    "title": "Giỏ hàng chia sẻ"
+  },
+  {
+    "name": "saved",
+    "path": "/saved",
+    "title": "Sản phẩm yêu thích"
+  },
+  {
+    "name": "messages",
+    "path": "/messages",
+    "title": "Tin nhắn"
+  },
+  {
+    "name": "business",
+    "path": "/business",
+    "title": "Mỗi đơn hàng.Thêm một cơ hội."
+  },
+  {
+    "name": "catalogue",
+    "path": "/business/catalogue",
+    "title": "Sản phẩm cho doanh nghiệp"
+  },
+  {
+    "name": "rfq",
+    "path": "/rfq",
+    "title": "Yêu cầu báo giá"
+  },
+  {
+    "name": "seller",
+    "path": "/seller",
+    "title": "Tổng quan gian hàng"
+  },
+  {
+    "name": "onboarding",
+    "path": "/sell",
+    "title": "Hồ sơ bán hàng"
+  },
+  {
+    "name": "claims",
+    "path": "/seller?section=claims",
+    "title": "Xác minh & đồng thuận"
+  },
+  {
+    "name": "sellerShop",
+    "path": "/seller?section=shop",
+    "title": "Gian hàng"
+  },
+  {
+    "name": "sellerProducts",
+    "path": "/seller?section=products",
+    "title": "Sản phẩm"
+  },
+  {
+    "name": "sellerOrders",
+    "path": "/seller?section=orders",
+    "title": "Đơn hàng"
+  },
+  {
+    "name": "service",
+    "path": "/seller?section=service",
+    "title": "Hậu mãi & thông báo"
+  },
+  {
+    "name": "finance",
+    "path": "/seller?section=finance",
+    "title": "Tài chính"
+  },
+  {
+    "name": "helper",
+    "path": "/seller?section=helper",
+    "title": "Trợ năng & hỗ trợ"
+  },
+  {
+    "name": "adminLogin",
+    "path": "/admin?section=login",
+    "title": "Đăng nhập quản trị"
+  },
+  {
+    "name": "sessions",
+    "path": "/academy?view=sessions",
+    "title": "Buổi học & chuyên gia"
+  },
+  {
+    "name": "lesson",
+    "path": "/academy?lesson=listing",
+    "title": "Đăng sản phẩm đầu tiên"
+  },
+  {
+    "name": "resources",
+    "path": "/community?view=resources",
+    "title": "Mentor & nguồn lực"
+  },
+  {
+    "name": "article",
+    "path": "/help?view=article&id=orders",
+    "title": "Tôi theo dõi đơn hàng ở đâu?"
+  },
+  {
+    "name": "academy",
+    "path": "/academy",
+    "title": "Academy"
+  },
+  {
+    "name": "courses",
+    "path": "/academy?view=courses",
+    "title": "Academy"
+  },
+  {
+    "name": "community",
+    "path": "/community",
+    "title": "Community"
+  },
+  {
+    "name": "board",
+    "path": "/community?view=board",
+    "title": "Bảng tin & hỏi đáp"
+  },
+  {
+    "name": "admin",
+    "path": "/admin",
+    "title": "Quản trị enab."
+  },
+  {
+    "name": "adminOrders",
+    "path": "/admin?section=orders",
+    "title": "Đơn hàng"
+  },
+  {
+    "name": "addresses",
+    "path": "/account?view=addresses",
+    "title": "Sổ địa chỉ"
+  },
+  {
+    "name": "payment",
+    "path": "/account?view=payment",
+    "title": "Phương thức thanh toán"
+  },
+  {
+    "name": "privacy",
+    "path": "/account?view=privacy",
+    "title": "Bảo mật và quyền riêng tư"
+  },
+  {
+    "name": "preferences",
+    "path": "/account?view=preferences",
+    "title": "Cài đặt thông báo"
+  },
+  {
+    "name": "following",
+    "path": "/account?view=following",
+    "title": "Gian hàng theo dõi"
+  },
+  {
+    "name": "viewed",
+    "path": "/account?view=viewed",
+    "title": "Sản phẩm đã xem"
+  },
+  {
+    "name": "vouchers",
+    "path": "/account?view=vouchers",
+    "title": "Voucher của tôi"
+  },
+  {
+    "name": "returns",
+    "path": "/account?view=returns",
+    "title": "Trả hàng và hoàn tiền"
+  },
+  {
+    "name": "register",
+    "path": "/account?view=register",
+    "title": "Đăng ký"
+  },
+  {
+    "name": "recover",
+    "path": "/account?view=recover",
+    "title": "Khôi phục tài khoản"
+  },
+  {
+    "name": "admin-verify",
+    "path": "/admin?section=verify",
+    "title": "Vận hành & xác minh"
+  },
+  {
+    "name": "admin-people",
+    "path": "/admin?section=people",
+    "title": "Người dùng"
+  },
+  {
+    "name": "admin-catalogue",
+    "path": "/admin?section=catalogue",
+    "title": "Sản phẩm & gian hàng"
+  },
+  {
+    "name": "admin-content",
+    "path": "/admin?section=content",
+    "title": "Nội dung"
+  },
+  {
+    "name": "admin-finance",
+    "path": "/admin?section=finance",
+    "title": "Tài chính"
+  },
+  {
+    "name": "admin-support",
+    "path": "/admin?section=support",
+    "title": "Hỗ trợ"
+  },
+  {
+    "name": "admin-moderation",
+    "path": "/admin?section=moderation",
+    "title": "Kiểm duyệt"
+  },
+  {
+    "name": "admin-learning",
+    "path": "/admin?section=learning",
+    "title": "Học liệu & đối tác"
+  },
+  {
+    "name": "admin-reporting",
+    "path": "/admin?section=reporting",
+    "title": "Báo cáo & dữ liệu"
+  },
+  {
+    "name": "admin-journal",
+    "path": "/admin?section=journal",
+    "title": "Nhật ký"
+  },
+  {
+    "name": "admin-access",
+    "path": "/admin?section=access",
+    "title": "Vai trò"
+  }
+]

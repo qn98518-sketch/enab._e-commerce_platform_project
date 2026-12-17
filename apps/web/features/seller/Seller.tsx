@@ -160,8 +160,9 @@ const money = new Intl.NumberFormat("vi-VN", {
 const dateTime = new Intl.DateTimeFormat("vi-VN", {
   dateStyle: "short",
   timeStyle: "short",
+  timeZone: "Asia/Ho_Chi_Minh",
 });
-const dateOnly = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short" });
+const dateOnly = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
 
 import { readLocal as read, tryWrite as save } from "@/lib/storage/demoStore";
 function belongsToShop(

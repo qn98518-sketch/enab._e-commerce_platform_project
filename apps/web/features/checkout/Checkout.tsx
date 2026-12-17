@@ -44,6 +44,7 @@ import { currentAccount } from "@/lib/auth/session";
 import { accountRequest } from "@/features/account/account-api";
 import type { AccountSnapshot } from "@/features/account/AccountSettings";
 import "./checkout.css";
+import { checkoutAccountIssue } from "./account-preflight";
 
 type Cart = Record<string, number>;
 type Item = Product & { quantity: number };
@@ -93,7 +94,10 @@ const currency = new Intl.NumberFormat("vi-VN", {
   style: "currency",
   currency: "VND",
 });
-const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" });
+const dateFormat = new Intl.DateTimeFormat("vi-VN", {
+  dateStyle: "medium",
+  timeZone: "Asia/Ho_Chi_Minh",
+});
 const stages = ["Giỏ hàng", "Nhận hàng", "Thanh toán", "Xác nhận"];
 
 import { readLocal, writeLocal } from "@/lib/storage/demoStore";
@@ -328,7 +332,8 @@ export default function Checkout({
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const confirming = useRef(false);
-
+  const [checking, setChecking] = useState(false);
+  const pendingCheck = useRef<AbortController | null>(null);
   useEffect(() => {
     setOrders(readLocal<BuyerOrder[]>(ORDERS_KEY, []));
     const refresh = () => setShared(readLocal(SHARED_KEY, EMPTY_SHARED));
@@ -420,6 +425,30 @@ export default function Checkout({
       : []
     : getItems(sharedCheckout ? shared.cart : cart, products);
   const subtotal = sumItems(items);
+  const checkoutItemsRevision = JSON.stringify(
+    items.map(({ id, quantity, price, stock }) => [id, quantity, price, stock]),
+  );
+  useEffect(() => {
+    setChecking(false);
+    return () => {
+      pendingCheck.current?.abort();
+      confirming.current = false;
+    };
+  }, [
+    path,
+    isReview,
+    subtotal,
+    payment,
+    appliedCode,
+    recipient.name,
+    recipient.phone,
+    recipient.city,
+    recipient.address,
+    delivery,
+    savedAddressId,
+    checkoutItemsRevision,
+  ]);
+
   const shipping = items.length
     ? delivery === "express" && path === "/checkout"
       ? 40_000
@@ -427,7 +456,7 @@ export default function Checkout({
     : 0;
   const offer = findVoucher(appliedCode);
   const discount =
-    offer && !isVoucherExpired(offer) && subtotal >= offer.minimum
+    offer && subtotal >= offer.minimum
       ? Math.min(Math.round((subtotal * offer.rate) / 100), offer.cap)
       : 0;
   const stockIssue = items.some((item) => item.quantity > item.stock);
@@ -487,25 +516,56 @@ export default function Checkout({
     go("/checkout");
   }
 
-  function applyVoucher(event: FormEvent) {
+  const voucherCheck = useRef<AbortController | null>(null);
+  useEffect(
+    () => () => voucherCheck.current?.abort(),
+    [voucher, subtotal, path],
+  );
+  async function applyVoucher(event: FormEvent) {
     event.preventDefault();
+    voucherCheck.current?.abort();
     const offer = findVoucher(voucher);
-    if (!offer || isVoucherExpired(offer) || subtotal < offer.minimum) {
-      setAppliedCode("");
+    setAppliedCode("");
+    if (!offer || subtotal < offer.minimum) {
       setVoucherMessage(
         !offer
           ? "Mã chưa hợp lệ. Bạn có thể dùng mã thử ENAB10."
-          : isVoucherExpired(offer)
-            ? expiredVoucherReason
-            : "Đơn hàng chưa đạt mức tối thiểu.",
+          : "Đơn hàng chưa đạt mức tối thiểu.",
       );
       return;
     }
-    setAppliedCode(offer.code);
-    setVoucherMessage("Đã áp dụng mã " + offer.code + ".");
+    const controller = new AbortController();
+    voucherCheck.current = controller;
+    setVoucherMessage("Đang kiểm tra mã…");
+    try {
+      const response = await fetch(
+        "/api/checkout/preview?" + new URLSearchParams({ code: offer.code }),
+        {
+          cache: "no-store",
+          signal: AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(8000),
+          ]),
+        },
+      );
+      const preview = await response.json();
+      if (controller.signal.aborted) return;
+      if (response.status === 409) {
+        setVoucherMessage(expiredVoucherReason);
+        return;
+      }
+      if (!response.ok || preview.valid !== true) throw Error();
+      setAppliedCode(offer.code);
+      setVoucherMessage("Đã áp dụng mã " + offer.code + ".");
+    } catch {
+      if (!controller.signal.aborted)
+        setVoucherMessage(
+          "Không thể kiểm tra mã. Hãy kiểm tra kết nối rồi thử lại.",
+        );
+    }
   }
 
-  function confirmOrder() {
+  async function confirmOrder() {
     if (
       accountLoading ||
       accountError ||
@@ -515,7 +575,84 @@ export default function Checkout({
       return;
     if (confirming.current || stockIssue || items.length === 0 || !isReview)
       return;
-    if (offer && isVoucherExpired(offer)) {
+    if (!navigator.onLine) {
+      setError("Chưa gửi đơn. Hãy kết nối mạng rồi thử lại.");
+      return;
+    }
+    const controller = new AbortController();
+    pendingCheck.current = controller;
+    confirming.current = true;
+    setChecking(true);
+    setError("");
+    let createdAt: string;
+    const actor = currentAccount()?.id ?? null;
+    try {
+      if (actor) {
+        const snapshot = await accountRequest<AccountSnapshot>();
+        if (controller.signal.aborted) return;
+        const issue = checkoutAccountIssue(
+          snapshot,
+          actor,
+          selectedAddress.current,
+          recipient,
+          payment,
+        );
+        if (issue) {
+          if (issue.kind === "address") {
+            selectedAddress.current = "";
+            setSavedAddressId("");
+            setAddressInvalid(true);
+            setIsReview(false);
+            setRecipient({ name: "", phone: "", city: "", address: "" });
+          }
+          if (issue.kind === "payment") {
+            setAvailablePayments(snapshot.availablePayments);
+            setIsReview(false);
+          }
+          setError(issue.message);
+          return;
+        }
+      }
+      const response = await fetch(
+        "/api/checkout/preview?" + new URLSearchParams({ code: appliedCode }),
+        {
+          cache: "no-store",
+          signal: AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(8000),
+          ]),
+        },
+      );
+      const preview = await response.json();
+      if (controller.signal.aborted) return;
+      if (response.status === 409 && offer) {
+        setAppliedCode("");
+        setError(expiredVoucherReason + " Vui lòng kiểm tra lại tổng tiền.");
+        return;
+      }
+      if (!response.ok || preview.valid !== true || !navigator.onLine)
+        throw Error();
+      createdAt = new Date(preview.serverTime).toISOString();
+      if ((currentAccount()?.id ?? null) !== actor) {
+        setError("Tài khoản đã thay đổi. Vui lòng kiểm tra lại đơn hàng.");
+        return;
+      }
+    } catch {
+      if (!controller.signal.aborted)
+        setError(
+          "Chưa gửi đơn. Không thể kiểm tra đơn hàng. Hãy kiểm tra kết nối rồi thử lại.",
+        );
+      return;
+    } finally {
+      if (!controller.signal.aborted) {
+        confirming.current = false;
+        setChecking(false);
+      }
+    }
+    if (
+      offer &&
+      (isVoucherExpired(offer, Date.parse(createdAt)) || discount === 0)
+    ) {
       setAppliedCode("");
       setError(expiredVoucherReason + " Vui lòng kiểm tra lại tổng tiền.");
       return;
@@ -530,7 +667,7 @@ export default function Checkout({
       const latest = readLocal(SHARED_KEY, EMPTY_SHARED);
       if (
         latest.status !== "review" ||
-        Date.now() - latest.invitedAt >= 30 * DAY ||
+        Date.parse(createdAt) - latest.invitedAt >= 30 * DAY ||
         JSON.stringify(latest.cart) !== JSON.stringify(shared.cart)
       ) {
         setShared(latest);
@@ -540,7 +677,7 @@ export default function Checkout({
       }
     }
     const orderCode = Array.from(
-      crypto.getRandomValues(new Uint8Array(4)),
+      crypto.getRandomValues(new Uint8Array(6)),
       (byte) => byte.toString(16).padStart(2, "0"),
     )
       .join("")
@@ -548,7 +685,7 @@ export default function Checkout({
     confirming.current = true;
     const order: BuyerOrder = {
       id: "EN-" + orderCode,
-      createdAt: new Date().toISOString(),
+      createdAt,
       items: items.map(
         ({ id, name, price, quantity, image, shop, shopId }) => ({
           id,
@@ -646,6 +783,8 @@ export default function Checkout({
                   : "Đặt hàng thành công!"}
               </h1>
               <p>
+                {lastOrder.status === "pending" &&
+                  "Đang xác minh thanh toán. Vui lòng không thanh toán lại. "}
                 Đơn thử <strong>{lastOrder.id}</strong> đã được ghi nhận trên
                 thiết bị này.
               </p>
@@ -746,25 +885,33 @@ export default function Checkout({
                         >
                           Chi tiết đơn hàng
                         </a>
-                        {[...new Set(order.items.map((item) => item.shop))].map(
-                          (shop) => (
-                            <button
-                              type="button"
-                              key={shop}
-                              className="ck-button ck-secondary"
-                              onClick={() =>
-                                go(
-                                  "/messages?shop=" +
-                                    encodeURIComponent(shop) +
-                                    "&order=" +
-                                    encodeURIComponent(order.id),
-                                )
-                              }
-                            >
-                              <MessageCircle size={18} /> Nhắn tin {shop}
-                            </button>
-                          ),
-                        )}
+                        {[
+                          ...new Map(
+                            order.items.map((item) => [
+                              item.shopId ?? item.shop,
+                              item,
+                            ]),
+                          ).values(),
+                        ].map(({ shop, shopId }) => (
+                          <button
+                            type="button"
+                            key={shopId ?? shop}
+                            className="ck-button ck-secondary"
+                            onClick={() =>
+                              go(
+                                "/messages?shop=" +
+                                  encodeURIComponent(shop) +
+                                  (shopId
+                                    ? "&shopId=" + encodeURIComponent(shopId)
+                                    : "") +
+                                  "&order=" +
+                                  encodeURIComponent(order.id),
+                              )
+                            }
+                          >
+                            <MessageCircle size={18} /> Nhắn tin {shop}
+                          </button>
+                        ))}
                       </div>
                     </footer>
                   </article>
@@ -1439,13 +1586,15 @@ export default function Checkout({
                     className="ck-button ck-block"
                     disabled={
                       stockIssue ||
+                      checking ||
                       accountLoading ||
                       !!accountError ||
                       addressInvalid
                     }
                     onClick={confirmOrder}
                   >
-                    Xác nhận đặt đơn thử <ArrowRight size={18} />
+                    {checking ? "Đang kiểm tra đơn…" : "Xác nhận đặt đơn thử"}{" "}
+                    <ArrowRight size={18} />
                   </button>
                 ) : (
                   <button
@@ -1512,7 +1661,11 @@ export default function Checkout({
                   Nhập mã ưu đãi{" "}
                   <input
                     value={voucher}
-                    onChange={(event) => setVoucher(event.target.value)}
+                    onChange={(event) => {
+                      setVoucher(event.target.value);
+                      setVoucherMessage("");
+                      setAppliedCode("");
+                    }}
                     placeholder="ENAB10"
                     required
                   />

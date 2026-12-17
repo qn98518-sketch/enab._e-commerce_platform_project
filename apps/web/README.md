@@ -10,12 +10,13 @@ Start in the folder for the feature you are changing. The URL structure is indep
 | [features/discovery](features/discovery) | Stories, collections and shopping needs. Story records live in [data](features/discovery/data). |
 | [features/verification](features/verification) | Public labels, directories, reports, seller claims, scoped review/assignment and accessible field errors |
 | [features/account](features/account) | Buyer profile, history and account settings |
-| [features/checkout](features/checkout) | Cart, shared cart, vouchers, checkout and orders |
+| [features/checkout](features/checkout) | Prototype checkout, server-clock voucher checks and fresh account/address/payment preflight |
 | [features/seller](features/seller) | Seller entry, access state, dashboard and workspace |
 | [features/business](features/business) | Business catalog and guide. Quotation requests and follow-up live in [quotes](features/business/quotes). |
 | [features/portals](features/portals) | Portal routing, shared portal UI and extensions |
 | [features/information](features/information) | Information and policy pages |
 | [lib/auth](lib/auth) | Supabase session lifecycle, expiry and recovery form state |
+| [lib/api-origin.mjs](lib/api-origin.mjs) | Validate the absolute backend URL; relative /api is not a configured reverse proxy |
 | [lib/storage](lib/storage) | Browser storage and demo session cleanup |
 | [styles](styles) | Global styles and shared design rules |
 | [public](public) | Public images, icons, offline page and service worker |
