@@ -1,3 +1,5 @@
+> Lịch sử trước bản Supabase-only ngày 18/12/2026: hướng dẫn chạy database/legacy local trong tài liệu này đã ngừng áp dụng. Xem README ở root và reviews/2026-12-18-supabase-only-audit.md.
+
 # Phase 1 local operations
 
 > Integration update: this guide describes the isolated legacy backend, not the default Supabase API. Legacy development uses port 55438 and disposable tests use 55439. Do not run these migrations or fixtures against enab 2.1/port 55432 or the hosted database.

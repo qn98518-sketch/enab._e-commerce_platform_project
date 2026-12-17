@@ -1,3 +1,5 @@
+> Lịch sử trước bản Supabase-only ngày 18/12/2026: hướng dẫn chạy database/legacy local trong tài liệu này đã ngừng áp dụng. Xem README ở root và reviews/2026-12-18-supabase-only-audit.md.
+
 # Minh · Phase 1 handoff
 
 17 December 2026 · do-hong-minh

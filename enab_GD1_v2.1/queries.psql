@@ -5,5 +5,5 @@
 SELECT version, applied_at FROM enab.schema_version ORDER BY applied_at;
 SELECT count(*) AS tables FROM information_schema.tables
 WHERE table_schema='enab' AND table_type='BASE TABLE';
--- Then local_access.sql for the local application role.
--- check_2_1.sql uses temporary fixtures and ROLLBACK. Run only on a test database.
+-- Apply reviewed Supabase runtime/Auth/account/verification grants after installation.
+-- check_2_1.sql is a historical fixture suite; active check/test commands only inspect Supabase readiness.

@@ -1,3 +1,5 @@
+> Lịch sử trước bản Supabase-only ngày 18/12/2026: hướng dẫn chạy database/legacy local trong tài liệu này đã ngừng áp dụng. Xem README ở root và reviews/2026-12-18-supabase-only-audit.md.
+
 # Hợp nhất do-hong-minh và nguyen-quan theo SRS
 
 ## Kết quả và phiên bản

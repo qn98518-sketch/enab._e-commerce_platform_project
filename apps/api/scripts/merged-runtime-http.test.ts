@@ -8,8 +8,16 @@ async function main() {
       ["localhost", "127.0.0.1", "[::1]"].includes(new URL(base).hostname),
       "Only test loopback servers",
     );
-  const request = (path: string, init?: RequestInit) =>
-    fetch(api + path, { ...init, signal: AbortSignal.timeout(15000) });
+  const request = async (path: string, init?: RequestInit) => {
+    try {
+      return await fetch(api + path, {
+        ...init,
+        signal: AbortSignal.timeout(15000),
+      });
+    } catch {
+      throw new Error("HTTP request failed or timed out: " + path);
+    }
+  };
   assert.equal((await request("/health")).status, 200);
   const products = await (await request("/products")).json();
   assert.ok(Array.isArray(products));
@@ -42,7 +50,13 @@ async function main() {
     ).status,
     401,
   );
-  const publicData = await (await request("/verification/public")).json();
+  const publicResponse = await request("/verification/public");
+  assert.equal(
+    publicResponse.status,
+    200,
+    "Public verification must be available",
+  );
+  const publicData = await publicResponse.json();
   assert.match(
     publicData.labels.inclusive.limits,
     /không phải chứng nhận nhà nước/,

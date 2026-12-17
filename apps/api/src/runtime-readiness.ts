@@ -13,3 +13,21 @@ export async function requireAuthDatabase(pool: Pick<Pool, "query">) {
       "Auth database is not ready. Use the database of the configured Supabase Auth project and apply auth_access.sql/auth_session_lifetime.sql.",
     );
 }
+export async function requireRuntimeDatabase(pool: Pick<Pool, "query">) {
+  await requireAuthDatabase(pool);
+  const result =
+    await pool.query(`WITH required(table_name,column_name) AS (VALUES
+    ('account','phone_e164'),('account','preferences'),('address','is_default'),
+    ('payment_method','removed_at'),('notification_preference','enabled'),
+    ('claim','public_summary'),('claim','assigned_to'),('ticket','target_type'),
+    ('ticket','target_id'),('verification_evidence','body'))
+    SELECT r.* FROM required r WHERE NOT EXISTS(SELECT FROM information_schema.columns c
+     WHERE c.table_schema='enab' AND c.table_name=r.table_name AND c.column_name=r.column_name)`);
+  if (result.rows.length)
+    throw new Error(
+      "Business database is not ready. Apply the account and verification extensions before starting the API.",
+    );
+  await pool.query(
+    "SELECT enab.auth_session_deadline('00000000-0000-4000-8000-000000000000'::uuid,'00000000-0000-4000-8000-000000000000'::uuid)",
+  );
+}

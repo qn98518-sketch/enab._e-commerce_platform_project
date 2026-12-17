@@ -1,3 +1,5 @@
+> Lịch sử trước bản Supabase-only ngày 18/12/2026: hướng dẫn chạy database/legacy local trong tài liệu này đã ngừng áp dụng. Xem README ở root và reviews/2026-12-18-supabase-only-audit.md.
+
 # Phase 1 API · Minh
 > Integration update: the default API uses Supabase Auth and enab v2.1. These local-token results are retained for isolated legacy testing only; see the root README. Legacy commands now use the explicit `legacy:*` names and development database port 55438.
 This guide covers the legacy local demo. For the agreed v2.1 schema, use the [database handoff](../../database/phase1/README.md). Never point these demo migrations at the hosted schema.

@@ -19,6 +19,7 @@ export const accountUpdated = "enab:account-updated";
 export let authLinkError = "";
 let client: SupabaseClient | undefined;
 let account: Account | null = null;
+let accountSubject: string | undefined;
 let generation = 0;
 let expiryTimer: ReturnType<typeof setTimeout> | undefined;
 let expiring = false;
@@ -73,6 +74,7 @@ export function clearAccount() {
   if (expiryTimer) clearTimeout(expiryTimer);
   generation++;
   account = null;
+  accountSubject = undefined;
   for (const key of Object.keys(localStorage)) {
     if (/^enab[.:-]/.test(key)) localStorage.removeItem(key);
   }
@@ -95,12 +97,19 @@ export async function expireAccount() {
   }
   window.location.assign("/account?view=signin&reason=expired");
 }
-export async function syncAccount() {
+export async function syncAccount(): Promise<Account | null> {
   const ticket = ++generation;
   const { data, error } = await authClient().auth.getSession();
-  if (error || !data.session) {
+  if (error) throw Error("Không thể kiểm tra phiên. Vui lòng thử lại.");
+  if (!data.session) {
     if (ticket === generation && account) clearAccount();
     return null;
+  }
+  if (ticket !== generation) return account;
+  // Never retain the previous buyer's data when the provider identity changes.
+  if (account && accountSubject !== data.session.user.id) {
+    clearAccount();
+    return syncAccount();
   }
   const base = process.env.NEXT_PUBLIC_API_BASE;
   if (!base) throw Error("Dịch vụ tài khoản chưa khả dụng.");
@@ -111,7 +120,8 @@ export async function syncAccount() {
   });
   if (!response.ok) {
     if (response.status === 401 && ticket === generation) await expireAccount();
-    if (ticket === generation && account) clearAccount();
+    if (response.status === 403 && ticket === generation && account)
+      clearAccount();
     throw Error(
       response.status === 401
         ? "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."
@@ -128,6 +138,7 @@ export async function syncAccount() {
   const changed = account?.id !== next.id;
   if (changed) clearAccount();
   account = next;
+  accountSubject = data.session.user.id;
   if (expiryTimer) clearTimeout(expiryTimer);
   expiryTimer = setTimeout(
     () => {

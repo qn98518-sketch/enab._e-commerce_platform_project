@@ -9,7 +9,8 @@ import {
 import { NestFactory } from "@nestjs/core";
 import { sql } from "drizzle-orm";
 import { connectDatabase } from "./database";
-import { requireAuthDatabase } from "./runtime-readiness";
+import { requireRuntimeDatabase } from "./runtime-readiness";
+import { RuntimeExceptionFilter } from "./runtime-errors";
 import { authController } from "./auth";
 import { accountController } from "./account";
 import {
@@ -24,14 +25,14 @@ async function main() {
     "SELECT version FROM enab.schema_version WHERE version='2.1'",
   );
   if (!versions.rowCount) throw new Error("Database schema 2.1 is required");
-  await requireAuthDatabase(pool);
+  await requireRuntimeDatabase(pool);
 
   @Controller()
   class CatalogController {
     @Get("health")
     async health() {
       try {
-        await requireAuthDatabase(pool);
+        await requireRuntimeDatabase(pool);
         return { status: "ok" };
       } catch {
         throw new ServiceUnavailableException("Database unavailable");
@@ -117,6 +118,7 @@ async function main() {
   })
   class AppModule {}
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  app.useGlobalFilters(new RuntimeExceptionFilter());
   app.useBodyParser("json", { limit: "3mb" });
   app.use(
     (
@@ -148,7 +150,7 @@ async function main() {
 main().catch((error: unknown) => {
   console.error(
     error instanceof Error &&
-      error.message.startsWith("Auth database is not ready.")
+      /^(Auth|Business) database is not ready\./.test(error.message)
       ? error.message
       : "API startup failed. Check database connection, permissions and schema 2.1.",
   );

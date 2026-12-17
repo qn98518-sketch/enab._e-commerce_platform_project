@@ -7,7 +7,11 @@ import {
 } from "@nestjs/common";
 import { createClient, type User } from "@supabase/supabase-js";
 import type { Pool } from "pg";
-import { verifiedSessionId, requireSessionDeadline } from "./session-policy";
+import {
+  verifiedSessionId,
+  requireSessionDeadline,
+  requireSessionTokenFormat,
+} from "./session-policy";
 export type AuthContext = {
   id: string;
   email: string;
@@ -29,7 +33,10 @@ export function providerClient() {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
-export function createAuthGuard(pool: Pool) {
+export function createAuthGuard(
+  pool: Pool,
+  provider: typeof providerClient = providerClient,
+) {
   return class AuthGuard implements CanActivate {
     async canActivate(context: ExecutionContext) {
       const request = context
@@ -39,15 +46,27 @@ export function createAuthGuard(pool: Pool) {
         request.headers.authorization ?? "",
       )?.[1];
       if (!token) throw new UnauthorizedException("Vui lòng đăng nhập.");
+      requireSessionTokenFormat(token);
       let result;
       try {
-        result = await providerClient().auth.getUser(token);
+        result = await provider().auth.getUser(token);
       } catch {
         throw new ServiceUnavailableException(
           "Dịch vụ xác thực đang gián đoạn.",
         );
       }
       const user = result.data.user;
+      // The SDK can return a retryable error instead of throwing it. Do not
+      // turn an upstream outage/rate limit into 401: the web clears sessions on 401.
+      if (
+        result.error &&
+        (!result.error.status ||
+          result.error.status >= 500 ||
+          result.error.status === 429)
+      )
+        throw new ServiceUnavailableException(
+          "Dịch vụ xác thực đang gián đoạn. Vui lòng thử lại.",
+        );
       if (result.error || !user?.email || !user.email_confirmed_at)
         throw new UnauthorizedException(
           "Phiên không hợp lệ hoặc email chưa xác minh.",

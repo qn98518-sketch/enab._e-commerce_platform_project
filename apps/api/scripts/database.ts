@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { createPool } from "../src/database";
+import { requireRuntimeDatabase } from "../src/runtime-readiness";
 
 async function main() {
   const action = process.argv[2] ?? "check";
@@ -19,12 +20,9 @@ async function main() {
     ].includes(action)
   )
     throw new Error("Unknown database command");
-  if (
-    ["test", "seed", "access"].includes(action) &&
-    process.env.DATABASE_TEST_ONLY !== "true"
-  )
+  if (["test", "seed", "access"].includes(action))
     throw new Error(
-      "db:test/seed/access require DATABASE_TEST_ONLY=true and an isolated database",
+      "Local fixture commands are retired. Use db:check against Supabase.",
     );
   const pool = createPool(action !== "check");
   const client = await pool.connect();
@@ -33,9 +31,6 @@ async function main() {
       const names: Record<string, string> = {
         install: "install_2_1.sql",
         upgrade: "upgrade_2_0_to_2_1.sql",
-        test: "check_2_1.sql",
-        access: "local_access.sql",
-        seed: "local_seed.sql",
         auth: "auth_access.sql",
         account: "account_features.sql",
         verification: "verification_features.sql",
@@ -49,7 +44,8 @@ async function main() {
     );
     if (!result.rows.some((r) => r.version === "2.1"))
       throw new Error("Schema 2.1 missing");
-    console.log("Database reachable. Schema 2.1 verified.");
+    await requireRuntimeDatabase(pool);
+    console.log("Supabase reachable. Schema 2.1 and Auth readiness verified.");
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     throw error;

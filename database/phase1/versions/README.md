@@ -8,7 +8,9 @@ These files are byte-for-byte copies of the supplied scripts.
 | [v2.0 install](v2.0/enab_GD1_PostgreSQL_v2.sql) | Empty test database | v2.0 |
 | [v1.0-to-v2.0 migration](v2.0/enab_GD1_upgrade_v1_to_v2.sql) | Existing v1.0 database | v2.0 |
 
-## Reproduce locally
+## Kiểm thử lịch sử đã ngừng dùng
+
+Script verify.sh đã chuyển sang archive/local-database/database/phase1/versions/verify.sh.txt ở root. Hướng dẫn bên dưới mô tả lần kiểm tra cũ, không còn là lệnh hoạt động của branch Supabase-only. Dùng README ở root và báo cáo Supabase-only ngày 18/12/2026.
 
 Run from the repository root with Bash, Python 3, Docker and the PostgreSQL 17 Alpine image.
 

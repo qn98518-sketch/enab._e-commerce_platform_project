@@ -1,0 +1,95 @@
+import assert from "node:assert/strict";
+import { test, mock } from "node:test";
+import {
+  authClient,
+  syncAccount,
+  currentAccount,
+  clearAccount,
+} from "./session";
+
+test("a temporary API outage retains the same buyer's draft, while account switches and forbidden access clear it", async () => {
+  const previousFetch = globalThis.fetch;
+  const previousEnv = {
+    url: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    key: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    base: process.env.NEXT_PUBLIC_API_BASE,
+  };
+  const entries = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => entries.get(key) ?? null,
+    setItem: (key: string, value: string) => entries.set(key, value),
+    removeItem: (key: string) => entries.delete(key),
+  };
+  // clearAccount enumerates actual Storage keys as well as calling removeItem.
+  const proxy = new Proxy(storage, {
+    ownKeys: () => [...entries.keys()],
+    getOwnPropertyDescriptor: () => ({ configurable: true, enumerable: true }),
+  });
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: Object.assign(new EventTarget(), {
+      localStorage: proxy,
+      sessionStorage: storage,
+    }),
+  });
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: proxy,
+  });
+  Object.defineProperty(globalThis, "sessionStorage", {
+    configurable: true,
+    value: storage,
+  });
+  process.env.NEXT_PUBLIC_SUPABASE_URL =
+    "https://abcdefghijklmnopqrst.supabase.co";
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "fixture-public-key";
+  process.env.NEXT_PUBLIC_API_BASE = "https://api.example.invalid";
+  const client = authClient();
+  await client.auth.initialize();
+  let subject = "auth-buyer-a",
+    status = 200;
+  mock.method(client.auth, "getSession", async () => ({
+    data: { session: { user: { id: subject }, access_token: "fixture" } },
+    error: null,
+  }));
+  globalThis.fetch = async () =>
+    status === 200
+      ? Response.json({
+          id: subject === "auth-buyer-a" ? "business-a" : "business-b",
+          preferences: {},
+          expiresAt: new Date(Date.now() + 60000).toISOString(),
+        })
+      : Response.json({}, { status });
+  try {
+    await syncAccount();
+    assert.equal(currentAccount()?.id, "business-a");
+    localStorage.setItem("enab.test-draft", "unsaved input");
+    status = 503;
+    await assert.rejects(() => syncAccount());
+    assert.equal(currentAccount()?.id, "business-a");
+    assert.equal(localStorage.getItem("enab.test-draft"), "unsaved input");
+    subject = "auth-buyer-b";
+    await assert.rejects(() => syncAccount());
+    assert.equal(currentAccount(), null);
+    assert.equal(localStorage.getItem("enab.test-draft"), null);
+    status = 200;
+    await syncAccount();
+    assert.equal(currentAccount()?.id, "business-b");
+    status = 403;
+    await assert.rejects(() => syncAccount());
+    assert.equal(currentAccount(), null);
+  } finally {
+    clearAccount();
+    await client.auth.stopAutoRefresh();
+    mock.restoreAll();
+    globalThis.fetch = previousFetch;
+    for (const [key, value] of Object.entries({
+      NEXT_PUBLIC_SUPABASE_URL: previousEnv.url,
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: previousEnv.key,
+      NEXT_PUBLIC_API_BASE: previousEnv.base,
+    })) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});

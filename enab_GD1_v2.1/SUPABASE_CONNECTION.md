@@ -14,7 +14,7 @@ Phần mở rộng nhãn xác minh bổ sung một bảng bằng chứng riêng,
 - Áp dụng hàm liên kết Supabase Auth với `account` và `account_identity`.
 - Đặt search_path cố định cho `enab.api_actor`, kiểm tra advisors không còn cảnh báo tại thời điểm thiết lập.
 - Cập nhật URL và publishable key vào các file môi trường local. Đã thêm hai biến frontend Auth vào Production, Preview và Development của project Vercel `enab-e-commerce-platform`.
-- Backend local dùng PostgreSQL Supabase qua TLS có kiểm tra CA và hostname. Cấu hình PostgreSQL local trước đó được giữ trong `apps/api/.env.local-postgres`.
+- Backend chạy trên máy dùng Session pooler của Supabase qua TLS có kiểm tra CA và hostname; endpoint đã xác nhận trong dashboard. Cấu hình `.env.local-postgres` đã bỏ khỏi worktree test. Connector từ chối database local, sai project và query override. Script local đã ngừng dùng; xem README hiện hành.
 
 Các giá trị mật khẩu và CA nằm trong file môi trường được Git bỏ qua. Không sao chép nội dung các file này vào tài liệu hoặc commit. DATABASE_ADMIN_URL đã được bỏ khỏi cấu hình runtime cloud. Thay đổi schema cloud tiếp tục thực hiện qua công cụ Supabase/migration được kiểm tra.
 
