@@ -9,6 +9,7 @@ import {
 import { NestFactory } from "@nestjs/core";
 import { sql } from "drizzle-orm";
 import { connectDatabase } from "./database";
+import { requireAuthDatabase } from "./runtime-readiness";
 import { authController } from "./auth";
 import { accountController } from "./account";
 import {
@@ -23,13 +24,14 @@ async function main() {
     "SELECT version FROM enab.schema_version WHERE version='2.1'",
   );
   if (!versions.rowCount) throw new Error("Database schema 2.1 is required");
+  await requireAuthDatabase(pool);
 
   @Controller()
   class CatalogController {
     @Get("health")
     async health() {
       try {
-        await pool.query("SELECT 1");
+        await requireAuthDatabase(pool);
         return { status: "ok" };
       } catch {
         throw new ServiceUnavailableException("Database unavailable");
@@ -143,9 +145,12 @@ async function main() {
   };
   await app.listen(Number(process.env.PORT ?? 4000));
 }
-main().catch(() => {
+main().catch((error: unknown) => {
   console.error(
-    "API startup failed. Check database connection, permissions and schema 2.1.",
+    error instanceof Error &&
+      error.message.startsWith("Auth database is not ready.")
+      ? error.message
+      : "API startup failed. Check database connection, permissions and schema 2.1.",
   );
   process.exit(1);
 });

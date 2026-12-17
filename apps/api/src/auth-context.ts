@@ -53,10 +53,17 @@ export function createAuthGuard(pool: Pool) {
           "Phiên không hợp lệ hoặc email chưa xác minh.",
         );
       const session = verifiedSessionId(token, user.id);
-      const deadline = await pool.query(
-        "SELECT enab.auth_session_deadline($1,$2) AS deadline",
-        [user.id, session],
-      );
+      let deadline;
+      try {
+        deadline = await pool.query(
+          "SELECT enab.auth_session_deadline($1::uuid,$2::uuid) AS deadline",
+          [user.id, session],
+        );
+      } catch {
+        throw new ServiceUnavailableException(
+          "Dịch vụ tài khoản chưa sẵn sàng. Vui lòng thử lại sau.",
+        );
+      }
       const expiresAt = requireSessionDeadline(deadline.rows[0]?.deadline);
       try {
         const bound = await pool.query(

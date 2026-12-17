@@ -47,7 +47,13 @@ SQL account/verification dùng fixture transaction/rollback ở `127.0.0.1:55432
 
 ## Chạy lại bản test
 
-Worktree có cấu hình ignored riêng: web 3300, API 4100, database local 55432. Checkout gốc của Quân vẫn giữ 3000/4000. `.env` không được commit. Bản clone mới cần điền cấu hình theo README; không lấy credentials từ report.
+Worktree có cấu hình ignored riêng: web 3300, API 4100. Sau sửa lỗi đăng nhập, API tương tác dùng database cùng project Supabase Auth; database local 55432 chỉ dùng cho SQL fixtures. Cấu hình API-local trước đó không phù hợp để thử đăng nhập Supabase thật vì không có kho `auth.sessions`. Checkout gốc của Quân vẫn giữ 3000/4000. `.env` không được commit. Bản clone mới cần điền cấu hình theo README; không lấy credentials từ report.
+
+### Bổ sung sau kiểm thử đăng nhập thật
+
+Người dùng phát hiện lỗi “Không thể tải tài khoản” tại 3300. Log xác nhận API 4100 dùng PostgreSQL local thiếu `enab.auth_session_deadline(uuid,uuid)`. Đã đổi cấu hình private của API về database Supabase đã kết nối và giữ URL/cổng web test. Không tạo bảng session giả, không bỏ kiểm tra phiên 168 giờ. Thêm readiness check cho hàm liên kết danh tính, hàm session và quyền EXECUTE; thiếu migration thì API không báo khỏe/khởi động như bình thường. Lỗi query session được trả 503 có kiểm soát. SQL fixture vẫn chỉ dùng local và rollback.
+
+Đã dùng lại phiên đăng nhập sẵn có trên Chrome để mở “Tài khoản của tôi” và tải “Thông tin cá nhân” thành công, không nhập/đọc mật khẩu hoặc thay thông tin hồ sơ. Readiness unit, API build, lint và HTTP route guard được chạy lại sau sửa.
 
 ```powershell
 pnpm check

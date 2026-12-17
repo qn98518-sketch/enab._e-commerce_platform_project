@@ -15,6 +15,7 @@ pnpm dev
 ```
 
 - Backend mặc định: `apps/api/src/main.ts`, cổng 4000; cấu hình private trong `apps/api/.env` theo `.env.example`. Dùng runtime role chuyên biệt, không dùng postgres/schema owner cho ứng dụng.
+- Khi dùng Supabase Auth thật, database API phải là database cùng project Supabase có `auth.sessions`, `auth_access.sql` và `auth_session_lifetime.sql`. Database PostgreSQL local chỉ dùng cho SQL fixtures/kiểm thử cô lập; không thể thay kho phiên Auth trên cloud chỉ bằng cách cài schema nghiệp vụ. API kiểm tra các hàm/quyền Auth ngay khi khởi động và tại `/health`.
 - Web: cổng 3000; `apps/web/.env.local` chứa Supabase URL, publishable key và `NEXT_PUBLIC_API_BASE`. Chỉ dùng HTTPS ngoài loopback. Không đưa mật khẩu DB/service_role vào NEXT_PUBLIC.
 - Xem [Auth setup](apps/web/features/account/AUTH_SETUP.md), [database local](enab_GD1_v2.1/LOCAL_DATABASE.md), [Supabase](enab_GD1_v2.1/SUPABASE_CONNECTION.md).
 - Thiếu cấu hình Auth thì form tài khoản không tạo danh tính local. Email/role tự chọn trên trình duyệt không tạo quyền truy cập.
