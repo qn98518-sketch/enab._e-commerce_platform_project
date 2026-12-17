@@ -1,5 +1,9 @@
 # PostgreSQL local và kết nối ứng dụng
 
+Bản sửa SRS: chạy `verification_assignment.sql` sau `verification_features.sql` (`pnpm --filter @enab/api db:verification-assignment`). Dùng lại role admin để phân công và verification_officer để xử lý đúng nhiệm vụ; không thêm bảng hoặc tự gán role cho tài khoản.
+
+Phần mở rộng nhãn xác minh bổ sung một bảng bằng chứng riêng, nâng tổng số bảng lên 59 sau khi áp dụng `verification_features.sql`. Luồng API, quyền truy cập và đối chiếu FR được ghi tại [Nhãn hòa nhập và xác minh](../apps/api/PHASE1_VERIFICATION.md).
+
 Schema chuẩn là bản 2.1 gồm 58 bảng, 538 cột và 3 view. Bộ SQL này giữ nguyên cấu trúc đã chốt. Backend mới nằm trong `apps/api`, dùng NestJS, Drizzle và driver `pg`. Frontend đọc danh mục qua `GET /products`.
 
 ## Khởi động local

@@ -1,9 +1,23 @@
 {
   "name": "@enab/shared",
   "private": true,
-  "exports": { ".": "./index.ts", "./account": {"types":"./dist/account-contracts.d.ts","default":"./dist/account-contracts.js"} },
-  "scripts": {"build":"tsc -p tsconfig.json"},
-  "devDependencies": {"typescript":"^5.9.0"},
+  "exports": {
+    ".": "./index.ts",
+    "./account": {
+      "types": "./dist/account-contracts.d.ts",
+      "default": "./dist/account-contracts.js"
+    },
+    "./verification": {
+      "types": "./dist/verification-contracts.d.ts",
+      "default": "./dist/verification-contracts.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0"
+  },
   "dependencies": {
     "zod": "^4.1.0"
   }

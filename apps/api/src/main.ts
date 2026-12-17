@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Module,
+  Query,
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
@@ -10,6 +11,11 @@ import { sql } from "drizzle-orm";
 import { connectDatabase } from "./database";
 import { authController } from "./auth";
 import { accountController } from "./account";
+import {
+  publicVerificationController,
+  verificationController,
+} from "./verification";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 
 async function main() {
   const { pool, db } = connectDatabase();
@@ -31,11 +37,13 @@ async function main() {
     }
 
     @Get("products")
-    async products() {
+    async products(@Query("made") made?: string) {
       const result = await db.execute(sql`
-        SELECT c.*, g.name AS category_name,
+        SELECT c.*, g.name AS category_name,sh.description AS shop_bio,
+          coalesce((SELECT jsonb_agg(jsonb_build_object('id',v.id,'shopId',v.shop_id,'skuId',v.sku_id,'kind',v.kind,'summary',vc.public_summary,'validFrom',vc.valid_from,'validUntil',vc.valid_until)) FROM enab.visible_claim v JOIN enab.claim vc ON vc.id=v.id WHERE v.shop_id=c.shop_id AND (v.sku_id IS NULL OR v.sku_id=c.id)),'[]'::jsonb) AS claims,
           coalesce(r.rating, 0) AS rating, coalesce(s.sold, 0) AS sold
         FROM enab.catalog c JOIN enab.category g ON g.id=c.category_id
+        JOIN enab.shop sh ON sh.id=c.shop_id
         LEFT JOIN LATERAL (
           SELECT avg(v.stars)::float8 AS rating FROM enab.review v
           JOIN enab.order_item i ON i.id=v.item_id
@@ -46,6 +54,7 @@ async function main() {
           JOIN enab.sales_order o ON o.id=i.order_id
           WHERE i.sku_id=c.id AND o.status IN ('delivered','completed')
         ) s ON true
+        WHERE (NOT ${made === "1"} OR c.made)
         ORDER BY c.id
       `);
       return result.rows.map((r: Record<string, unknown>) => {
@@ -71,6 +80,13 @@ async function main() {
         return {
           id: String(r.legacy_id ?? r.id),
           family: String(r.product_id),
+          skuId: String(r.id),
+          shopId: String(r.shop_id),
+          shopBio: r.shop_bio ?? undefined,
+          verificationClaims: r.claims,
+          verified: (r.claims as { kind: string }[]).some(
+            (v) => v.kind === "verified",
+          ),
           variant: r.variant ? String(r.variant) : undefined,
           name: String(r.title),
           description: String(r.description),
@@ -93,10 +109,13 @@ async function main() {
       CatalogController,
       authController(pool),
       accountController(pool),
+      publicVerificationController(pool),
+      verificationController(pool),
     ],
   })
   class AppModule {}
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  app.useBodyParser("json", { limit: "3mb" });
   app.use(
     (
       _request: unknown,
@@ -114,6 +133,7 @@ async function main() {
     origin: origins,
     methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
+    exposedHeaders: ["Content-Disposition"],
   });
   app.enableShutdownHooks();
   const close = app.close.bind(app);

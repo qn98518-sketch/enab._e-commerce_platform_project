@@ -8,6 +8,7 @@ Start in the folder for the feature you are changing. The URL structure is indep
 | [features/marketplace](features/marketplace) | Marketplace shell, homepage, navigation, listing and product views |
 | [features/catalog](features/catalog) | Catalog gateway, shops, ranking and category helpers. Sample products, taxonomy and specifications live in [data](features/catalog/data). |
 | [features/discovery](features/discovery) | Stories, collections and shopping needs. Story records live in [data](features/discovery/data). |
+| [features/verification](features/verification) | Public labels, directories, reports, seller claims, scoped review/assignment and accessible field errors |
 | [features/account](features/account) | Buyer profile, history and account settings |
 | [features/checkout](features/checkout) | Cart, shared cart, vouchers, checkout and orders |
 | [features/seller](features/seller) | Seller entry, access state, dashboard and workspace |

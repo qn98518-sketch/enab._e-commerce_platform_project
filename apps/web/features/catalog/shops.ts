@@ -1,6 +1,16 @@
 import { initial, remote, type Product } from "./model";
 import { readLocal } from "@/lib/storage/demoStore";
 import { hasActiveCategory } from "./categories";
+import { validClaim, type ClaimKind } from "@enab/shared/verification";
+export function hasValidClaim(p: Product, kind: ClaimKind) {
+  return (p.verificationClaims ?? []).some(
+    (c) =>
+      c.shopId === p.shopId &&
+      c.kind === kind &&
+      (kind === "made" ? c.skuId === (p.skuId ?? p.id) : c.skuId === null) &&
+      validClaim(c),
+  );
+}
 
 // These are public sample profiles only. Remote catalogs supply their own fields.
 const profiles: Record<string, [string, string]> = {
@@ -57,14 +67,7 @@ export function publicCatalog(items: Product[], saved = true): Product[] {
       : [];
     const suspended = group.some((p) => p.shopStatus === "suspended");
     const verified =
-      !suspended &&
-      group.some((p) => p.verified) &&
-      group.every(
-        (p) =>
-          p.verified !== false &&
-          (p.verifiedUntil === undefined ||
-            Date.parse(p.verifiedUntil) > Date.now()),
-      );
+      !suspended && group.some((p) => hasValidClaim(p, "verified"));
     shops.set(shopId, {
       shopId,
       shop: fields?.name || first.shop,
@@ -85,6 +88,7 @@ export function publicCatalog(items: Product[], saved = true): Product[] {
     )
     .map((p) => ({
       ...p,
+      made: hasValidClaim(p, "made"),
       ...shops.get(
         p.shopId || (!remote && sampleIds.get(p.shop)) || "legacy-" + p.id,
       ),

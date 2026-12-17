@@ -15,7 +15,11 @@
     "db:seed": "tsx scripts/database.ts seed",
     "test:integration": "tsx scripts/verify.ts",
     "test:account": "tsx scripts/account-database.test.ts && tsx --test scripts/session-policy.test.ts",
-    "test:account:http": "tsx scripts/account-http.test.ts"
+    "test:account:http": "tsx scripts/account-http.test.ts",
+    "test:verification": "tsx scripts/verification-database.test.ts",
+    "db:account": "tsx scripts/database.ts account",
+    "db:verification": "tsx scripts/database.ts verification",
+    "db:verification-assignment": "tsx scripts/database.ts verification-assignment"
   },
   "dependencies": {
     "@enab/shared": "workspace:*",

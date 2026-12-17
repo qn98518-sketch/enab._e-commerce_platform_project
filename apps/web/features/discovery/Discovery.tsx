@@ -12,8 +12,16 @@ import {
   MessagesSquare,
   ChevronRight,
 } from "lucide-react";
-import { type Product, normalize, read, save, remote, money } from "@/features/catalog/model";
+import {
+  type Product,
+  normalize,
+  read,
+  save,
+  remote,
+  money,
+} from "@/features/catalog/model";
 import { publicCollections } from "./collections";
+import { hasValidClaim } from "@/features/catalog/shops";
 import records from "@/features/discovery/data/storyRecords.json";
 import {
   belongsToCategory,
@@ -35,12 +43,6 @@ export const spec = (p: Product): Record<string, string | number> =>
   remote
     ? {}
     : (specs as Record<string, Record<string, string | number>>)[p.id] || {};
-export const claims: Record<string, string[]> = remote
-  ? {}
-  : {
-      owned: ["nha-may", "moc-studio", "binh-minh-store"],
-      benefiting: ["goc-song"],
-    };
 export function CollectionGrid({
   items,
 }: {
@@ -309,20 +311,13 @@ export function InclusiveLinks({ products }: { products?: Product[] }) {
       "Gian hàng NKT làm chủ",
       "Người khuyết tật sở hữu và điều hành gian hàng.",
       "/inclusive/owned",
-      !products ||
-        products.some(
-          (p) => p.verified && p.shopId && claims.owned?.includes(p.shopId),
-        ),
+      !products || products.some((p) => hasValidClaim(p, "owned")),
     ],
     [
       "Doanh nghiệp Vì NKT",
       "Có cơ chế tạo lợi ích kinh tế cho người khuyết tật.",
       "/inclusive/benefiting",
-      !products ||
-        products.some(
-          (p) =>
-            p.verified && p.shopId && claims.benefiting?.includes(p.shopId),
-        ),
+      !products || products.some((p) => hasValidClaim(p, "benefit")),
     ],
   ] as const;
   const available = links.filter(([, , , visible]) => visible);

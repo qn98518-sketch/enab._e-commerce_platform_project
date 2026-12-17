@@ -23,7 +23,21 @@ type Address = {
   isDefault: boolean;
 };
 export type AccountSnapshot = {
-  profile: { displayName: string; email: string; pendingEmail: string | null };
+  profile: {
+    id: string;
+    displayName: string;
+    email: string;
+    pendingEmail: string | null;
+    phone: string | null;
+    emailVerifiedAt: string | null;
+    phoneVerifiedAt: string | null;
+    status: "active" | "locked" | "closed";
+    locale: string;
+    timeZone: string;
+    createdAt: string;
+    updatedAt: string;
+    lastLoginAt: string | null;
+  };
   addresses: Address[];
   paymentMethods: {
     id: string;
@@ -151,6 +165,31 @@ export default function AccountSettings({
         </button>
       </div>
     );
+  function profileDate(date: string | null) {
+    if (!date || !Number.isFinite(Date.parse(date))) return "Chưa có thông tin";
+    try {
+      return new Intl.DateTimeFormat(data?.profile.locale || "vi-VN", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: data?.profile.timeZone || "Asia/Ho_Chi_Minh",
+      }).format(new Date(date));
+    } catch {
+      return new Intl.DateTimeFormat("vi-VN", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Asia/Ho_Chi_Minh",
+      }).format(new Date(date));
+    }
+  }
+  function profileLanguage(locale: string) {
+    try {
+      return (
+        new Intl.DisplayNames(["vi"], { type: "language" }).of(locale) || locale
+      );
+    } catch {
+      return locale;
+    }
+  }
   const consent =
     data.consent?.contentId === data.policy?.id &&
     (data.consent?.accepted ?? false);
@@ -161,10 +200,10 @@ export default function AccountSettings({
     <div className="ck-stack" aria-busy={busy}>
       {note}
       {view === "profile" && (
-        <>
+        <div className="buyer-profile-layout">
           <form
             key={"profile" + revision}
-            className="ck-panel buyer-form"
+            className="ck-panel buyer-form buyer-profile-editor"
             onSubmit={submit(async (f) => {
               const v = profileSchema.parse({
                 displayName: value(f, "displayName"),
@@ -174,6 +213,7 @@ export default function AccountSettings({
               await reload();
             })}
           >
+            <h2>Hồ sơ và thông tin liên hệ</h2>
             <label>
               Tên hiển thị
               <input
@@ -186,11 +226,58 @@ export default function AccountSettings({
               />
               {fieldError("displayName")}
             </label>
-            <p>Email đã xác minh · {data.profile.email}</p>
+            <dl className="buyer-profile-details">
+              <div>
+                <dt>Email hiện tại</dt>
+                <dd>{data.profile.email}</dd>
+              </div>
+              <div>
+                <dt>Xác minh email</dt>
+                <dd>
+                  {data.profile.emailVerifiedAt ? (
+                    <>
+                      <span className="buyer-profile-verified">
+                        Đã xác minh
+                      </span>
+                      <span className="buyer-profile-date">
+                        {profileDate(data.profile.emailVerifiedAt)}
+                      </span>
+                    </>
+                  ) : (
+                    "Chưa xác minh"
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>Số điện thoại</dt>
+                <dd>{data.profile.phone || "Chưa có thông tin"}</dd>
+              </div>
+              <div>
+                <dt>Xác minh số điện thoại</dt>
+                <dd>
+                  {data.profile.phone ? (
+                    data.profile.phoneVerifiedAt ? (
+                      <>
+                        <span className="buyer-profile-verified">
+                          Đã xác minh
+                        </span>
+                        <span className="buyer-profile-date">
+                          {profileDate(data.profile.phoneVerifiedAt)}
+                        </span>
+                      </>
+                    ) : (
+                      "Chưa xác minh"
+                    )
+                  ) : (
+                    "Chưa có thông tin"
+                  )}
+                </dd>
+              </div>
+            </dl>
             {button()}
           </form>
           <form
-            className="ck-panel buyer-form"
+            className="ck-panel buyer-form buyer-profile-email"
             onSubmit={submit(async (f, form) => {
               const v = emailChangeSchema.parse({
                 email: value(f, "email"),
@@ -235,13 +322,55 @@ export default function AccountSettings({
               />
               {fieldError("currentPassword")}
             </label>
-            <p>
-              Email hiện tại chỉ thay đổi sau khi hoàn tất xác nhận của
-              Supabase.
-            </p>
             {button("Gửi xác nhận đổi email")}
           </form>
-        </>
+          <section
+            className="ck-panel buyer-form buyer-profile-meta"
+            aria-labelledby="buyer-account-details"
+          >
+            <h2 id="buyer-account-details">Thông tin tài khoản</h2>
+            <dl className="buyer-profile-details">
+              <div>
+                <dt>Mã tài khoản</dt>
+                <dd className="buyer-profile-id">{data.profile.id}</dd>
+              </div>
+              <div>
+                <dt>Trạng thái tài khoản</dt>
+                <dd>
+                  {{
+                    active: "Đang hoạt động",
+                    locked: "Đã khóa",
+                    closed: "Đã đóng",
+                  }[data.profile.status] ?? "Chưa có thông tin"}
+                </dd>
+              </div>
+              <div>
+                <dt>Ngày tham gia</dt>
+                <dd>{profileDate(data.profile.createdAt)}</dd>
+              </div>
+              <div>
+                <dt>Đăng nhập gần nhất</dt>
+                <dd>{profileDate(data.profile.lastLoginAt)}</dd>
+              </div>
+              <div>
+                <dt>Cập nhật hồ sơ gần nhất</dt>
+                <dd>{profileDate(data.profile.updatedAt)}</dd>
+              </div>
+              <div>
+                <dt>Ngôn ngữ</dt>
+                <dd>{profileLanguage(data.profile.locale)}</dd>
+              </div>
+              <div>
+                <dt>Múi giờ</dt>
+                <dd>
+                  {data.profile.timeZone === "Asia/Ho_Chi_Minh"
+                    ? "Việt Nam (UTC+07:00)"
+                    : data.profile.timeZone}
+                </dd>
+              </div>
+            </dl>
+          </section>
+        </div>
       )}
       {view === "addresses" && (
         <>

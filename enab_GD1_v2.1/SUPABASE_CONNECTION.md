@@ -1,5 +1,9 @@
 # Supabase enab
 
+Đã áp dụng migration `verification_task_assignment_scope`: thêm `claim.assigned_to`, index hàng đợi và permission `claim.assign` cho role admin. Browser vẫn không có USAGE schema `enab`. SQL nguồn: `verification_assignment.sql`; hướng dẫn/quyền: [PHASE1_VERIFICATION.md](../apps/api/PHASE1_VERIFICATION.md).
+
+Phần mở rộng nhãn xác minh bổ sung một bảng bằng chứng riêng, nâng tổng số bảng lên 59 sau khi áp dụng `verification_features.sql`. Luồng API, quyền truy cập và đối chiếu FR được ghi tại [Nhãn hòa nhập và xác minh](../apps/api/PHASE1_VERIFICATION.md).
+
 Đã kết nối project `qkafgpdhtqqwduoyojcx`, tên `qn98518-sketch's Project`, vùng eu-north-1, PostgreSQL 17.
 
 ## Đã thực hiện

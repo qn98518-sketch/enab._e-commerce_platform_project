@@ -1,0 +1,275 @@
+"use client";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { currentAccount } from "@/lib/auth/session";
+import { gateway, type Product } from "@/features/catalog/model";
+import { labelDefinitions } from "@enab/shared/verification";
+import { uploadEvidence, verificationRequest } from "./api";
+import type { PublicVerificationData } from "./PublicVerification";
+import { useVerificationValidation } from "./useVerificationValidation";
+type Receipt = {
+  id: string;
+  status: string;
+  reason: string;
+  resolution: string | null;
+  createdAt: string;
+};
+export function VerificationReport({
+  params,
+  publicData,
+}: {
+  params: URLSearchParams;
+  publicData?: PublicVerificationData;
+}) {
+  const validation = useVerificationValidation();
+  const [loadedPublic, setLoadedPublic] = useState<PublicVerificationData>();
+  const catalog = publicData ?? loadedPublic;
+  const [products, setProducts] = useState<Product[]>([]),
+    [reports, setReports] = useState<Receipt[]>([]),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false),
+    [sent, setSent] = useState(""),
+    [revision, setRevision] = useState(0);
+  const initial =
+    params.get("targetType") ?? (params.get("claimId") ? "claim" : "shop");
+  const [type, setType] = useState(
+      ["shop", "sku", "claim"].includes(initial) ? initial : "shop",
+    ),
+    [target, setTarget] = useState(
+      params.get("targetId") ?? params.get("claimId") ?? "",
+    );
+  const requestId = useRef(""),
+    uploaded = useRef<{ file: File; id: string } | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    setError("");
+    if (!publicData)
+      void verificationRequest<PublicVerificationData>(
+        "/public",
+        "GET",
+        undefined,
+        false,
+      )
+        .then((data) => {
+          if (live) setLoadedPublic(data);
+        })
+        .catch((e) => {
+          if (live) {
+            setLoadedPublic(undefined);
+            setError(e.message);
+          }
+        });
+    void gateway
+      .list()
+      .then((p) => {
+        if (live) setProducts(p);
+      })
+      .catch(() => {
+        if (live)
+          setError("Không thể tải danh sách sản phẩm. Vui lòng thử lại.");
+      });
+    if (currentAccount())
+      void verificationRequest<Receipt[]>("/reports")
+        .then((x) => {
+          if (live) setReports(x);
+        })
+        .catch((e) => {
+          if (live) setError(e.message);
+        });
+    return () => {
+      live = false;
+    };
+  }, [publicData, revision]);
+  const shops = [
+    ...new Map(
+      [
+        ...(catalog?.shops ?? []),
+        ...products.flatMap((p) =>
+          p.shopId ? [{ id: p.shopId, name: p.shop }] : [],
+        ),
+      ].map((s) => [s.id, s]),
+    ).values(),
+  ];
+  const options =
+    type === "shop"
+      ? shops.map((s) => ({ id: s.id, name: s.name }))
+      : type === "sku"
+        ? products.map((p) => ({
+            id: p.skuId ?? p.id,
+            name: p.name + " · " + (p.variant ?? p.id),
+          }))
+        : (catalog?.claims ?? []).map((c) => ({
+            id: c.id,
+            name:
+              labelDefinitions[c.kind].name +
+              " · " +
+              (shops.find((s) => s.id === c.shopId)?.name ?? c.shopId) +
+              (c.skuId ? " · " + c.skuId : ""),
+          }));
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy) return;
+    const form = e.currentTarget,
+      f = new FormData(form);
+    setError("");
+    validation.clear();
+    setBusy(true);
+    try {
+      requestId.current ||= crypto.randomUUID();
+      const file = f.get("evidence");
+      let evidenceId: string | null = null;
+      if (file instanceof File && file.size) {
+        if (uploaded.current?.file !== file)
+          uploaded.current = {
+            file,
+            id: (await uploadEvidence(file, "report")).id,
+          };
+        evidenceId = uploaded.current.id;
+      }
+      const result = await verificationRequest<{ id: string }>(
+        "/reports",
+        "POST",
+        {
+          requestId: requestId.current,
+          targetType: type,
+          targetId: target,
+          reason: String(f.get("reason") ?? "").trim(),
+          evidenceId,
+        },
+      );
+      setSent(result.id);
+      form.reset();
+      requestId.current = "";
+      uploaded.current = undefined;
+      setReports(await verificationRequest<Receipt[]>("/reports"));
+    } catch (e) {
+      validation.capture(e, form);
+      setError(e instanceof Error ? e.message : "Không thể gửi báo cáo.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="verification-card" id="report">
+      <h2>Báo cáo thông tin xác minh</h2>
+      <p>
+        Nêu đúng gian hàng, SKU hoặc hồ sơ nhãn cần kiểm tra. Bằng chứng là tùy
+        chọn. Danh tính người gửi và tệp đính kèm được giữ kín với công chúng.
+      </p>
+      {error && (
+        <p role="alert" className="verification-error">
+          {error}
+          <button
+            type="button"
+            className="verification-button secondary"
+            onClick={() => setRevision((x) => x + 1)}
+          >
+            Thử tải lại dữ liệu
+          </button>
+        </p>
+      )}
+      {sent && (
+        <p role="status">
+          Đã tiếp nhận báo cáo. Mã tiếp nhận: <strong>{sent}</strong>.
+        </p>
+      )}
+      {!currentAccount() ? (
+        <a className="verification-button" href="/account?view=signin">
+          Đăng nhập để gửi báo cáo
+        </a>
+      ) : (
+        <form className="verification-form" onSubmit={submit} aria-busy={busy}>
+          <label>
+            Đối tượng báo cáo
+            <select
+              value={type}
+              onChange={(e) => {
+                setType(e.target.value);
+                setTarget("");
+                requestId.current = "";
+              }}
+            >
+              <option value="shop">Gian hàng</option>
+              <option value="sku">SKU sản phẩm</option>
+              <option value="claim">Hồ sơ nhãn công khai</option>
+            </select>
+          </label>
+          <label>
+            Chọn đối tượng
+            <select
+              required
+              name="targetId"
+              {...validation.field("targetId")}
+              value={target}
+              onChange={(e) => {
+                setTarget(e.target.value);
+                requestId.current = "";
+              }}
+            >
+              <option value="">Chọn đối tượng cần kiểm tra</option>
+              {options.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}
+                </option>
+              ))}
+            </select>
+            {validation.error("targetId")}
+          </label>
+          {!options.length && (
+            <p role="status">Chưa có đối tượng công khai thuộc loại này.</p>
+          )}
+          <label>
+            Lý do báo cáo
+            <textarea
+              name="reason"
+              required
+              maxLength={2000}
+              {...validation.field("reason")}
+            />
+            {validation.error("reason")}
+          </label>
+          <label>
+            Bằng chứng đính kèm (không bắt buộc)
+            <input
+              name="evidence"
+              {...validation.field("evidence")}
+              type="file"
+              accept="image/jpeg,image/png,application/pdf"
+            />
+            {validation.error("evidence")}
+          </label>
+          <p className="verification-private">
+            PDF, PNG hoặc JPEG, tối đa 2 MB. Chỉ gửi tài liệu liên quan đến nội
+            dung cần kiểm tra.
+          </p>
+          <button className="verification-button" disabled={busy || !target}>
+            {busy ? "Đang gửi…" : "Gửi báo cáo"}
+          </button>
+        </form>
+      )}
+      {reports.length > 0 && (
+        <>
+          <h3>Báo cáo của bạn</h3>
+          <ul className="verification-list">
+            {reports.map((r) => (
+              <li key={r.id}>
+                <strong>{r.id}</strong>
+                <p>
+                  {(
+                    {
+                      open: "Đã tiếp nhận",
+                      processing: "Đang xử lý",
+                      needs_info: "Cần bổ sung",
+                      closed: "Đã đóng",
+                    } as Record<string, string>
+                  )[r.status] ?? r.status}
+                </p>
+                <p>{r.reason}</p>
+                {r.resolution && <p>Phản hồi: {r.resolution}</p>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}

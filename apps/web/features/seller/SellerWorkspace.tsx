@@ -13,6 +13,7 @@ import {
 import { readLocal, tryWrite } from "@/lib/storage/demoStore";
 import type { Product } from "@/features/catalog/model";
 import { sellerApplicationKey } from "./sellerAccount";
+import SellerVerification from "@/features/verification/SellerVerification";
 
 export const sellerWorkspaces = [
   { id: "onboarding", label: "Hồ sơ bán hàng", icon: ClipboardList },
@@ -338,7 +339,9 @@ export default function SellerWorkspace({
             {name}
           </h1>
           <p>
-            Bản minh họa · Dùng thông tin mẫu. Thay đổi lưu trên thiết bị này.
+            {section === "claims"
+              ? "Quản lý hồ sơ, kết quả xét duyệt và đồng thuận công khai."
+              : "Bản minh họa · Dùng thông tin mẫu. Thay đổi lưu trên thiết bị này."}
           </p>
         </div>
       </div>
@@ -355,40 +358,12 @@ export default function SellerWorkspace({
             className="seller-button seller-secondary"
             href={"/store?shopId=" + encodeURIComponent(shopId)}
           >
-            Xem gian hàng công khai <ArrowUpRight size={18} aria-hidden="true" />
+            Xem gian hàng công khai{" "}
+            <ArrowUpRight size={18} aria-hidden="true" />
           </a>
         </section>
       )}
-      {section === "claims" && (
-        <LocalForm
-          storage="enab:seller:claims"
-          title="Đề nghị xác minh nhãn hòa nhập"
-          intro="Nhãn theo sản phẩm gắn với một mã hàng. Nhãn doanh nghiệp gắn với gian hàng. Hồ sơ mẫu chỉ hiển thị trong Seller Hub."
-          fields={[
-            {
-              name: "label",
-              label: "Nhãn cần xác minh",
-              options: [
-                "Doanh nghiệp hòa nhập",
-                "Gian hàng do người khuyết tật làm chủ (PWD-owned)",
-                "Doanh nghiệp tạo lợi ích cho người khuyết tật (PWD benefit)",
-                "Sản phẩm do người khuyết tật làm (PWD-made)",
-              ],
-            },
-            { name: "scope", label: "Tên gian hàng hoặc mã sản phẩm (SKU)" },
-            { name: "evidence", label: "Mô tả chứng từ mẫu", type: "long" },
-            {
-              name: "reason",
-              label: "Lý do tái xác minh hoặc kháng nghị",
-              optional: true,
-            },
-          ]}
-          consent="Tôi đồng ý công khai nhãn và phạm vi nếu hồ sơ được duyệt."
-          button="Gửi đề nghị mẫu"
-          status="Chờ xác minh · Nhãn chưa công khai"
-          followUp="Đã gửi bổ sung · Nhãn chưa công khai"
-        />
-      )}
+      {section === "claims" && <SellerVerification shopId={shopId} />}
       {section === "shop" && (
         <LocalForm
           storage={`enab:seller:shop:${shopId}`}

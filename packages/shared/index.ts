@@ -1,9 +1,12 @@
 import { z } from "zod";
+import { publicClaimSchema } from "./verification-contracts";
 export const productSchema = z.object({
   id: z.string().regex(/^[A-Za-z0-9_-]+$/),
   variant: z.string().optional(),
   family: z.string().optional(),
   verified: z.boolean().optional(),
+  skuId: z.uuid().optional(),
+  verificationClaims: z.array(publicClaimSchema).optional(),
   name: z.string().min(1),
   price: z.number().int().nonnegative(),
   alt: z.string().optional(),

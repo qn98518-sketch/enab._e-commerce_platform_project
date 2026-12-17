@@ -15,6 +15,9 @@ import { businessProducts, matchesNeed, needs } from "./businessCatalog";
 import BusinessGuide from "./BusinessGuide";
 import Quotes from "@/features/business/quotes/Quotes";
 import "./business.css";
+import {LabelBadge} from "@/features/verification/PublicVerification";
+import {hasValidClaim} from "@/features/catalog/shops";
+const verifiedSupplier=(items:Product[])=>new Set(items.map(p=>p.shopId)).size===1&&items.some(p=>hasValidClaim(p,"verified"));
 
 type Props = {
   products: Product[];
@@ -95,11 +98,8 @@ function Suppliers({
               {(!remote && Object.hasOwn(skills, name) && skills[name]) ||
                 unique(items.map((p) => p.category)).join(" · ")}
             </p>
-            {items.some((p) => p.verified) && (
-              <span className="biz-proof">
-                <ShieldCheck size={17} />
-                Đã xác minh gian hàng
-              </span>
+            {verifiedSupplier(items) && (
+              <LabelBadge kind="verified" claim={items.flatMap(p=>p.verificationClaims??[]).find(c=>c.kind==='verified')}/>
             )}
             <p className="biz-capacity">Sản lượng và lịch giao cần xác nhận.</p>
             <div className="biz-supplier-actions">
@@ -132,13 +132,13 @@ function Discovery({
     [category, filter] = useState(params.get("category") || ""),
     [verified, verify] = useState(false);
   const verifiedShops = new Set(
-    products.filter((p) => p.verified).map((p) => p.shop),
+    products.filter((p) => hasValidClaim(p,"verified")).map((p) => p.shopId),
   );
   const results = products.filter(
     (p) =>
       matchesNeed(p, need) &&
       (!category || category === p.category) &&
-      (!verified || verifiedShops.has(p.shop)) &&
+      (!verified || verifiedShops.has(p.shopId)) &&
       normalize([p.name, p.shop, p.category].join(" ")).includes(
         normalize(q.trim()),
       ),
@@ -213,10 +213,7 @@ function Profile({ items, name }: { items: Product[]; name: string }) {
             <div>
               <h1>{name}</h1>
               {verified && (
-                <span className="biz-proof">
-                  <ShieldCheck size={18} />
-                  Đã xác minh gian hàng
-                </span>
+                <LabelBadge kind="verified" claim={items.flatMap(p=>p.verificationClaims??[]).find(c=>c.kind==='verified')}/>
               )}
               <p>
                 {(!remote && Object.hasOwn(skills, name) && skills[name]) ||
@@ -253,7 +250,7 @@ function Profile({ items, name }: { items: Product[]; name: string }) {
                 <summary>Phạm vi xác minh</summary>
                 <p>
                   {verified
-                    ? "Danh tính và quyền bán của gian hàng đã được kiểm tra trong bản mẫu. Việc xác minh không bảo đảm chất lượng, năng lực hay thời hạn giao hàng."
+                    ? "Danh tính và quyền bán của gian hàng đã được kiểm tra theo hồ sơ được duyệt. Việc xác minh không bảo đảm chất lượng, năng lực hay thời hạn giao hàng."
                     : "Chưa có thông tin xác minh công khai."}
                 </p>
               </details>

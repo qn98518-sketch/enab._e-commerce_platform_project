@@ -101,7 +101,6 @@ import {
   hasPublishedStories,
   Directory,
   ShopReviews,
-  claims,
   spec,
 } from "@/features/discovery/Discovery";
 import {
@@ -114,6 +113,15 @@ import {
 } from "@/features/catalog/categories";
 import Information from "@/features/information/Information";
 import BuyerAccount from "@/features/account/BuyerAccount";
+import {
+  VerificationCenter,
+  VerificationDirectory,
+  VerifiedShop,
+  ShopVerifications,
+  LabelBadge,
+} from "@/features/verification/PublicVerification";
+import { VerificationReport } from "@/features/verification/VerificationReport";
+import VerificationReview from "@/features/verification/VerificationReview";
 import { needs } from "@/features/business/businessCatalog";
 type Go = (url: string) => void;
 type Bag = Record<string, number>;
@@ -663,12 +671,13 @@ function Hero({
     </section>
   );
 }
-function Badge({ made = false }: { made?: boolean }) {
+function Badge({ made = false, p }: { made?: boolean; p?: Product }) {
+  const kind = made ? "made" : "verified";
   return (
-    <span className={"trust " + (made ? "purple" : "")}>
-      {made ? <Package size={13} /> : <ShieldCheck size={13} />}
-      {made ? "NKT sản xuất" : "Đã xác minh"}
-    </span>
+    <LabelBadge
+      kind={kind}
+      claim={p?.verificationClaims?.find((c) => c.kind === kind)}
+    />
   );
 }
 function Like({ p }: { p: Product }) {
@@ -699,10 +708,9 @@ function Cards({ items }: { items: Product[] }) {
           <Like p={p} />
           <div className="info">
             <strong>{money(p.price)}</strong>
-            {p.made && <Badge made />}
-            <a href={storeUrl(p.shopId!)}>
-              {p.shop} {p.verified && <Badge />}
-            </a>
+            {p.made && <Badge made p={p} />}
+            <a href={storeUrl(p.shopId!)}>{p.shop}</a>
+            {p.verified && <Badge p={p} />}
           </div>
           <button
             className="cta"
@@ -845,24 +853,28 @@ function Stores({ names }: { names: string[] }) {
   return names.length ? (
     <div className="stories">
       {names.map((n) => (
-        <a key={n} href={storeUrl(n)}>
-          <div className="miniPics">
-            {products
-              .filter((i) => i.shopId === n)
-              .slice(0, 3)
-              .map((p) => (
-                <img key={p.id} alt="" src={p.image} />
-              ))}
-          </div>
-          <strong>
-            {shopName(products, n)}
-            {products.some(
-              (p) => p.shopId !== n && p.shop === shopName(products, n),
-            ) && <small>Mã · {n}</small>}
-            {products.some((x) => x.shopId === n && x.verified) && <Badge />}
-            <ChevronRight size={18} />
-          </strong>
-        </a>
+        <article key={n} className="verification-store-card">
+          <a href={storeUrl(n)}>
+            <div className="miniPics">
+              {products
+                .filter((i) => i.shopId === n)
+                .slice(0, 3)
+                .map((p) => (
+                  <img key={p.id} alt="" src={p.image} />
+                ))}
+            </div>
+            <strong>
+              {shopName(products, n)}
+              {products.some(
+                (p) => p.shopId !== n && p.shop === shopName(products, n),
+              ) && <small>Mã · {n}</small>}
+              <ChevronRight size={18} />
+            </strong>
+          </a>
+          {products.some((x) => x.shopId === n && x.verified) && (
+            <Badge p={products.find((x) => x.shopId === n && x.verified)} />
+          )}
+        </article>
       ))}
     </div>
   ) : (
@@ -1436,11 +1448,7 @@ function Detail({ p }: { p: Product }) {
               {p.rating}/5 · {spec(p).reviews} đánh giá minh họa
             </p>
           )}
-          {p.made && (
-            <button className="trustBtn" onClick={() => open("trust")}>
-              <Badge made /> <CircleHelp size={16} />
-            </button>
-          )}
+          {p.made && <Badge made p={p} />}
           <p>
             Mã sản phẩm · {p.id}　
             {p.shopStatus === "suspended"
@@ -1515,8 +1523,8 @@ function Detail({ p }: { p: Product }) {
             <a href={storeUrl(p.shopId!)}>
               <Store size={20} />
               {p.shop}
-              {p.verified && <Badge />}
             </a>
+            {p.verified && <Badge p={p} />}
             <a
               href={
                 "/messages?shop=" +
@@ -1593,12 +1601,7 @@ function Shop({ shop, tab }: { shop: string; tab: string }) {
           {profile.shopStatus === "suspended" && (
             <p role="status">Gian hàng tạm ngừng nhận đơn mới.</p>
           )}
-          {items.some((x) => x.verified) && (
-            <button className="trustBtn" onClick={() => open("trust")}>
-              <Badge />
-              <CircleHelp size={16} />
-            </button>
-          )}
+          {items.some((x) => x.verified) && <Badge />}
         </div>
         <button
           aria-pressed={followed}
@@ -1649,18 +1652,7 @@ function Shop({ shop, tab }: { shop: string; tab: string }) {
             {items.length} sản phẩm ·{" "}
             {Array.from(new Set(items.map((p) => p.category))).join(", ")}
           </p>
-          {Object.entries(claims)
-            .filter(([, names]) => profile.verified && names.includes(shop))
-            .map(([id]) => (
-              <p key={id}>
-                <a className="ds-link" href={"/trust?id=" + id}>
-                  {id === "owned"
-                    ? "Gian hàng NKT làm chủ"
-                    : "Doanh nghiệp Vì NKT"}{" "}
-                  · Nhãn minh họa
-                </a>
-              </p>
-            ))}
+          <ShopVerifications shopId={shop} />
           <a className="ds-link" href="/policy">
             Xem chính sách chung của enab.
           </a>
@@ -1673,7 +1665,7 @@ function Shop({ shop, tab }: { shop: string; tab: string }) {
       )}
     </div>
   ) : (
-    <Empty />
+    <VerifiedShop shopId={shop} />
   );
 }
 function DiscoveryPage({
@@ -1703,8 +1695,6 @@ function DiscoveryPage({
   const members = collection ? collectionProducts(collection, products) : [];
 
   const group = path.split("/").pop() || "";
-  const validClaims = (ids: string[]) =>
-    ids.filter((id) => products.some((p) => p.shopId === id && p.verified));
   const title =
     (
       {
@@ -1875,66 +1865,8 @@ function DiscoveryPage({
               />
               <StoryGrid q={params.get("q") || ""} />
             </>
-          ) : path === "/inclusive" ? (
-            <>
-              <section className="inclusiveIntro">
-                <div>
-                  <h2>
-                    Chọn sản phẩm.
-                    <br />
-                    Mở thêm cơ hội.
-                  </h2>
-                  <p>
-                    Tìm hiểu vai trò của người khuyết tật (NKT) trong từng sản
-                    phẩm, gian hàng và doanh nghiệp.
-                  </p>
-                  <a href="/trust">
-                    Tìm hiểu cách xác minh <ArrowRight size={18} />
-                  </a>
-                </div>
-                <img alt="" src="/story3.jpg" />
-              </section>
-              <InclusiveLinks />
-              <Heading title="Sản phẩm NKT sản xuất" href="/products?made=1" />
-              <Cards items={products.filter((p) => p.made).slice(0, 5)} />
-              {Object.entries(claims).map(([key, names]) => (
-                <section key={key}>
-                  <Heading
-                    title={
-                      key === "owned"
-                        ? "Gian hàng NKT làm chủ"
-                        : "Doanh nghiệp Vì NKT"
-                    }
-                    href={"/inclusive/" + key}
-                  />
-                  <Stores names={validClaims(names)} />
-                </section>
-              ))}
-              <Heading title="Khám phá theo ngành hàng" href="/categories" />
-              <div className="ds-rail">
-                {activeCats.map(({ name }) => (
-                  <a key={name} href={category(name) + "&made=1"}>
-                    {name}
-                  </a>
-                ))}
-              </div>
-              <Heading title="Câu chuyện phía sau giá trị" href="/stories" />
-              <StoryGrid home />
-              <HomeClose />
-            </>
           ) : (
-            <>
-              <p>
-                {group === "owned"
-                  ? "Người khuyết tật sở hữu và điều hành gian hàng."
-                  : "Doanh nghiệp có cơ chế tạo lợi ích kinh tế cho người khuyết tật."}{" "}
-                Dữ liệu minh họa, nhãn không áp dụng cho từng sản phẩm.
-              </p>
-              <a className="ds-link" href={"/trust?id=" + group}>
-                Xem phạm vi xác minh
-              </a>
-              <Stores names={validClaims(claims[group] || [])} />
-            </>
+            <Empty />
           )}
         </>
       )}
@@ -2046,6 +1978,21 @@ export default function Marketplace({
         load();
     };
     const stopAuth = observeAuth();
+    const refreshCatalog = () => {
+      if (remote)
+        void gateway
+          .list()
+          .then((data) => setProducts(publicCatalog(data)))
+          .catch(() =>
+            setProducts((previous) =>
+              publicCatalog(
+                previous.map((p) => ({ ...p, verificationClaims: [] })),
+              ),
+            ),
+          );
+    };
+    window.addEventListener("focus", refreshCatalog);
+    const claimsRefresh = setInterval(refreshCatalog, 60000);
     const applyAccessibility = (event: Event) => {
       const parsed = accessibilitySchema.safeParse(
         (event as CustomEvent).detail,
@@ -2066,6 +2013,8 @@ export default function Marketplace({
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     return () => {
       stopAuth();
+      window.removeEventListener("focus", refreshCatalog);
+      clearInterval(claimsRefresh);
       window.removeEventListener(
         "enab:accessibility-changed",
         applyAccessibility,
@@ -2228,6 +2177,31 @@ export default function Marketplace({
               }
               {...{ go, publish }}
             />
+          ) : path === "/trust" ? (
+            <VerificationCenter key={route} params={params} />
+          ) : [
+              "/inclusive",
+              "/inclusive/owned",
+              "/inclusive/benefiting",
+            ].includes(path) ? (
+            <VerificationDirectory
+              key={route}
+              kind={
+                path === "/inclusive/owned"
+                  ? "owned"
+                  : path === "/inclusive/benefiting"
+                    ? "benefit"
+                    : undefined
+              }
+            />
+          ) : path === "/help" && params.get("topic") === "verification" ? (
+            <section className="verification-page">
+              <a href="/trust">Trung tâm xác minh</a>
+              <h1>Báo cáo thông tin xác minh</h1>
+              <VerificationReport params={params} />
+            </section>
+          ) : path === "/admin" && params.get("section") === "verify" ? (
+            <VerificationReview />
           ) : [
               "/messages",
               "/business",
@@ -2328,8 +2302,8 @@ export default function Marketplace({
               <a href="/admin?section=login">Quản trị</a>
             )}
             <p>
-              Bản trải nghiệm · Ảnh và nhãn xác minh mang tính minh họa. Không
-              có giao dịch thật. NKT là người khuyết tật.
+              Bản trải nghiệm · Ảnh mang tính minh họa. Không có giao dịch thật.
+              NKT là người khuyết tật.
             </p>
           </div>
         </footer>
@@ -2460,7 +2434,8 @@ export default function Marketplace({
             ) : (
               <>
                 <p>
-                  Nhãn minh họa trong bản trải nghiệm. NKT là người khuyết tật.
+                  Nhãn theo người bán và nhãn theo SKU có phạm vi riêng. NKT là
+                  người khuyết tật.
                 </p>
                 <Badge />
                 <p>

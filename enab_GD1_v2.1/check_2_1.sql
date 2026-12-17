@@ -69,9 +69,14 @@ BEGIN
     EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM='Cần người duyệt độc lập'; END;
     UPDATE listing SET status='approved',reviewed_by=reviewer WHERE id=draft;
     ASSERT (SELECT count(*) FROM catalog WHERE product_id=prod)=2;
-    INSERT INTO claim(shop_id,sku_id,kind,status,evidence_ref,consent_version,consent_at,valid_from,
-                      submitted_by,reviewed_by,consent_by)
-        VALUES(store,sku_a,'made','approved','demo','v1',now(),now(),seller,reviewer,seller);
+    INSERT INTO claim(shop_id,sku_id,kind,status,evidence_ref,consent_version,consent_at,valid_from,valid_until,
+                      submitted_by,consent_by)
+        VALUES(store,sku_a,'made','submitted','demo','v1',now(),now(),now()+interval '1 day',seller,seller)
+        RETURNING id INTO claim_case;
+    IF EXISTS(SELECT FROM information_schema.columns WHERE table_schema='enab' AND table_name='claim' AND column_name='public_summary') THEN
+        EXECUTE 'UPDATE enab.claim SET public_summary=$1 WHERE id=$2' USING 'Test production scope',claim_case;
+    END IF;
+    UPDATE claim SET status='approved',reviewed_by=reviewer WHERE id=claim_case;
     ASSERT (SELECT made FROM catalog WHERE id=sku_a);
     UPDATE claim SET withdrawn_at=now() WHERE shop_id=store;
     ASSERT NOT (SELECT made FROM catalog WHERE id=sku_a);

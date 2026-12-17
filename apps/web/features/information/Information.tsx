@@ -1,3 +1,4 @@
+import { VerificationCenter } from "@/features/verification/PublicVerification";
 const labels = [
   [
     "seller",
@@ -81,6 +82,8 @@ export default function Information({
   path: string;
   id: string;
 }) {
+  if (path === "/trust")
+    return <VerificationCenter params={new URLSearchParams({ id })} />;
   const trust = path === "/trust",
     entries = trust ? labels : policies;
   const title = (

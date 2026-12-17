@@ -93,6 +93,80 @@
   color: var(--ck-teal);
 }
 
+.buyer-account .buyer-profile-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.buyer-account .buyer-profile-layout > .buyer-form {
+  width: 100%;
+  min-width: 0;
+}
+.buyer-account .buyer-profile-layout h2 {
+  margin: 0;
+}
+.buyer-account .buyer-profile-editor {
+  grid-column: 1;
+  grid-row: 1;
+}
+.buyer-account .buyer-profile-email {
+  grid-column: 1;
+  grid-row: 2;
+}
+.buyer-account .buyer-profile-meta {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.buyer-account .buyer-profile-details {
+  display: grid;
+  margin: 0;
+}
+.buyer-account .buyer-profile-details > div {
+  display: grid;
+  gap: 5px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--ck-line);
+}
+.buyer-account .buyer-profile-details > div:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.buyer-account .buyer-profile-details dt {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.buyer-account .buyer-profile-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.buyer-account .buyer-profile-verified {
+  display: inline-block;
+  padding: 3px 9px;
+  border: 1px solid var(--ck-line);
+  border-radius: 20px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.buyer-account .buyer-profile-date {
+  display: block;
+  margin-top: 5px;
+  font-size: 0.875rem;
+}
+.buyer-account .buyer-profile-id {
+  font-size: 0.875rem;
+  user-select: all;
+}
+@media (max-width: 960px) {
+  .buyer-account .buyer-profile-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .buyer-account .buyer-profile-layout > .buyer-form {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
 @media (max-width: 760px) {
   .buyer-account .buyer-grid {
     grid-template-columns: minmax(0, 1fr);

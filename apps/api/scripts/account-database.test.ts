@@ -29,6 +29,14 @@ async function main() {
         "INSERT INTO enab.account(id,auth_subject,email,display_name) VALUES($1::uuid,$1::text,$2,'Test account')",
         [id, id + "@example.test"],
       );
+    await c.query(
+      "UPDATE enab.account SET phone_e164='+84901234567' WHERE id=$1",
+      [actors[0]],
+    );
+    await c.query(
+      "UPDATE enab.account SET phone_verified_at=now() WHERE id=$1",
+      [actors[0]],
+    );
     // Keep production controller transactions inside this isolated, rolled-back fixture.
     await c.query("SET LOCAL ROLE enab_app");
     let queue = Promise.resolve();
@@ -78,6 +86,36 @@ async function main() {
         (e: unknown) =>
           (e as { getStatus?: () => number }).getStatus?.() === status,
       );
+    const owner = await req();
+    owner.auth.user.last_sign_in_at = "2026-12-01T03:00:00.000Z";
+    const ownerProfile = (await service.get(owner)).profile;
+    assert.equal(ownerProfile.id, actors[0]);
+    assert.equal(ownerProfile.phone, "+84901234567");
+    assert.ok(ownerProfile.phoneVerifiedAt);
+    assert.equal(ownerProfile.locale, "vi-VN");
+    assert.equal(ownerProfile.timeZone, "Asia/Ho_Chi_Minh");
+    assert.ok(ownerProfile.createdAt);
+    assert.ok(ownerProfile.updatedAt);
+    assert.equal(ownerProfile.lastLoginAt, "2026-12-01T03:00:00.000Z");
+    assert.equal("auth_subject" in ownerProfile, false);
+    assert.equal("token" in ownerProfile, false);
+    const otherProfile = (await service.get(await req(1))).profile;
+    assert.equal(otherProfile.id, actors[1]);
+    assert.equal(otherProfile.phone, null);
+    await rejected(
+      async () =>
+        service.profile(await req(), {
+          displayName: "Tampered",
+          phone: "+84999999999",
+          status: "locked",
+          emailVerifiedAt: "2026-01-01T00:00:00Z",
+        }),
+      400,
+    );
+    assert.equal(
+      (await service.get(await req())).profile.displayName,
+      "Test account",
+    );
     const address = {
       recipient: "Người nhận",
       phone: "0901234567",

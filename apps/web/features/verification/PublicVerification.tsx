@@ -1,0 +1,325 @@
+"use client";
+import { useEffect, useState } from "react";
+import {
+  labelDefinitions,
+  validClaim,
+  type PublicClaim,
+  type ClaimKind,
+} from "@enab/shared/verification";
+import { verificationRequest } from "./api";
+import { VerificationReport } from "./VerificationReport";
+import "./verification.css";
+export type PublicVerificationData = {
+  serverTime: string;
+  claims: PublicClaim[];
+  shops: { id: string; name: string; description: string | null }[];
+  policy: { id: string; version: number; title: string; body: string } | null;
+};
+export function usePublicVerification() {
+  const [data, setData] = useState<PublicVerificationData>(),
+    [error, setError] = useState(""),
+    [revision, setRevision] = useState(0);
+  useEffect(() => {
+    let live = true;
+    const refresh = () => {
+      void verificationRequest<PublicVerificationData>(
+        "/public",
+        "GET",
+        undefined,
+        false,
+      )
+        .then((x) => {
+          if (live) {
+            setData(x);
+            setError("");
+          }
+        })
+        .catch((e) => {
+          if (live) {
+            setData(undefined);
+            setError(e.message);
+          }
+        });
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    const timer = setInterval(refresh, 60000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [revision]);
+  return { data, error, retry: () => setRevision((x) => x + 1) };
+}
+export function LabelBadge({
+  kind,
+  claim,
+}: {
+  kind: ClaimKind;
+  claim?: PublicClaim;
+}) {
+  const d = labelDefinitions[kind];
+  return (
+    <a
+      className={
+        "trust verification-badge " + (kind === "made" ? "purple" : "")
+      }
+      href={
+        "/trust?" +
+        new URLSearchParams({
+          id: kind,
+          ...(claim ? { claimId: claim.id } : {}),
+        })
+      }
+      aria-label={d.name + " · " + d.scope + " · Xem ý nghĩa và giới hạn"}
+      title={d.meaning}
+    >
+      {d.name}
+    </a>
+  );
+}
+function Loading({ error, retry }: { error: string; retry: () => void }) {
+  return error ? (
+    <div role="alert" className="verification-error">
+      <p>{error}</p>
+      <button className="verification-button secondary" onClick={retry}>
+        Thử lại
+      </button>
+    </div>
+  ) : (
+    <p role="status">Đang tải thông tin xác minh…</p>
+  );
+}
+export function ShopVerifications({ shopId }: { shopId: string }) {
+  const { data, error, retry } = usePublicVerification();
+  if (!data) return <Loading {...{ error, retry }} />;
+  const claims = data.claims.filter(
+    (c) => c.shopId === shopId && c.skuId === null && validClaim(c),
+  );
+  if (!claims.length) return <p>Chưa có nhãn công khai đang hiệu lực.</p>;
+  return (
+    <div className="verification-grid">
+      {claims.map((c) => (
+        <article className="verification-card" key={c.id}>
+          <LabelBadge kind={c.kind} claim={c} />
+          <p>{c.summary}</p>
+          <p>
+            Hiệu lực đến {new Date(c.validUntil).toLocaleDateString("vi-VN")}.
+          </p>
+          <a
+            href={
+              "/trust?" +
+              new URLSearchParams({ id: c.kind, claimId: c.id, report: "1" })
+            }
+          >
+            Báo cáo thông tin nhãn
+          </a>
+        </article>
+      ))}
+    </div>
+  );
+}
+export function VerificationDirectory({
+  kind,
+}: {
+  kind?: "owned" | "benefit";
+}) {
+  const { data, error, retry } = usePublicVerification();
+  const claims =
+    data?.claims.filter(
+      (c) =>
+        c.skuId === null &&
+        validClaim(c) &&
+        (kind
+          ? c.kind === kind
+          : ["inclusive", "owned", "benefit"].includes(c.kind)),
+    ) ?? [];
+  const shops =
+    data?.shops.filter((s) => claims.some((c) => c.shopId === s.id)) ?? [];
+  return (
+    <section className="verification-page">
+      <a href="/">Trang chủ</a>
+      <h1>{kind ? labelDefinitions[kind].name : "Mua sắm hòa nhập"}</h1>
+      <p>
+        {kind
+          ? labelDefinitions[kind].limits
+          : "Khám phá gian hàng có nhãn đang được công khai và sản phẩm được xét duyệt cho đúng SKU."}
+      </p>
+      <nav className="verification-actions">
+        <a href="/inclusive/owned">NKT làm chủ</a>
+        <a href="/inclusive/benefiting">Doanh nghiệp Vì NKT</a>
+        <a href="/products?made=1">NKT sản xuất</a>
+        <a href="/trust">Hiểu các nhãn</a>
+      </nav>
+      {!data ? (
+        <Loading {...{ error, retry }} />
+      ) : !shops.length ? (
+        <p role="status">Chưa có gian hàng phù hợp với nhãn đang hiệu lực.</p>
+      ) : (
+        <div className="verification-grid">
+          {shops.map((s) => (
+            <article className="verification-card" key={s.id}>
+              <h2>
+                <a href={"/store?shopId=" + s.id}>{s.name}</a>
+              </h2>
+              {s.description && <p>{s.description}</p>}
+              {claims
+                .filter((c) => c.shopId === s.id)
+                .map((c) => (
+                  <div key={c.id}>
+                    <LabelBadge kind={c.kind} claim={c} />
+                    <p>{c.summary}</p>
+                    <p>
+                      Hiệu lực đến{" "}
+                      {new Date(c.validUntil).toLocaleDateString("vi-VN")}.
+                    </p>
+                  </div>
+                ))}
+              <a
+                className="verification-button secondary"
+                href={"/store?shopId=" + s.id}
+              >
+                Xem gian hàng
+              </a>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+export function VerificationCenter({ params }: { params: URLSearchParams }) {
+  const { data, error, retry } = usePublicVerification();
+  const alias =
+    params.get("id") === "seller"
+      ? "verified"
+      : params.get("id") === "benefiting"
+        ? "benefit"
+        : params.get("id");
+  const kinds = Object.keys(labelDefinitions) as ClaimKind[];
+  const selected = kinds.includes(alias as ClaimKind)
+    ? (alias as ClaimKind)
+    : undefined;
+  const claim = data?.claims.find(
+    (c) => c.id === params.get("claimId") && validClaim(c),
+  );
+  return (
+    <section className="verification-page">
+      <a href="/">Trang chủ</a>
+      <h1>Trung tâm xác minh</h1>
+      <p>
+        NKT là người khuyết tật. Nhãn theo chủ thể kinh doanh và nhãn theo SKU
+        có phạm vi riêng. Nhãn chỉ được công khai sau xét duyệt, trong thời hạn
+        và theo đồng thuận của người bán.
+      </p>
+      <nav className="verification-actions" aria-label="Ý nghĩa các nhãn">
+        {kinds.map((k) => (
+          <LabelBadge key={k} kind={k} />
+        ))}
+      </nav>
+      {params.get("claimId") && (
+        <section
+          className="verification-card"
+          aria-label="Hồ sơ nhãn công khai"
+        >
+          {!data ? (
+            <Loading {...{ error, retry }} />
+          ) : claim ? (
+            <>
+              <h2>{labelDefinitions[claim.kind].name}</h2>
+              <p>
+                {data.shops.find((s) => s.id === claim.shopId)?.name ??
+                  "Gian hàng"}
+                {claim.skuId ? " · SKU " + claim.skuId : ""}
+              </p>
+              <p>{claim.summary}</p>
+              <p>
+                Hiệu lực đến{" "}
+                {new Date(claim.validUntil).toLocaleString("vi-VN")}.
+              </p>
+              <a href={"/store?shopId=" + claim.shopId}>Xem gian hàng</a>
+            </>
+          ) : (
+            <p role="status">
+              Nhãn này hiện không được công khai hoặc đã hết hiệu lực.
+            </p>
+          )}
+        </section>
+      )}
+      <div className="verification-grid">
+        {(selected ? [selected] : kinds).map((k) => {
+          const d = labelDefinitions[k];
+          return (
+            <article className="verification-card" key={k}>
+              <h2>{d.name}</h2>
+              <p className="verification-scope">Phạm vi · {d.scope}</p>
+              <p>{d.meaning}</p>
+              <h3>Tiêu chí xét duyệt</h3>
+              <p>{d.criteria}</p>
+              <h3>Giới hạn</h3>
+              <p>{d.limits}</p>
+            </article>
+          );
+        })}
+      </div>
+      <section className="verification-card">
+        <h2>Quy trình xét duyệt</h2>
+        <ol>
+          <li>
+            Chủ gian hàng chọn từng loại nhãn, đúng phạm vi và nộp bằng chứng
+            riêng.
+          </li>
+          <li>
+            Người có quyền xét duyệt độc lập kiểm tra hồ sơ; có thể yêu cầu bổ
+            sung hoặc từ chối.
+          </li>
+          <li>
+            Hồ sơ được duyệt chỉ xuất hiện khi còn hiệu lực, chủ thể hợp lệ và
+            đã đồng ý công khai.
+          </li>
+          <li>
+            Hết hạn, thu hồi hoặc rút đồng thuận sẽ dừng công khai. Thay phạm vi
+            hoặc chứng từ cần hồ sơ mới.
+          </li>
+        </ol>
+        <p>
+          Xác minh không bảo đảm chất lượng sản phẩm hoặc thời gian giao hàng.
+          Từ chối một loại nhãn không thay đổi kết quả loại nhãn khác.
+        </p>
+        <a href="/seller?section=claims">Gửi yêu cầu trong Seller Hub</a>
+      </section>
+      <VerificationReport params={params} publicData={data} />
+    </section>
+  );
+}
+
+export function VerifiedShop({ shopId }: { shopId: string }) {
+  const { data, error, retry } = usePublicVerification();
+  if (!data)
+    return (
+      <section className="verification-page">
+        <Loading {...{ error, retry }} />
+      </section>
+    );
+  const shop = data.shops.find((s) => s.id === shopId);
+  return (
+    <section className="verification-page">
+      <a href="/inclusive">Mua sắm hòa nhập</a>
+      {shop ? (
+        <>
+          <h1>{shop.name}</h1>
+          <p>{shop.description || "Gian hàng chưa cập nhật giới thiệu."}</p>
+          <ShopVerifications shopId={shopId} />
+          <h2>Sản phẩm của gian hàng</h2>
+          <p>Gian hàng chưa có sản phẩm đang được công khai.</p>
+        </>
+      ) : (
+        <>
+          <h1>Gian hàng không khả dụng</h1>
+          <p>Chưa có thông tin gian hàng đang được công khai.</p>
+        </>
+      )}
+    </section>
+  );
+}

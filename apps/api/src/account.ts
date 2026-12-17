@@ -129,29 +129,38 @@ export function accountController(pool: Pool) {
   class AccountController {
     @Get() async get(@Req() r: AuthRequest) {
       const id = r.auth.id;
-      const [addresses, methods, notifications, consents] = await Promise.all([
-        pool.query(
-          'SELECT id,recipient,phone,city,detail,label,delivery_note AS "deliveryNote",is_default AS "isDefault" FROM enab.address WHERE account_id=$1 ORDER BY is_default DESC,updated_at DESC,id',
-          [id],
-        ),
-        pool.query(
-          'SELECT id,provider,masked_label AS label,is_default AS "isDefault" FROM enab.payment_method WHERE account_id=$1 AND removed_at IS NULL ORDER BY is_default DESC,id',
-          [id],
-        ),
-        pool.query(
-          "SELECT topic,channel,enabled FROM enab.notification_preference WHERE user_id=$1",
-          [id],
-        ),
-        pool.query(
-          'SELECT c.accepted,c.content_id AS "contentId",c.recorded_at AS "recordedAt",p.version FROM enab.consent c JOIN enab.content p ON p.id=c.content_id WHERE c.user_id=$1 AND p.slug=\'account-marketing-consent\' ORDER BY recorded_at DESC,c.id DESC LIMIT 1',
-          [id],
-        ),
-      ]);
+      const [addresses, methods, notifications, consents, account] =
+        await Promise.all([
+          pool.query(
+            'SELECT id,recipient,phone,city,detail,label,delivery_note AS "deliveryNote",is_default AS "isDefault" FROM enab.address WHERE account_id=$1 ORDER BY is_default DESC,updated_at DESC,id',
+            [id],
+          ),
+          pool.query(
+            'SELECT id,provider,masked_label AS label,is_default AS "isDefault" FROM enab.payment_method WHERE account_id=$1 AND removed_at IS NULL ORDER BY is_default DESC,id',
+            [id],
+          ),
+          pool.query(
+            "SELECT topic,channel,enabled FROM enab.notification_preference WHERE user_id=$1",
+            [id],
+          ),
+          pool.query(
+            'SELECT c.accepted,c.content_id AS "contentId",c.recorded_at AS "recordedAt",p.version FROM enab.consent c JOIN enab.content p ON p.id=c.content_id WHERE c.user_id=$1 AND p.slug=\'account-marketing-consent\' ORDER BY recorded_at DESC,c.id DESC LIMIT 1',
+            [id],
+          ),
+          pool.query(
+            `SELECT id,display_name AS "displayName",email,phone_e164 AS phone,email_verified_at AS "emailVerifiedAt",phone_verified_at AS "phoneVerifiedAt",status,locale,time_zone AS "timeZone",created_at AS "createdAt",updated_at AS "updatedAt",last_login_at AS "lastLoginAt" FROM enab.account WHERE id=$1 AND status='active'`,
+            [id],
+          ),
+        ]);
+      const profile = account.rows[0];
+      if (!profile) throw new NotFoundException("Không tìm thấy tài khoản.");
       const choices = available();
       return {
         profile: {
-          displayName: r.auth.displayName,
-          email: r.auth.email,
+          ...profile,
+          emailVerifiedAt:
+            r.auth.user.email_confirmed_at ?? profile.emailVerifiedAt,
+          lastLoginAt: r.auth.user.last_sign_in_at ?? profile.lastLoginAt,
           pendingEmail: r.auth.user.new_email ?? null,
         },
         addresses: addresses.rows,
