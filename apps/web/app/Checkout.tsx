@@ -42,7 +42,7 @@ type Item = Product & { quantity: number };
 type Order = {
   id: string;
   createdAt: string;
-  items: Pick<Item, "id" | "name" | "price" | "quantity" | "image" | "shop">[];
+  items: Pick<Item, "id" | "name" | "price" | "quantity" | "image" | "shop" | "shopId">[];
   total: number;
   subtotal: number;
   shipping: number;
@@ -68,6 +68,14 @@ type CheckoutProps = {
 };
 
 const ORDERS_KEY = "enab.orders";
+const redemptionKey=(id:string)=>"enab.pending-redemption."+readDemoSession()+"."+id;
+function storeOrder(order:Order){
+  const current=readLocal<Order[]>(ORDERS_KEY,[]);
+  const next=current.some(o=>o.id===order.id)?current:[order,...current];
+  writeLocal(ORDERS_KEY,next);
+  if(order.voucherCode)localStorage.removeItem(redemptionKey(order.id));
+  return next;
+}
 const SHARED_KEY = "enab.shared-cart";
 const SOURCE_KEY = "enab.checkout-source";
 const DAY = 86_400_000;
@@ -302,6 +310,24 @@ export default function Checkout({
 
   useEffect(() => {
     setOrders(readLocal<Order[]>(ORDERS_KEY, []));
+    // A lost redemption response must not consume a voucher without its order.
+    let active=true;
+    async function recover(){
+      const prefix=redemptionKey("");
+      const pending=Object.keys(localStorage).filter(k=>k.startsWith(prefix));
+      if(!pending.length)return;
+      const wallet=await demoRequest<{code:string;order_id:string|null}[]>("/preferences/vouchers");
+      if(!active)return;
+      for(const key of pending){
+        const order=readLocal<Order|null>(key,null);
+        if(!order||key!==redemptionKey(order.id))continue;
+        if(wallet.some(v=>v.code===order.voucherCode && v.order_id===order.id)){
+          setOrders(storeOrder(order));
+          if(order.items.length===Object.keys(cart).length && order.items.every(i=>cart[i.id]===i.quantity))setCart({});
+        }
+      }
+    }
+    void recover().catch(()=>{if(active)setError("Chưa khôi phục được đơn dùng mã. Kiểm tra kết nối và dung lượng lưu trữ rồi tải lại.")});
     const refresh = () => setShared(readLocal(SHARED_KEY, EMPTY_SHARED));
     refresh();
     function sync(e: StorageEvent) {
@@ -310,7 +336,7 @@ export default function Checkout({
     window.addEventListener("storage", sync);
     setSource(readLocal(SOURCE_KEY, "personal"));
     setLoaded(true);
-    return () => window.removeEventListener("storage", sync);
+    return () => {active=false;window.removeEventListener("storage", sync)};
   }, []);
 
   useEffect(() => {
@@ -373,6 +399,14 @@ export default function Checkout({
     save(next);
   }
 
+  const missingIds=(current:Cart)=>Object.keys(current).filter(id=>current[id]>0&&!products.some(p=>p.id===id));
+  function unavailableRows(current:Cart,save?:(next:Cart)=>void){
+    return missingIds(current).map(id=>
+      <div className="ck-panel" key={id}>
+        <p>Sản phẩm không còn bán · {id}</p>
+        {save&&<button type="button" className="ck-button ck-secondary" onClick={()=>changeQuantity(current,id,0,save)}>Xóa sản phẩm không còn bán</button>}
+      </div>);
+  }
   function beginCheckout(nextSource: "personal" | "shared") {
     try {
       writeLocal(SOURCE_KEY, nextSource);
@@ -457,7 +491,8 @@ export default function Checkout({
     const order: Order = {
       id: "EN-" + orderCode,
       createdAt: new Date().toISOString(),
-      items: items.map(({ id, name, price, quantity, image, shop }) => ({
+      items: items.map(({ id, name, price, quantity, image, shop, shopId }) => ({
+        shopId,
         id,
         name,
         price,
@@ -478,15 +513,14 @@ export default function Checkout({
       pendingOrder.current={key,id:order.id};
       setPlacing(true);
       try{
+        writeLocal(redemptionKey(order.id),order);
         await demoRequest("/preferences/vouchers/redeem",{method:"POST",body:JSON.stringify({code:quote.code,lines,discount,orderId:order.id})});
       }catch(e){
         confirming.current=false;setError((e instanceof Error?e.message:"Không kiểm tra được mã.")+" Thử lại hoặc quay lại giỏ để thay đổi mã.");return;
       }finally{setPlacing(false)}
     }
     try {
-      const next = [order, ...readLocal<Order[]>(ORDERS_KEY, []).filter(item=>item.id!==order.id)];
-      writeLocal(ORDERS_KEY, next);
-      setOrders(next);
+      setOrders(storeOrder(order));
     } catch {
       confirming.current = false;
       setError(
@@ -649,7 +683,7 @@ export default function Checkout({
                               onClick={() =>
                                 go(
                                   "/messages?shop=" +
-                                    encodeURIComponent(shop) +
+                                    encodeURIComponent(order.items.find(item=>item.shop===shop)?.shopId || shop) +
                                     "&order=" +
                                     encodeURIComponent(order.id),
                                 )
@@ -822,6 +856,7 @@ export default function Checkout({
               <div className="ck-stack">
                 <section className="ck-panel ck-section">
                   <h2>Sản phẩm trong giỏ chia sẻ</h2>
+                  {unavailableRows(shared.cart,role==="buyer"||shared.status==="active"?(next)=>updateShared({...shared,cart:next}):undefined)}
                   {role === "helper" && shared.status === "active" && (
                     <form
                       className="ck-invite-form"
@@ -920,7 +955,7 @@ export default function Checkout({
                     expired ||
                     shared.status !== "review" ||
                     !sharedItems.length ||
-                    sharedItems.some((item) => item.quantity > item.stock)
+                    missingIds(shared.cart).length>0 || sharedItems.some((item) => item.quantity > item.stock)
                   }
                   onClick={() => beginCheckout("shared")}
                 >
@@ -1220,6 +1255,7 @@ export default function Checkout({
       </div>
       <Steps step={0} />
       {currentError}
+      {unavailableRows(cart,setCart)}
       {items.length ? (
         <div className="ck-layout">
           <div className="ck-stack">

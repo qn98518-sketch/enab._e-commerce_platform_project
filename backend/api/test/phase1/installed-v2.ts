@@ -12,12 +12,12 @@ import { requireDemoDatabase } from "../../src/database/database";
 test("supplied PostgreSQL 2.0 schema with restricted runtime", async (t) => {
   const url = new URL(process.env.ENAB_DATABASE_URL!);
   assert.equal(url.hostname, "127.0.0.1");
-  assert.equal(url.pathname, "/enab_upgrade_test");
+  assert.ok(["/enab_v2_test", "/enab_upgrade_test"].includes(url.pathname));
   assert.equal(process.env.ENAB_SCHEMA_VERSION, "2.0");
   const admin = new Pool({
     host: url.hostname,
     port: Number(url.port),
-    database: "enab_upgrade_test",
+    database: url.pathname.slice(1),
     user: "enab_owner",
     password: process.env.PGPASSWORD,
   });

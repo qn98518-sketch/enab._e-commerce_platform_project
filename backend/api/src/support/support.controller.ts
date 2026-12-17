@@ -265,6 +265,7 @@ export class SupportController {
     if (data.context?.type === "order")
       await this.order(user.id, data.context.id);
     if (data.context?.type === "draft") {
+      if (!data.context.step) throw new BadRequestException("Hãy chọn bước cần hỗ trợ.");
       if (user.role !== "seller") throw new NotFoundException();
       const draft = await this.database.pool.query(
         "SELECT id FROM product_drafts WHERE id=$1 AND seller_id=$2",

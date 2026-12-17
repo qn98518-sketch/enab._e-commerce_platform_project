@@ -58,11 +58,13 @@ import Checkout from "./Checkout";
 import Portals from "./Portals";
 import DemoSignIn from "./DemoSignIn";
 import { readDemoSession, writeDemoSession, type DemoRole } from "./demoSession";
-import { demoRequest, submitDemoProduct } from "./demoApi";
+import { demoRequest, submitDemoProduct, SavedDraftError } from "./demoApi";
 import ReviewWorkspace from "./ReviewWorkspace";
 import { DemoPolicyAdmin, DemoPolicyPage } from "./DemoPolicies";
 import { Conversations, NotificationCenter, SupportTickets } from "./Communications";
 import {History,Wallet} from "./BuyerLibrary";
+import {ShopDetails} from "./ShopOperations";
+import SampleLabel from "./SampleLabel";
 import HelpAdmin from "./HelpAdmin";
 import CategoryRules, { type CategoryRule } from "./CategoryRules";
 type Go = (url: string) => void;
@@ -451,6 +453,7 @@ function Cards({ items }: { items: Product[] }) {
           <Like p={p} />
           <div className="info">
             <strong>{money(p.price)}</strong>
+            {p.sku && <span>SKU · {p.sku}</span>}
             {p.made && <Badge made />}
             <a href={storeUrl(p.shop)}>
               {p.shop} {p.verified && <Badge />}
@@ -964,6 +967,8 @@ function Detail({ p }: { p: Product }) {
       <section className="surface desc">
         <h2>Mô tả sản phẩm</h2>
         <p>{p.description}</p>
+        {p.sku && <p>SKU · {p.sku}</p>}
+        {p.origin && <p>Nguồn gốc do người bán khai báo · {p.origin}</p>}
         {p.attributes && Object.keys(p.attributes).length > 0 && <dl>{Object.entries(p.attributes).filter(([,value]) => value.trim()).map(([key,value]) => <div key={key}><dt>{p.attributeLabels?.[key] || categoryRules.find((rule) => rule.name === p.category)?.attributes.find((field) => field.key === key)?.label || key}</dt><dd>{value}</dd></div>)}</dl>}
         <button
           className="cta outline"
@@ -1015,7 +1020,7 @@ function Shop({ shop }: { shop: string }) {
   useEffect(()=>{let active=true;setFollowers(null);void demoRequest<{count:number}>("/preferences/followers/"+encodeURIComponent(followKey)).then(data=>{if(active)setFollowers(data.count)}).catch(()=>{}); return ()=>{active=false}},[followKey]);
   const followed = following.includes(followKey) || (followKey === "demo-seller" && following.includes("Nhà Mây"));
   const items = products.filter((p) => p.shop === currentName);
-  return items.length ? (
+  return items.length || profile?.name===currentName ? (
     <div className="shell browse">
       <Crumb name={currentName} />
       <section className="surface shopbox">
@@ -1050,14 +1055,7 @@ function Shop({ shop }: { shop: string }) {
           Nhắn tin
         </a>
       </section>
-      {profile && currentName === profile.name && <section className="surface review-card">
-        {profile.banner && <img className="shop-profile-banner" src={profile.banner} alt="" />}
-        {profile.logo && <img className="shop-profile-logo" src={profile.logo} alt={`Logo ${profile.name}`} />}
-        {profile.introduction && <p>{profile.introduction}</p>}
-        {profile.contact && <p><strong>Liên hệ:</strong> {profile.contact}</p>}
-        {profile.shippingPolicy && <p><strong>Vận chuyển:</strong> {profile.shippingPolicy}</p>}
-        {profile.returnPolicy && <p><strong>Đổi trả:</strong> {profile.returnPolicy}</p>}
-      </section>}
+      {profile && currentName === profile.name && <ShopDetails data={profile}/>}
       <Heading title="Sản phẩm của gian hàng" />
       <Cards items={items} />
     </div>
@@ -1315,7 +1313,14 @@ export default function Marketplace({
     finally { favoritePending.current.delete(pendingKey); }
   }
   async function publish(product: Product) {
-    await submitDemoProduct(product);
+    try { await submitDemoProduct(product); }
+    catch(error){
+      if(error instanceof SavedDraftError){
+        go("/review?focus=draft-"+encodeURIComponent(error.draftId));
+        notify(error.message);
+      }
+      throw error;
+    }
   }
   function signIn(role: DemoRole, destination = signInReturn) {
     writeDemoSession(role);
@@ -1325,7 +1330,7 @@ export default function Marketplace({
     go(destination || "/");
   }
   useEffect(()=>{if(loaded && p && path.startsWith("/product/") && (demoRole==="buyer"||demoRole==="seller")) void demoRequest("/preferences/history",{method:"POST",body:JSON.stringify({id:p.id})}).catch(()=>notify("Không lưu được lịch sử xem."))},[loaded,p?.id,demoRole,path]);
-  const protectedPath = checkout || ["/history","/wallet","/saved", "/messages", "/account", "/profile", "/seller", "/review", "/support", "/policy-admin", "/help-admin", "/category-rules"].includes(path);
+  const protectedPath = checkout || ["/label-sample","/history","/wallet","/saved", "/messages", "/account", "/profile", "/seller", "/review", "/support", "/policy-admin", "/help-admin", "/category-rules"].includes(path);
   const Wrapper = checkout || path === "/seller" ? "div" : "main";
   return (
     <Market.Provider value={{ go, open, products, fav, add, like, notify, requireSignIn }}>
@@ -1387,7 +1392,7 @@ export default function Marketplace({
             sessionLoaded ? <DemoSignIn signIn={(role) => signIn(role, route)} destination={route} /> : <p className="shell" role="status">Đang tải…</p>
           ) : path === "/" ? (
             <Home />
-          ) : path === "/review" && demoRole ? (
+          ) : path === "/label-sample" && demoRole ? (<SampleLabel role={demoRole}/>) : path === "/review" && demoRole ? (
             <ReviewWorkspace role={demoRole} focus={params.get("focus")} />
           ) : path === "/history" ? (<History key={demoRole} products={products}/>) : path === "/wallet" ? (<Wallet key={demoRole}/>) : path === "/policies" ? (
             <DemoPolicyPage />

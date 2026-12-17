@@ -1,0 +1,10 @@
+ALTER TABLE seller_application_evidence ADD COLUMN purpose text NOT NULL DEFAULT 'identity' CHECK (purpose IN ('identity','authority','priority'));
+ALTER TABLE seller_application_evidence ADD COLUMN binding text;
+ALTER TABLE seller_applications ADD COLUMN priority_status text;
+ALTER TABLE seller_applications ADD CONSTRAINT registration_priority CHECK(priority_status IS NULL OR priority_status IN ('pending','approved','rejected'));
+ALTER TABLE seller_applications ADD COLUMN priority_reason text;
+CREATE TABLE demo_finance_access (seller_id text PRIMARY KEY, enabled boolean NOT NULL);
+INSERT INTO demo_finance_access VALUES ('demo-seller',true);
+CREATE TABLE demo_payout_challenge (seller_id text PRIMARY KEY, token text NOT NULL, expires_at timestamptz NOT NULL);
+CREATE TABLE demo_label_exercise(id integer PRIMARY KEY CHECK(id=1),scope text,version text,document text,expires_at timestamptz,consent boolean NOT NULL DEFAULT false,pending boolean NOT NULL DEFAULT false,approved boolean NOT NULL DEFAULT false,history jsonb NOT NULL DEFAULT '[]');
+INSERT INTO demo_label_exercise(id) VALUES(1);

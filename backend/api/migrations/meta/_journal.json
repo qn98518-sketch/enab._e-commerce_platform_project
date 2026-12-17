@@ -13,6 +13,9 @@
     { "idx": 8, "version": "7", "when": 1797379200008, "tag": "0009_support_context", "breakpoints": false },
     { "idx": 9, "version": "7", "when": 1797379200009, "tag": "0010_categories_origin", "breakpoints": false },
     { "idx": 10, "version": "7", "when": 1797379200010, "tag": "0011_buyer_support", "breakpoints": false },
-    { "idx": 11, "version": "7", "when": 1797379200011, "tag": "0012_public_information", "breakpoints": false }
+    { "idx": 11, "version": "7", "when": 1797379200011, "tag": "0012_public_information", "breakpoints": false },
+    { "idx": 12, "version": "7", "when": 1797379200012, "tag": "0013_registration", "breakpoints": false },
+    { "idx": 13, "version": "7", "when": 1797379200013, "tag": "0014_shop_operations", "breakpoints": false },
+    { "idx": 14, "version": "7", "when": 1797379200014, "tag": "0015_publication", "breakpoints": false }
   ]
 }

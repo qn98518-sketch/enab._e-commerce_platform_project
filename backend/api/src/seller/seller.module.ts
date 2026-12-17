@@ -1,3 +1,4 @@
+import {SampleLabelController} from "./sample-label.controller";
 import { Module } from "@nestjs/common";
 import { DatabaseModule } from "../database/database.module";
 import { SellersController } from "./sellers.controller";
@@ -6,6 +7,6 @@ import { PayoutController } from "./payout.controller";
 
 @Module({
   imports: [DatabaseModule],
-  controllers: [SellersController, ShopAuthorityController, PayoutController],
+  controllers: [SampleLabelController,SellersController, ShopAuthorityController, PayoutController],
 })
 export class SellerModule {}

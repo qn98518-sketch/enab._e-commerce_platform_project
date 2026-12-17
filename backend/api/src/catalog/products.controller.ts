@@ -9,7 +9,7 @@ import { parse } from "../common/validation";
 const draftData = z.object({
   name: z.string().max(200).default(""), category: z.string().max(100).default(""),
   description: z.string().max(10000).default(""), image: z.string().max(2048).default(""),
-  alt: z.string().max(500).default(""), sku: z.string().max(100).default(""),
+  alt: z.string().max(500).default(""), origin: z.string().trim().max(300).optional(), sku: z.string().trim().max(100).default(""),
   price: z.number().int().nonnegative().default(0), stock: z.number().int().nonnegative().default(0),
   madeToOrderCapacity: z.number().int().nonnegative().default(0),
   attributes: z.record(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), z.string().max(500)).default({}),
@@ -17,7 +17,7 @@ const draftData = z.object({
 });
 const readyProduct = draftData.extend({
   name: z.string().trim().min(1).max(200), category: z.string().trim().min(1).max(100),
-  description: z.string().trim().min(1).max(10000), image: z.string().trim().min(1).max(2048).refine((value) => !value.startsWith("data:"), "Upload an image instead of embedding it"),
+  description: z.string().trim().min(1).max(10000), image: z.string().trim().min(1).max(2048).refine((value) => /^(?:image:[a-zA-Z0-9_-]+|\/(?!\/)[^?#]+\.(?:jpe?g|png|webp))$/i.test(value), "Upload an image instead of embedding it"),
   alt: z.string().trim().min(1).max(500), sku: z.string().trim().min(1).max(100),
   price: z.number().int().min(1000),
 });
@@ -156,11 +156,21 @@ export class ProductsController {
     return existing.rows[0];
   }
 
+  // Navigation does not create a new product version or change approval status.
+  @Patch("drafts/:id/step")
+  async rememberStep(@Req() req:Request,@Param("id") id:string,@Body() body:unknown){
+    const user=actor(req,["seller"]);
+    const {step,revision}=parse(z.object({step:z.number().int().min(1).max(4),revision:z.number().int().positive()}),body);
+    const result=await this.database.pool.query("UPDATE product_drafts SET editor_step=$1 WHERE id=$2 AND seller_id=$3 AND revision=$4 RETURNING editor_step",[step,id,user.id,revision]);
+    if(!result.rowCount)throw new ConflictException("The draft changed. Reload and compare before saving.");
+    return result.rows[0];
+  }
+
   @Patch("drafts/:id")
   async saveDraft(@Req() req: Request, @Param("id") id: string, @Body() body: unknown) {
     const user = actor(req, ["seller"]);
-    const input = parse(z.object({ revision: z.number().int().positive(), data: draftData }), body);
-    const result = await this.database.pool.query("UPDATE product_drafts SET data=$1,revision=revision+1,updated_at=now() WHERE id=$2 AND seller_id=$3 AND revision=$4 RETURNING *", [JSON.stringify(input.data), id, user.id, input.revision]);
+    const input = parse(z.object({ revision: z.number().int().positive(), step:z.number().int().min(1).max(4).optional(), data: draftData }), body);
+    const result = await this.database.pool.query("UPDATE product_drafts SET data=$1,editor_step=coalesce($5,editor_step),revision=revision+1,updated_at=now() WHERE id=$2 AND seller_id=$3 AND revision=$4 RETURNING *", [JSON.stringify(input.data), id, user.id, input.revision,input.step??null]);
     if (!result.rowCount) throw new ConflictException("The draft changed. Reload and compare before saving.");
     return result.rows[0];
   }
@@ -200,6 +210,9 @@ export class ProductsController {
       }
       const duplicate = await client.query("SELECT id FROM product_drafts WHERE seller_id=$1 AND id<>$2 AND lower(data->>'sku')=lower($3)", [user.id, id, product.sku]);
       if (duplicate.rowCount) throw new BadRequestException("SKU is already used by this shop");
+      const live = await client.query("SELECT draft_id FROM published_products WHERE seller_id=$1 AND draft_id<>$2 AND lower(product->>'sku')=lower($3)", [user.id,id,product.sku]);
+      const reserved = await client.query("SELECT id FROM product_submissions WHERE seller_id=$1 AND draft_id<>$2 AND status='pending' AND lower(snapshot->>'sku')=lower($3)",[user.id,id,product.sku]);
+      if(live.rowCount || reserved.rowCount)throw new BadRequestException("SKU đã được sử dụng trong gian hàng.");
       const pending = await client.query("SELECT * FROM product_submissions WHERE draft_id=$1 AND status='pending'", [id]);
       if (pending.rowCount) {
         if (pending.rows[0].draft_revision === draft.revision) { await client.query("COMMIT"); return pending.rows[0]; }
@@ -229,8 +242,8 @@ export class ProductsController {
   @Post("submissions/:id/decision")
   async decision(@Req() req: Request, @Param("id") id: string, @Body() body: unknown) {
     actor(req, ["reviewer"]);
-    const input = parse(z.object({ action: z.enum(["approved", "rejected"]), reason: z.string().trim().max(2000).default("") }), body);
-    if (input.action === "rejected" && !input.reason) throw new BadRequestException("A reason is required");
+    const input = parse(z.object({ action: z.enum(["approved", "rejected","needs_info"]), reason: z.string().trim().max(2000).default("") }), body);
+    if (input.action !== "approved" && !input.reason) throw new BadRequestException("A reason is required");
     const client = await this.database.pool.connect();
     try {
       await client.query("BEGIN");

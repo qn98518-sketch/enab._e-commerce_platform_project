@@ -17,6 +17,9 @@ export async function demoRequest<T>(path: string, init: RequestInit = {}): Prom
   return response.json() as Promise<T>;
 }
 
+export class SavedDraftError extends Error {
+  constructor(readonly draftId:string){super("Bản nháp đã được lưu. Kiểm tra các trường trước khi gửi lại.")}
+}
 export async function submitDemoProduct(product: import("./model").Product) {
   const digest = product.image.startsWith("data:") ? await crypto.subtle.digest("SHA-256", new TextEncoder().encode(product.image)) : null;
   const imageId = digest ? `${product.id}-${Array.from(new Uint8Array(digest).slice(0, 8), (byte) => byte.toString(16).padStart(2, "0")).join("")}` : "";
@@ -28,8 +31,18 @@ export async function submitDemoProduct(product: import("./model").Product) {
     image, alt: product.alt || "", sku: `SKU-${product.id}`,
     price: product.price, stock: product.stock, madeToOrderCapacity: 0,
   };
-  const draft = await demoRequest<{ id: string; revision: number }>("/drafts", { method: "POST", body: JSON.stringify(data) });
-  return demoRequest(`/drafts/${draft.id}/submit`, { method: "POST", body: JSON.stringify({ revision: draft.revision }) });
+  let draft;
+  try {
+    draft = await demoRequest<{id:string;revision:number}>("/drafts",{method:"POST",body:JSON.stringify(data)});
+  } catch(error) {
+    if(error instanceof Error && error.message.includes("Draft identifier already used"))throw new SavedDraftError(product.id);
+    throw error;
+  }
+  try {
+    return await demoRequest("/drafts/"+draft.id+"/submit",{method:"POST",body:JSON.stringify({revision:draft.revision})});
+  } catch {
+    throw new SavedDraftError(draft.id);
+  }
 }
 
 export async function downloadDemoAttachment(path: string, filename: string) {

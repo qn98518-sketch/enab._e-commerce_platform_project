@@ -1,9 +1,11 @@
 #requires -Version 7.2
 param(
   [ValidateSet("install","start","stop","check","test")] [string]$Action="check",
-  [string]$PgBin="C:\Program Files\PostgreSQL\19\bin"
+  [string]$PgBin="C:\Program Files\PostgreSQL\19\bin",
+  [string]$LegacySqlDir
 )
 $ErrorActionPreference="Stop"
+if($LegacySqlDir -and $Action -ne "test"){throw "Legacy SQL is only used for the optional upgrade test."}
 $dir=Join-Path $env:LOCALAPPDATA "enab\phase1-v2"
 $api=Join-Path $PSScriptRoot "..\..\api"
 $old=@{}
@@ -14,10 +16,23 @@ function Invoke-PhasePg([string]$Program,[string[]]$Options){
   & (Join-Path $PgBin "$Program.exe") @Options
   if($LASTEXITCODE){throw "$Program failed ($LASTEXITCODE)"}
 }
-function Install-PhaseSchema([string]$Database,[string[]]$Files){
+function Install-PhaseSchema([string]$Database,[string]$LegacyDir){
+  $files = if($LegacyDir){
+    Join-Path $LegacyDir "enab_GD1_PostgreSQL.sql"
+    Join-Path $LegacyDir "enab_GD1_upgrade_v1_to_v2.sql"
+  }else{
+    Join-Path $PSScriptRoot "sql/enab_GD1_PostgreSQL_v2.sql"
+  }
+  $files = @($files) + @(
+    (Join-Path $PSScriptRoot "runtime-2.0.sql")
+    (Join-Path $PSScriptRoot "contract/verify-2.0.sql")
+  )
+  foreach($file in $files){
+    if(!(Test-Path -LiteralPath $file -PathType Leaf)){throw "Missing SQL file: $file"}
+  }
   Invoke-PhasePg createdb @($Database)
-  foreach($file in $Files + @("runtime-2.0.sql","contract/verify-2.0.sql")){
-    Invoke-PhasePg psql @("-X","-q","-v","ON_ERROR_STOP=1","-d",$Database,"-f",(Join-Path $PSScriptRoot $file))
+  foreach($file in $files){
+    Invoke-PhasePg psql @("-X","-q","-v","ON_ERROR_STOP=1","-d",$Database,"-f",$file)
   }
 }
 try {
@@ -48,13 +63,13 @@ try {
     if($Action -eq "install"){
       "CREATE ROLE enab_runtime LOGIN PASSWORD '$pw';" | & "$PgBin\psql.exe" -X -q -v ON_ERROR_STOP=1 -d postgres
       if($LASTEXITCODE){throw "Could not create runtime role"}
-      Install-PhaseSchema $db @("sql/enab_GD1_PostgreSQL_v2.sql")
+      Install-PhaseSchema $db
       $env:PGPASSWORD=$null
     }else{
-      $db="enab_upgrade_test"
-      $exists=& "$PgBin\psql.exe" -X -At -d postgres -c "SELECT 1 FROM pg_database WHERE datname='enab_upgrade_test'"
+      $db=if($LegacySqlDir){"enab_upgrade_test"}else{"enab_v2_test"}
+      $exists=& "$PgBin\psql.exe" -X -At -d postgres -c "SELECT 1 FROM pg_database WHERE datname='$db'"
       if($LASTEXITCODE){throw "Cannot inspect test database"}
-      if(!$exists){Install-PhaseSchema $db @("sql/enab_GD1_PostgreSQL.sql","sql/enab_GD1_upgrade_v1_to_v2.sql")}
+      if(!$exists){Install-PhaseSchema $db $LegacySqlDir}
     }
   }
   $env:ENAB_SCHEMA_VERSION="2.0"

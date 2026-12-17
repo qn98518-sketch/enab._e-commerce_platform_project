@@ -1572,3 +1572,5 @@ html:not([style*="100%"])[style*="%"] .site {
 .order-policies { text-align:left; flex:1 1 100%; min-width:0; }
 .order-policies .policy-article { margin:8px 0; padding:12px; border:1px solid #b2c3bf; }
 .order-policies .review-actions a { white-space:normal; height:auto; }
+.draft-preview { width: min(560px, 94vw); max-height: 86dvh; overflow: auto; overflow-wrap: anywhere; border: 1px solid #8a9b98; border-radius: 16px; padding: 24px; color: inherit; margin: auto; }
+.draft-preview::backdrop { background: rgb(12 34 30 / 55%); }

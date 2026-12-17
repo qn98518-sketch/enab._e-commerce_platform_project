@@ -29,6 +29,8 @@ function setup() {
   memory.public.none(readFileSync("migrations/0008_help_articles.sql", "utf8"));
   memory.public.none(readFileSync("migrations/0009_support_context.sql", "utf8"));
   memory.public.none(readFileSync("migrations/0010_categories_origin.sql", "utf8"));
+  memory.public.none(readFileSync("migrations/0013_registration.sql","utf8"));
+  memory.public.none("ALTER TABLE product_drafts ADD COLUMN editor_step integer NOT NULL DEFAULT 1");
   const { Pool } = memory.adapters.createPg();
   const database = { pool: new Pool() } as unknown as Database;
   return { database, sellers: new SellersController(database), products: new ProductsController(database), support: new SupportController(database), notifications: new NotificationsController(database) };
@@ -38,11 +40,13 @@ test("application review keeps a reason and permits an appeal", async () => {
   const { sellers } = setup();
   const application = await sellers.create(seller, { sellerType: "individual", name: "Người bán mẫu" });
   await assert.rejects(() => sellers.decide(seller, application.id, { action: "approved" }));
-  await sellers.submit(seller, application.id, { revision: application.revision });
-  const rejected = await sellers.decide(reviewer, application.id, { action: "rejected", reason: "Cần bổ sung" });
+  await assert.rejects(()=>sellers.submit(seller,application.id,{revision:application.revision}));
+  await sellers.uploadEvidence(seller,application.id,{revision:application.revision,filename:"demo.pdf",content:"data:application/pdf;base64,JVBERi0xLjQK"});
+  const pending=await sellers.submit(seller, application.id, { revision: application.revision });
+  const rejected = await sellers.decide(reviewer, application.id, { revision:pending.revision,action: "rejected", reason: "Cần bổ sung" });
   assert.equal(rejected.status, "rejected");
   assert.equal(rejected.decision_reason, "Cần bổ sung");
-  const appealed = await sellers.appeal(seller, application.id, { reason: "Xin xem lại" });
+  const appealed = await sellers.appeal(seller, application.id, { revision:rejected.revision,reason: "Xin xem lại" });
   assert.equal(appealed.status, "appealed");
 });
 

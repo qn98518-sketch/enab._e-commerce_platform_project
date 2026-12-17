@@ -1,3 +1,4 @@
+import "./require-disposable.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -10,7 +11,7 @@ async function call(path, role, method = "GET", body) {
   return fetch(api + path, { method, headers: { ...(role ? { "x-demo-role": role } : {}), ...(body ? { "content-type": "application/json" } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
 }
 const name = `Thực phẩm mẫu ${randomUUID().slice(0,8)}`;
-const created = await call("/drafts", "seller", "POST", { name, category: "Thực phẩm", description: "Dữ liệu giả lập", image: "/tote.jpg", alt: "Hình mẫu", sku: `FOOD-${randomUUID()}`, price: 1000, stock: 1, madeToOrderCapacity: 0 });
+const created = await call("/drafts", "seller", "POST", { name, category: "Thực phẩm", description: "Dữ liệu giả lập", origin:"Huế mẫu", image: "/tote.jpg", alt: "Hình mẫu", sku: `FOOD-${randomUUID()}`, price: 1000, stock: 1, madeToOrderCapacity: 0 });
 assert.equal(created.status, 201);
 const draft = await created.json();
 assert.equal((await call(`/drafts/${draft.id}/submit`, "seller", "POST", { revision: draft.revision })).status, 400);
@@ -37,6 +38,7 @@ try {
   assert.equal((await call(`/origin-evidence/${evidenceId}`, "buyer")).status, 403);
   const submitted = page.waitForResponse((response) => response.url().endsWith(`/drafts/${draft.id}/submit`) && response.request().method() === "POST");
   await page.getByRole("button", { name: "Gửi phiên bản đã lưu để duyệt" }).click();
+  await page.getByRole("button",{name:"Xác nhận gửi duyệt",exact:true}).click();
   const submissionResponse = await submitted;
   assert.equal(submissionResponse.status(), 201);
   const submission = await submissionResponse.json();
@@ -55,6 +57,11 @@ try {
   const product = (await (await call("/products")).json()).find((item) => item.id === draft.id);
   assert.equal(product.attributes.ingredients, "Hạt mẫu");
   assert.equal("originEvidenceIds" in product, false);
+  const visitor=await browser.newPage();
+  await visitor.goto(base+"/product/"+draft.id,{waitUntil:"networkidle"});
+  await visitor.getByText("Nguồn gốc do người bán khai báo · Huế mẫu").waitFor({timeout:10000});
+  const html=await visitor.content();
+  assert.ok(!html.includes(evidenceId)&&!html.includes("origin.pdf"));
   const rules = await (await call("/categories")).json();
   const rule = rules.find((item) => item.name === "Thủ công");
   assert.equal((await call(`/categories/${encodeURIComponent(rule.name)}`, "buyer", "PUT", { revision: rule.revision, attributes: rule.attributes, originEvidenceRequired: false })).status, 403);

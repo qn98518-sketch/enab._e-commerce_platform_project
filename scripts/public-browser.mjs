@@ -201,8 +201,38 @@ try {
     await details.locator(".policy-scroll").press("End");
     await details.locator("summary").getByText("Đã xem đến cuối").waitFor();
   }
+  if (process.env.MOBILE) {
+    await page.evaluate(() => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, value) {
+        if (k === "enab.orders")
+          throw new DOMException("Test storage failure", "QuotaExceededError");
+        return original.call(this, k, value);
+      };
+    });
+  }
   await button("Tiếp tục").click();
-  await page.getByRole("heading", { name: "Đặt hàng thành công!" }).waitFor();
+  if (process.env.MOBILE) {
+    await page
+      .getByText(/Chưa thể lưu đơn hàng/)
+      .first()
+      .waitFor();
+    await visit("/orders");
+    await page.waitForFunction(
+      () =>
+        JSON.parse(localStorage.getItem("enab.orders") || "[]").length === 1,
+    );
+    assert.equal(
+      await page.evaluate(() =>
+        Object.keys(localStorage).some((k) =>
+          k.startsWith("enab.pending-redemption."),
+        ),
+      ),
+      false,
+    );
+    console.log("PASS voucher order recovery after simulated quota failure");
+  } else
+    await page.getByRole("heading", { name: "Đặt hàng thành công!" }).waitFor();
   const order = await page.evaluate(
     () => JSON.parse(localStorage.getItem("enab.orders"))[0],
   );

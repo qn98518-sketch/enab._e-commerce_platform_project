@@ -1,3 +1,4 @@
+import "./require-disposable.mjs";
 import { chromium } from "playwright";
 import { AxeBuilder } from "@axe-core/playwright";
 import assert from "node:assert/strict";

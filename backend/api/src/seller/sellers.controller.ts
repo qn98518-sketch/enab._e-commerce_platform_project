@@ -6,12 +6,9 @@ import { Database } from "../database/database";
 import { actor } from "../auth/demo";
 import { parse } from "../common/validation";
 
-const application = z.object({
-  sellerType: z.enum(["individual", "representative", "organization"]),
-  name: z.string().trim().min(1).max(200),
-  description: z.string().trim().max(2000).default(""),
-});
-const decision = z.object({ action: z.enum(["approved", "rejected", "needs_info"]), reason: z.string().trim().max(2000).default("") });
+import {application,details,binding,checkSubmission} from "./registration";
+const revision = z.number().int().positive();
+const decision = z.object({ revision, action: z.enum(["approved", "rejected", "needs_info"]), reason: z.string().trim().max(2000).default("") });
 
 @Controller("seller-applications")
 export class SellersController {
@@ -33,7 +30,7 @@ export class SellersController {
     const id = randomUUID();
     const result = await this.database.pool.query(
       "INSERT INTO seller_applications (id, seller_id, seller_type, details, status) VALUES ($1,$2,$3,$4,'draft') RETURNING *",
-      [id, user.id, data.sellerType, JSON.stringify({ name: data.name, description: data.description })],
+      [id, user.id, data.sellerType, JSON.stringify(details(data))],
     );
     return result.rows[0];
   }
@@ -56,8 +53,8 @@ export class SellersController {
 
   @Get(":id/evidence")
   async evidence(@Req() req: Request, @Param("id") id: string) {
-    await this.accessibleApplication(req, id);
-    return (await this.database.pool.query("SELECT id,filename,content_type,created_at FROM seller_application_evidence WHERE application_id=$1 ORDER BY created_at,id", [id])).rows;
+    const {application:row}=await this.accessibleApplication(req,id);
+    return (await this.database.pool.query("SELECT id,filename,content_type,created_at,purpose,binding FROM seller_application_evidence WHERE application_id=$1 ORDER BY created_at,id", [id])).rows.map(({binding:hash,...file})=>({...file,current:hash===binding(row)}));
   }
 
   @Get(":id/events")
@@ -70,7 +67,7 @@ export class SellersController {
   async uploadEvidence(@Req() req: Request, @Param("id") id: string, @Body() body: unknown) {
     const { user, application: record } = await this.accessibleApplication(req, id);
     if (user.role !== "seller" || !["draft", "needs_info", "rejected"].includes(record.status)) throw new ConflictException("Evidence cannot be changed in this status");
-    const data = parse(z.object({ filename: z.string().trim().min(1).max(200), content: z.string().max(7_000_000) }), body);
+    const data = parse(z.object({ revision, purpose:z.enum(["identity","authority","priority"]).default("identity"), filename: z.string().trim().min(1).max(200), content: z.string().max(7_000_000) }), body);
     const match = /^data:(image\/(?:jpeg|png|webp)|application\/pdf);base64,([A-Za-z0-9+/]+={0,2})$/.exec(data.content);
     if (!match) throw new BadRequestException("Choose a JPEG, PNG, WebP or PDF file");
     const bytes = Buffer.from(match[2], "base64");
@@ -85,9 +82,9 @@ export class SellersController {
     const client = await this.database.pool.connect();
     try {
       await client.query("BEGIN");
-      const locked = await client.query("SELECT status FROM seller_applications WHERE id=$1 AND seller_id=$2 FOR UPDATE", [id, user.id]);
-      if (!locked.rowCount || !["draft", "needs_info", "rejected"].includes(locked.rows[0].status)) throw new ConflictException("Evidence cannot be changed in this status");
-      const result = await client.query("INSERT INTO seller_application_evidence (id,application_id,uploaded_by,filename,content_type,ciphertext,nonce,auth_tag) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id,filename,content_type,created_at", [randomUUID(), id, user.id, data.filename.replace(/[\x00-\x1f\x7f/\\]/g, "_"), match[1], ciphertext, nonce, cipher.getAuthTag()]);
+      const locked = await client.query("SELECT * FROM seller_applications WHERE id=$1 AND seller_id=$2 FOR UPDATE", [id, user.id]);
+      if (!locked.rowCount || locked.rows[0].revision!==data.revision || !["draft", "needs_info", "rejected"].includes(locked.rows[0].status)) throw new ConflictException("Evidence cannot be changed in this status");
+      const result = await client.query("INSERT INTO seller_application_evidence (id,application_id,uploaded_by,filename,content_type,ciphertext,nonce,auth_tag,purpose,binding) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id,filename,content_type,created_at", [randomUUID(), id, user.id, data.filename.replace(/[\x00-\x1f\x7f/\\]/g, "_"), match[1], ciphertext, nonce, cipher.getAuthTag(),data.purpose,binding(locked.rows[0])]);
       await client.query("COMMIT");
       return result.rows[0];
     } catch (error) { await client.query("ROLLBACK"); throw error; } finally { client.release(); }
@@ -114,8 +111,8 @@ export class SellersController {
     const user = actor(req, ["seller"]);
     const data = parse(application.extend({ revision: z.number().int().positive() }), body);
     const result = await this.database.pool.query(
-      "UPDATE seller_applications SET seller_type=$1, details=$2, revision=revision+1, updated_at=now() WHERE id=$3 AND seller_id=$4 AND revision=$5 AND status IN ('draft','needs_info','rejected') RETURNING *",
-      [data.sellerType, JSON.stringify({ name: data.name, description: data.description }), id, user.id, data.revision],
+      "UPDATE seller_applications SET seller_type=$1, details=$2, priority_status=NULL,priority_reason=NULL, status=CASE WHEN status='rejected' THEN 'draft' ELSE status END, revision=revision+1, updated_at=now() WHERE id=$3 AND seller_id=$4 AND revision=$5 AND status IN ('draft','needs_info','rejected') RETURNING *",
+      [data.sellerType, JSON.stringify(details(data)), id, user.id, data.revision],
     );
     if (!result.rowCount) throw new ConflictException("Application changed or cannot be edited");
     return result.rows[0];
@@ -128,12 +125,15 @@ export class SellersController {
     const client = await this.database.pool.connect();
     try {
       await client.query("BEGIN");
+      const record=(await client.query("SELECT * FROM seller_applications WHERE id=$1 AND seller_id=$2 AND revision=$3 FOR UPDATE",[id,user.id,data.revision])).rows[0];
+      if(!record || !["draft","needs_info","rejected"].includes(record.status)) throw new ConflictException("Hồ sơ đã thay đổi.");
+      const evidenceIds=await checkSubmission(client,record);
       const result = await client.query(
-        "UPDATE seller_applications SET status='pending', revision=revision+1, updated_at=now() WHERE id=$1 AND seller_id=$2 AND revision=$3 AND status IN ('draft','needs_info','rejected') RETURNING *",
-        [id, user.id, data.revision],
+        "UPDATE seller_applications SET status='pending',decision_reason=NULL,priority_status=$4,priority_reason=NULL, revision=revision+1, updated_at=now() WHERE id=$1 AND seller_id=$2 AND revision=$3 AND status IN ('draft','needs_info','rejected') RETURNING *",
+        [id, user.id, data.revision,record.details.priority?"pending":null],
       );
       if (!result.rowCount) throw new ConflictException("Application changed or cannot be submitted");
-      await client.query("INSERT INTO seller_application_events (id,application_id,actor_id,kind,details) VALUES ($1,$2,$3,'submitted',$4)", [randomUUID(), id, user.id, JSON.stringify(result.rows[0])]);
+      await client.query("INSERT INTO seller_application_events (id,application_id,actor_id,kind,details) VALUES ($1,$2,$3,'submitted',$4)", [randomUUID(), id, user.id, JSON.stringify({...result.rows[0],evidenceIds,previousRevision:record.revision})]);
       await client.query("COMMIT");
       return result.rows[0];
     } catch (error) { await client.query("ROLLBACK"); throw error; } finally { client.release(); }
@@ -147,7 +147,12 @@ export class SellersController {
     const client = await this.database.pool.connect();
     try {
       await client.query("BEGIN");
-      const result = await client.query("UPDATE seller_applications SET status=$1,decision_reason=$2,revision=revision+1,updated_at=now() WHERE id=$3 AND status IN ('pending','appealed') RETURNING *", [data.action, data.reason || null, id]);
+      if(data.action==="approved"){
+       const row=(await client.query("SELECT * FROM seller_applications WHERE id=$1 FOR UPDATE",[id])).rows[0];
+       if(!row) throw new NotFoundException();
+       await checkSubmission(client,row);
+      }
+      const result = await client.query("UPDATE seller_applications SET status=$1,decision_reason=$2,revision=revision+1,updated_at=now() WHERE id=$3 AND revision=$4 AND status IN ('pending','appealed') RETURNING *", [data.action, data.reason || null, id,data.revision]);
       if (!result.rowCount) throw new ConflictException("Application is not awaiting review");
       await client.query("INSERT INTO seller_application_events (id,application_id,actor_id,kind,details) VALUES ($1,$2,$3,$4,$5)", [randomUUID(), id, user.id, data.action, JSON.stringify({ reason: data.reason })]);
       await client.query("INSERT INTO notifications (id,user_id,title,target) VALUES ($1,$2,$3,$4)", [randomUUID(), result.rows[0].seller_id, "Hồ sơ người bán có kết quả mới", "/review?focus=application-"+result.rows[0].id]);
@@ -156,16 +161,30 @@ export class SellersController {
     } catch (error) { await client.query("ROLLBACK"); throw error; } finally { client.release(); }
   }
 
+  @Post(":id/priority")
+ async priority(@Req() req:Request,@Param("id") id:string,@Body() body:unknown){
+ const user=actor(req,["reviewer"]);
+ const data=parse(z.object({revision,action:z.enum(["approved","rejected"]),reason:z.string().trim().min(1).max(500)}),body);
+ const db=await this.database.pool.connect();
+ try{
+ await db.query("BEGIN");
+ const result=await db.query("UPDATE seller_applications SET priority_status=$1,priority_reason=$2 WHERE id=$3 AND revision=$4 AND priority_status='pending' AND status IN ('pending','approved','appealed') RETURNING *",[data.action,data.reason,id,data.revision]);
+ if(!result.rowCount)throw new ConflictException("Không có yêu cầu ưu tiên đang chờ.");
+ await db.query("INSERT INTO seller_application_events(id,application_id,actor_id,kind,details) VALUES ($1,$2,$3,$4,$5)",[randomUUID(),id,user.id,"priority_"+data.action,JSON.stringify(data)]);
+ await db.query("COMMIT");return result.rows[0];
+ }catch(e){await db.query("ROLLBACK");throw e}finally{db.release()}
+ }
+
   @Post(":id/appeal")
   async appeal(@Req() req: Request, @Param("id") id: string, @Body() body: unknown) {
     const user = actor(req, ["seller"]);
-    const data = parse(z.object({ reason: z.string().trim().min(1).max(2000) }), body);
+    const data = parse(z.object({ revision, reason: z.string().trim().min(1).max(2000) }), body);
     const client = await this.database.pool.connect();
     try {
       await client.query("BEGIN");
-      const result = await client.query("UPDATE seller_applications SET status='appealed',revision=revision+1,updated_at=now() WHERE id=$1 AND seller_id=$2 AND status='rejected' RETURNING *", [id, user.id]);
+      const result = await client.query("UPDATE seller_applications SET status='appealed',revision=revision+1,updated_at=now() WHERE id=$1 AND seller_id=$2 AND revision=$3 AND status='rejected' RETURNING *", [id, user.id,data.revision]);
       if (!result.rowCount) throw new NotFoundException("Rejected application not found");
-      await client.query("INSERT INTO seller_application_events (id,application_id,actor_id,kind,details) VALUES ($1,$2,$3,'appealed',$4)", [randomUUID(), id, user.id, JSON.stringify(data)]);
+      await client.query("INSERT INTO seller_application_events (id,application_id,actor_id,kind,details) VALUES ($1,$2,$3,'appealed',$4)", [randomUUID(), id, user.id, JSON.stringify({...data,previousRevision:result.rows[0].revision-1})]);
       await client.query("COMMIT");
       return result.rows[0];
     } catch (error) { await client.query("ROLLBACK"); throw error; } finally { client.release(); }

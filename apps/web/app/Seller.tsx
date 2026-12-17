@@ -696,6 +696,9 @@ export default function Seller({
             <ChevronRight size={14} />
             <span>{sectionName}</span>
           </div>
+          {!helperMode && process.env.NODE_ENV==="development" && (
+            <p><a href="/review?focus=drafts">Mở bản nháp trên máy chủ và gửi duyệt</a></p>
+          )}
           {helperMode && (
             <div className="seller-banner seller-helper-banner">
               <Users size={20} />
@@ -997,7 +1000,7 @@ export default function Seller({
                     Đăng sản phẩm
                   </h1>
                   <p>
-                    Hoàn thành từng bước. Bản nháp được lưu khi bạn chỉnh sửa.
+                    Biểu mẫu này lưu nháp trên thiết bị. Để tiếp tục trên thiết bị khác, hãy tạo bản nháp trên máy chủ.
                   </p>
                 </div>
               </div>

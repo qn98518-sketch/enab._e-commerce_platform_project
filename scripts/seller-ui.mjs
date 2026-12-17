@@ -1,3 +1,4 @@
+import "./require-disposable.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -40,5 +41,24 @@ try {
   const publishedImage = await fetch(`${api}/product-images/${item.snapshot.image.slice(6)}`);
   assert.equal(publishedImage.status, 200);
   assert.equal(publishedImage.headers.get("content-type"), "image/jpeg");
+  await page.goto(base+"/seller",{waitUntil:"networkidle"});
+  await page.getByRole("button",{name:"Đăng sản phẩm",exact:true}).first().click();
+  await page.locator("#seller-field-name").fill(name+" retry");
+  await page.locator("#seller-field-category").selectOption({label:"Thực phẩm"});
+  await page.locator("#seller-field-description").fill("Sản phẩm thiếu chứng từ.");
+  const next=()=>page.getByRole("button",{name:"Tiếp tục",exact:true}).click();
+  await next();
+  await page.locator("#seller-field-image").setInputFiles("apps/web/public/tote.jpg");
+  await page.locator("#seller-field-alt").fill("Túi thử nghiệm");await next();
+  await page.locator("#seller-field-price").fill("1000");await page.locator("#seller-field-stock").fill("1");await next();
+  await page.getByRole("button",{name:"Gửi để duyệt"}).click();
+  await page.waitForURL(url=>url.pathname==="/review"&&url.searchParams.get("focus")?.startsWith("draft-"),{timeout:12000});
+  assert.equal(await page.getByLabel("Tên sản phẩm",{exact:true}).inputValue(),name+" retry");
+  await page.getByLabel("Danh mục",{exact:true}).selectOption("Thủ công");
+  await page.getByRole("button",{name:"Gửi phiên bản đã lưu để duyệt"}).click();
+  const retry=page.waitForResponse(r=>r.url().endsWith("/submit")&&r.request().method()==="POST");
+  await page.getByRole("button",{name:"Xác nhận gửi duyệt"}).click();
+  assert.ok((await retry).ok());
+  console.log("PASS legacy form failed submission recovered in original server draft");
   console.log("Seller UI: private image upload, pending submission and approved-image publication passed against PostgreSQL.");
 } finally { await browser.close(); }

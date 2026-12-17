@@ -24,6 +24,8 @@ test("HTTP routes enforce demo roles and protect support attachments", async () 
   memory.public.none(readFileSync("migrations/0008_help_articles.sql", "utf8"));
   memory.public.none(readFileSync("migrations/0009_support_context.sql", "utf8"));
   memory.public.none(readFileSync("migrations/0010_categories_origin.sql", "utf8"));
+  memory.public.none(readFileSync("migrations/0013_registration.sql","utf8"));
+  memory.public.none("ALTER TABLE product_drafts ADD COLUMN editor_step integer NOT NULL DEFAULT 1");
   const { Pool } = memory.adapters.createPg();
   const database = { pool: new Pool() };
   const module = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(Database).useValue(database).compile();
@@ -47,14 +49,15 @@ test("HTTP routes enforce demo roles and protect support attachments", async () 
     assert.equal((await api("/policies/acceptances", "buyer", "POST", { policyVersionIds: [policy.id] })).status, 201);
     assert.equal((await api("/payout-settings", "buyer")).status, 403);
     assert.equal((await api("/payout-settings", "seller", "POST", { bankName: "Ngân hàng mẫu", accountNumber: "12345678", confirmation: "XACNHAN" })).status, 400);
-    const payoutResponse = await api("/payout-settings", "seller", "POST", { bankName: "Ngân hàng mẫu", accountNumber: "TEST-12345678", confirmation: "XACNHAN" });
+    const {token}=await (await api("/payout-settings/reauth","seller","POST",{confirmation:"XACNHAN"})).json();
+    const payoutResponse = await api("/payout-settings", "seller", "POST", { bankName: "Ngân hàng mẫu", accountNumber: "TEST-12345678", token });
     assert.equal(payoutResponse.status, 201);
     const payout = await payoutResponse.json() as { account_last_four: string; accountNumber?: string };
     assert.equal(payout.account_last_four, "5678");
     assert.equal(payout.accountNumber, undefined);
     const applicationResponse = await api("/seller-applications", "seller", "POST", { sellerType: "individual", name: "Người bán mẫu" });
     const application = await applicationResponse.json() as { id: string };
-    const evidenceResponse = await api(`/seller-applications/${application.id}/evidence`, "seller", "POST", { filename: "evidence.pdf", content: `data:application/pdf;base64,${Buffer.from("%PDF-1.4\nFictional").toString("base64")}` });
+    const evidenceResponse = await api(`/seller-applications/${application.id}/evidence`, "seller", "POST", { revision:application.revision,filename: "evidence.pdf", content: `data:application/pdf;base64,${Buffer.from("%PDF-1.4\nFictional").toString("base64")}` });
     assert.equal(evidenceResponse.status, 201);
     const evidence = await evidenceResponse.json() as { id: string };
     assert.equal((await api(`/seller-applications/${application.id}/evidence/${evidence.id}`, "buyer")).status, 403);

@@ -1,3 +1,4 @@
+import "./require-disposable.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -25,10 +26,18 @@ try {
   await page.getByLabel(/Ảnh chính/).setInputFiles("apps/web/public/tote.jpg");
   await page.getByRole("img", { name: "Túi thử nghiệm" }).waitFor();
   await page.waitForFunction(() => { const button = [...document.querySelectorAll("button")].find((item) => item.textContent?.includes("Gửi phiên bản đã lưu để duyệt")); return button && !button.disabled; });
+  await page.locator("#draft-step-2").focus();
+  await page.getByText("Bước 2 · Ảnh sản phẩm").waitFor();
+  await page.locator("#edit-product").getByText("Đã lưu trên máy chủ thử nghiệm",{exact:true}).waitFor();
+  const stepSave=page.waitForResponse(r=>r.url().endsWith('/drafts/'+created.id+'/step')&&r.request().method()==='PATCH');
+  await page.getByLabel("Giá bán",{exact:true}).focus();
+  assert.equal((await stepSave).ok(),true);
   await page.reload({ waitUntil: "networkidle" });
   await page.locator("article", { has: page.getByRole("heading", { name, exact: true }) }).getByRole("button", { name: "Chỉnh sửa bản nháp" }).click();
   assert.equal(await page.getByLabel("Tên sản phẩm", { exact: true }).inputValue(), name);
   await page.getByRole("img", { name: "Túi thử nghiệm" }).waitFor();
+  await page.getByText("Bước 3 · Giá và tồn kho").waitFor();
+  assert.equal(await page.getByLabel("Giá bán",{exact:true}).inputValue(),"1000");
   const draftUrl = `${api}/drafts/${created.id}`;
   await page.route(draftUrl, (route) => route.abort());
   await page.getByLabel("Tên sản phẩm", { exact: true }).fill(`${name} ngoại tuyến`);
@@ -55,11 +64,13 @@ try {
   await page.getByRole("button", { name: "Gửi yêu cầu" }).click();
   const ticket = await (await ticketResponse).json();
   assert.equal(ticket.context.id, created.id);
+  assert.equal(ticket.context.step,"Thông tin sản phẩm");
   assert.equal((await fetch(api + "/drafts", { headers: { "x-demo-role": "reviewer" } })).status, 403);
   await page.goto(base + "/review", { waitUntil: "networkidle" });
   await page.locator("article", { has: page.getByRole("heading", { name: `${name} ngoại tuyến`, exact: true }) }).getByRole("button", { name: "Chỉnh sửa bản nháp" }).click();
   const submitted = page.waitForResponse((response) => response.url().endsWith(`/drafts/${created.id}/submit`) && response.request().method() === "POST");
   await page.getByRole("button", { name: "Gửi phiên bản đã lưu để duyệt" }).click();
+  await page.getByRole("button",{name:"Xác nhận gửi duyệt",exact:true}).click();
   assert.equal((await submitted).ok(), true);
   const publicProducts = await (await fetch(api + "/products")).json();
   assert.equal(publicProducts.some((product) => product.id === created.id), false);

@@ -37,7 +37,7 @@ const ticketStatus: Record<string, string> = {
 const problem =
   "Không kết nối được API thử nghiệm. Hãy chạy cơ sở dữ liệu và API trước.";
 
-type LocalOrder = { id: string; items: { shop: string }[] };
+type LocalOrder = { id: string; items: { shop: string; shopId?: string }[] };
 function orders() {
   return readLocal<LocalOrder[]>("enab.orders", []);
 }
@@ -48,7 +48,7 @@ async function linkOrder(id: string) {
     method: "POST",
     body: JSON.stringify({
       id,
-      shops: [...new Set(order.items.map((item) => item.shop))],
+      shops: [...new Set(order.items.map((item) => item.shopId || item.shop))],
     }),
   });
 }

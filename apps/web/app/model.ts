@@ -55,7 +55,7 @@ export const gateway: CatalogGateway = remote
         }
         return [...approved, ...catalogSchema.parse(read("published", [])), ...initial]
           .filter((product) => sampleShopActive || product.shop !== "Nhà Mây")
-          .map((product) => product.shop === "Nhà Mây" ? { ...product, shop: sampleShopName } : product);
+          .map((product) => product.shop === "Nhà Mây" ? { ...product, shopId:"demo-seller", shop: sampleShopName } : product);
       },
       async publish(p) {
         const item = productSchema.parse(p);

@@ -9,6 +9,7 @@ export const productSchema = z.object({
   alt: z.string().optional(),
   image: z.string().min(1),
   shop: z.string(),
+  shopId: z.string().optional(),
   category: z.string(),
   description: z.string(),
   stock: z.number().int().nonnegative(),
@@ -16,6 +17,8 @@ export const productSchema = z.object({
   sold: z.number(),
   made: z.boolean(),
   attributes: z.record(z.string(), z.string()).optional(),
+  sku: z.string().optional(),
+  origin: z.string().optional(),
   attributeLabels: z.record(z.string(), z.string()).optional(),
 });
 export type Product = z.infer<typeof productSchema>;

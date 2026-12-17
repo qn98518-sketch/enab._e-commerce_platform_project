@@ -2,7 +2,7 @@
 
 ## Installed locally for Lâm
 
-PostgreSQL 19 runs on 127.0.0.1 port 55439. The database enab_phase1 uses the supplied 2.0 schema. The separate enab_upgrade_test database contains fictional test records. The Drizzle demo, Docker volume and browser routes remain independent. Use a separate PowerShell 7.2+ terminal with ENAB_DEMO_MODE unset. Run from the repository root after pnpm install.
+PostgreSQL 19 runs on 127.0.0.1 port 55439. The database enab_phase1 uses the supplied 2.0 schema. The default test uses enab_v2_test for fictional records. The optional legacy rehearsal uses enab_upgrade_test. The Drizzle demo, Docker volume and browser routes remain independent. Use a separate PowerShell 7.2+ terminal with ENAB_DEMO_MODE unset. Run from the repository root after pnpm install.
 
 ```powershell
 ./backend/database/phase1/local.ps1 check
@@ -13,13 +13,21 @@ Use the same script with stop to shut down this cluster and start to bring it ba
 
 ## SQL paths
 
-| Starting point | Files in execution order |
-| --- | --- |
-| New database | [Fresh installation](sql/enab_GD1_PostgreSQL_v2.sql) |
-| Existing confirmed 1.0 database | Back up and rehearse restoration, then use [the upgrade](sql/enab_GD1_upgrade_v1_to_v2.sql) |
-| Disposable upgrade test | [Original 1.0](sql/enab_GD1_PostgreSQL.sql), then the upgrade |
+New installs and the default test use the [v2.0 installer](sql/enab_GD1_PostgreSQL_v2.sql), followed by [runtime grants](runtime-2.0.sql) and the [v2.0 verifier](contract/verify-2.0.sql). The test creates its database only when absent and adds unique fictional records each time. The demo API migrations are separate and must never run in a Phase 1 database.
 
-Keep the supplied SQL unchanged. Do not run both installers in one database. The test action initializes the upgrade database only if absent, then adds unique fictional records on each run. The schema owner applies [runtime grants](runtime-2.0.sql) after either installation path. The enab_access functions hold the row locks needed by the adapter without granting the runtime login direct updates to identities or conversations. The role is backend-only. It can read messages and permission records across accounts, so application authorization is essential.
+### Optional v1.0 upgrade rehearsal
+
+Only projects starting from v1.0 need the archived SQL pair. To rehearse an upgrade in a disposable database, supply a trusted directory containing the unchanged team files `enab_GD1_PostgreSQL.sql` and `enab_GD1_upgrade_v1_to_v2.sql`. The following example uses the original local document folder.
+
+```powershell
+./backend/database/phase1/local.ps1 test -LegacySqlDir "$HOME\Downloads\enab docs"
+```
+
+On first use the script creates enab_upgrade_test, installs v1.0, applies the upgrade, and runs the same grants and verification checks. Subsequent runs reuse that test database. For an existing v1.0 database, back up and rehearse restoration first. Use only the upgrade file on a confirmed v1.0 installation.
+
+### Permissions
+
+The enab_access functions hold the row locks needed by the adapter without granting the runtime login direct updates to identities or conversations. The role is backend-only. It can read messages and permission records across accounts, so application authorization is essential.
 
 The backend defaults to 2.1. Only explicit ENAB_SCHEMA_VERSION=2.0 on loopback enables the 2.0 path. The local script supplies that setting and a separate ENAB_DATABASE_URL. The [2.0 verifier](contract/verify-2.0.sql) checks 58 tables, 534 columns, three views and the required permission and invitation functions. Regenerate with Python 3.10+ using `python -B backend/database/phase1/contract/generate_v2.py`. The installed-schema tests cover listing edits, conflicts, audit records, message retries, shop suspension, locked accounts and denied direct writes. They use synthetic identities. No browser login is connected to this database.
 

@@ -1,3 +1,4 @@
+import "./require-disposable.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -116,6 +117,7 @@ try {
   const newPolicy = await request("/policies/drafts", "policy-owner", "POST", { policyKey: "terms", title: `Điều khoản mới ${unique}`, body: "Phiên bản thay đổi thử nghiệm.", version: `v-next-${unique}`, owner: "Đơn vị thử nghiệm", effectiveAt: new Date().toISOString() });
   await request(`/policies/${newPolicy.id}/approve`, "policy-owner", "POST");
   const nextApplication = await request("/seller-applications", "seller", "POST", { sellerType: "individual", name: `Hồ sơ mới ${unique}` });
+  await request("/seller-applications/"+nextApplication.id+"/evidence","seller","POST",{revision:nextApplication.revision,filename:"sample.pdf",content:"data:application/pdf;base64,JVBERi0xLjQK"});
   await seller.reload({ waitUntil: "networkidle" });
   const nextCard = seller.locator("article", { has: seller.getByRole("heading", { name: `Hồ sơ mới ${unique}` }) });
   await nextCard.getByRole("button", { name: "Gửi hồ sơ để duyệt" }).click();
@@ -144,6 +146,7 @@ try {
   assert.equal((await savedResponse).ok(), true);
   const resubmittedResponse = seller.waitForResponse((response) => response.url().includes(`/drafts/${draft.id}/submit`) && response.request().method() === "POST");
   await seller.getByRole("button", { name: "Gửi phiên bản đã lưu để duyệt" }).click();
+  await seller.getByRole("button",{name:"Xác nhận gửi duyệt",exact:true}).click();
   assert.equal((await resubmittedResponse).ok(), true);
   await reviewer.reload({ waitUntil: "networkidle" });
   await reviewer.getByLabel("Lý do khi yêu cầu bổ sung hoặc từ chối").fill("Cần điều chỉnh");
@@ -212,13 +215,13 @@ try {
   try {
     let profile = await request("/shops/profile", "seller");
     if (profile.pending) {
-      await request("/shops/demo-seller/profile/decision", "reviewer", "POST", { action: "rejected", reason: "Kết thúc thử nghiệm" });
+      await request("/shops/demo-seller/profile/decision", "reviewer", "POST", { revision:profile.pending_revision,action: "rejected", reason: "Kết thúc thử nghiệm" });
       profile = await request("/shops/profile", "seller");
     }
     if (profile.published.name !== "Nhà Mây" || profile.draft.name !== "Nhà Mây") {
       profile = await request("/shops/profile", "seller", "PATCH", { revision: profile.revision, data: { ...profile.draft, name: "Nhà Mây", introduction: "Gian hàng mẫu của enab." } });
       await request("/shops/profile/submit", "seller", "POST", { revision: profile.revision });
-      await request("/shops/demo-seller/profile/decision", "reviewer", "POST", { action: "approved" });
+      await request("/shops/demo-seller/profile/decision", "reviewer", "POST", { revision:profile.revision,action: "approved" });
     }
   } catch (error) { console.error("Could not restore the sample shop:", error.message); }
   await browser.close();
