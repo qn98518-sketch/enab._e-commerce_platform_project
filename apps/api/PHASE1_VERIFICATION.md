@@ -1,5 +1,11 @@
 # Nhãn hòa nhập và xác minh giai đoạn 1
 
+## Dữ liệu minh họa cho bản test
+
+Theo yêu cầu chủ dự án, `scripts/seed-inclusion-preview.sql` phân sáu sản phẩm mẫu đã có thành ba nhóm owned/benefit/made, mỗi nhóm hai sản phẩm. Cấu hình nằm trong `shop.profile.inclusion_preview` của gian hàng có `is_sample=true`. Có thể chạy lại mà không tạo thêm sản phẩm hoặc tài khoản.
+
+API công khai trả nhóm này qua trường riêng `sampleGroups`, chỉ giữ sản phẩm thuộc catalog công khai của chính gian hàng. UI luôn ghi “Dữ liệu mẫu · Chưa xác minh”, có nhãn mẫu trên từng thẻ. Đây là nhóm mô phỏng giao diện, không khẳng định tình trạng hoặc hoạt động của người bán/sản phẩm thực tế. Không tạo claim, bằng chứng, đồng thuận giả hoặc cấp thêm quyền xét duyệt. API `/products?made=1`, `visible_claim` và nhãn thật tiếp tục chỉ phản ánh kết quả xác minh thật.
+
 ## Đối chiếu yêu cầu
 
 | Mã | Hành vi |

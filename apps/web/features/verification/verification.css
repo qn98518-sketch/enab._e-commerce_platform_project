@@ -301,3 +301,100 @@
 .verification-store-card .verification-badge {
   justify-self: start;
 }
+.inclusion-samples {
+  margin: 24px 0;
+}
+.inclusion-samples-notice {
+  padding: 20px 24px;
+  border: 1px solid var(--control);
+  border-radius: 14px;
+  background: var(--aqua);
+  color: var(--ink);
+}
+.inclusion-samples-notice > strong {
+  font-size: 1rem;
+}
+.inclusion-samples-notice p {
+  margin: 8px 0 0;
+  max-width: 80ch;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.inclusion-sample-group {
+  margin: 28px 0;
+}
+.inclusion-sample-group > h2 {
+  font-size: 1.25rem;
+  margin: 0 0 16px;
+}
+.inclusion-sample-group > h2 span {
+  color: var(--muted);
+  font-weight: 400;
+}
+.inclusion-sample-products {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 20px;
+}
+.inclusion-sample-products article {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  min-width: 0;
+}
+.inclusion-sample-products .inclusion-sample-product {
+  display: grid;
+  color: var(--ink);
+  text-decoration: none;
+}
+.inclusion-sample-product img {
+  width: 100%;
+  height: 230px;
+  object-fit: contain;
+  background: white;
+  padding: 16px;
+}
+.inclusion-sample-product > div {
+  padding: 18px 20px 0;
+}
+.inclusion-sample-product h3 {
+  font-size: 1.125rem;
+  line-height: 1.4;
+  margin: 12px 0;
+}
+.inclusion-sample-tag {
+  display: inline-block;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  background: var(--canvas);
+  border: 1px solid var(--control);
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.inclusion-sample-detail {
+  display: block;
+  margin-top: 16px;
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: 0.875rem;
+}
+.inclusion-sample-products .inclusion-sample-shop {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 12px 20px 18px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-decoration: underline;
+}
+.inclusion-samples :focus-visible {
+  outline: 3px solid #175cd3;
+  outline-offset: -4px;
+}
+@media (max-width: 600px) {
+  .inclusion-samples-notice {
+    padding: 18px;
+  }
+}

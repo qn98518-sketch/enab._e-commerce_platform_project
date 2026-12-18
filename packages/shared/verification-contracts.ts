@@ -7,6 +7,30 @@ export const claimKinds = [
   "benefit",
 ] as const;
 export const claimKind = z.enum(claimKinds);
+// Preview groupings never participate in claim validation or authorization.
+export const sampleInclusionKind = z.enum(["owned", "benefit", "made"]);
+export const sampleInclusionConfig = z
+  .object({
+    version: z.literal(1),
+    groups: z
+      .array(
+        z
+          .object({
+            kind: sampleInclusionKind,
+            productIds: z.array(z.string().min(1).max(100)).min(1).max(12),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(3),
+  })
+  .strict();
+export type SampleInclusionGroup = {
+  kind: z.infer<typeof sampleInclusionKind>;
+  shopId: string;
+  shopName: string;
+  productIds: string[];
+};
 const text = (max: number) =>
   z
     .string()

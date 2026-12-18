@@ -123,6 +123,7 @@ import {
   VerifiedShop,
   ShopVerifications,
   LabelBadge,
+  MadeSampleProducts,
 } from "@/features/verification/PublicVerification";
 import { VerificationReport } from "@/features/verification/VerificationReport";
 import VerificationReview from "@/features/verification/VerificationReview";
@@ -1029,10 +1030,9 @@ function Listing({
     else p.delete(key);
     return p.size ? path + "?" + p : path;
   }
-  const matching = scope.filter(
+  const matchingBase = scope.filter(
     (p) =>
       (path !== "/saved" || fav.includes(p.id)) &&
-      (!made || p.made) &&
       (!cat || p.category === cat) &&
       p.price >= Number(min) &&
       p.price <= limit &&
@@ -1041,6 +1041,7 @@ function Listing({
       (!params.get("rating") || p.rating >= Number(params.get("rating"))) &&
       (!params.has("stock") || p.stock > 0),
   );
+  const matching = matchingBase.filter((p) => !made || p.made);
   const supportsNeeds = path === "/products" && !tab;
   const selectedNeed = supportsNeeds ? params.get("need") : null;
   const needOptions = supportsNeeds ? availableNeeds(matching) : [];
@@ -1356,7 +1357,9 @@ function Listing({
                 <SlidersHorizontal size={18} />
                 Bộ lọc
               </button>
-              <span role="status">{all.length} sản phẩm</span>
+              <span role="status">
+                {all.length} {made ? "sản phẩm đã xác minh" : "sản phẩm"}
+              </span>
               <select
                 aria-label="Sắp xếp"
                 value={
@@ -1382,32 +1385,43 @@ function Listing({
             {all.length ? (
               <Cards items={all.slice((page - 1) * 12, page * 12)} />
             ) : (
-              <EmptyState
-                icon={Search}
-                title={
+              <MadeSampleProducts
+                products={
                   made
-                    ? "Chưa có sản phẩm phù hợp với nhãn này"
-                    : q || params.size
-                      ? "Chưa tìm thấy sản phẩm phù hợp"
-                      : "Chưa có sản phẩm được công bố"
+                    ? selectedNeed
+                      ? matchingBase.filter((p) => matchesNeed(p, selectedNeed))
+                      : matchingBase
+                    : []
                 }
-                description={
-                  min && Number(min) > limit
-                    ? "Giá tối thiểu phải nhỏ hơn hoặc bằng giá tối đa."
-                    : made
-                      ? "Hiện chưa có sản phẩm có nhãn NKT sản xuất đang được công khai. Bạn có thể xem những sản phẩm khác hoặc tìm hiểu ý nghĩa của nhãn."
-                      : "Hãy thử từ khóa ngắn hơn, thay đổi bộ lọc hoặc khám phá các sản phẩm khác trên enab."
-                }
-                actions={
-                  made
-                    ? [
-                        { label: "Xem tất cả sản phẩm", href: "/products" },
-                        { label: "Tìm hiểu nhãn", href: "/trust?id=made" },
-                      ]
-                    : [
-                        { label: "Xem tất cả sản phẩm", href: "/products" },
-                        { label: "Khám phá danh mục", href: "/categories" },
-                      ]
+                fallback={
+                  <EmptyState
+                    icon={Search}
+                    title={
+                      made
+                        ? "Chưa có sản phẩm phù hợp với nhãn này"
+                        : q || params.size
+                          ? "Chưa tìm thấy sản phẩm phù hợp"
+                          : "Chưa có sản phẩm được công bố"
+                    }
+                    description={
+                      min && Number(min) > limit
+                        ? "Giá tối thiểu phải nhỏ hơn hoặc bằng giá tối đa."
+                        : made
+                          ? "Hiện chưa có sản phẩm có nhãn NKT sản xuất đang được công khai. Bạn có thể xem những sản phẩm khác hoặc tìm hiểu ý nghĩa của nhãn."
+                          : "Hãy thử từ khóa ngắn hơn, thay đổi bộ lọc hoặc khám phá các sản phẩm khác trên enab."
+                    }
+                    actions={
+                      made
+                        ? [
+                            { label: "Xem tất cả sản phẩm", href: "/products" },
+                            { label: "Tìm hiểu nhãn", href: "/trust?id=made" },
+                          ]
+                        : [
+                            { label: "Xem tất cả sản phẩm", href: "/products" },
+                            { label: "Khám phá danh mục", href: "/categories" },
+                          ]
+                    }
+                  />
                 }
               />
             )}
@@ -2261,6 +2275,7 @@ export default function Marketplace({
             ].includes(path) ? (
             <VerificationDirectory
               key={route}
+              products={products}
               kind={
                 path === "/inclusive/owned"
                   ? "owned"

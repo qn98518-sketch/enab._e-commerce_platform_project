@@ -27,6 +27,7 @@ import {
 import { consentSchema, idSchema } from "@enab/shared/account";
 import { createAuthGuard, type AuthRequest } from "./auth-context";
 import { validate } from "./account";
+import { publicSampleGroups } from "./sample-inclusion";
 type Client = Pool | PoolClient;
 function invalid(field: string, message: string): never {
   throw new BadRequestException({ message, fields: [{ field, message }] });
@@ -56,12 +57,24 @@ export function publicVerificationController(pool: Pool) {
           `SELECT s.id,s.name,s.description FROM enab.shop s WHERE EXISTS(SELECT FROM enab.visible_claim v WHERE v.shop_id=s.id AND v.sku_id IS NULL) ORDER BY s.name,s.id`,
         )
       ).rows;
+      const sampleGroups = publicSampleGroups(
+        (
+          await pool.query(`
+        SELECT s.id,s.name,(s.profile->>'is_sample'='true') AS is_sample,
+          s.profile->'inclusion_preview' AS preview,
+          (SELECT array_agg(coalesce(k.legacy_id,k.id::text)) FROM enab.catalog k WHERE k.shop_id=s.id) AS product_ids
+        FROM enab.shop s WHERE s.status='active' AND s.profile->>'is_sample'='true'
+          AND s.profile ? 'inclusion_preview'
+      `)
+        ).rows,
+      );
       return {
         serverTime: new Date().toISOString(),
         labels: labelDefinitions,
         policy: await verificationPolicy(pool),
         claims,
         shops,
+        sampleGroups,
       };
     }
   }

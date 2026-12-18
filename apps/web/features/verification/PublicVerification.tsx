@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, Store, Info } from "lucide-react";
 import EmptyState from "@/features/marketplace/EmptyState";
 import {
@@ -7,7 +7,9 @@ import {
   validClaim,
   type PublicClaim,
   type ClaimKind,
+  type SampleInclusionGroup,
 } from "@enab/shared/verification";
+import { money, type Product } from "@/features/catalog/model";
 import { verificationRequest } from "./api";
 import { VerificationReport } from "./VerificationReport";
 import "./verification.css";
@@ -15,13 +17,15 @@ export type PublicVerificationData = {
   serverTime: string;
   claims: PublicClaim[];
   shops: { id: string; name: string; description: string | null }[];
+  sampleGroups?: SampleInclusionGroup[];
   policy: { id: string; version: number; title: string; body: string } | null;
 };
-export function usePublicVerification() {
+export function usePublicVerification(enabled = true) {
   const [data, setData] = useState<PublicVerificationData>(),
     [error, setError] = useState(""),
     [revision, setRevision] = useState(0);
   useEffect(() => {
+    if (!enabled) return;
     let live = true;
     const refresh = () => {
       void verificationRequest<PublicVerificationData>(
@@ -51,7 +55,7 @@ export function usePublicVerification() {
       clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
-  }, [revision]);
+  }, [revision, enabled]);
   return { data, error, retry: () => setRevision((x) => x + 1) };
 }
 export function LabelBadge({
@@ -124,8 +128,10 @@ export function ShopVerifications({ shopId }: { shopId: string }) {
 }
 export function VerificationDirectory({
   kind,
+  products,
 }: {
   kind?: "owned" | "benefit";
+  products: Product[];
 }) {
   const { data, error, retry } = usePublicVerification();
   const claims =
@@ -139,6 +145,13 @@ export function VerificationDirectory({
     ) ?? [];
   const shops =
     data?.shops.filter((s) => claims.some((c) => c.shopId === s.id)) ?? [];
+  const sampleGroups = (data?.sampleGroups ?? []).filter(
+    (g) =>
+      (!kind || g.kind === kind) &&
+      products.some(
+        (p) => p.shopId === g.shopId && g.productIds.includes(p.id),
+      ),
+  );
   return (
     <section className="verification-page verification-directory">
       <a className="verification-directory-back" href="/">
@@ -178,19 +191,21 @@ export function VerificationDirectory({
       {!data ? (
         <Loading {...{ error, retry }} />
       ) : !shops.length ? (
-        <EmptyState
-          icon={Store}
-          title={
-            kind
-              ? "Chưa có gian hàng phù hợp với nhãn này"
-              : "Chưa có gian hàng được công bố tại đây"
-          }
-          description="Hiện chưa có gian hàng có nhãn phù hợp đang được công khai. Bạn vẫn có thể khám phá sản phẩm hoặc xem các gian hàng khác trên enab."
-          actions={[
-            { label: "Khám phá sản phẩm", href: "/products" },
-            { label: "Xem tất cả gian hàng", href: "/stores" },
-          ]}
-        />
+        sampleGroups.length ? null : (
+          <EmptyState
+            icon={Store}
+            title={
+              kind
+                ? "Chưa có gian hàng phù hợp với nhãn này"
+                : "Chưa có gian hàng được công bố tại đây"
+            }
+            description="Hiện chưa có gian hàng có nhãn phù hợp đang được công khai. Bạn vẫn có thể khám phá sản phẩm hoặc xem các gian hàng khác trên enab."
+            actions={[
+              { label: "Khám phá sản phẩm", href: "/products" },
+              { label: "Xem tất cả gian hàng", href: "/stores" },
+            ]}
+          />
+        )
       ) : (
         <div className="verification-grid">
           {shops.map((s) => (
@@ -221,6 +236,7 @@ export function VerificationDirectory({
           ))}
         </div>
       )}
+      <InclusionSamples groups={sampleGroups} products={products} />
       <aside className="verification-directory-note">
         <Info size={22} aria-hidden="true" />
         <div>
@@ -233,6 +249,92 @@ export function VerificationDirectory({
         </div>
       </aside>
     </section>
+  );
+}
+function InclusionSamples({
+  groups,
+  products,
+}: {
+  groups: SampleInclusionGroup[];
+  products: Product[];
+}) {
+  if (!groups.length) return null;
+  return (
+    <section
+      className="inclusion-samples"
+      aria-label="Sản phẩm minh họa để thử nghiệm"
+    >
+      <div className="inclusion-samples-notice">
+        <strong>Dữ liệu mẫu · Chưa xác minh</strong>
+        <p>
+          Các nhóm dưới đây chỉ mô phỏng giao diện để thử nghiệm, không phải kết
+          quả xác minh về người bán hay sản phẩm. Giá và tồn kho mang tính minh
+          họa.
+        </p>
+      </div>
+      {groups.map((group) => (
+        <section
+          key={group.shopId + group.kind}
+          className="inclusion-sample-group"
+        >
+          <h2>
+            {labelDefinitions[group.kind].name} <span>· Minh họa</span>
+          </h2>
+          <div className="inclusion-sample-products">
+            {products
+              .filter(
+                (p) =>
+                  p.shopId === group.shopId && group.productIds.includes(p.id),
+              )
+              .map((p) => (
+                <article key={p.id}>
+                  <a
+                    className="inclusion-sample-product"
+                    href={"/product/" + encodeURIComponent(p.id)}
+                  >
+                    <img src={p.image} alt={p.alt || p.name} loading="lazy" />
+                    <div>
+                      <span className="inclusion-sample-tag">Sản phẩm mẫu</span>
+                      <h3>{p.name}</h3>
+                      <strong>{money(p.price)}</strong>
+                      <span className="inclusion-sample-detail">
+                        Xem sản phẩm →
+                      </span>
+                    </div>
+                  </a>
+                  <a
+                    className="inclusion-sample-shop"
+                    href={"/store?shopId=" + encodeURIComponent(group.shopId)}
+                  >
+                    {group.shopName}
+                  </a>
+                </article>
+              ))}
+          </div>
+        </section>
+      ))}
+    </section>
+  );
+}
+export function MadeSampleProducts({
+  products,
+  fallback,
+}: {
+  products: Product[];
+  fallback: ReactNode;
+}) {
+  const { data } = usePublicVerification(products.length > 0);
+  const groups = (data?.sampleGroups ?? []).filter(
+    (g) =>
+      g.kind === "made" &&
+      products.some(
+        (p) => p.shopId === g.shopId && g.productIds.includes(p.id),
+      ),
+  );
+  return groups.length && products.length ? (
+    <InclusionSamples groups={groups} products={products} />
+  ) : (
+    fallback
   );
 }
 export function VerificationCenter({ params }: { params: URLSearchParams }) {
