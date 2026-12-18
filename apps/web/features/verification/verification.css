@@ -4,6 +4,113 @@
   padding: 28px 24px 60px;
   color: var(--ink, #102c2a);
 }
+.verification-directory {
+  max-width: 1328px;
+  padding-block: 28px 48px;
+}
+.verification-directory .verification-directory-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--teal);
+  font-size: 0.875rem;
+}
+.verification-directory-heading {
+  margin-block: 16px 28px;
+  max-width: 76ch;
+}
+.verification-directory-heading .verification-directory-kicker {
+  margin: 0 0 10px;
+  color: var(--teal);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.verification-directory .verification-directory-heading h1 {
+  margin: 0 0 16px;
+  font-size: 2.5rem;
+  line-height: 1.25;
+}
+.verification-directory-heading > p:last-child {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.125rem;
+}
+.verification-directory-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+.verification-directory .verification-directory-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 1px solid var(--control);
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--teal);
+  background: white;
+}
+.verification-directory-nav a:hover {
+  background: var(--aqua);
+}
+.verification-directory-nav a[aria-current] {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: white;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.verification-directory-note {
+  display: flex;
+  gap: 14px;
+  padding: 24px;
+  background: var(--aqua);
+  border-radius: 16px;
+  color: var(--teal);
+}
+.verification-directory-note > svg {
+  flex: none;
+  margin-top: 3px;
+}
+.verification-directory .verification-directory-note h2 {
+  font-size: 1rem;
+  margin: 0 0 8px;
+}
+.verification-directory-note p {
+  margin: 0 0 10px;
+  color: var(--muted);
+  max-width: 80ch;
+  font-size: 0.875rem;
+}
+.verification-directory-note a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .verification-directory .verification-directory-heading h1 {
+    font-size: 1.75rem;
+  }
+  .verification-directory-heading > p:last-child {
+    font-size: 1rem;
+  }
+  .verification-directory-note {
+    padding: 20px;
+  }
+}
+.verification-page.verification-directory :focus-visible {
+  outline: 3px solid #175cd3;
+  outline-offset: 4px;
+}
 .verification-page h1 {
   font-size: clamp(1.8rem, 4vw, 2.6rem);
   line-height: 1.2;

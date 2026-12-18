@@ -5,7 +5,7 @@ Start in the folder for the feature you are changing. The URL structure is indep
 | Folder | What belongs here |
 | --- | --- |
 | [app](app) | Next.js layout, page entry and product API route |
-| [features/marketplace](features/marketplace) | Marketplace shell, homepage, navigation, listing and product views |
+| [features/marketplace](features/marketplace) | Marketplace shell, homepage, navigation, listing/product views and shared EmptyState presentation for public discovery lists |
 | [features/catalog](features/catalog) | Catalog gateway, shops, ranking and category helpers. Sample products, taxonomy and specifications live in [data](features/catalog/data). |
 | [features/discovery](features/discovery) | Stories, collections and shopping needs. Story records live in [data](features/discovery/data). |
 | [features/verification](features/verification) | Public labels, directories, reports, seller claims, scoped review/assignment and accessible field errors |

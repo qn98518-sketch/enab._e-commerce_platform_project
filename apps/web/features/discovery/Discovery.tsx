@@ -33,6 +33,7 @@ import {
 import specs from "@/features/catalog/data/specs.json";
 import { needHref, type shoppingNeeds } from "./shoppingNeeds";
 import "./discovery.css";
+import EmptyState from "@/features/marketplace/EmptyState";
 import {
   vouchers as voucherOffers,
   isVoucherExpired,
@@ -50,12 +51,15 @@ export function CollectionGrid({
 }) {
   if (!items.length)
     return (
-      <p>
-        Chưa có bộ sưu tập đang công bố.{" "}
-        <a className="ds-link" href="/categories">
-          Khám phá danh mục
-        </a>
-      </p>
+      <EmptyState
+        icon={Package}
+        title="Chưa có bộ sưu tập được công bố"
+        description="Trong lúc này, bạn có thể tìm sản phẩm theo danh mục hoặc khám phá các gian hàng trên enab."
+        actions={[
+          { label: "Khám phá danh mục", href: "/categories" },
+          { label: "Xem gian hàng", href: "/stores" },
+        ]}
+      />
     );
   return (
     <div className="ds-collections">
@@ -106,14 +110,28 @@ export function StoryGrid({
       ))}
     </div>
   ) : (
-    <p role="status">
-      Chưa có câu chuyện phù hợp.{" "}
-      {q && hasPublishedStories && (
-        <a className="ds-link" href="/stories">
-          Xem tất cả câu chuyện
-        </a>
-      )}
-    </p>
+    <EmptyState
+      icon={BookOpen}
+      title={
+        q
+          ? "Chưa tìm thấy câu chuyện phù hợp"
+          : "Chưa có câu chuyện được công bố"
+      }
+      description={
+        q
+          ? "Thử một từ khóa khác hoặc xem những câu chuyện làm nghề đã được chia sẻ trên enab."
+          : "Bạn có thể khám phá sản phẩm và tìm hiểu thêm về các gian hàng trong lúc này."
+      }
+      actions={[
+        {
+          label:
+            q && hasPublishedStories
+              ? "Xem tất cả câu chuyện"
+              : "Khám phá sản phẩm",
+          href: q && hasPublishedStories ? "/stories" : "/products",
+        },
+      ]}
+    />
   );
 }
 export function StoryDetail({
@@ -486,7 +504,15 @@ export function Directory({
     return (
       <>
         <h1>Tất cả danh mục</h1>
-        <p role="status">Chưa có danh mục đang hoạt động.</p>
+        <EmptyState
+          icon={Package}
+          title="Chưa có danh mục để hiển thị"
+          description="Bạn có thể xem tất cả sản phẩm hoặc ghé thăm các gian hàng trên enab."
+          actions={[
+            { label: "Xem tất cả sản phẩm", href: "/products" },
+            { label: "Xem gian hàng", href: "/stores" },
+          ]}
+        />
       </>
     );
   }
@@ -519,7 +545,16 @@ export function Directory({
       {q.trim() ? (
         <>
           <p role="status">{matches.length} danh mục phù hợp</p>
-          <div className="ds-branches">{matches.map(item)}</div>
+          {matches.length ? (
+            <div className="ds-branches">{matches.map(item)}</div>
+          ) : (
+            <EmptyState
+              icon={Package}
+              title="Chưa tìm thấy danh mục phù hợp"
+              description="Hãy thử tên danh mục khác hoặc quay lại danh sách để tiếp tục khám phá."
+              actions={[{ label: "Xem tất cả danh mục", href: "/categories" }]}
+            />
+          )}
         </>
       ) : (
         <div className="ds-directory">

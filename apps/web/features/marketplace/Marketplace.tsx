@@ -89,6 +89,7 @@ import {
 import SellerEntry from "@/features/seller/SellerEntry";
 import Checkout from "@/features/checkout/Checkout";
 import ShoppingAccess from "@/features/checkout/ShoppingAccess";
+import EmptyState from "./EmptyState";
 import Portals from "@/features/portals/Portals";
 import {
   HomeClose,
@@ -881,19 +882,28 @@ function Stores({ names }: { names: string[] }) {
       ))}
     </div>
   ) : (
-    <Empty />
+    <EmptyState
+      icon={Store}
+      title="Chưa có gian hàng phù hợp"
+      description="Bạn có thể thử từ khóa khác hoặc tiếp tục khám phá những sản phẩm đang có trên enab."
+      actions={[
+        { label: "Khám phá sản phẩm", href: "/products" },
+        { label: "Xem tất cả gian hàng", href: "/stores" },
+      ]}
+    />
   );
 }
 function Empty() {
   return (
-    <div className="surface blank">
-      <Search size={32} />
-      <h2>Chưa tìm thấy kết quả</h2>
-      <p>Thử từ khóa khác hoặc bỏ bớt bộ lọc.</p>
-      <a href="/products" className="cta">
-        Xem mọi sản phẩm
-      </a>
-    </div>
+    <EmptyState
+      icon={Search}
+      title="Chưa tìm thấy nội dung phù hợp"
+      description="Bạn có thể tiếp tục khám phá sản phẩm hoặc ghé thăm các gian hàng trên enab."
+      actions={[
+        { label: "Khám phá sản phẩm", href: "/products" },
+        { label: "Xem gian hàng", href: "/stores" },
+      ]}
+    />
   );
 }
 function Crumb({
@@ -1330,13 +1340,12 @@ function Listing({
         all.length ? (
           <Cards items={all} />
         ) : (
-          <div className="surface blank">
-            <Heart />
-            <h2>Chưa có sản phẩm yêu thích</h2>
-            <a href="/products" className="cta">
-              Khám phá sản phẩm
-            </a>
-          </div>
+          <EmptyState
+            icon={Heart}
+            title="Chưa có sản phẩm yêu thích"
+            description="Chạm vào biểu tượng trái tim trên sản phẩm bạn quan tâm để lưu lại và xem sau."
+            actions={[{ label: "Khám phá sản phẩm", href: "/products" }]}
+          />
         )
       ) : (
         <div className="listing">
@@ -1373,22 +1382,34 @@ function Listing({
             {all.length ? (
               <Cards items={all.slice((page - 1) * 12, page * 12)} />
             ) : (
-              <div className="surface blank">
-                <h2>Không tìm thấy sản phẩm</h2>
-                <p>
-                  {min && Number(min) > limit
+              <EmptyState
+                icon={Search}
+                title={
+                  made
+                    ? "Chưa có sản phẩm phù hợp với nhãn này"
+                    : q || params.size
+                      ? "Chưa tìm thấy sản phẩm phù hợp"
+                      : "Chưa có sản phẩm được công bố"
+                }
+                description={
+                  min && Number(min) > limit
                     ? "Giá tối thiểu phải nhỏ hơn hoặc bằng giá tối đa."
-                    : "Thử từ khóa khác hoặc điều chỉnh bộ lọc."}
-                </p>
-                <div className="ds-row">
-                  <button className="cta outline" onClick={clearFilters}>
-                    Bỏ các điều kiện lọc
-                  </button>
-                  <a className="cta" href="/categories">
-                    Xem danh mục
-                  </a>
-                </div>
-              </div>
+                    : made
+                      ? "Hiện chưa có sản phẩm có nhãn NKT sản xuất đang được công khai. Bạn có thể xem những sản phẩm khác hoặc tìm hiểu ý nghĩa của nhãn."
+                      : "Hãy thử từ khóa ngắn hơn, thay đổi bộ lọc hoặc khám phá các sản phẩm khác trên enab."
+                }
+                actions={
+                  made
+                    ? [
+                        { label: "Xem tất cả sản phẩm", href: "/products" },
+                        { label: "Tìm hiểu nhãn", href: "/trust?id=made" },
+                      ]
+                    : [
+                        { label: "Xem tất cả sản phẩm", href: "/products" },
+                        { label: "Khám phá danh mục", href: "/categories" },
+                      ]
+                }
+              />
             )}
             {all.length > 12 && (
               <nav className="pages" aria-label="Phân trang">
@@ -1837,7 +1858,14 @@ function DiscoveryPage({
             </>
           ) : (
             (!categoryPage || node) && (
-              <p role="status">Chưa có sản phẩm trong danh mục này.</p>
+              <EmptyState
+                title="Danh mục này chưa có sản phẩm"
+                description="Bạn có thể khám phá các danh mục khác hoặc xem tất cả sản phẩm đang có trên enab."
+                actions={[
+                  { label: "Xem tất cả sản phẩm", href: "/products" },
+                  { label: "Khám phá danh mục", href: "/categories" },
+                ]}
+              />
             )
           )}
         </>

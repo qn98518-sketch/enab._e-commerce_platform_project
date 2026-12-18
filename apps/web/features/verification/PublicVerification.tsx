@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import { ArrowLeft, Store, Info } from "lucide-react";
+import EmptyState from "@/features/marketplace/EmptyState";
 import {
   labelDefinitions,
   validClaim,
@@ -138,24 +140,57 @@ export function VerificationDirectory({
   const shops =
     data?.shops.filter((s) => claims.some((c) => c.shopId === s.id)) ?? [];
   return (
-    <section className="verification-page">
-      <a href="/">Trang chủ</a>
-      <h1>{kind ? labelDefinitions[kind].name : "Mua sắm hòa nhập"}</h1>
-      <p>
-        {kind
-          ? labelDefinitions[kind].limits
-          : "Khám phá gian hàng có nhãn đang được công khai và sản phẩm được xét duyệt cho đúng SKU."}
-      </p>
-      <nav className="verification-actions">
-        <a href="/inclusive/owned">NKT làm chủ</a>
-        <a href="/inclusive/benefiting">Doanh nghiệp Vì NKT</a>
+    <section className="verification-page verification-directory">
+      <a className="verification-directory-back" href="/">
+        <ArrowLeft size={16} aria-hidden="true" />
+        Trang chủ
+      </a>
+      <header className="verification-directory-heading">
+        <p className="verification-directory-kicker">Khám phá enab.</p>
+        <h1>{kind ? labelDefinitions[kind].name : "Mua sắm hòa nhập"}</h1>
+        <p>
+          {kind
+            ? labelDefinitions[kind].limits
+            : "Kết nối với các gian hàng hòa nhập và tìm hiểu những nhãn xác minh trên enab."}
+        </p>
+      </header>
+      <nav
+        className="verification-directory-nav"
+        aria-label="Khám phá theo nhãn"
+      >
+        <a href="/inclusive" aria-current={!kind ? "page" : undefined}>
+          Tất cả
+        </a>
+        <a
+          href="/inclusive/owned"
+          aria-current={kind === "owned" ? "page" : undefined}
+        >
+          NKT làm chủ
+        </a>
+        <a
+          href="/inclusive/benefiting"
+          aria-current={kind === "benefit" ? "page" : undefined}
+        >
+          Doanh nghiệp Vì NKT
+        </a>
         <a href="/products?made=1">NKT sản xuất</a>
-        <a href="/trust">Hiểu các nhãn</a>
       </nav>
       {!data ? (
         <Loading {...{ error, retry }} />
       ) : !shops.length ? (
-        <p role="status">Chưa có gian hàng phù hợp với nhãn đang hiệu lực.</p>
+        <EmptyState
+          icon={Store}
+          title={
+            kind
+              ? "Chưa có gian hàng phù hợp với nhãn này"
+              : "Chưa có gian hàng được công bố tại đây"
+          }
+          description="Hiện chưa có gian hàng có nhãn phù hợp đang được công khai. Bạn vẫn có thể khám phá sản phẩm hoặc xem các gian hàng khác trên enab."
+          actions={[
+            { label: "Khám phá sản phẩm", href: "/products" },
+            { label: "Xem tất cả gian hàng", href: "/stores" },
+          ]}
+        />
       ) : (
         <div className="verification-grid">
           {shops.map((s) => (
@@ -186,6 +221,17 @@ export function VerificationDirectory({
           ))}
         </div>
       )}
+      <aside className="verification-directory-note">
+        <Info size={22} aria-hidden="true" />
+        <div>
+          <h2>Hiểu đúng về nhãn xác minh</h2>
+          <p>
+            Nhãn chỉ hiển thị khi được duyệt, còn hiệu lực và người bán đồng ý
+            công khai. Mỗi loại nhãn có phạm vi và ý nghĩa riêng.
+          </p>
+          <a href="/trust">Tìm hiểu các nhãn trên enab.</a>
+        </div>
+      </aside>
     </section>
   );
 }
