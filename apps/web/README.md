@@ -13,7 +13,7 @@ Start in the folder for the feature you are changing. The URL structure is indep
 | [features/checkout](features/checkout) | Prototype checkout, server-clock voucher checks and fresh account/address/payment preflight |
 | [features/seller](features/seller) | Seller entry, access state, dashboard and workspace |
 | [features/business](features/business) | Business catalog and guide. Quotation requests and follow-up live in [quotes](features/business/quotes). |
-| [features/portals](features/portals) | Portal routing, shared portal UI and extensions |
+| [features/portals](features/portals) | Portal routing, shared portal UI, authenticated Supabase inbox/notifications via API, and extensions |
 | [features/information](features/information) | Information and policy pages |
 | [lib/auth](lib/auth) | Supabase session lifecycle, expiry and recovery form state |
 | [lib/api-origin.mjs](lib/api-origin.mjs) | Validate HTTPS backend URLs or the exact same-origin /api/backend route |

@@ -9,5 +9,9 @@
     "declaration": true,
     "outDir": "dist"
   },
-  "include": ["account-contracts.ts", "verification-contracts.ts"]
+  "include": [
+    "account-contracts.ts",
+    "verification-contracts.ts",
+    "inbox-contracts.ts"
+  ]
 }

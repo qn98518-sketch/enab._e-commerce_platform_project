@@ -70,7 +70,7 @@ export const preferencesSchema = z
   .object({ accessibility: accessibilitySchema })
   .strict();
 export const channelSchema = z.enum(["in_app", "email"]);
-export const topicSchema = z.enum(["orders", "marketing"]);
+export const topicSchema = z.enum(["orders", "messages", "marketing"]);
 export const notificationSchema = z
   .object({
     preferences: z
@@ -83,13 +83,26 @@ export const notificationSchema = z
           })
           .strict(),
       )
-      .length(4),
+      .min(4)
+      .max(5),
     contentId: z.uuid(),
   })
   .strict()
   .refine(
     (x) =>
-      new Set(x.preferences.map((p) => p.topic + ":" + p.channel)).size === 4,
+      new Set(x.preferences.map((p) => p.topic + ":" + p.channel)).size ===
+        x.preferences.length &&
+      [
+        "orders:in_app",
+        "orders:email",
+        "marketing:in_app",
+        "marketing:email",
+      ].every((key) =>
+        x.preferences.some((p) => p.topic + ":" + p.channel === key),
+      ) &&
+      x.preferences.every(
+        (p) => p.topic !== "messages" || p.channel === "in_app",
+      ),
     { message: "Tùy chọn thông báo bị trùng." },
   );
 export const consentSchema = z

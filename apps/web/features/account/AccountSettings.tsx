@@ -195,7 +195,7 @@ export default function AccountSettings({
     (data.consent?.accepted ?? false);
   const notificationEnabled = (topic: string, channel: string) =>
     data.notifications.find((p) => p.topic === topic && p.channel === channel)
-      ?.enabled ?? topic === "orders";
+      ?.enabled ?? topic !== "marketing";
   return (
     <div className="ck-stack" aria-busy={busy}>
       {note}
@@ -697,18 +697,36 @@ export default function AccountSettings({
             if (!data.policy) throw Error("Chưa tải được nội dung đồng thuận.");
             await accountRequest("/notifications", "PATCH", {
               contentId: data.policy.id,
-              preferences: ["orders", "marketing"].flatMap((topic) =>
-                ["in_app", "email"].map((channel) => ({
-                  topic,
-                  channel,
-                  enabled: f.has(topic + "-" + channel),
-                })),
-              ),
+              preferences: [
+                ...["orders", "marketing"].flatMap((topic) =>
+                  ["in_app", "email"].map((channel) => ({
+                    topic,
+                    channel,
+                    enabled: f.has(topic + "-" + channel),
+                  })),
+                ),
+                {
+                  topic: "messages",
+                  channel: "in_app",
+                  enabled: f.has("messages-in_app"),
+                },
+              ],
             });
             await reload();
           })}
         >
           <h2>Tùy chọn thông báo</h2>
+          <fieldset>
+            <legend>Tin nhắn mới</legend>
+            <label className="buyer-check">
+              <input
+                name="messages-in_app"
+                type="checkbox"
+                defaultChecked={notificationEnabled("messages", "in_app")}
+              />
+              Trong ứng dụng
+            </label>
+          </fieldset>
           {["orders", "marketing"].map((topic) => (
             <fieldset key={topic}>
               <legend>

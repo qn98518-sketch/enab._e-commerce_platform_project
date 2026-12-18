@@ -1,0 +1,36 @@
+.portals .pt-cloud-error {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+  border: 1px solid #b42318;
+  border-radius: 12px;
+  color: #b42318;
+  background: #feeceb;
+}
+.portals .pt-cloud-error p {
+  margin: 0;
+}
+.portals .pt-bubble {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.portals .pt-thread-meta time {
+  font-size: 0.75rem;
+}
+.portals .pt-notice-time time {
+  font-size: 0.75rem;
+  color: #536864;
+}
+.portals .pt-notice > span:nth-child(2) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .portals .pt-cloud-error {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

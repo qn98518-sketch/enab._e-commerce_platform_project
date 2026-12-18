@@ -1,0 +1,771 @@
+"use client";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  ArrowLeft,
+  Bell,
+  MessageCircle,
+  Search,
+  Send,
+  Store,
+} from "lucide-react";
+import type {
+  Conversation,
+  ConversationPage,
+  InboxMessage,
+  MessageHistory,
+  NoticePage,
+} from "@enab/shared/inbox";
+import { inboxId } from "@enab/shared/inbox";
+import {
+  currentAccount,
+  sessionChanged,
+  syncAccount,
+} from "@/lib/auth/session";
+import type { Product } from "@/features/catalog/model";
+import { resolveShop } from "@/features/catalog/shops";
+import EmptyState from "@/features/marketplace/EmptyState";
+import { Heading, type Go } from "./PortalUI";
+import { InboxError, inboxRequest } from "./inbox-api";
+import "./inbox.css";
+
+const replies = [
+  "Sản phẩm còn hàng không?",
+  "Khi nào có thể giao?",
+  "Cảm ơn shop!",
+];
+const time = (v: string | null) =>
+  v
+    ? new Date(v).toLocaleString("vi-VN", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "";
+const errorText = (e: unknown) =>
+  e instanceof Error ? e.message : "Chưa thể tải dữ liệu. Vui lòng thử lại.";
+const mergeMessages = (old: InboxMessage[], next: InboxMessage[]) =>
+  [...new Map([...old, ...next].map((m) => [m.id, m])).values()].sort(
+    (a, b) => a.sequence - b.sequence,
+  );
+
+// Short polling works on Vercel serverless without a persistent Socket.IO server.
+// Stop background requests while hidden; never persist private inbox state locally.
+function usePolling<T>(
+  load: () => Promise<T>,
+  key: string,
+  merge?: (old: T, next: T) => T,
+) {
+  const loader = useRef(load),
+    reducer = useRef(merge);
+  loader.current = load;
+  reducer.current = merge;
+  const [state, setState] = useState<{
+    key: string;
+    data?: T;
+    error: string;
+    loading: boolean;
+  }>({ key, error: "", loading: true });
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    let live = true,
+      busy = false;
+    async function tick() {
+      if (!key || busy || document.hidden) return;
+      busy = true;
+      try {
+        const next = await loader.current();
+        if (live)
+          setState((old) => ({
+            key,
+            data:
+              old.key === key && old.data && reducer.current
+                ? reducer.current(old.data, next)
+                : next,
+            error: "",
+            loading: false,
+          }));
+      } catch (e) {
+        if (live)
+          setState((old) => ({
+            key,
+            data:
+              old.key === key &&
+              !(e instanceof InboxError && [401, 403, 404].includes(e.status))
+                ? old.data
+                : undefined,
+            error: errorText(e),
+            loading: false,
+          }));
+      } finally {
+        busy = false;
+      }
+    }
+    void tick();
+    const interval = setInterval(() => void tick(), 10000);
+    const focus = () => void tick();
+    window.addEventListener("focus", focus);
+    document.addEventListener("visibilitychange", focus);
+    return () => {
+      live = false;
+      clearInterval(interval);
+      window.removeEventListener("focus", focus);
+      document.removeEventListener("visibilitychange", focus);
+    };
+  }, [key, attempt]);
+  return {
+    data: state.key === key ? state.data : undefined,
+    error: state.key === key ? state.error : "",
+    loading: state.key !== key || state.loading,
+    reload: () => retry((v) => v + 1),
+    update: (change: (old: T) => T) =>
+      setState((old) =>
+        old.key === key && old.data ? { ...old, data: change(old.data) } : old,
+      ),
+  };
+}
+
+export default function Inbox(props: {
+  go: Go;
+  products: Product[];
+  params: URLSearchParams;
+}) {
+  const [identity, setIdentity] = useState<string | null | undefined>(
+    undefined,
+  );
+  const [error, setError] = useState("");
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    let live = true;
+    const changed = () => {
+      if (live) setIdentity(currentAccount()?.id ?? null);
+    };
+    window.addEventListener(sessionChanged, changed);
+    // Retire old demo state instead of importing fabricated messages into Supabase.
+    try {
+      localStorage.removeItem("enab-inbox-v1");
+      localStorage.removeItem("enab-notice-reads-v1");
+    } catch {}
+    setError("");
+    void syncAccount()
+      .then((a) => {
+        if (live) setIdentity(a?.id ?? null);
+      })
+      .catch((e) => {
+        if (live) setError(errorText(e));
+      });
+    return () => {
+      live = false;
+      window.removeEventListener(sessionChanged, changed);
+    };
+  }, [attempt]);
+  if (identity && currentAccount()?.id === identity)
+    return <CloudInbox key={identity} {...props} accountId={identity} />;
+  if (error)
+    return (
+      <EmptyState
+        title="Chưa thể kiểm tra tài khoản"
+        description={error}
+        icon={MessageCircle}
+        actions={[{ label: "Thử lại", onClick: () => retry((v) => v + 1) }]}
+      />
+    );
+  if (identity === undefined)
+    return <p role="status">Đang kiểm tra đăng nhập…</p>;
+  return (
+    <EmptyState
+      title="Đăng nhập để xem tin nhắn và thông báo"
+      description="Các cuộc trò chuyện và thông báo được lưu riêng cho tài khoản của bạn."
+      icon={MessageCircle}
+      actions={[
+        { label: "Đăng nhập", onClick: () => props.go("/account?view=signin") },
+        { label: "Khám phá gian hàng", onClick: () => props.go("/stores") },
+      ]}
+    />
+  );
+}
+
+function CloudInbox({
+  accountId,
+  go,
+  products,
+  params,
+}: {
+  accountId: string;
+  go: Go;
+  products: Product[];
+  params: URLSearchParams;
+}) {
+  const notifications = params.get("tab") === "notifications";
+  const requested = params.get("conversation");
+  const targetShop =
+    params.get("shopId") ||
+    resolveShop(products, params.get("shop") ?? "") ||
+    null;
+  const product = products.find(
+    (p) => p.id === params.get("product") && p.shopId === targetShop,
+  );
+  const skuId = product?.skuId;
+  const orderId = params.get("order");
+  const [active, setActive] = useState<string | null>(
+    requested && inboxId.safeParse(requested).success ? requested : null,
+  );
+  const [pages, setPages] = useState(1),
+    [noticePages, setNoticePages] = useState(1);
+  const [query, setQuery] = useState(""),
+    [draft, setDraft] = useState("");
+  const [mobileOpen, setMobileOpen] = useState(!!requested || !!targetShop);
+  const [sending, setSending] = useState(false),
+    [actionError, setActionError] = useState("");
+  const [opening, setOpening] = useState(false),
+    [openAttempt, retryOpen] = useState(0);
+  const [readPulse, setReadPulse] = useState(0),
+    [reading, setReading] = useState(false);
+  const [olderBusy, setOlderBusy] = useState(false);
+  const pending = useRef<{ id: string; body: string; key: string } | null>(
+    null,
+  );
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const composer = useRef<HTMLInputElement>(null),
+    log = useRef<HTMLDivElement>(null);
+  const req = <T,>(path: string, method = "GET", body?: unknown) =>
+    inboxRequest<T>(accountId, path, method, body);
+  const threads = usePolling(
+    async () => {
+      const chunks = await Promise.all(
+        Array.from({ length: pages }, (_, n) =>
+          req<ConversationPage>(`/conversations?offset=${n * 50}`),
+        ),
+      );
+      return {
+        items: chunks.flatMap((p) => p.items),
+        hasMore: chunks.at(-1)!.hasMore,
+      };
+    },
+    accountId + ":threads:" + pages,
+  );
+  const notices = usePolling(
+    async () => {
+      const chunks = await Promise.all(
+        Array.from({ length: noticePages }, (_, n) =>
+          req<NoticePage>(`/notifications?offset=${n * 50}`),
+        ),
+      );
+      return {
+        ...chunks[0],
+        items: chunks.flatMap((p) => p.items),
+        hasMore: chunks.at(-1)!.hasMore,
+      };
+    },
+    accountId + ":notices:" + noticePages,
+  );
+  const history = usePolling(
+    () => req<MessageHistory>(`/conversations/${active}/messages`),
+    active ? accountId + ":" + active : "",
+    (old, next) => {
+      const previous = old.items.at(-1)?.sequence ?? 0;
+      // If a burst exceeds one page, keep a contiguous latest window and let
+      // pagination fetch earlier messages instead of silently leaving a gap.
+      if (previous && (next.items[0]?.sequence ?? 0) > previous + 1)
+        return next;
+      return {
+        ...next,
+        hasMore: old.items.length ? old.hasMore : next.hasMore,
+        items: mergeMessages(old.items, next.items),
+      };
+    },
+  );
+  const chat = history.data?.conversation;
+  const unread = notices.data?.unread ?? 0;
+  const lastSequence = history.data?.items.at(-1)?.sequence ?? 0;
+
+  useEffect(() => {
+    if (requested && inboxId.safeParse(requested).success) {
+      setActive(requested);
+      setMobileOpen(true);
+    }
+  }, [requested]);
+  useEffect(() => {
+    if (!active && !requested && !targetShop && threads.data?.items[0])
+      setActive(threads.data.items[0].id);
+  }, [active, requested, targetShop, threads.data]);
+  useEffect(() => {
+    let live = true;
+    if (!targetShop) return;
+    setOpening(true);
+    setActionError("");
+    if (
+      !inboxId.safeParse(targetShop).success ||
+      (orderId && !inboxId.safeParse(orderId).success)
+    ) {
+      setActionError("Liên kết gian hàng hoặc đơn hàng không hợp lệ.");
+      setOpening(false);
+      return;
+    }
+    void req<Conversation>("/conversations", "POST", {
+      shopId: targetShop,
+      ...(skuId ? { skuId } : {}),
+      ...(orderId ? { orderId } : {}),
+    })
+      .then((c) => {
+        if (live) {
+          setActive(c.id);
+          setMobileOpen(true);
+          threads.reload();
+        }
+      })
+      .catch((e) => {
+        if (live) setActionError(errorText(e));
+      })
+      .finally(() => {
+        if (live) setOpening(false);
+      });
+    return () => {
+      live = false;
+    };
+    // Request intent is stable across polling renders; no automatic duplicate opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountId, targetShop, skuId, orderId, openAttempt]);
+  useEffect(() => {
+    setDraft("");
+    setActionError("");
+  }, [active]);
+  useEffect(() => {
+    const pulse = () => {
+      if (!document.hidden) setReadPulse((n) => n + 1);
+    };
+    document.addEventListener("visibilitychange", pulse);
+    window.addEventListener("focus", pulse);
+    return () => {
+      document.removeEventListener("visibilitychange", pulse);
+      window.removeEventListener("focus", pulse);
+    };
+  }, []);
+  useEffect(() => {
+    let live = true;
+    if (
+      !active ||
+      !lastSequence ||
+      notifications ||
+      document.hidden ||
+      !history.data
+    )
+      return;
+    void req(`/conversations/${active}/read`, "PATCH", {
+      throughSequence: lastSequence,
+    })
+      .then(() => {
+        if (live) {
+          threads.reload();
+          notices.reload();
+        }
+      })
+      .catch((e) => {
+        if (live) setActionError(errorText(e));
+      });
+    return () => {
+      live = false;
+    };
+    // Read only through the actual message snapshot, never through a wall-clock time.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountId, active, lastSequence, notifications, readPulse]);
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [active, lastSequence]);
+
+  function select(id: string) {
+    setActive(id);
+    setMobileOpen(true);
+    if (targetShop || requested || notifications)
+      go("/messages?conversation=" + encodeURIComponent(id));
+  }
+  async function send(event: FormEvent) {
+    event.preventDefault();
+    const body = draft.trim(),
+      id = active;
+    if (!id || !body || sending) return;
+    if (
+      !pending.current ||
+      pending.current.id !== id ||
+      pending.current.body !== body
+    )
+      pending.current = { id, body, key: crypto.randomUUID() };
+    setSending(true);
+    setActionError("");
+    try {
+      await req(`/conversations/${id}/messages`, "POST", {
+        body,
+        clientKey: pending.current.key,
+      });
+      pending.current = null;
+      if (activeRef.current === id) {
+        setDraft("");
+        history.reload();
+        composer.current?.focus();
+      }
+      threads.reload();
+      notices.reload();
+    } catch (e) {
+      if (activeRef.current === id) setActionError(errorText(e));
+    } finally {
+      setSending(false);
+    }
+  }
+  async function older() {
+    if (!active || !history.data?.items[0] || olderBusy) return;
+    const id = active;
+    setOlderBusy(true);
+    const list = log.current,
+      top = list?.scrollTop ?? 0,
+      height = list?.scrollHeight ?? 0;
+    try {
+      const result = await req<MessageHistory>(
+        `/conversations/${id}/messages?before=${history.data.items[0].sequence}`,
+      );
+      if (activeRef.current === id) {
+        history.update((old) => ({
+          ...old,
+          items: mergeMessages(result.items, old.items),
+          hasMore: result.hasMore,
+        }));
+        requestAnimationFrame(() => {
+          if (list) list.scrollTop = top + list.scrollHeight - height;
+        });
+      }
+    } catch (e) {
+      if (activeRef.current === id) setActionError(errorText(e));
+    } finally {
+      setOlderBusy(false);
+    }
+  }
+  async function readNotices(id?: string) {
+    if (reading || !notices.data) return;
+    setReading(true);
+    setActionError("");
+    try {
+      await req(
+        id ? `/notifications/${id}/read` : "/notifications/read",
+        "PATCH",
+        id ? {} : { through: notices.data.through },
+      );
+      notices.reload();
+    } catch (e) {
+      setActionError(errorText(e));
+    } finally {
+      setReading(false);
+    }
+  }
+  const filtered =
+    threads.data?.items.filter((t) =>
+      t.name
+        .toLocaleLowerCase("vi")
+        .includes(query.trim().toLocaleLowerCase("vi")),
+    ) ?? [];
+  const error = actionError || threads.error || notices.error || history.error;
+  return (
+    <>
+      <Heading
+        title={notifications ? "Thông báo" : "Tin nhắn"}
+        description={
+          notifications
+            ? "Theo dõi các cập nhật dành cho tài khoản của bạn."
+            : "Trao đổi trực tiếp với gian hàng và theo dõi các cuộc trò chuyện của bạn."
+        }
+        go={go}
+        action={
+          <button
+            className="pt-button pt-outline"
+            onClick={() =>
+              go(notifications ? "/messages" : "/messages?tab=notifications")
+            }
+          >
+            {notifications ? <MessageCircle size={18} /> : <Bell size={18} />}{" "}
+            {notifications ? "Tin nhắn" : "Thông báo"}
+            {!notifications && unread > 0 && (
+              <span className="pt-count">{unread}</span>
+            )}
+          </button>
+        }
+      />
+      {error && (
+        <div className="pt-cloud-error" role="alert">
+          <p>{error}</p>
+          <button
+            className="pt-button pt-outline"
+            onClick={() => {
+              setActionError("");
+              threads.reload();
+              notices.reload();
+              history.reload();
+              if (targetShop) retryOpen((n) => n + 1);
+            }}
+          >
+            Thử lại
+          </button>
+        </div>
+      )}
+      {notifications ? (
+        <section className="pt-card pt-notice-list" aria-label="Thông báo">
+          <div className="pt-section-top">
+            <h2>Cập nhật gần đây</h2>
+            <button
+              className="pt-button pt-outline"
+              disabled={!unread || reading}
+              onClick={() => void readNotices()}
+            >
+              Đánh dấu đã đọc tất cả
+            </button>
+          </div>
+          {!notices.data && !notices.error && (
+            <p role="status">Đang tải thông báo…</p>
+          )}
+          {notices.data?.items.map((n) => (
+            <button
+              className="pt-notice"
+              key={n.id}
+              disabled={reading}
+              onClick={async () => {
+                await readNotices(n.id);
+                if (n.conversationId) select(n.conversationId);
+              }}
+            >
+              <span className="pt-icon-tile">
+                {n.conversationId ? (
+                  <MessageCircle size={20} />
+                ) : (
+                  <Bell size={20} />
+                )}
+              </span>
+              <span>
+                <strong>{n.title}</strong>
+                <small>{n.body}</small>
+              </span>
+              <span className="pt-notice-time">
+                {!n.readAt && <span className="pt-count">Mới</span>}
+                <time dateTime={n.createdAt}>{time(n.createdAt)}</time>
+              </span>
+            </button>
+          ))}
+          {notices.data?.items.length === 0 && !notices.error && (
+            <EmptyState
+              title="Bạn chưa có thông báo"
+              description="Các cập nhật mới sẽ xuất hiện tại đây khi có hoạt động liên quan đến tài khoản."
+              icon={Bell}
+            />
+          )}
+          {notices.data?.hasMore && (
+            <button
+              className="pt-button pt-outline"
+              onClick={() => setNoticePages((n) => n + 1)}
+            >
+              Tải thêm thông báo
+            </button>
+          )}
+        </section>
+      ) : (
+        <>
+          {opening && <p role="status">Đang mở cuộc trò chuyện…</p>}
+          {!threads.data && !threads.error && (
+            <p role="status">Đang tải hội thoại…</p>
+          )}
+          {threads.data?.items.length === 0 && !active && !opening && !error ? (
+            <EmptyState
+              title="Chưa có cuộc trò chuyện"
+              description="Mở một gian hàng hoặc sản phẩm và chọn nhắn tin để bắt đầu trao đổi."
+              icon={MessageCircle}
+              actions={[
+                { label: "Khám phá gian hàng", onClick: () => go("/stores") },
+              ]}
+            />
+          ) : (
+            <div
+              className={`pt-card pt-inbox ${mobileOpen ? "pt-chat-open" : ""}`}
+            >
+              <aside
+                className="pt-chat-sidebar"
+                aria-label="Danh sách hội thoại"
+              >
+                <div className="pt-chat-search">
+                  <h2>Hội thoại</h2>
+                  <label htmlFor="pt-chat-query" className="pt-sr-only">
+                    Tìm cuộc trò chuyện
+                  </label>
+                  <div className="pt-search">
+                    <Search size={18} />
+                    <input
+                      id="pt-chat-query"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder="Tìm cuộc trò chuyện"
+                    />
+                  </div>
+                </div>
+                {filtered.map((t) => (
+                  <button
+                    className={`pt-thread ${active === t.id ? "pt-thread-current" : ""}`}
+                    key={t.id}
+                    aria-current={active === t.id ? "true" : undefined}
+                    onClick={() => select(t.id)}
+                  >
+                    <span className="pt-avatar pt-mint" aria-hidden="true">
+                      {t.name.charAt(0).toUpperCase()}
+                    </span>
+                    <span className="pt-thread-copy">
+                      <strong>{t.name}</strong>
+                      <small>{t.lastBody ?? "Bắt đầu cuộc trò chuyện"}</small>
+                    </span>
+                    <span className="pt-thread-meta">
+                      <time>{time(t.lastAt)}</time>
+                      {t.unread > 0 && (
+                        <span
+                          className="pt-count"
+                          aria-label={`${t.unread} tin nhắn chưa đọc`}
+                        >
+                          {t.unread}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                ))}
+                {threads.data && !filtered.length && (
+                  <p className="pt-empty">
+                    {query
+                      ? "Không tìm thấy cuộc trò chuyện phù hợp."
+                      : "Chưa có hội thoại."}
+                  </p>
+                )}
+                {threads.data?.hasMore && (
+                  <button
+                    className="pt-button pt-outline"
+                    onClick={() => setPages((n) => n + 1)}
+                  >
+                    Tải thêm hội thoại
+                  </button>
+                )}
+              </aside>
+              <section
+                className="pt-chat"
+                aria-label={
+                  chat ? `Hội thoại với ${chat.name}` : "Nội dung hội thoại"
+                }
+              >
+                <header className="pt-chat-head">
+                  <button
+                    className="pt-icon-button pt-chat-back"
+                    aria-label="Danh sách hội thoại"
+                    onClick={() => setMobileOpen(false)}
+                  >
+                    <ArrowLeft size={20} />
+                  </button>
+                  <span className="pt-avatar pt-mint" aria-hidden="true">
+                    {chat?.name.charAt(0).toUpperCase() ?? ""}
+                  </span>
+                  <div>
+                    <h2>{chat?.name ?? "Chọn cuộc trò chuyện"}</h2>
+                    {chat && (
+                      <small>
+                        <Store size={14} />
+                        {chat.side === "buyer" ? "Gian hàng" : "Khách hàng"}
+                      </small>
+                    )}
+                  </div>
+                </header>
+                {chat?.productName && (
+                  <div className="pt-chat-product">
+                    <div>
+                      <small>Sản phẩm đang trao đổi</small>
+                      <strong>{chat.productName}</strong>
+                    </div>
+                  </div>
+                )}
+                <div
+                  ref={log}
+                  className="pt-messages"
+                  role="log"
+                  aria-label="Nội dung tin nhắn"
+                  aria-live="polite"
+                >
+                  {active && !history.data && !history.error && (
+                    <p role="status">Đang tải tin nhắn…</p>
+                  )}
+                  {history.data?.hasMore && (
+                    <button
+                      className="pt-button pt-outline"
+                      disabled={olderBusy}
+                      onClick={() => void older()}
+                    >
+                      {olderBusy ? "Đang tải…" : "Xem tin nhắn trước"}
+                    </button>
+                  )}
+                  {history.data?.items.map((m) => (
+                    <div
+                      key={m.id}
+                      className={`pt-bubble-row ${m.mine ? "pt-mine" : ""}`}
+                    >
+                      <div className="pt-bubble">{m.body}</div>
+                      <time dateTime={m.sentAt}>{time(m.sentAt)}</time>
+                    </div>
+                  ))}
+                  {chat &&
+                    history.data?.items.length === 0 &&
+                    !history.error && (
+                      <p className="pt-empty">
+                        Gửi lời chào hoặc đặt câu hỏi để bắt đầu trao đổi.
+                      </p>
+                    )}
+                  {!active && !error && (
+                    <p className="pt-empty">
+                      Chọn một cuộc trò chuyện để xem tin nhắn.
+                    </p>
+                  )}
+                </div>
+                {chat && !history.error && (
+                  <div className="pt-chat-compose">
+                    <div className="pt-replies" aria-label="Gợi ý trả lời">
+                      {replies.map((reply) => (
+                        <button
+                          type="button"
+                          key={reply}
+                          disabled={sending}
+                          onClick={() => {
+                            setDraft(reply);
+                            composer.current?.focus();
+                          }}
+                        >
+                          {reply}
+                        </button>
+                      ))}
+                    </div>
+                    <form onSubmit={send}>
+                      <label htmlFor="pt-chat-draft" className="pt-sr-only">
+                        Tin nhắn của bạn
+                      </label>
+                      <input
+                        ref={composer}
+                        id="pt-chat-draft"
+                        maxLength={1200}
+                        value={draft}
+                        disabled={sending}
+                        onChange={(e) => setDraft(e.target.value)}
+                        placeholder="Nhập tin nhắn…"
+                      />
+                      <button
+                        className="pt-button pt-primary"
+                        disabled={sending || !draft.trim()}
+                        type="submit"
+                      >
+                        <Send size={18} />
+                        <span>{sending ? "Đang gửi…" : "Gửi"}</span>
+                      </button>
+                    </form>
+                  </div>
+                )}
+              </section>
+            </div>
+          )}
+        </>
+      )}
+    </>
+  );
+}

@@ -14,6 +14,7 @@ import { RuntimeExceptionFilter } from "./runtime-errors";
 import { startupFailureSummary, type StartupPhase } from "./startup-status";
 import { authController } from "./auth";
 import { accountController } from "./account";
+import { inboxController } from "./inbox";
 import {
   publicVerificationController,
   verificationController,
@@ -116,6 +117,7 @@ async function main() {
       CatalogController,
       authController(pool),
       accountController(pool),
+      inboxController(pool),
       publicVerificationController(pool),
       verificationController(pool),
     ],

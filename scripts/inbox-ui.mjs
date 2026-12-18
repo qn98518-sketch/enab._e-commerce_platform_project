@@ -1,0 +1,227 @@
+// Isolated UI tests: synthetic session + mocked network in a fresh browser.
+// No real Auth account, message, notification or email is created in Supabase.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { chromium } from "playwright";
+const require = createRequire(import.meta.url);
+const { parse } = require("../apps/api/node_modules/dotenv");
+const env = parse(
+  readFileSync(new URL("../apps/web/.env.local", import.meta.url)),
+);
+const base = process.env.INBOX_UI_BASE ?? "http://127.0.0.1:3020";
+assert.ok(
+  /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(base),
+  "Only loopback UI test servers are allowed",
+);
+const ref = new URL(env.NEXT_PUBLIC_SUPABASE_URL).hostname.split(".")[0];
+const actor = "00000000-0000-4000-8000-000000000001",
+  room = "00000000-0000-4000-8000-000000000002",
+  shop = "00000000-0000-4000-8000-000000000003";
+const now = new Date().toISOString();
+const user = {
+  id: actor,
+  aud: "authenticated",
+  role: "authenticated",
+  email: "ui-fixture@example.invalid",
+  email_confirmed_at: now,
+  created_at: now,
+  app_metadata: { provider: "email", providers: ["email"] },
+  user_metadata: { display_name: "Kiểm thử UI" },
+  identities: [],
+};
+const token =
+  [
+    { alg: "HS256", typ: "JWT" },
+    {
+      sub: actor,
+      exp: Math.floor(Date.now() / 1000) + 3600,
+      aud: "authenticated",
+    },
+  ]
+    .map((v) => Buffer.from(JSON.stringify(v)).toString("base64url"))
+    .join(".") + ".synthetic-not-a-real-signature";
+const session = {
+  access_token: token,
+  refresh_token: "synthetic-test-only",
+  expires_in: 3600,
+  expires_at: Math.floor(Date.now() / 1000) + 3600,
+  token_type: "bearer",
+  user,
+};
+const browser = await chromium.launch({ headless: true, channel: "chrome" });
+const errors = [];
+let mode = "empty",
+  failSend = true;
+const sentKeys = [],
+  sent = [];
+const conversation = {
+  id: room,
+  shopId: shop,
+  name: "Gian hàng kiểm thử API",
+  side: "buyer",
+  skuId: null,
+  orderId: null,
+  productName: null,
+  lastBody: null,
+  lastAt: null,
+  unread: 0,
+};
+async function context(authenticated) {
+  const ctx = await browser.newContext({ serviceWorkers: "block" });
+  if (authenticated)
+    await ctx.addInitScript(
+      ({ storageKey, session }) => {
+        localStorage.setItem(storageKey, JSON.stringify(session));
+        localStorage.setItem(
+          "enab-inbox-v1",
+          '[{"name":"Legacy fake thread"}]',
+        );
+        localStorage.setItem("enab-notice-reads-v1", '["order"]');
+      },
+      { storageKey: `sb-${ref}-auth-token`, session },
+    );
+  await ctx.route("**/*.supabase.co/**", (r) => r.abort());
+  await ctx.route("**/api/backend/**", async (route) => {
+    const request = route.request(),
+      url = new URL(request.url()),
+      path = url.pathname.slice("/api/backend".length);
+    const json = (body, status = 200) =>
+      route.fulfill({
+        status,
+        contentType: "application/json",
+        headers: { "Cache-Control": "no-store" },
+        body: JSON.stringify(body),
+      });
+    if (path === "/products") return json([]);
+    if (path === "/auth/me")
+      return authenticated
+        ? json({
+            id: actor,
+            email: user.email,
+            displayName: "Kiểm thử UI",
+            shops: [],
+            preferences: {},
+            expiresAt: new Date(Date.now() + 86400000).toISOString(),
+          })
+        : json({ message: "Vui lòng đăng nhập" }, 401);
+    if (path === "/inbox/conversations" && request.method() === "GET")
+      return json({
+        items: mode === "empty" ? [] : [conversation],
+        hasMore: false,
+      });
+    if (path === "/inbox/notifications")
+      return json({
+        items: [],
+        hasMore: false,
+        unread: 0,
+        through: new Date().toISOString(),
+      });
+    if (
+      path === `/inbox/conversations/${room}/messages` &&
+      request.method() === "GET"
+    )
+      return json({ conversation, items: sent, hasMore: false });
+    if (
+      path === `/inbox/conversations/${room}/messages` &&
+      request.method() === "POST"
+    ) {
+      const body = request.postDataJSON();
+      sentKeys.push(body.clientKey);
+      if (failSend)
+        return json(
+          { message: "Kết nối kiểm thử bị gián đoạn. Hãy thử lại." },
+          503,
+        );
+      const m = {
+        id: crypto.randomUUID(),
+        body: body.body,
+        mine: true,
+        sentAt: now,
+        sequence: sent.length + 1,
+      };
+      sent.push(m);
+      return json(m);
+    }
+    if (request.method() === "PATCH" && path.endsWith("/read"))
+      return json({ ok: true });
+    return json({ message: "Unexpected test request" }, 404);
+  });
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push(e.message));
+  return { ctx, page };
+}
+try {
+  const guest = await context(false);
+  await guest.page.goto(base + "/messages");
+  await guest.page
+    .getByRole("heading", { name: "Đăng nhập để xem tin nhắn và thông báo" })
+    .waitFor();
+  assert.equal(await guest.page.getByPlaceholder("Nhập tin nhắn…").count(), 0);
+  await guest.ctx.close();
+  const { ctx, page } = await context(true);
+  await page.goto(base + "/messages");
+  await page
+    .getByRole("heading", { name: "Chưa có cuộc trò chuyện", exact: true })
+    .waitFor();
+  assert.equal(await page.getByText("Nhà Mây", { exact: true }).count(), 0);
+  assert.equal(
+    await page.evaluate(() => localStorage.getItem("enab-inbox-v1")),
+    null,
+  );
+  await page.getByRole("button", { name: "Thông báo", exact: true }).click();
+  await page.getByRole("heading", { name: "Bạn chưa có thông báo" }).waitFor();
+  assert.equal(
+    await page.getByText("Đơn hàng đã được xác nhận", { exact: true }).count(),
+    0,
+  );
+  mode = "conversation";
+  await page.goto(base + "/messages");
+  await page
+    .getByRole("heading", { name: conversation.name, exact: true })
+    .waitFor();
+  const draft = page.getByRole("textbox", { name: "Tin nhắn của bạn" });
+  await draft.fill("Nội dung kiểm thử UI");
+  await page.getByRole("button", { name: "Gửi", exact: true }).click();
+  await page
+    .getByRole("alert")
+    .filter({ hasText: "Kết nối kiểm thử" })
+    .waitFor();
+  assert.equal(await draft.inputValue(), "Nội dung kiểm thử UI");
+  failSend = false;
+  await page.getByRole("button", { name: "Gửi", exact: true }).click();
+  await page.getByText("Nội dung kiểm thử UI", { exact: true }).waitFor();
+  assert.equal(await draft.inputValue(), "");
+  assert.equal(sentKeys.length, 2);
+  assert.equal(sentKeys[0], sentKeys[1]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page
+    .getByRole("button", { name: new RegExp(conversation.name) })
+    .click();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > innerWidth,
+  );
+  assert.equal(overflow, false, "Mobile layout must not overflow horizontally");
+  await page
+    .getByRole("button", { name: "Danh sách hội thoại", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: new RegExp(conversation.name) })
+    .click();
+  await draft.waitFor({ state: "visible" });
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  assert.equal(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > innerWidth,
+    ),
+    false,
+    "200% text must not cause horizontal overflow",
+  );
+  assert.deepEqual(errors, []);
+  console.log(
+    "Passed isolated UI checks: guest gate, real empty states, no demo history, failed-send draft retention, stable retry key, confirmed-send refresh, mobile navigation, 200% text. All backend/Auth traffic mocked; cloud UAT not claimed.",
+  );
+  await ctx.close();
+} finally {
+  await browser.close();
+}

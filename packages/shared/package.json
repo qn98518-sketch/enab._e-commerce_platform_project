@@ -7,6 +7,10 @@
       "types": "./dist/account-contracts.d.ts",
       "default": "./dist/account-contracts.js"
     },
+    "./inbox": {
+      "types": "./dist/inbox-contracts.d.ts",
+      "default": "./dist/inbox-contracts.js"
+    },
     "./verification": {
       "types": "./dist/verification-contracts.d.ts",
       "default": "./dist/verification-contracts.js"

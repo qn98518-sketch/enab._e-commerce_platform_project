@@ -46,6 +46,9 @@ const persistentStorage = {
 export function currentAccount() {
   return account;
 }
+export function currentAccountSubject() {
+  return accountSubject;
+}
 export function authConfigured() {
   return Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL &&

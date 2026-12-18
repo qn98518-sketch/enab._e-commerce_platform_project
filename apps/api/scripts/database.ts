@@ -17,6 +17,7 @@ async function main() {
       "account",
       "verification",
       "verification-assignment",
+      "inbox",
     ].includes(action)
   )
     throw new Error("Unknown database command");
@@ -35,6 +36,7 @@ async function main() {
         account: "account_features.sql",
         verification: "verification_features.sql",
         "verification-assignment": "verification_assignment.sql",
+        inbox: "inbox_features.sql",
       };
       const file = resolve(__dirname, "../../../enab_GD1_v2.1", names[action]);
       await client.query(await readFile(file, "utf8"));
