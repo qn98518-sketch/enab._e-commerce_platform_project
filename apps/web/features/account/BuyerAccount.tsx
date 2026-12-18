@@ -615,9 +615,11 @@ export default function BuyerAccount({
       <header className="ck-heading">
         <div>
           <h1>{(view === "reset" ? "Đặt lại mật khẩu" : titles[view]) ?? "Tài khoản của tôi"}</h1>
-          {!view && loaded && <p className="ck-intro">Xin chào, {name}</p>}
+          {!view && loaded && session && name.trim() && (
+            <p className="ck-intro">Xin chào, {name}</p>
+          )}
         </div>
-        {!view && loaded && (session ? (
+        {!view && loaded && session && (
           <button
             className="ck-button ck-secondary"
             type="button"
@@ -627,7 +629,7 @@ export default function BuyerAccount({
           >
             {signingOut ? "Đang đăng xuất…" : "Đăng xuất"}
           </button>
-        ) : link("Đăng nhập", account("signin")))}
+        )}
       </header>
       <p className="ck-feedback" role="status">
         {notice}
