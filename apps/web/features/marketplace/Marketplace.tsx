@@ -2153,7 +2153,17 @@ export default function Marketplace({
           count={Object.values(cart).reduce((a, b) => a + b, 0)}
         />
         <Wrapper id="main" tabIndex={-1}>
-          {error ? (
+          {["/account", "/profile"].includes(path) ? (
+            <BuyerAccount
+              key={route}
+              params={params}
+              products={products}
+              go={go}
+              favorites={fav}
+              openAccess={() => open("access")}
+              profile={path === "/profile"}
+            />
+          ) : error ? (
             <div role="alert" className="surface blank">
               Không tải được dữ liệu.{" "}
               <button className="cta" onClick={load}>
@@ -2240,16 +2250,6 @@ export default function Marketplace({
                 resolveShop(products, params.get("shop") || "") ??
                 ""
               }
-            />
-          ) : ["/account", "/profile"].includes(path) ? (
-            <BuyerAccount
-              key={route}
-              params={params}
-              products={products}
-              go={go}
-              favorites={fav}
-              openAccess={() => open("access")}
-              profile={path === "/profile"}
             />
           ) : [
               "/offers",

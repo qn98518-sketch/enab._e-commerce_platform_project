@@ -11,7 +11,7 @@
     "db:upgrade": "tsx scripts/database.ts upgrade",
     "db:test": "tsx scripts/database.ts check",
     "db:auth": "tsx scripts/database.ts auth",
-    "test:account": "tsx --test scripts/auth-flow.test.ts scripts/session-policy.test.ts scripts/runtime-readiness.test.ts scripts/runtime-errors.test.ts scripts/supabase-config.test.ts scripts/supabase-pool.test.ts",
+    "test:account": "tsx --test scripts/auth-flow.test.ts scripts/session-policy.test.ts scripts/runtime-readiness.test.ts scripts/runtime-errors.test.ts scripts/startup-status.test.ts scripts/supabase-config.test.ts scripts/supabase-pool.test.ts",
     "test:account:http": "tsx scripts/account-http.test.ts",
     "test:verification": "tsx --test scripts/verification-contract.test.ts",
     "test:cloud": "tsx scripts/cloud-readonly-check.ts",

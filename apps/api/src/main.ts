@@ -11,6 +11,7 @@ import { sql } from "drizzle-orm";
 import { connectDatabase } from "./database";
 import { requireRuntimeDatabase } from "./runtime-readiness";
 import { RuntimeExceptionFilter } from "./runtime-errors";
+import { startupFailureSummary, type StartupPhase } from "./startup-status";
 import { authController } from "./auth";
 import { accountController } from "./account";
 import {
@@ -19,12 +20,15 @@ import {
 } from "./verification";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 
+let startupPhase: StartupPhase = "configuration";
 async function main() {
   const { pool, db } = connectDatabase();
+  startupPhase = "schema-version";
   const versions = await pool.query(
     "SELECT version FROM enab.schema_version WHERE version='2.1'",
   );
   if (!versions.rowCount) throw new Error("Database schema 2.1 is required");
+  startupPhase = "auth-business-schema";
   await requireRuntimeDatabase(pool);
 
   @Controller()
@@ -117,6 +121,7 @@ async function main() {
     ],
   })
   class AppModule {}
+  startupPhase = "application";
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.useGlobalFilters(new RuntimeExceptionFilter());
   app.useBodyParser("json", { limit: "3mb" });
@@ -145,14 +150,10 @@ async function main() {
     await close();
     await pool.end();
   };
+  startupPhase = "listen";
   await app.listen(Number(process.env.PORT ?? 4000));
 }
 main().catch((error: unknown) => {
-  console.error(
-    error instanceof Error &&
-      /^(Auth|Business) database is not ready\./.test(error.message)
-      ? error.message
-      : "API startup failed. Check database connection, permissions and schema 2.1.",
-  );
+  console.error(startupFailureSummary(error, startupPhase));
   process.exit(1);
 });
