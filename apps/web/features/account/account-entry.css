@@ -2,7 +2,6 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding-bottom: 0;
 }
 .site:has(.auth-page) > main {
   flex: 1;
@@ -11,34 +10,6 @@
   align-items: center;
   padding: 40px 24px 48px;
   min-width: 0;
-}
-.site:has(.auth-page) .mast {
-  position: static;
-}
-.site:has(.auth-page) .wordmark {
-  width: 105px;
-  margin-left: 0;
-}
-.site:has(.auth-page) .topbar {
-  min-height: 88px;
-  gap: 36px;
-}
-.site:has(.auth-page) .shopnav .shell {
-  min-height: 52px;
-}
-.site:has(.auth-page) .sitefoot {
-  margin-top: 0;
-}
-.site:has(.auth-page) .sitefoot .shell {
-  padding-block: 18px;
-  gap: 16px 20px;
-  font-size: 0.8125rem;
-}
-.site:has(.auth-page) .sitefoot img {
-  width: 94px;
-}
-.site:has(.auth-page) .bottomnav {
-  display: none;
 }
 .auth-page {
   width: 100%;
@@ -265,9 +236,6 @@
 @media (max-width: 800px) {
   .site:has(.auth-page) > main {
     padding: 32px 20px 40px;
-  }
-  .site:has(.auth-page) .topbar {
-    gap: 10px 20px;
   }
   .auth-page .auth-card {
     padding: 28px;
