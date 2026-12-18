@@ -27,4 +27,10 @@ The user-selected owner and independent reviewer are existing accounts. The revi
 - No new sign-in, signup or recovery email was submitted during the UI checks; delivery and authenticated happy paths were not re-tested with a real password in this change.
 - Supabase security check completed: the existing leaked-password protection warning remains. See [Supabase password security](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection). No auth setting was changed by this task.
 
-Deployment checks are recorded after publishing to the existing Vercel test alias. The main frontend production alias is outside this change.
+## Vercel test deployment
+
+Code commit `ec284242b829a7338342ccb6fb589fcfcadcfbbe` includes the remote guest-greeting fix (97fe9fc). Deployment `dpl_29BswGA62G96C8e3VQU5jHhXHWpe` reached READY and was assigned to [the existing test site](https://enab-test-hms-343f.vercel.app). Vercel build and credential scan passed (26 browser assets).
+
+Cookie-free HTTP checks passed: public registration 200, proxied health 200, six catalog products 200; direct API and immutable Preview remained protected (302). All 13 protected account routes returned 401 with no-store headers, including malformed-token rejection.
+
+Browser verification on the deployed site confirmed the new sign-in design, registration field errors/focus, and all six translated products with six successfully loaded images. The main frontend production alias was not changed.
