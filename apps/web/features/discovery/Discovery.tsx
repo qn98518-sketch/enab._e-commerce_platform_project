@@ -276,12 +276,33 @@ export function HomeClose() {
 }
 export function Entrances({ hasMadeProducts }: { hasMadeProducts: boolean }) {
   return (
-    <nav className="ds-links" aria-label="Ba cách khám phá enab.">
+    <nav className="ds-links ds-home-entrances" aria-label="Khám phá enab.">
       {(
         [
-          [Package, "Mua sản phẩm NKT sản xuất", "/products?made=1"],
-          [Users, "Câu chuyện phía sau sản phẩm", "/stories"],
-          [Store, "Mua hàng doanh nghiệp", "/business"],
+          [
+            Package,
+            "Mua sản phẩm NKT sản xuất",
+            "/products?made=1",
+            "Do người khuyết tật tham gia sản xuất",
+          ],
+          [
+            BookOpen,
+            "Câu chuyện phía sau sản phẩm",
+            "/stories",
+            "Hiểu thêm về những người lao động và kinh doanh",
+          ],
+          [
+            Store,
+            "Mua hàng doanh nghiệp",
+            "/business",
+            "Khám phá giải pháp mua hàng cho doanh nghiệp",
+          ],
+          [
+            Users,
+            "Gặp gỡ người bán",
+            "/stores",
+            "Khám phá các gian hàng hòa nhập",
+          ],
         ] as const
       )
         .filter(([, , url]) => {
@@ -289,11 +310,16 @@ export function Entrances({ hasMadeProducts }: { hasMadeProducts: boolean }) {
           if (url === "/stories") return hasPublishedStories;
           return true;
         })
-        .map(([Icon, name, url]) => (
+        .map(([Icon, name, url, description]) => (
           <a href={url} key={url}>
-            <Icon />
-            <strong>{name}</strong>
-            <ArrowRight size={18} />
+            <div className="ds-entrance-icon">
+              <Icon aria-hidden="true" />
+            </div>
+            <div className="ds-entrance-copy">
+              <strong>{name}</strong>
+              <span>{description}</span>
+            </div>
+            <ArrowRight size={18} aria-hidden="true" />
           </a>
         ))}
     </nav>
