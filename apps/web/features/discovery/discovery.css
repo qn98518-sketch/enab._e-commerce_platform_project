@@ -1,7 +1,6 @@
 .ds-pair,
 .ds-journey,
 .ds-values,
-.ds-ecosystem,
 .ds-offer,
 .ds-links {
   margin-top: 40px;
@@ -37,7 +36,6 @@
 }
 .ds-pair h2,
 .ds-journey h2,
-.ds-ecosystem h2,
 .ds-offer h2 {
   font-size: clamp(1.65rem, 2.5vw, 2.125rem);
   letter-spacing: -0.03em;
@@ -142,7 +140,6 @@
   object-fit: contain;
   background: var(--aqua);
 }
-.ds-ecosystem .ds-links,
 .ds-values .ds-links {
   margin: 18px 0;
 }
@@ -428,7 +425,6 @@
   .ds-pair,
   .ds-journey,
   .ds-values,
-  .ds-ecosystem,
   .ds-offer,
   .ds-links {
     margin-top: 24px;
@@ -465,83 +461,6 @@ html:is([style*="150%"], [style*="200%"])
   ) {
   grid-template-columns: minmax(0, 1fr);
 }
-.ds-arrows {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-.ds-arrows button {
-  border: 1px solid var(--control);
-  border-radius: 50%;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  color: var(--teal);
-}
-.ds-arrows button:disabled {
-  border-color: var(--line);
-  cursor: default;
-}
-.ds-scroll {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: calc((100% - 32px) / 3);
-  gap: 16px;
-  overflow: auto;
-  scroll-snap-type: x mandatory;
-  padding-bottom: 10px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--control) var(--line);
-}
-.ds-scroll a {
-  scroll-snap-align: start;
-  border-radius: 14px;
-  background: white;
-  border: 1px solid var(--line);
-  overflow: hidden;
-}
-.ds-scroll a:focus-visible {
-  outline-offset: -4px;
-}
-.ds-scroll img {
-  width: 100%;
-  height: 160px;
-  object-fit: cover;
-}
-.ds-scroll strong,
-.ds-scroll span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 14px 18px;
-}
-.ds-scroll span {
-  font-size: 0.9rem;
-  color: var(--teal);
-}
-@media (min-width: 900px) {
-  .ds-need .ds-arrows {
-    margin-top: -62px;
-    margin-right: 0;
-    margin-bottom: 18px;
-  }
-}
-@media (max-width: 780px) {
-  .ds-scroll {
-    grid-auto-columns: 78%;
-  }
-}
-html:not([style*="100%"]) .ds-need .ds-arrows {
-  margin: 0 0 10px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  body:not(.still) .ds-scroll {
-    scroll-behavior: smooth;
-  }
-}
-
 .ds-offer + .ds-offer {
   margin-block-start: 16px;
 }

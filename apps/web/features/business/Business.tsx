@@ -1,7 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowRight,
+  ChevronLeft,
   ChevronRight,
   ChevronDown,
   MessageCircle,
@@ -11,7 +12,13 @@ import {
   PackageCheck,
 } from "lucide-react";
 import { normalize, remote, type Product } from "@/features/catalog/model";
-import { businessProducts, matchesNeed, needs } from "./businessCatalog";
+import {
+  businessCategory,
+  businessProducts,
+  matchesNeed,
+  needs,
+  supplierId,
+} from "./businessCatalog";
 import BusinessGuide from "./BusinessGuide";
 import Quotes from "@/features/business/quotes/Quotes";
 import "./business.css";
@@ -23,16 +30,43 @@ type Props = {
 };
 const link = (view: string, extra: Record<string, string> = {}) =>
   "/business?" + new URLSearchParams({ view, ...extra });
-const shopLink = (shop: string) => link("supplier", { shop });
+const shopLink = (product: Product) =>
+  link("supplier", { shopId: supplierId(product) });
 const ask = (product: string) => link("new", { product });
 const skills: Record<string, string> = {
-  "Nhà Mây": "Đan thủ công, phối màu và đóng gói quà theo bộ.",
-  "Mộc Studio": "Phối bộ gốm sứ và chuẩn bị văn phòng phẩm theo danh sách.",
-  "Góc Sống": "Đóng hộp trà bánh và phối bộ đồ dùng gia đình.",
-  "Bình Minh Store": "Phối bộ đồ dùng cho văn phòng và không gian lưu trú.",
-  "Kết Nối Store": "Chuẩn bị bộ quà chăm sóc cá nhân theo ngân sách.",
+  "nha-may": "Đan thủ công, phối màu và đóng gói quà theo bộ.",
+  "moc-studio": "Phối bộ gốm sứ và chuẩn bị văn phòng phẩm theo danh sách.",
+  "goc-song": "Đóng hộp trà bánh và phối bộ đồ dùng gia đình.",
+  "binh-minh-store": "Phối bộ đồ dùng cho văn phòng và không gian lưu trú.",
+  "ket-noi-store": "Chuẩn bị bộ quà chăm sóc cá nhân theo ngân sách.",
 };
 const unique = (items: string[]) => Array.from(new Set(items));
+const pageSize = 12;
+
+function supplierGroups(products: Product[]) {
+  const groups = new Map<string, Product[]>();
+  for (const product of products) {
+    const id = supplierId(product);
+    const items = groups.get(id);
+    if (items) items.push(product);
+    else groups.set(id, [product]);
+  }
+  return groups;
+}
+
+function hasVerifiedShop(items: Product[]) {
+  return items.some(
+    (product) => product.verified && product.shopStatus !== "suspended",
+  );
+}
+
+function supplierDescription(items: Product[]) {
+  const id = supplierId(items[0]);
+  return (
+    (!remote && Object.hasOwn(skills, id) && skills[id]) ||
+    unique(items.map(businessCategory)).join(" · ")
+  );
+}
 function Products({ items }: { items: Product[] }) {
   return (
     <div className="biz-grid">
@@ -46,7 +80,7 @@ function Products({ items }: { items: Product[] }) {
             <img src={p.image} alt={p.alt || p.name} />
           </a>
           <div>
-            <a className="biz-shop" href={shopLink(p.shop)}>
+            <a className="biz-shop" href={shopLink(p)}>
               <Store size={16} />
               {p.shop}
             </a>
@@ -67,35 +101,26 @@ function Products({ items }: { items: Product[] }) {
     </div>
   );
 }
-function Suppliers({
-  names,
-  products,
-}: {
-  names: string[];
-  products: Product[];
-}) {
+function Suppliers({ groups }: { groups: Product[][] }) {
   return (
     <div className="biz-suppliers">
-      {names.map((name) => {
-        const items = products.filter((p) => p.shop === name);
+      {groups.map((items) => {
+        const first = items[0];
         return (
-          <article key={name} className="pt-card biz-company">
+          <article key={supplierId(first)} className="pt-card biz-company">
             <div className="biz-strip">
               {items.slice(0, 3).map((p) => (
                 <img key={p.id} src={p.image} alt="" />
               ))}
             </div>
             <h3>
-              <a className="biz-link" href={shopLink(name)}>
-                {name}
+              <a className="biz-link" href={shopLink(first)}>
+                {first.shop}
                 <ChevronRight size={20} />
               </a>
             </h3>
-            <p>
-              {(!remote && Object.hasOwn(skills, name) && skills[name]) ||
-                unique(items.map((p) => p.category)).join(" · ")}
-            </p>
-            {items.some((p) => p.verified) && (
+            <p>{supplierDescription(items)}</p>
+            {hasVerifiedShop(items) && (
               <span className="biz-proof">
                 <ShieldCheck size={17} />
                 Đã xác minh gian hàng
@@ -103,10 +128,10 @@ function Suppliers({
             )}
             <p className="biz-capacity">Sản lượng và lịch giao cần xác nhận.</p>
             <div className="biz-supplier-actions">
-              <a className="biz-link" href={shopLink(name)}>
+              <a className="biz-link" href={shopLink(first)}>
                 Hồ sơ năng lực
               </a>
-              <a className="pt-button pt-outline" href={ask(items[0].id)}>
+              <a className="pt-button pt-outline" href={ask(first.id)}>
                 Hỏi giá
               </a>
             </div>
@@ -116,6 +141,106 @@ function Suppliers({
     </div>
   );
 }
+
+function DiscoveryResults({
+  results,
+  groups,
+  clear,
+}: {
+  results: Product[];
+  groups?: Product[][];
+  clear: () => void;
+}) {
+  const [requestedPage, setPage] = useState(1);
+  const count = groups?.length ?? results.length;
+  const pages = Math.ceil(count / pageSize);
+  const page = Math.min(requestedPage, Math.max(1, pages));
+  const start = (page - 1) * pageSize;
+  const end = Math.min(start + pageSize, count);
+  const label = groups ? "nhà cung cấp" : "sản phẩm";
+  const resultsStart = useRef<HTMLParagraphElement>(null);
+  const firstButton = Math.max(1, Math.min(page - 2, pages - 4));
+
+  function showPage(next: number) {
+    if (next === page) return;
+    setPage(next);
+    resultsStart.current?.focus();
+  }
+
+  return (
+    <>
+      <p role="status" tabIndex={-1} ref={resultsStart} className="biz-count">
+        <strong>
+          {count} {label}
+        </strong>
+        {!groups && <span>Giá và số lượng tối thiểu cần xác nhận</span>}
+      </p>
+      {!count ? (
+        <div className="pt-card pt-panel">
+          <h2>
+            {groups
+              ? "Không tìm thấy nhà cung cấp phù hợp"
+              : "Không tìm thấy sản phẩm phù hợp"}
+          </h2>
+          <p>Thử từ khóa khác hoặc thay đổi bộ lọc.</p>
+          <button
+            type="button"
+            className="pt-button pt-primary"
+            onClick={clear}
+          >
+            Xóa bộ lọc
+          </button>
+        </div>
+      ) : groups ? (
+        <Suppliers groups={groups.slice(start, end)} />
+      ) : (
+        <Products items={results.slice(start, end)} />
+      )}
+      {pages > 1 && (
+        <nav aria-label="Phân trang" className="biz-pagination">
+          <p role="status">
+            Hiển thị {start + 1}–{end} trên {count} {label}
+          </p>
+          <div className="biz-pages">
+            {page > 1 && (
+              <button
+                type="button"
+                aria-label="Trang trước"
+                onClick={() => showPage(page - 1)}
+              >
+                <ChevronLeft size={18} aria-hidden="true" />
+              </button>
+            )}
+            {Array.from(
+              { length: Math.min(5, pages) },
+              (_, i) => firstButton + i,
+            ).map((number) => (
+              <button
+                key={number}
+                type="button"
+                aria-label={"Trang " + number}
+                aria-current={number === page ? "page" : undefined}
+                onClick={() => showPage(number)}
+              >
+                {number}
+              </button>
+            ))}
+            {page < pages && (
+              <button
+                type="button"
+                aria-label="Trang sau"
+                onClick={() => showPage(page + 1)}
+              >
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </nav>
+      )}
+    </>
+  );
+}
+
 function Discovery({
   go,
   products,
@@ -127,79 +252,82 @@ function Discovery({
   products: Product[];
   suppliers: boolean;
 }) {
-  const q = params.get("q") || "";
-  const [need, setNeed] = useState(params.get("need") || ""),
-    [category, filter] = useState(params.get("category") || ""),
-    [verified, verify] = useState(false);
+  const q = normalize(params.get("q")?.trim() || "");
+  const initialNeed = params.get("need");
+  const [need, setNeed] = useState(
+    needs.some((item) => item.key === initialNeed) ? initialNeed! : "",
+  );
+  const [category, setCategory] = useState(params.get("category") || "");
+  const [verified, setVerified] = useState(false);
+  const groups = supplierGroups(products);
   const verifiedShops = new Set(
-    products.filter((p) => p.verified).map((p) => p.shop),
+    [...groups].filter(([, items]) => hasVerifiedShop(items)).map(([id]) => id),
   );
-  const results = products.filter(
-    (p) =>
-      matchesNeed(p, need) &&
-      (!category || category === p.category) &&
-      (!verified || verifiedShops.has(p.shop)) &&
-      normalize([p.name, p.shop, p.category].join(" ")).includes(
-        normalize(q.trim()),
-      ),
+  const categories = unique(products.map(businessCategory)).sort((a, b) =>
+    a.localeCompare(b, "vi"),
   );
-  const names = unique(results.map((p) => p.shop));
+  const results = products.filter((product) => {
+    const industry = businessCategory(product);
+    return (
+      matchesNeed(product, need) &&
+      (!category || category === industry) &&
+      (!verified || verifiedShops.has(supplierId(product))) &&
+      normalize([product.name, product.shop, industry].join(" ")).includes(q)
+    );
+  });
+  const supplierResults = suppliers
+    ? unique(results.map(supplierId)).map((id) => groups.get(id)!)
+    : undefined;
+
+  function clear() {
+    setNeed("");
+    setCategory("");
+    setVerified(false);
+    if (params.size > 1) go(link(suppliers ? "suppliers" : "catalog"));
+  }
+
   return (
-    <section className="biz-section">
+    <section className="biz-section biz-discovery">
       <h1>{suppliers ? "Nhà cung cấp" : "Sản phẩm cho doanh nghiệp"}</h1>
-      {!suppliers && <NeedPicker need={need} choose={setNeed} />}
+      {!suppliers && (
+        <div className="biz-need-field">
+          <h2>Nhu cầu mua hàng</h2>
+          <NeedPicker need={need} choose={setNeed} />
+        </div>
+      )}
       <div className="biz-filters">
-        <select
-          aria-label="Ngành hàng"
-          value={category}
-          onChange={(e) => filter(e.target.value)}
-        >
-          <option value="">Tất cả ngành hàng</option>
-          {unique(products.map((p) => p.category)).map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
-        <label>
+        <label className="biz-industry">
+          <span>Ngành hàng sản phẩm</span>
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            <option value="">Tất cả ngành hàng</option>
+            {categories.map((industry) => (
+              <option key={industry}>{industry}</option>
+            ))}
+          </select>
+        </label>
+        <label className="biz-verification">
           <input
             type="checkbox"
             checked={verified}
-            onChange={(e) => verify(e.target.checked)}
+            onChange={(e) => setVerified(e.target.checked)}
           />
           Gian hàng đã xác minh
         </label>
       </div>
-      <p role="status" className="biz-count">
-        {suppliers
-          ? names.length + " nhà cung cấp"
-          : results.length +
-            " sản phẩm · Giá và số lượng tối thiểu cần xác nhận"}
-      </p>
-      {!results.length ? (
-        <div className="pt-card pt-panel">
-          <h2>Chưa tìm thấy kết quả phù hợp</h2>
-          <p>Thử từ khóa khác hoặc chọn thêm ngành hàng.</p>
-          <button
-            className="pt-button pt-primary"
-            onClick={() => {
-              setNeed("");
-              filter("");
-              go(link(suppliers ? "suppliers" : "catalog"));
-              verify(false);
-            }}
-          >
-            Xóa bộ lọc
-          </button>
-        </div>
-      ) : suppliers ? (
-        <Suppliers products={products} names={names} />
-      ) : (
-        <Products items={results} />
-      )}
+      <DiscoveryResults
+        key={JSON.stringify([need, category, verified, q])}
+        results={results}
+        groups={supplierResults}
+        clear={clear}
+      />
     </section>
   );
 }
 function Profile({ items, name }: { items: Product[]; name: string }) {
-  const verified = items.some((p) => p.verified);
+  const verified = hasVerifiedShop(items);
   return (
     <section className="biz-section">
       <a className="biz-link" href={link("suppliers")}>
@@ -218,10 +346,7 @@ function Profile({ items, name }: { items: Product[]; name: string }) {
                   Đã xác minh gian hàng
                 </span>
               )}
-              <p>
-                {(!remote && Object.hasOwn(skills, name) && skills[name]) ||
-                  unique(items.map((p) => p.category)).join(" · ")}
-              </p>
+              <p>{supplierDescription(items)}</p>
               <div className="biz-actions">
                 <a className="pt-button pt-primary" href={ask(items[0].id)}>
                   Yêu cầu báo giá
@@ -232,6 +357,7 @@ function Profile({ items, name }: { items: Product[]; name: string }) {
                     "/messages?" +
                     new URLSearchParams({
                       shop: name,
+                      shopId: supplierId(items[0]),
                       product: items[0].id,
                       source: "business",
                     })
@@ -244,7 +370,7 @@ function Profile({ items, name }: { items: Product[]; name: string }) {
             </div>
             <div>
               <h2>Khả năng cung ứng</h2>
-              <p>{unique(items.map((p) => p.category)).join(" · ")}</p>
+              <p>{unique(items.map(businessCategory)).join(" · ")}</p>
               <p>
                 Vui lòng xác nhận sản lượng, mẫu thử, hóa đơn và lịch giao với
                 nhà cung cấp.
@@ -284,7 +410,7 @@ function BusinessHome({ products }: { products: Product[] }) {
           "biz-paper",
         ].flatMap((id) => matches.filter((item) => item.id === id))
       : matches.slice(0, 5);
-  const names = unique(products.map((p) => p.shop));
+  const featuredSuppliers = [...supplierGroups(products).values()].slice(0, 3);
   return (
     <>
       <section className="biz-hero">
@@ -369,7 +495,10 @@ function BusinessHome({ products }: { products: Product[] }) {
             Xem danh mục B2B <ArrowRight size={18} />
           </a>
         </div>
-        <NeedPicker need={need} choose={setNeed} />
+        <NeedPicker
+          need={need}
+          choose={(next) => setNeed(next === need ? "" : next)}
+        />
         <p className="biz-count" role="status">
           {matches.length > 5 ? "5 trong số " : ""}
           {matches.length} sản phẩm · Giá và số lượng tối thiểu do nhà cung cấp
@@ -384,7 +513,7 @@ function BusinessHome({ products }: { products: Product[] }) {
             Tất cả nhà cung cấp <ArrowRight size={18} />
           </a>
         </div>
-        <Suppliers names={names.slice(0, 3)} products={products} />
+        <Suppliers groups={featuredSuppliers} />
       </section>
       <details className="biz-fair">
         <summary>
@@ -426,7 +555,7 @@ function NeedPicker({
           key={n.key}
           type="button"
           aria-pressed={need === n.key}
-          onClick={() => choose(need === n.key ? "" : n.key)}
+          onClick={() => choose(n.key)}
         >
           {n.title}
         </button>
@@ -452,7 +581,7 @@ function SupplyDetail({ product }: { product?: Product }) {
       <div className="biz-supply">
         <img src={product.image} alt={product.alt || product.name} />
         <div>
-          <a className="biz-link" href={shopLink(product.shop)}>
+          <a className="biz-link" href={shopLink(product)}>
             <Store size={17} />
             {product.shop}
           </a>
@@ -475,8 +604,20 @@ function SupplyDetail({ product }: { product?: Product }) {
 export default function Business(props: Props) {
   const { params } = props,
     view = params.get("view") || "home",
-    shop = params.get("shop") || "";
+    shop = params.get("shopId") || params.get("shop") || "";
   const products = businessProducts(props.products);
+  let profile: Product[] = [];
+  if (view === "supplier") {
+    const groups = supplierGroups(products);
+    const matchingIds = unique(
+      products.filter((p) => p.shop === shop).map(supplierId),
+    );
+    profile =
+      groups.get(shop) ??
+      (!params.has("shopId") && matchingIds.length === 1
+        ? groups.get(matchingIds[0])!
+        : []);
+  }
   return (
     <div className="biz">
       {view === "catalog" || view === "suppliers" ? (
@@ -496,7 +637,7 @@ export default function Business(props: Props) {
           product={products.find((p) => p.id === params.get("product"))}
         />
       ) : view === "supplier" ? (
-        <Profile name={shop} items={products.filter((p) => p.shop === shop)} />
+        <Profile name={profile[0]?.shop || ""} items={profile} />
       ) : ["new", "requests", "inbox"].includes(view) ? (
         <Quotes {...props} products={products} key={view} />
       ) : (

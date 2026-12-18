@@ -70,6 +70,8 @@ import {
 } from "@/features/discovery/shoppingNeeds";
 import SellerEntry from "@/features/seller/SellerEntry";
 import Checkout from "@/features/checkout/Checkout";
+import { vouchers, isVoucherExpired } from "@/features/checkout/vouchers";
+import "./catalog-actions.css";
 import Portals from "@/features/portals/Portals";
 import {
   HomeClose,
@@ -96,6 +98,7 @@ import {
   marketplaceCategoryId,
   productCategoryId,
 } from "@/features/catalog/categories";
+import { InclusiveIntro, InclusiveOpportunities } from "@/features/discovery/Inclusive";
 import Information from "@/features/information/Information";
 import BuyerAccount from "@/features/account/BuyerAccount";
 import { needs } from "@/features/business/businessCatalog";
@@ -704,6 +707,37 @@ function Cards({ items }: { items: Product[] }) {
     </div>
   );
 }
+function OfferProducts() {
+  const { products } = useMarket();
+  const [limit, setLimit] = useState(10);
+  const offer = vouchers.find((voucher) => !isVoucherExpired(voucher));
+  if (!offer || remote) return null;
+  const eligible = products.filter(
+    (p) => p.stock > 0 && p.shopStatus !== "suspended" && p.price >= offer.minimum,
+  );
+  if (!eligible.length) return null;
+
+  return (
+    <section className="offer-products" aria-labelledby="offer-products-title">
+      <h2 id="offer-products-title">Sản phẩm ưu đãi</h2>
+      <p>
+        Nhập mã <strong>{offer.code}</strong> trong giỏ hàng để giảm {offer.rate}%,
+        tối đa {money(offer.cap)} mỗi đơn.
+      </p>
+      <Cards items={eligible.slice(0, limit)} />
+      {limit < eligible.length && (
+        <button
+          type="button"
+          className="cta outline"
+          onClick={() => setLimit(limit + 10)}
+        >
+          Xem thêm sản phẩm
+        </button>
+      )}
+    </section>
+  );
+}
+
 function Heading({ title, href }: { title: string; href?: string }) {
   return (
     <div className="sectionTitle">
@@ -794,12 +828,7 @@ function Home({ reducedMotion }: { reducedMotion: boolean }) {
         </>
       )}
       <Journey />
-      {featuredNeeds.length > 0 && (
-        <>
-          <Heading title="Khám phá theo nhu cầu" />
-          <NeedsRail items={featuredNeeds} />
-        </>
-      )}
+      {featuredNeeds.length > 0 && <NeedsRail items={featuredNeeds} />}
       {period && (
         <>
           <Heading title="Bán chạy" href="/products?sort=best" />
@@ -1833,7 +1862,10 @@ function DiscoveryPage({
         <>
           <h1>{title}</h1>
           {path === "/offers" ? (
-            <Offer details />
+            <>
+              <Offer details />
+              <OfferProducts />
+            </>
           ) : path === "/collections" ? (
             availableCollections ? (
               <CollectionGrid items={availableCollections} />
@@ -1864,24 +1896,7 @@ function DiscoveryPage({
             </>
           ) : path === "/inclusive" ? (
             <>
-              <section className="inclusiveIntro">
-                <div>
-                  <h2>
-                    Chọn sản phẩm.
-                    <br />
-                    Mở thêm cơ hội.
-                  </h2>
-                  <p>
-                    Tìm hiểu vai trò của người khuyết tật (NKT) trong từng sản
-                    phẩm, gian hàng và doanh nghiệp.
-                  </p>
-                  <a href="/trust">
-                    Tìm hiểu cách xác minh <ArrowRight size={18} />
-                  </a>
-                </div>
-                <img alt="" src="/story3.jpg" />
-              </section>
-              <InclusiveLinks />
+              <InclusiveIntro />
               <Heading title="Sản phẩm NKT sản xuất" href="/products?made=1" />
               <Cards items={products.filter((p) => p.made).slice(0, 5)} />
               {Object.entries(claims).map(([key, names]) => (
@@ -1907,7 +1922,7 @@ function DiscoveryPage({
               </div>
               <Heading title="Câu chuyện phía sau giá trị" href="/stories" />
               <StoryGrid home />
-              <HomeClose />
+              <InclusiveOpportunities />
             </>
           ) : (
             <>
@@ -2318,12 +2333,10 @@ export default function Marketplace({
             ) : sheet === "cats" ? (
               <>
                 <Categories />
-                <a className="ds-link" href="/categories">
-                  Tất cả danh mục
-                </a>
-                <a className="cta" href="/products">
-                  Xem tất cả sản phẩm
-                </a>
+                <nav className="category-actions" aria-label="Xem toàn bộ">
+                  <a href="/categories">Tất cả danh mục</a>
+                  <a href="/products">Tất cả sản phẩm</a>
+                </nav>
               </>
             ) : sheet === "menu" ? (
               <div className="menuLinks">

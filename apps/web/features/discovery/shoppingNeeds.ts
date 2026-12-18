@@ -2,7 +2,7 @@ import { remote, type Product } from "@/features/catalog/model";
 
 export const shoppingNeeds = [
   { id: "work-study", label: "Làm việc và học tập", image: "tech" },
-  { id: "listen-play", label: "Âm thanh và giải trí", image: "tech" },
+  { id: "listen-play", label: "Âm thanh và giải trí", image: "audio" },
   { id: "on-the-go", label: "Mang theo khi di chuyển", image: "fashion" },
   { id: "decorate-home", label: "Trang trí nhà cửa", image: "home" },
   { id: "self-care", label: "Chăm sóc bản thân", image: "beauty" },

@@ -1,0 +1,59 @@
+.sheet .category-actions {
+  display: flex;
+  align-items: stretch;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 999px;
+  background: var(--teal);
+  color: white;
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.category-actions a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px clamp(12px, 4vw, 24px);
+  border-radius: 999px 0 0 999px;
+}
+
+.category-actions a + a {
+  position: relative;
+  border-radius: 0 999px 999px 0;
+}
+
+.category-actions a + a::before {
+  content: "";
+  position: absolute;
+  inset: 25% auto 25% 0;
+  border-left: 1px solid currentColor;
+  opacity: 0.65;
+}
+
+.category-actions a:is(:hover, :focus-visible) {
+  background: #003f39;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.offer-products {
+  margin-top: 36px;
+}
+
+.offer-products > p {
+  margin: 8px 0 20px;
+  color: var(--muted);
+}
+
+.offer-products > p strong {
+  color: var(--teal);
+}
+
+.offer-products > .cta {
+  display: flex;
+  margin: 24px auto 0;
+}

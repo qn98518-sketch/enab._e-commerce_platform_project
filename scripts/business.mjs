@@ -114,6 +114,11 @@ try {
     await page.locator(".biz-hero").waitFor();
   }
   await shot("business");
+  // Sign into the demo before creating a private RFQ. Switching identities later clears it.
+  await visit("/seller");
+  await byName("Mở tài khoản mẫu Nhà Mây").click();
+  await page.locator(".seller-sidebar").waitFor();
+  await visit("/business");
   await byName("Danh mục B2B").click();
   await page.locator('dialog a[href*="need=office"]').click();
   await page
@@ -201,7 +206,7 @@ try {
   const id = new URL(page.url()).searchParams.get("id");
   assert.ok(id);
   await visit("/seller");
-  await byName("Mở tài khoản mẫu Nhà Mây").click();
+  await page.locator(".seller-sidebar").waitFor();
   await byName("Yêu cầu báo giá").click();
   await page.getByText(id, { exact: false }).first().waitFor();
   await shot("business-inbox");
@@ -262,6 +267,98 @@ try {
     await page.evaluate(() => localStorage.getItem("enab.orders")),
     null,
   );
+  // Distinct suppliers share a display name to exercise stable IDs and a short last page.
+  await page.evaluate(() => {
+    const items = Array.from({ length: 16 }, (_, i) => ({
+      id: "ba-fixture-" + i,
+      name: "BA fixture " + i,
+      shop: "Xưởng BA fixture",
+      shopId: "ba-shop-" + i,
+      category: i < 14 ? "Thủ công" : "Gia dụng",
+      verified: i % 2 === 0,
+      image: "/business/basket.webp",
+      description: "Dữ liệu kiểm thử phân trang",
+      price: 10000,
+      stock: 5,
+      sold: 0,
+      rating: 0,
+      made: false,
+    }));
+    localStorage.setItem("enab.published", JSON.stringify(items));
+  });
+  const cards = page.locator(".biz-item");
+  const range = (text) => page.locator(".biz-pagination").getByText(text);
+  const current = () =>
+    page.locator(".biz-pages [aria-current=page]").textContent();
+  await visit("/business?view=catalog&q=BA+fixture");
+  await range("Hiển thị 1–12 trên 16 sản phẩm").waitFor();
+  assert.equal(await cards.count(), 12);
+  assert.equal(
+    await page
+      .locator(".biz-grid")
+      .evaluate(
+        (grid) => getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+      ),
+    4,
+  );
+  assert.equal(
+    await page.locator(".biz-need-picker [aria-pressed=true]").textContent(),
+    "Tất cả",
+  );
+  await byName("Trang sau").click();
+  await range("Hiển thị 13–16 trên 16 sản phẩm").waitFor();
+  assert.equal(await cards.count(), 4);
+  await byName("Quà tặng").click();
+  await range("Hiển thị 1–12 trên 14 sản phẩm").waitFor();
+  assert.equal(await current(), "1");
+  await byName("Quà tặng").click();
+  assert.equal(
+    await page.locator(".biz-need-picker [aria-pressed=true]").textContent(),
+    "Quà tặng",
+  );
+  const industry = page.getByRole("combobox", { name: "Ngành hàng sản phẩm" });
+  const verified = page.getByRole("checkbox", {
+    name: "Gian hàng đã xác minh",
+  });
+  await industry.selectOption("Thủ công");
+  await verified.check();
+  await page.locator(".biz-count strong").getByText("7 sản phẩm").waitFor();
+  assert.equal(await cards.count(), 7);
+  assert.equal(await industry.inputValue(), "Thủ công");
+  await industry.selectOption("Gia dụng");
+  await page
+    .getByRole("heading", { name: "Không tìm thấy sản phẩm phù hợp" })
+    .waitFor();
+  assert.ok(await verified.isChecked());
+  assert.equal(
+    await page.locator(".biz-need-picker [aria-pressed=true]").textContent(),
+    "Quà tặng",
+  );
+  await byName("Xóa bộ lọc").click();
+  assert.equal(await industry.inputValue(), "");
+  assert.ok(!(await verified.isChecked()));
+
+  await visit("/business?view=suppliers&q=BA+fixture");
+  const supplierCards = page.locator(".biz-company");
+  await range("Hiển thị 1–12 trên 16 nhà cung cấp").waitFor();
+  assert.equal(await supplierCards.count(), 12);
+  assert.equal(
+    await page
+      .locator(".biz-suppliers")
+      .evaluate(
+        (grid) => getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+      ),
+    3,
+  );
+  await byName("Trang sau").click();
+  await range("Hiển thị 13–16 trên 16 nhà cung cấp").waitFor();
+  assert.equal(await supplierCards.count(), 4);
+  await supplierCards.first().locator("h3 a").click();
+  await page.waitForURL("**/*shopId=ba-shop-12");
+  assert.equal(await cards.count(), 1);
+  await page
+    .getByRole("heading", { name: "BA fixture 12", exact: true })
+    .waitFor();
   console.log("Browser, layout and enabled accessibility checks", errors);
   assert.deepEqual(errors, []);
 } finally {

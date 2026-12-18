@@ -1,0 +1,271 @@
+.banner {
+  display: grid;
+  grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+  min-height: clamp(350px, 29vw, 396px);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--teal);
+  color: #fff;
+}
+
+.bannerCopy {
+  align-self: center;
+  padding: clamp(24px, 4vw, 52px);
+}
+
+.bannerCopy h2 {
+  margin: 0;
+  font-size: clamp(2rem, 3.5vw, 3.125rem);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+.bannerCopy p {
+  max-width: 34ch;
+  margin: 14px 0 24px;
+  font-size: clamp(1rem, 1.4vw, 1.125rem);
+}
+
+.bannerCopy a:focus-visible {
+  outline-color: var(--amber);
+}
+
+.bannerMedia {
+  position: relative;
+  margin: 0;
+  min-height: 0;
+}
+
+.bannerMedia img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 40%;
+}
+
+.bannerMedia figcaption {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.75rem;
+}
+
+.panel,
+.opportunities {
+  margin-block: 28px;
+}
+
+.panel {
+  padding: clamp(16px, 2.3vw, 28px);
+  border-radius: 16px;
+  background: var(--aqua);
+}
+
+.panelHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-bottom: 16px;
+}
+
+.panelHeading h2,
+.opportunities h2 {
+  margin: 0;
+  font-size: clamp(1.375rem, 2.2vw, 1.875rem);
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+
+.inlineLink {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  color: var(--teal);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.threeColumns,
+.twoColumns {
+  display: grid;
+  gap: 12px;
+}
+
+.threeColumns {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.twoColumns {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.valueCard,
+.impactCard {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.valueCard {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  transition:
+    box-shadow 160ms var(--ease),
+    transform 160ms var(--ease);
+}
+
+.icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--aqua);
+  color: var(--teal);
+}
+
+.description {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.arrow {
+  color: var(--teal);
+}
+
+@media (hover: hover) {
+  .valueCard:hover {
+    box-shadow: 0 8px 20px rgb(0 0 0 / 12%);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :global(body:not(.still)) .valueCard:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.impactNotes {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 12px;
+  font-size: 0.875rem;
+}
+
+.impactNotes p {
+  margin: 0;
+}
+
+.impactNotes p + p {
+  margin-top: 4px;
+  color: var(--muted);
+}
+
+.opportunities h2 {
+  margin-bottom: 16px;
+}
+
+.opportunity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(18px, 2.5vw, 28px);
+  border-radius: 12px;
+  background: var(--teal);
+  color: #fff;
+}
+
+.opportunity + .opportunity {
+  background: var(--amber);
+  color: var(--ink);
+}
+
+.opportunity h3 {
+  margin: 8px 0 4px;
+  font-size: 1.25rem;
+}
+
+.opportunity p {
+  margin: 0 0 16px;
+}
+
+.opportunityLink {
+  display: flex;
+  flex: none;
+  width: min(232px, 100%);
+  min-height: 56px;
+  margin-top: auto;
+  padding: 9px 12px;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--teal);
+  font-weight: 600;
+  text-align: center;
+}
+
+.opportunity + .opportunity .opportunityLink {
+  background: var(--teal);
+  color: #fff;
+}
+
+.opportunity:first-child a:focus-visible {
+  outline-color: var(--amber);
+}
+
+.opportunityLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 1023px) {
+  .banner {
+    min-height: 330px;
+  }
+
+  .threeColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 680px) {
+  .banner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bannerMedia {
+    grid-row: 1;
+    aspect-ratio: 16 / 9;
+  }
+
+  .twoColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panelHeading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

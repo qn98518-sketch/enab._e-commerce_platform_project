@@ -2,7 +2,8 @@
 import { useState, useEffect, useRef } from "react";
 import {
   ArrowRight,
-  ChevronLeft,
+  ChevronsLeft,
+  ChevronsRight,
   Users,
   Package,
   ShoppingBag,
@@ -25,6 +26,7 @@ import {
 import specs from "@/features/catalog/data/specs.json";
 import { needHref, type shoppingNeeds } from "./shoppingNeeds";
 import "./discovery.css";
+import home from "./DiscoveryHome.module.css";
 import {
   vouchers as voucherOffers,
   isVoucherExpired,
@@ -239,10 +241,10 @@ export function HomeClose() {
           </div>
         </section>
       </div>
-      <section className="ds-ecosystem">
+      <section className={home.ecosystem} aria-labelledby="ecosystem-heading">
         <span className="ds-kicker">Learn. Connect. Earn.</span>
-        <h2>Một hệ sinh thái. Nhiều cơ hội.</h2>
-        <div className="ds-links">
+        <h2 id="ecosystem-heading">Một hệ sinh thái. Nhiều cơ hội.</h2>
+        <div className={home.ecosystemCards}>
           {(
             [
               [Store, "Marketplace", "Tìm sản phẩm và gian hàng", "/products"],
@@ -255,18 +257,20 @@ export function HomeClose() {
               ],
             ] as const
           ).map(([Icon, name, desc, url]) => (
-            <a key={url} href={url}>
-              <Icon />
-              <span>
-                <strong>{name}</strong>
-                {desc}
+            <a key={url} href={url} className={home.ecosystemCard}>
+              <span className={home.ecosystemIcon}>
+                <Icon size={24} aria-hidden="true" />
               </span>
-              <ArrowRight size={18} />
+              <span className={home.ecosystemTitle}>
+                <strong>{name}</strong>
+                <ArrowRight size={20} aria-hidden="true" />
+              </span>
+              <span className={home.ecosystemDescription}>{desc}</span>
             </a>
           ))}
         </div>
-        <a className="ds-link" href="/sell">
-          Đăng ký bán hàng <ArrowRight size={18} />
+        <a className={home.sellerCta} href="/sell">
+          Đăng ký bán hàng <ArrowRight size={24} aria-hidden="true" />
         </a>
       </section>
     </>
@@ -560,55 +564,99 @@ export function ShopReviews({ items }: { items: Product[] }) {
 }
 
 export function NeedsRail({ items }: { items: typeof shoppingNeeds }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [edges, setEdges] = useState([true, false]);
+  const rail = useRef<HTMLDivElement>(null);
+  const previous = useRef<HTMLButtonElement>(null);
+  const next = useRef<HTMLButtonElement>(null);
+  const [edges, setEdges] = useState({ start: true, end: false });
+
   useEffect(() => {
-    const row = ref.current!;
-    const sync = () =>
-      setEdges([
-        row.scrollLeft < 1,
-        row.scrollLeft + row.clientWidth >= row.scrollWidth - 1,
-      ]);
+    const row = rail.current;
+    if (!row) return;
+    const sync = () => {
+      const start = row.scrollLeft <= 1;
+      const end = row.scrollLeft + row.clientWidth >= row.scrollWidth - 1;
+      const active = document.activeElement;
+      if (
+        (start && active === previous.current) ||
+        (end && active === next.current)
+      ) {
+        row.focus({ preventScroll: true });
+      }
+      setEdges((current) =>
+        current.start === start && current.end === end
+          ? current
+          : { start, end },
+      );
+    };
     sync();
     const observer = new ResizeObserver(sync);
     observer.observe(row);
-    row.addEventListener("scroll", sync);
+    row.addEventListener("scroll", sync, { passive: true });
     return () => {
       observer.disconnect();
       row.removeEventListener("scroll", sync);
     };
-  }, []);
+  }, [items.length]);
+
+  function move(direction: number) {
+    const row = rail.current;
+    const first = row?.firstElementChild;
+    const second = first?.nextElementSibling;
+    if (!row || !first || !second) return;
+    const step =
+      second.getBoundingClientRect().left - first.getBoundingClientRect().left;
+    row.scrollBy({ left: direction * step });
+  }
+
   return (
-    <section className="ds-need">
-      <div className="ds-arrows">
-        {[ChevronLeft, ChevronRight].map((Icon, i) => (
-          <button
-            key={i}
-            disabled={edges[i]}
-            aria-label={i ? "Nhu cầu tiếp theo" : "Nhu cầu trước"}
-            onClick={() => {
-              const row = ref.current!;
-              const card = row.firstElementChild;
-              if (card)
-                row.scrollBy({
-                  left: (i ? 1 : -1) * (card.clientWidth + 16),
-                });
-            }}
-          >
-            <Icon size={20} />
-          </button>
-        ))}
-      </div>
-      <div className="ds-scroll" ref={ref}>
-        {items.map(({ id, label, image }) => (
-          <a key={id} href={needHref("/products", id)}>
-            <img src={"/" + image + ".jpg"} alt="" loading="lazy" />
-            <strong>{label}</strong>
-            <span>
-              Xem sản phẩm <ArrowRight size={16} aria-hidden="true" />
-            </span>
-          </a>
-        ))}
+    <section
+      className={`ds-need ${home.needs}`}
+      aria-labelledby="needs-heading"
+    >
+      <h2 id="needs-heading">Khám phá theo nhu cầu</h2>
+      <div className={home.needsControls}>
+        <button
+          ref={previous}
+          className={home.needsArrow}
+          type="button"
+          disabled={edges.start}
+          aria-label="Nhu cầu trước"
+          aria-controls="home-needs-list"
+          onClick={() => move(-1)}
+        >
+          <ChevronsLeft size={28} aria-hidden="true" />
+        </button>
+        <div
+          className={home.needsList}
+          id="home-needs-list"
+          ref={rail}
+          tabIndex={-1}
+        >
+          {items.map(({ id, label, image }) => (
+            <a
+              key={id}
+              className={home.needsCard}
+              href={needHref("/products", id)}
+            >
+              <img src={"/" + image + ".jpg"} alt="" loading="lazy" />
+              <strong>{label}</strong>
+              <span>
+                Xem sản phẩm <ArrowRight size={16} aria-hidden="true" />
+              </span>
+            </a>
+          ))}
+        </div>
+        <button
+          ref={next}
+          className={home.needsArrow}
+          type="button"
+          disabled={edges.end}
+          aria-label="Nhu cầu tiếp theo"
+          aria-controls="home-needs-list"
+          onClick={() => move(1)}
+        >
+          <ChevronsRight size={28} aria-hidden="true" />
+        </button>
       </div>
     </section>
   );
