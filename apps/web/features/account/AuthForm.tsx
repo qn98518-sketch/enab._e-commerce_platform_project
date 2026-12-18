@@ -1,5 +1,12 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useState,
+  type FormEvent,
+  type InputHTMLAttributes,
+} from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { authFieldErrors } from "./auth-validation";
 import { z } from "zod";
 import {
   registrationOutcome,
@@ -37,6 +44,8 @@ export default function AuthForm({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [recoveryReady, setRecoveryReady] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [visible, setVisible] = useState<Record<string, boolean>>({});
   useEffect(() => {
     let live = true;
     const refresh = () => {
@@ -60,6 +69,17 @@ export default function AuthForm({
     if (busy) return;
     const form = event.currentTarget;
     const data = new FormData(form);
+    const issues = authFieldErrors(data, view, recoveryReady);
+    setFieldErrors(issues);
+    setError("");
+    setNotice("");
+    if (Object.keys(issues).length) {
+      const first = Array.from(form.elements).find(
+        (e) => e instanceof HTMLInputElement && issues[e.name],
+      );
+      if (first instanceof HTMLElement) first.focus();
+      return;
+    }
     setBusy(true);
     setError("");
     setNotice("");
@@ -148,6 +168,7 @@ export default function AuthForm({
         go("/account");
       }
       form.reset();
+      setVisible({});
     } catch (e) {
       setError(
         e instanceof z.ZodError
@@ -160,106 +181,203 @@ export default function AuthForm({
       setBusy(false);
     }
   }
-  return (
-    <form className="ck-panel buyer-form" onSubmit={submit} aria-busy={busy}>
-      {view === "signin" &&
-        typeof window !== "undefined" &&
-        new URLSearchParams(window.location.search).get("reason") ===
-          "expired" && (
-          <p role="status">Phiên đã hết hạn. Vui lòng đăng nhập lại.</p>
-        )}
-      {!authConfigured() && (
-        <p role="status">
-          Chức năng tài khoản đang chờ cấu hình dịch vụ xác thực.
-        </p>
-      )}
-      {view === "register" && (
-        <label>
-          Tên hiển thị
-          <input name="name" autoComplete="name" maxLength={64} required />
-        </label>
-      )}
-      {(view !== "reset" || !recoveryReady) && (
-        <label>
-          Email
-          <input name="email" type="email" autoComplete="email" required />
-        </label>
-      )}
-      {view === "reset" && !recoveryReady && (
-        <>
-          <p>
-            Mở liên kết khôi phục trong email hoặc nhập mã xác minh nếu email có
-            mã.
-          </p>
-          <label>
-            Mã xác minh
-            <input
-              name="code"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]{6,10}"
-              maxLength={10}
-              required
-            />
-          </label>
-          <a href="/account?view=recover">Yêu cầu mã mới</a>
-        </>
-      )}
-      {view !== "recover" && (view !== "reset" || recoveryReady) && (
-        <label>
-          Mật khẩu
+  function field(
+    name: string,
+    label: string,
+    props: InputHTMLAttributes<HTMLInputElement>,
+  ) {
+    const id = `auth-${view}-${name}`;
+    const password = name === "password" || name === "confirm";
+    const hint = name === "password" && view !== "signin";
+    const message = fieldErrors[name];
+    return (
+      <div className="auth-field">
+        <label htmlFor={id}>{label}</label>
+        <div className="auth-input-wrap">
           <input
-            name="password"
-            type="password"
-            autoComplete={
-              view === "signin" ? "current-password" : "new-password"
+            {...props}
+            id={id}
+            name={name}
+            type={password ? (visible[name] ? "text" : "password") : props.type}
+            className={password ? "auth-password" : undefined}
+            required
+            disabled={busy}
+            aria-invalid={message ? true : undefined}
+            aria-describedby={
+              [message ? `${id}-error` : "", hint ? `${id}-hint` : ""]
+                .filter(Boolean)
+                .join(" ") || undefined
             }
-            minLength={view === "signin" ? 1 : 12}
-            maxLength={128}
-            required
           />
-        </label>
-      )}
-      {(view === "register" || (view === "reset" && recoveryReady)) && (
-        <label>
-          Xác nhận mật khẩu
-          <input
-            name="confirm"
-            type="password"
-            autoComplete="new-password"
-            minLength={12}
-            maxLength={128}
-            required
-          />
-        </label>
-      )}
-      {error && (
-        <p className="ck-alert ck-error" role="alert">
-          {error}
-        </p>
-      )}
-      <p role="status">{notice}</p>
-      {view === "recover" && notice && (
-        <a href="/account?view=reset">Tôi đã có mã xác minh</a>
-      )}
-      <button className="ck-button" disabled={busy || !authConfigured()}>
-        {busy
-          ? "Đang xử lý…"
-          : view === "reset" && !recoveryReady
-            ? "Xác minh mã"
-            : ((
-                {
-                  register: "Đăng ký",
-                  recover: "Gửi hướng dẫn khôi phục",
-                  reset: "Lưu mật khẩu mới",
-                } as Record<string, string>
-              )[view] ?? "Đăng nhập")}
-      </button>
-      <div className="ck-inline">
-        <a href="/account?view=signin">Đăng nhập</a>
-        <a href="/account?view=register">Đăng ký</a>
-        <a href="/account?view=recover">Quên mật khẩu</a>
+          {password && (
+            <button
+              className="auth-toggle"
+              type="button"
+              disabled={busy}
+              aria-controls={id}
+              aria-label={`${visible[name] ? "Ẩn" : "Hiện"} ${name === "confirm" ? "mật khẩu xác nhận" : "mật khẩu"}`}
+              aria-pressed={!!visible[name]}
+              onClick={() =>
+                setVisible((old) => ({ ...old, [name]: !old[name] }))
+              }
+            >
+              {visible[name] ? (
+                <EyeOff size={20} aria-hidden="true" />
+              ) : (
+                <Eye size={20} aria-hidden="true" />
+              )}
+            </button>
+          )}
+        </div>
+        {hint && (
+          <p className="auth-hint" id={`${id}-hint`}>
+            Từ 12 đến 128 ký tự.
+          </p>
+        )}
+        {message && (
+          <p className="auth-error" id={`${id}-error`}>
+            {message}
+          </p>
+        )}
       </div>
-    </form>
+    );
+  }
+  return (
+    <>
+      <form
+        className={
+          view === "signin" ? "auth-form auth-login-form" : "auth-form"
+        }
+        onSubmit={submit}
+        aria-busy={busy}
+        noValidate
+        onChange={(event) => {
+          const input = event.target;
+          if (!(input instanceof HTMLInputElement)) return;
+          setFieldErrors((old) => ({
+            ...old,
+            [input.name]: "",
+            ...(input.name === "password" ? { confirm: "" } : {}),
+          }));
+          setError("");
+          setNotice("");
+        }}
+      >
+        {view === "signin" &&
+          typeof window !== "undefined" &&
+          new URLSearchParams(window.location.search).get("reason") ===
+            "expired" && (
+            <p className="auth-status" role="status">
+              Phiên đã hết hạn. Vui lòng đăng nhập lại.
+            </p>
+          )}
+        {!authConfigured() && (
+          <p className="auth-status" role="status">
+            Chức năng tài khoản đang chờ cấu hình dịch vụ xác thực.
+          </p>
+        )}
+        <div className="auth-fields">
+          {view === "register" &&
+            field("name", "Tên hiển thị", {
+              autoComplete: "name",
+              maxLength: 64,
+              placeholder: "Nhập tên hiển thị",
+            })}
+          {(view !== "reset" || !recoveryReady) &&
+            field("email", "Email", {
+              type: "email",
+              inputMode: "email",
+              autoComplete: "email",
+              maxLength: 254,
+              placeholder: "Nhập email",
+            })}
+          {view === "reset" && !recoveryReady && (
+            <>
+              <p className="auth-hint">
+                Mở liên kết khôi phục trong email hoặc nhập mã xác minh nếu
+                email có mã.
+              </p>
+              {field("code", "Mã xác minh", {
+                inputMode: "numeric",
+                autoComplete: "one-time-code",
+                pattern: "[0-9]{6,10}",
+                maxLength: 10,
+                placeholder: "Nhập mã trong email",
+              })}
+              <a href="/account?view=recover">Yêu cầu mã mới</a>
+            </>
+          )}
+          {view !== "recover" &&
+            (view !== "reset" || recoveryReady) &&
+            field("password", "Mật khẩu", {
+              autoComplete:
+                view === "signin" ? "current-password" : "new-password",
+              minLength: view === "signin" ? 1 : 12,
+              maxLength: 128,
+              placeholder: "Nhập mật khẩu",
+            })}
+          {(view === "register" || (view === "reset" && recoveryReady)) &&
+            field("confirm", "Xác nhận mật khẩu", {
+              autoComplete: "new-password",
+              minLength: 12,
+              maxLength: 128,
+              placeholder: "Nhập lại mật khẩu",
+            })}
+        </div>
+        {view === "signin" && (
+          <div className="auth-forgot">
+            <a href="/account?view=recover">Quên mật khẩu?</a>
+          </div>
+        )}
+        {error && (
+          <p className="auth-error auth-error-summary" role="alert">
+            {error}
+          </p>
+        )}
+        {Object.values(fieldErrors).some(Boolean) && (
+          <p className="auth-error auth-error-summary" role="alert">
+            Vui lòng kiểm tra các trường được đánh dấu.
+          </p>
+        )}
+        {notice && (
+          <p className="auth-status" role="status">
+            {notice}
+          </p>
+        )}
+        {view === "recover" && notice && (
+          <a href="/account?view=reset">Tôi đã có mã xác minh</a>
+        )}
+        <button
+          className="auth-primary"
+          type="submit"
+          disabled={busy || !authConfigured()}
+        >
+          {busy
+            ? "Đang xử lý…"
+            : view === "reset" && !recoveryReady
+              ? "Xác minh mã"
+              : ((
+                  {
+                    register: "Đăng ký",
+                    recover: "Gửi hướng dẫn khôi phục",
+                    reset: "Lưu mật khẩu mới",
+                  } as Record<string, string>
+                )[view] ?? "Đăng nhập")}
+        </button>
+      </form>
+      <p className="auth-secondary">
+        {view === "signin" ? (
+          <>
+            Chưa có tài khoản? <a href="/account?view=register">Đăng ký</a>
+          </>
+        ) : view === "register" ? (
+          <>
+            Đã có tài khoản? <a href="/account?view=signin">Đăng nhập</a>
+          </>
+        ) : (
+          <a href="/account?view=signin">Quay lại đăng nhập</a>
+        )}
+      </p>
+    </>
   );
 }

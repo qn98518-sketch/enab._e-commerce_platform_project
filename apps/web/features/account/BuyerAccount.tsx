@@ -23,8 +23,9 @@ import {
   UserRound,
 } from "lucide-react";
 import { money, read, save, type Product } from "@/features/catalog/model";
-import { currentAccount, signOut,accountUpdated } from "@/lib/auth/session";
+import { currentAccount, signOut, accountUpdated } from "@/lib/auth/session";
 import AuthForm from "./AuthForm";
+import AccountEntry from "./AccountEntry";
 import AccountSettings from "./AccountSettings";
 import type { BuyerOrder } from "@/features/checkout/Checkout";
 import "./buyer-account.css";
@@ -108,7 +109,10 @@ const titles: Record<string, string> = {
   recover: "Khôi phục tài khoản",
 };
 
-const date = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" });
+const date = new Intl.DateTimeFormat("vi-VN", {
+  dateStyle: "medium",
+  timeZone: "Asia/Ho_Chi_Minh",
+});
 const displayDate = (value: string) => date.format(new Date(value));
 
 export default function BuyerAccount({
@@ -164,7 +168,11 @@ export default function BuyerAccount({
     setLoaded(true);
   }, []);
 
-  useEffect(()=>{const refreshName=()=>setName(currentAccount()?.displayName??"");window.addEventListener(accountUpdated,refreshName);return()=>window.removeEventListener(accountUpdated,refreshName);},[]);
+  useEffect(() => {
+    const refreshName = () => setName(currentAccount()?.displayName ?? "");
+    window.addEventListener(accountUpdated, refreshName);
+    return () => window.removeEventListener(accountUpdated, refreshName);
+  }, []);
 
   const order = orders.find(({ id }) => id === params.get("id"));
   const request = requests.find(({ orderId }) => orderId === order?.id);
@@ -209,14 +217,37 @@ export default function BuyerAccount({
     </a>
   );
   const auth = ["signin", "register", "recover", "reset"].includes(view);
+  if (auth || (loaded && !session && !view && !profile)) {
+    return (
+      <AccountEntry view={view}>
+        {auth &&
+          (loaded ? (
+            <AuthForm key={view} view={view} go={go} />
+          ) : (
+            <p role="status">Đang tải…</p>
+          ))}
+      </AccountEntry>
+    );
+  }
   let body: ReactNode;
   if (!loaded) body = <p role="status">Đang tải…</p>;
-  else if (auth) {
-    body = <AuthForm key={view} view={view} go={go} />;
-  } else if (!session) {
-    body = <a className="ck-button" href="/account?view=signin">Đăng nhập để xem tài khoản</a>;
-  } else if (["profile","addresses","payment","privacy","preferences","accessibility"].includes(view)) {
-    body = <AccountSettings key={view} view={view} go={go}/>;
+  else if (!session) {
+    body = (
+      <a className="ck-button" href="/account?view=signin">
+        Đăng nhập để xem tài khoản
+      </a>
+    );
+  } else if (
+    [
+      "profile",
+      "addresses",
+      "payment",
+      "privacy",
+      "preferences",
+      "accessibility",
+    ].includes(view)
+  ) {
+    body = <AccountSettings key={view} view={view} go={go} />;
   } else if (
     ["order", "tracking", "request", "return", "review"].includes(view) &&
     !order
@@ -614,20 +645,27 @@ export default function BuyerAccount({
       </a>
       <header className="ck-heading">
         <div>
-          <h1>{(view === "reset" ? "Đặt lại mật khẩu" : titles[view]) ?? "Tài khoản của tôi"}</h1>
+          <h1>
+            {(view === "reset" ? "Đặt lại mật khẩu" : titles[view]) ??
+              "Tài khoản của tôi"}
+          </h1>
           {!view && loaded && <p className="ck-intro">Xin chào, {name}</p>}
         </div>
-        {!view && loaded && (session ? (
-          <button
-            className="ck-button ck-secondary"
-            type="button"
-            onClick={handleSignOut}
-            disabled={signingOut}
-            aria-busy={signingOut}
-          >
-            {signingOut ? "Đang đăng xuất…" : "Đăng xuất"}
-          </button>
-        ) : link("Đăng nhập", account("signin")))}
+        {!view &&
+          loaded &&
+          (session ? (
+            <button
+              className="ck-button ck-secondary"
+              type="button"
+              onClick={handleSignOut}
+              disabled={signingOut}
+              aria-busy={signingOut}
+            >
+              {signingOut ? "Đang đăng xuất…" : "Đăng xuất"}
+            </button>
+          ) : (
+            link("Đăng nhập", account("signin"))
+          ))}
       </header>
       <p className="ck-feedback" role="status">
         {notice}

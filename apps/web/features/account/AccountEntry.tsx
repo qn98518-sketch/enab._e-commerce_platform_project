@@ -1,0 +1,74 @@
+import type { ReactNode } from "react";
+import { ArrowLeft, UserRound } from "lucide-react";
+import "./account-entry.css";
+
+export default function AccountEntry({
+  view,
+  children,
+}: {
+  view: string;
+  children?: ReactNode;
+}) {
+  const guest = !view;
+  const title =
+    (
+      {
+        signin: "Đăng nhập",
+        register: "Đăng ký",
+        recover: "Khôi phục tài khoản",
+        reset: "Đặt lại mật khẩu",
+      } as Record<string, string>
+    )[view] ?? "Tài khoản của tôi";
+  const back = (
+    <a className="auth-back" href={guest ? "/" : "/account"}>
+      <ArrowLeft size={18} aria-hidden="true" />
+      {guest ? "Trang chủ" : "Tài khoản"}
+    </a>
+  );
+  return (
+    <section
+      className={`auth-page${guest ? " auth-guest" : ""}`}
+      aria-labelledby="auth-title"
+    >
+      {guest && <div className="auth-back-row">{back}</div>}
+      <div className="auth-card">
+        {!guest && view !== "recover" && (
+          <div className="auth-back-row">{back}</div>
+        )}
+        <header className="auth-heading">
+          {guest && (
+            <div className="auth-user-symbol">
+              <UserRound size={40} strokeWidth={1.7} aria-hidden="true" />
+            </div>
+          )}
+          <h1 id="auth-title">{title}</h1>
+          {guest && (
+            <>
+              <p className="auth-guest-state">Bạn chưa đăng nhập</p>
+              <p className="auth-sub">
+                Đăng nhập để quản lý tài khoản và theo dõi đơn hàng.
+              </p>
+            </>
+          )}
+          {view === "recover" && (
+            <p className="auth-sub">
+              Nhập email đã đăng ký để nhận hướng dẫn khôi phục tài khoản.
+            </p>
+          )}
+        </header>
+        {guest ? (
+          <>
+            <a className="auth-primary" href="/account?view=signin">
+              Đăng nhập
+            </a>
+            <p className="auth-secondary">
+              Chưa có tài khoản? <a href="/account?view=register">Đăng ký</a>
+            </p>
+          </>
+        ) : (
+          children
+        )}
+      </div>
+    </section>
+  );
+}
