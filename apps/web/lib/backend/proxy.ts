@@ -1,0 +1,153 @@
+const uuid = "[0-9a-fA-F-]{36}";
+const routes: [string, RegExp, boolean][] = [
+  ["GET", /^health$/, true],
+  ["GET", /^products$/, true],
+  ["GET", /^verification\/public$/, true],
+  ["GET", /^auth\/me$/, false],
+  ["GET", /^account$/, false],
+  ["PATCH", /^account\/(profile|payment|preferences|notifications)$/, false],
+  ["POST", /^account\/(email|password|addresses|consent)$/, false],
+  ["PATCH", new RegExp(`^account/(addresses|payment)/${uuid}$`), false],
+  ["DELETE", new RegExp(`^account/(addresses|payment)/${uuid}$`), false],
+  ["GET", new RegExp(`^verification/(evidence|seller)/${uuid}$`), false],
+  ["POST", /^verification\/(evidence|claims|reports)$/, false],
+  ["GET", /^verification\/(reports|review)$/, false],
+  [
+    "PATCH",
+    new RegExp(`^verification/claims/${uuid}/(withdraw|review)$`),
+    false,
+  ],
+  ["POST", new RegExp(`^verification/claims/${uuid}/consent$`), false],
+  ["PATCH", new RegExp(`^verification/reports/${uuid}/review$`), false],
+  [
+    "PATCH",
+    new RegExp(`^verification/tasks/(claim|report)/${uuid}/assignment$`),
+    false,
+  ],
+];
+const limit = 3 * 1024 * 1024;
+const responseHeaders = {
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+};
+const failure = (status: number, message: string) =>
+  Response.json({ message }, { status, headers: responseHeaders });
+
+export async function proxyBackend(
+  request: Request,
+  path: string[],
+  config: {
+    upstream?: string;
+    deployed: boolean;
+    oidc: () => Promise<string | undefined>;
+    fetch?: typeof fetch;
+  },
+) {
+  const route = path.join("/");
+  if (path.some((p) => !/^[a-zA-Z0-9-]+$/.test(p)))
+    return failure(404, "Không tìm thấy chức năng.");
+  const match = routes.find(
+    ([method, pattern]) => method === request.method && pattern.test(route),
+  );
+  if (!match) return failure(404, "Không tìm thấy chức năng.");
+  const authorization = request.headers.get("authorization");
+  if (!match[2] && !/^Bearer [^\s]+$/.test(authorization ?? ""))
+    return failure(401, "Vui lòng đăng nhập.");
+  const origin = request.headers.get("origin");
+  if (
+    !["GET", "HEAD"].includes(request.method) &&
+    ((origin && origin !== new URL(request.url).origin) ||
+      request.headers.get("sec-fetch-site") === "cross-site")
+  )
+    return failure(403, "Nguồn yêu cầu không hợp lệ.");
+  let upstream: URL;
+  try {
+    upstream = new URL(config.upstream ?? "");
+    const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(
+      upstream.hostname,
+    );
+    if (
+      upstream.username ||
+      upstream.password ||
+      upstream.pathname !== "/" ||
+      upstream.search ||
+      upstream.hash ||
+      (upstream.protocol !== "https:" &&
+        !(loopback && !config.deployed && upstream.protocol === "http:"))
+    )
+      throw Error();
+  } catch {
+    return failure(503, "Dịch vụ chưa được cấu hình.");
+  }
+  const contentType = request.headers.get("content-type");
+  if (
+    !["GET", "HEAD"].includes(request.method) &&
+    contentType?.split(";")[0].trim() !== "application/json"
+  )
+    return failure(415, "Chỉ chấp nhận dữ liệu JSON.");
+  if (Number(request.headers.get("content-length")) > limit)
+    return failure(413, "Dữ liệu gửi quá lớn.");
+  try {
+    let body: Uint8Array | undefined;
+    if (!["GET", "HEAD"].includes(request.method) && request.body) {
+      const reader = request.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let length = 0;
+      for (;;) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        length += chunk.value.byteLength;
+        if (length > limit) {
+          await reader.cancel();
+          return failure(413, "Dữ liệu gửi quá lớn.");
+        }
+        chunks.push(chunk.value);
+      }
+      body = new Uint8Array(length);
+      let offset = 0;
+      for (const chunk of chunks) {
+        body.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+    }
+    const headers = new Headers();
+    if (authorization) headers.set("Authorization", authorization);
+    if (contentType) headers.set("Content-Type", contentType);
+    if (config.deployed) {
+      const token = await config.oidc();
+      if (!token) return failure(503, "Dịch vụ tạm thời chưa sẵn sàng.");
+      headers.set("x-vercel-trusted-oidc-idp-token", token);
+    }
+    // The destination is server configuration; no browser header, path or query can change its origin.
+    const target = new URL(route, upstream);
+    target.search = new URL(request.url).search;
+    const result = await (config.fetch ?? fetch)(target, {
+      method: request.method,
+      headers,
+      body: body as BodyInit | undefined,
+      cache: "no-store",
+      redirect: "manual",
+      signal: AbortSignal.timeout(25000),
+    });
+    const type = result.headers.get("content-type") ?? "";
+    if (
+      (result.status >= 300 && result.status < 400) ||
+      (result.status !== 204 &&
+        !/^(application\/(json|pdf)|image\/(jpeg|png))(;|$)/i.test(type))
+    ) {
+      await result.body?.cancel();
+      return failure(503, "Không thể kết nối dịch vụ. Vui lòng thử lại.");
+    }
+    const outgoing = new Headers(responseHeaders);
+    for (const name of ["Content-Type", "Content-Disposition"]) {
+      const value = result.headers.get(name);
+      if (value) outgoing.set(name, value);
+    }
+    return new Response(result.body, {
+      status: result.status,
+      headers: outgoing,
+    });
+  } catch {
+    return failure(503, "Không thể kết nối dịch vụ. Vui lòng thử lại.");
+  }
+}

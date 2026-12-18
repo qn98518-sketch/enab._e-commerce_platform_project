@@ -16,7 +16,8 @@ Start in the folder for the feature you are changing. The URL structure is indep
 | [features/portals](features/portals) | Portal routing, shared portal UI and extensions |
 | [features/information](features/information) | Information and policy pages |
 | [lib/auth](lib/auth) | Supabase session lifecycle, expiry and recovery form state |
-| [lib/api-origin.mjs](lib/api-origin.mjs) | Validate the absolute backend URL; relative /api is not a configured reverse proxy |
+| [lib/api-origin.mjs](lib/api-origin.mjs) | Validate HTTPS backend URLs or the exact same-origin /api/backend route |
+| [lib/backend](lib/backend) | Allowlisted server proxy, server-only upstream and Vercel OIDC; never forward browser cookies or protection headers |
 | [lib/storage](lib/storage) | Browser storage and demo session cleanup |
 | [styles](styles) | Global styles and shared design rules |
 | [public](public) | Public images, icons, offline page and service worker |

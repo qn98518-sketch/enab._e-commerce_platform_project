@@ -2,6 +2,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
 import {
+  registrationOutcome,
+  registrationPending,
+} from "@/lib/auth/registration";
+import { authRedirect } from "@/lib/auth/redirects";
+import {
   authClient,
   authConfigured,
   syncAccount,
@@ -62,11 +67,19 @@ export default function AuthForm({
       const auth = authClient().auth;
       const email = String(data.get("email") ?? "").trim();
       const password = String(data.get("password") ?? "");
-      const callback = `${location.origin}/account?view=signin`;
+      const callback = authRedirect(
+        "signin",
+        location.origin,
+        process.env.NEXT_PUBLIC_AUTH_SITE_URL,
+      );
       if (view === "recover") {
         emailSchema.parse(email);
         const result = await auth.resetPasswordForEmail(email, {
-          redirectTo: `${location.origin}/account?view=reset`,
+          redirectTo: authRedirect(
+            "reset",
+            location.origin,
+            process.env.NEXT_PUBLIC_AUTH_SITE_URL,
+          ),
         });
         if (result.error) throw result.error;
         setNotice(
@@ -118,14 +131,11 @@ export default function AuthForm({
           password,
           options: { data: { display_name: name }, emailRedirectTo: callback },
         });
-        if (result.error) throw result.error;
-        if (result.data.session) {
+        const outcome = registrationOutcome(result);
+        if (outcome === "signed-in") {
           await syncAccount();
           go("/account");
-        } else
-          setNotice(
-            "Kiểm tra email để xác nhận tài khoản trước khi đăng nhập.",
-          );
+        } else setNotice(registrationPending);
       } else {
         emailSchema.parse(email);
         if (!password) throw Error("Nhập mật khẩu.");

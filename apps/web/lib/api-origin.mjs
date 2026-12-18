@@ -1,5 +1,6 @@
 export function validateApiBase(base) {
   if (!base) return;
+  if (base === "/api/backend") return;
   let url;
   try {
     url = new URL(base);
