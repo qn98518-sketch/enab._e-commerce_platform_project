@@ -13,6 +13,7 @@ import {
   registrationPending,
 } from "@/lib/auth/registration";
 import { authRedirect } from "@/lib/auth/redirects";
+import { shoppingReturnTo } from "@/lib/auth/shopping-return";
 import {
   authClient,
   authConfigured,
@@ -46,6 +47,18 @@ export default function AuthForm({
   const [recoveryReady, setRecoveryReady] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [visible, setVisible] = useState<Record<string, boolean>>({});
+  const next =
+    typeof window === "undefined"
+      ? null
+      : shoppingReturnTo(
+          new URLSearchParams(window.location.search).get("next"),
+        );
+  const authPath = (target: string) =>
+    "/account?" +
+    new URLSearchParams({
+      view: target,
+      ...(next ? { next, reason: "shopping" } : {}),
+    });
   useEffect(() => {
     let live = true;
     const refresh = () => {
@@ -154,7 +167,7 @@ export default function AuthForm({
         const outcome = registrationOutcome(result);
         if (outcome === "signed-in") {
           await syncAccount();
-          go("/account");
+          go(next ?? "/account");
         } else setNotice(registrationPending);
       } else {
         emailSchema.parse(email);
@@ -165,7 +178,7 @@ export default function AuthForm({
             "Email hoặc mật khẩu không đúng, hoặc email chưa được xác nhận.",
           );
         await syncAccount();
-        go("/account");
+        go(next ?? "/account");
       }
       form.reset();
       setVisible({});
@@ -263,6 +276,12 @@ export default function AuthForm({
           setNotice("");
         }}
       >
+        {view === "signin" && next && (
+          <p className="auth-status" role="status">
+            Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng hoặc tiếp tục mua
+            hàng.
+          </p>
+        )}
         {view === "signin" &&
           typeof window !== "undefined" &&
           new URLSearchParams(window.location.search).get("reason") ===
@@ -326,7 +345,7 @@ export default function AuthForm({
         </div>
         {view === "signin" && (
           <div className="auth-forgot">
-            <a href="/account?view=recover">Quên mật khẩu?</a>
+            <a href={authPath("recover")}>Quên mật khẩu?</a>
           </div>
         )}
         {error && (
@@ -368,14 +387,14 @@ export default function AuthForm({
       <p className="auth-secondary">
         {view === "signin" ? (
           <>
-            Chưa có tài khoản? <a href="/account?view=register">Đăng ký</a>
+            Chưa có tài khoản? <a href={authPath("register")}>Đăng ký</a>
           </>
         ) : view === "register" ? (
           <>
-            Đã có tài khoản? <a href="/account?view=signin">Đăng nhập</a>
+            Đã có tài khoản? <a href={authPath("signin")}>Đăng nhập</a>
           </>
         ) : (
-          <a href="/account?view=signin">Quay lại đăng nhập</a>
+          <a href={authPath("signin")}>Quay lại đăng nhập</a>
         )}
       </p>
     </>

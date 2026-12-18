@@ -41,6 +41,7 @@ import {
 import type { Product } from "@/features/catalog/model";
 import { addressSchema } from "@enab/shared/account";
 import { currentAccount } from "@/lib/auth/session";
+import { shoppingSignInUrl } from "@/lib/auth/shopping-return";
 import { accountRequest } from "@/features/account/account-api";
 import type { AccountSnapshot } from "@/features/account/AccountSettings";
 import "./checkout.css";
@@ -498,6 +499,10 @@ export default function Checkout({
   }
 
   function beginCheckout(nextSource: "personal" | "shared") {
+    if (!currentAccount()) {
+      go(shoppingSignInUrl("/checkout"));
+      return;
+    }
     try {
       writeLocal(SOURCE_KEY, nextSource);
     } catch {
@@ -566,6 +571,20 @@ export default function Checkout({
   }
 
   async function confirmOrder() {
+    if (!currentAccount()) {
+      go(
+        shoppingSignInUrl(
+          purchase
+            ? "/checkout?" +
+                new URLSearchParams({
+                  buy: purchase.id,
+                  quantity: String(purchase.quantity),
+                })
+            : "/checkout",
+        ),
+      );
+      return;
+    }
     if (
       accountLoading ||
       accountError ||
@@ -586,6 +605,11 @@ export default function Checkout({
     setError("");
     let createdAt: string;
     const actor = currentAccount()?.id ?? null;
+    if (!actor) {
+      confirming.current = false;
+      setChecking(false);
+      return;
+    }
     try {
       if (actor) {
         const snapshot = await accountRequest<AccountSnapshot>();

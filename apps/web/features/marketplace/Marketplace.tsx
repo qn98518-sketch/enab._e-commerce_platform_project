@@ -66,7 +66,9 @@ import {
   sessionChanged,
   observeAuth,
   currentAccount,
+  syncAccount,
 } from "@/lib/auth/session";
+import { shoppingSignInUrl } from "@/lib/auth/shopping-return";
 import { accountRequest } from "@/features/account/account-api";
 import {
   accessibilitySchema,
@@ -86,6 +88,7 @@ import {
 } from "@/features/discovery/shoppingNeeds";
 import SellerEntry from "@/features/seller/SellerEntry";
 import Checkout from "@/features/checkout/Checkout";
+import ShoppingAccess from "@/features/checkout/ShoppingAccess";
 import Portals from "@/features/portals/Portals";
 import {
   HomeClose,
@@ -1621,7 +1624,10 @@ function Shop({ shop, tab }: { shop: string; tab: string }) {
         </button>
         <a
           className="cta"
-          href={"/messages?" + new URLSearchParams({shop:profile.shop,shopId:profile.shopId!})}
+          href={
+            "/messages?" +
+            new URLSearchParams({ shop: profile.shop, shopId: profile.shopId! })
+          }
         >
           Nhắn tin
         </a>
@@ -1903,6 +1909,7 @@ export default function Marketplace({
     [loaded, ready] = useState(false),
     [error, fail] = useState(false);
   const backScroll = useRef<number | null>(null);
+  const shoppingPending = useRef(false);
   const [requested, search] = route.split("?"),
     path =
       requested === "/product"
@@ -2077,6 +2084,11 @@ export default function Marketplace({
     );
   }
   function setCart(c: Bag) {
+    const account = currentAccount();
+    if (!account || Date.now() >= Date.parse(account.expiresAt)) {
+      go(shoppingSignInUrl("/cart"));
+      return;
+    }
     setBag(c);
     try {
       save("cart", c);
@@ -2084,8 +2096,28 @@ export default function Marketplace({
       notify("Giỏ hàng chỉ được lưu trong phiên này");
     }
   }
-  function add(item: Product, n = 1, buy = false) {
+  async function add(item: Product, n = 1, buy = false) {
     if (item.shopStatus === "suspended" || !item.stock) return;
+    if (shoppingPending.current) return;
+    const destination = buy
+      ? "/checkout?" +
+        new URLSearchParams({ buy: item.id, quantity: String(n) })
+      : "/product/" + encodeURIComponent(item.id);
+    shoppingPending.current = true;
+    try {
+      const account = await syncAccount();
+      if (!account) {
+        go(shoppingSignInUrl(destination));
+        return;
+      }
+    } catch {
+      notify(
+        "Không thể kiểm tra đăng nhập. Vui lòng kiểm tra kết nối và thử lại.",
+      );
+      return;
+    } finally {
+      shoppingPending.current = false;
+    }
     if (buy) {
       go(
         "/checkout?" +
@@ -2178,10 +2210,12 @@ export default function Marketplace({
           ) : path === "/" ? (
             <Home reducedMotion={motion} />
           ) : checkout ? (
-            <Checkout
-              key={purchase ? route : "cart"}
-              {...{ path, cart, setCart, products, go, purchase }}
-            />
+            <ShoppingAccess key={route} route={route}>
+              <Checkout
+                key={purchase ? route : "cart"}
+                {...{ path, cart, setCart, products, go, purchase }}
+              />
+            </ShoppingAccess>
           ) : path === "/seller" ? (
             <SellerEntry
               key={route}
