@@ -7,7 +7,7 @@
     "test:commerce:http": "tsx scripts/commerce-http.test.ts",
     "test:commerce:stock": "tsx scripts/commerce-stock-lock.test.ts",
     "dev": "pnpm --filter @enab/shared build && tsx watch src/main.ts",
-    "build": "pnpm --filter @enab/shared build && tsc -p tsconfig.json",
+    "build": "pnpm --filter @enab/shared build && tsc -p tsconfig.json && node scripts/stage-shared.mjs",
     "check": "pnpm --filter @enab/shared build && tsc --noEmit",
     "start": "node dist/src/main.js",
     "db:check": "tsx scripts/database.ts check",
