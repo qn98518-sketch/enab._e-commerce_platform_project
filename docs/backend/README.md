@@ -1,6 +1,8 @@
 # Local API · Phases A–G
 
-**Current shared database** — Start with the [team handoff](handoff.md), [frontend quickstart](frontend.md) and [REST route index](routes.md). Use `shared:start` and `shared:demo` for the team schema. The original development mode below uses separate records.
+[Shared database and session refresh](database.md) · [Partner assistance tests](assistance.md) · [Team documentation](../README.md)
+
+**Current shared database** — Start with the [team handoff](../overall/handoff.md), [frontend quickstart](../frontend/README.md) and [REST route index](../frontend/routes.md). Use `shared:start` and `shared:demo` for the team schema. The original development mode below uses separate records.
 
 ## Legacy local mode
 
@@ -41,7 +43,7 @@ Authentication is a development fixture. Tokens are random, stored as SHA-256 di
 
 Helmet, loopback binding, a single configured browser origin and an in-memory 100 requests per minute per IP per route limit apply locally. Request logs include request ID, method and status. Responses use the guide's proposed envelope pending frontend agreement. Keep NEXT_PUBLIC_API_BASE unset. The prototype expects raw product responses and this phase has no catalog endpoints.
 
-See the [Phase B API and manual tests](phase-b.md) and [requirements and decisions](requirements-tracker.md).
+See the [Phase B API and manual tests](phase-b.md) and [requirements and decisions](../overall/requirements-tracker.md).
 
 [Phase C · Orders and shipping](phase-c.md)
 

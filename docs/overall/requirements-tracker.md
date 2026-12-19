@@ -15,7 +15,7 @@ Local implementation and automated checks cover Phases A–G. Cường reports p
 | F · Costs, analytics, promotions and review replies | SEL-07.05, SEL-08.01, .02, SEL-06.03 | P1 | MANUAL TESTING (local only) |
 | B–G · Both frontend areas | A01–09 | NFR | MANUAL TESTING |
 
-Use the linked phase guides and tests under apps/api/test to review each workflow. [Test SEL-09.03](assistance.md) with shared PostgreSQL.
+Use the linked phase guides and tests under apps/api/test to review each workflow. [Test SEL-09.03](../backend/assistance.md) with shared PostgreSQL.
 
 ## Gaps and decisions
 

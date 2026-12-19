@@ -1,7 +1,7 @@
 # enab. • Hướng dẫn trình bày phần backend dành cho người bán
 
 **Cường · Giai đoạn 1 · Nhánh `Cuog`**
-[Bản tiếng Anh](presentation-guide.md) · [Tài liệu bàn giao](handoff.md) · [Cài đặt và tích hợp](frontend.md) · [Danh sách API](routes.md)
+[Bản tiếng Anh](presentation-guide.md) · [Tài liệu bàn giao](handoff.md) · [Cài đặt và tích hợp](../frontend/README.md) · [Danh sách API](../frontend/routes.md)
 
 Nếu chỉ có 30 giây, dùng đoạn mở đầu. Nếu có 5 phút, chạy thử các lệnh trước buổi họp rồi trình diễn việc cấp và thu hồi quyền. Khi được hỏi sâu hơn, mở [phần hỏi đáp](#hoi-dap) hoặc [bảng thuật ngữ](#thuat-ngu).
 
@@ -39,7 +39,7 @@ flowchart TD
 
 ## 3. Kịch bản trình diễn trong 5 phút
 
-**Chuẩn bị trước buổi họp.** Dùng dữ liệu giả. Mở Docker Desktop, dùng Node.js 22 và pnpm 12.25.1. Nếu mới tải dự án, làm theo [hướng dẫn cài đặt lần đầu](frontend.md). Mở hai cửa sổ PowerShell trong `apps/api`. Giữ kín mã phiên, mã mời và nội dung đầy đủ của biến `$s`. Chỉ chiếu kết quả cần giải thích.
+**Chuẩn bị trước buổi họp.** Dùng dữ liệu giả. Mở Docker Desktop, dùng Node.js 22 và pnpm 12.25.1. Nếu mới tải dự án, làm theo [hướng dẫn cài đặt lần đầu](../frontend/README.md). Mở hai cửa sổ PowerShell trong `apps/api`. Giữ kín mã phiên, mã mời và nội dung đầy đủ của biến `$s`. Chỉ chiếu kết quả cần giải thích.
 
 **Cửa sổ 1** — Nếu API dùng cơ sở dữ liệu chung đã chạy, bỏ qua bước này. Nếu chưa, chạy lần lượt rồi để cửa sổ mở.
 
@@ -229,7 +229,7 @@ Backend lưu tùy chọn chế độ đơn giản, hỗ trợ trao đổi bằng
 
 **11. Em đã trực tiếp kiểm thử những gì?**
 
-Mình đã kiểm thử thủ công phần A và B bằng Swagger. Lần chạy đầy đủ được ghi nhận ở [b14e574](https://github.com/qn98518-sketch/enab._e-commerce_platform_project/commit/b14e574) có 58 bài kiểm thử tự động đạt, gồm 15 bài kiểm thử đơn vị, 14 bài tích hợp trên cơ sở dữ liệu chung và 29 bài tích hợp trên cơ sở dữ liệu ban đầu. Mình chưa kiểm thử thủ công toàn bộ C–G. Nếu chưa chạy riêng [B23–B25](assistance.md), cần ghi rõ phần đặt dịch vụ mới có bằng chứng kiểm thử tự động.
+Mình đã kiểm thử thủ công phần A và B bằng Swagger. Lần chạy đầy đủ được ghi nhận ở [b14e574](https://github.com/qn98518-sketch/enab._e-commerce_platform_project/commit/b14e574) có 58 bài kiểm thử tự động đạt, gồm 15 bài kiểm thử đơn vị, 14 bài tích hợp trên cơ sở dữ liệu chung và 29 bài tích hợp trên cơ sở dữ liệu ban đầu. Mình chưa kiểm thử thủ công toàn bộ C–G. Nếu chưa chạy riêng [B23–B25](../backend/assistance.md), cần ghi rõ phần đặt dịch vụ mới có bằng chứng kiểm thử tự động.
 
 **12. Có thể đưa hệ thống vào vận hành thật chưa?**
 

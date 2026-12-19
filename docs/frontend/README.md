@@ -1,6 +1,6 @@
 # Frontend integration • shared seller API
 
-[Lead handoff](handoff.md) · [All routes](routes.md) · [Live Swagger](http://127.0.0.1:3100/docs) · [OpenAPI JSON](http://127.0.0.1:3100/docs-json)
+[Lead handoff](../overall/handoff.md) · [All routes](routes.md) · [Live Swagger](http://127.0.0.1:3100/docs) · [OpenAPI JSON](http://127.0.0.1:3100/docs-json)
 
 ## Run a fresh checkout
 
@@ -45,7 +45,7 @@ $headers = @{ Authorization = "Bearer $($s.owner.token)" }
 
 Expect `ok`, a shop UUID, `True` and two orders with one pending. Copy the owner token with `$s.owner.token | Set-Clipboard`. In Swagger use **Authorize** and paste the raw value. GET /api/seller/assistance/slots should return 200, possibly with an empty list. If the route is missing, check out the latest Cuog revision, rebuild and restart in shared mode.
 
-Accounts include owner, buyer, other (invited helper), operations (also local support), carrier and finance. Use only fictional data. Save the shop UUID. After one hour, [refresh the existing identities](../../apps/api/shared/README.md#resume-a-demo-after-one-hour) and recreate the headers above. Clear old Swagger authorization. DELETE /api/me/session actually revokes the current session.
+Accounts include owner, buyer, other (invited helper), operations (also local support), carrier and finance. Use only fictional data. Save the shop UUID. After one hour, [refresh the existing identities](../backend/database.md#resume-a-demo-after-one-hour) and recreate the headers above. Clear old Swagger authorization. DELETE /api/me/session actually revokes the current session.
 
 **Terminal 3** — For the web prototype, use the root README's Node 24 setup, run `pnpm.cmd dev` from the repository root and open [localhost:3000](http://localhost:3000). The browser origin must match `WEB_ORIGIN` in the API runtime file exactly. Restart Nest after changing it. Stop servers with Ctrl+C, then use `docker compose stop` in apps/api to retain PostgreSQL data.
 
@@ -99,7 +99,7 @@ All paths below are relative to /api. Successful responses contain `success`, `d
 | Simple mode | GET and PUT /seller/preferences use `{ "simple": true }`. Keep keyboard focus and screen position when toggling. |
 | Drafts | POST /seller/drafts with id, storeId and name. PATCH /seller/drafts/{id} with the current revision and changed fields. On conflict reload and let the seller reconcile edits. Completion archives the assistance draft. |
 | Invitations | GET /seller/delegation-options before choosing days. POST /seller/delegations with draftId, email, permission and days. Only the initial local response contains localToken. The intended helper posts it as token to /delegations/{id}/accept while authenticated as themselves. Never use an invitation as the bearer token. |
-| Assistance | GET /seller/assistance/slots returns items. Show partner, service, feeVnd, startsAt, endsAt and remaining. Disable full slots. POST /seller/assistance/requests with slotId, expectedFeeVnd and a new requestKey. Reuse that key on retries. [Sample slots and cancellation](assistance.md). |
+| Assistance | GET /seller/assistance/slots returns items. Show partner, service, feeVnd, startsAt, endsAt and remaining. Disable full slots. POST /seller/assistance/requests with slotId, expectedFeeVnd and a new requestKey. Reuse that key on retries. [Sample slots and cancellation](../backend/assistance.md). |
 | Support | GET /seller/tickets returns an array. Ticket detail contains messages. Agent answered maps to needs_info. A seller reply returns it to open. Closed tickets reject replies. |
 | Orders | GET /seller/orders returns pending and items. Confirm and prepare lead to confirmed and processing. A shipment needs lineId and quantity. Use a distinct requestKey per partial package and reuse it for retries. Shared delivery uses shipping and delivered. Hide seller completion. |
 | Returns and inbox | GET /seller/returns returns an array. GET /seller/notifications returns unread and items. Connect Socket.IO at the server origin with auth.token and refetch REST data on inbox.changed. Keep a manual refresh option. |

@@ -1,6 +1,6 @@
 # Shared API route index
 
-87 method and path combinations from the shared NestJS OpenAPI document at b14e574. [Setup and examples](frontend.md) · [Swagger](http://127.0.0.1:3100/docs) · [OpenAPI JSON](http://127.0.0.1:3100/docs-json)
+87 method and path combinations from the shared NestJS OpenAPI document at b14e574. [Setup and examples](README.md) · [Swagger](http://127.0.0.1:3100/docs) · [OpenAPI JSON](http://127.0.0.1:3100/docs-json)
 
 Use a bearer token except for GET /api/health. Paths include the /api prefix. Replace path parameters with UUIDs. Route registration does not guarantee permission for the current actor. In shared mode the seller completion route returns 403. Operations completes delivered orders. Keep simulation routes out of the customer UI.
 

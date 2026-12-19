@@ -2,7 +2,7 @@
 
 [Bản tiếng Việt kèm bảng thuật ngữ và câu hỏi ôn tập](presentation-guide.vi.md)
 
-Use the opening for a short update. For a technical review, show the permission demo, trace one request through the code, then explain the order example. The [team handoff](handoff.md) covers outstanding decisions and [frontend guide](frontend.md) covers setup.
+Use the opening for a short update. For a technical review, show the permission demo, trace one request through the code, then explain the order example. The [team handoff](handoff.md) covers outstanding decisions and [frontend guide](../frontend/README.md) covers setup.
 
 ## 30-second introduction
 
@@ -18,13 +18,13 @@ Use the opening for a short update. For a technical review, show the permission 
 2. Used the team's chosen stack. Node.js 22 runs TypeScript compiled to JavaScript. NestJS organizes REST controllers and services. Zod validates input. Drizzle runs parameterized PostgreSQL queries and transactions. Swagger exposes the HTTP contract. Socket.IO signals inbox changes.
 3. Built the workflows locally, then compared the team's SQL v2.0 with the v2.1 design. Kept the supplied SQL files and added [numbered migrations](../../apps/api/shared/sql). The latest local version is 2.1-cuog.2. It is a team review candidate.
 4. Tested success and failure paths on disposable PostgreSQL, ran build and lint checks, committed changes and pushed to Cuog. Manual Swagger testing exposed expired sessions. We added a local refresh command that preserves test records and keeps the one-hour lifetime.
-5. Documented [87 HTTP method and path combinations](routes.md) and the remaining client differences. A route count includes local simulations and does not measure completed user stories.
+5. Documented [87 HTTP method and path combinations](../frontend/routes.md) and the remaining client differences. A route count includes local simulations and does not measure completed user stories.
 
 ## Five-minute demonstration
 
 ### Minute 1 — Start with an existing shop
 
-Follow [setup](frontend.md) once. For a previously initialized checkout, use two PowerShell terminals in apps/api with Node 22 and Docker Desktop running. If the updated API is already running, skip terminal 1.
+Follow [setup](../frontend/README.md) once. For a previously initialized checkout, use two PowerShell terminals in apps/api with Node 22 and Docker Desktop running. If the updated API is already running, skip terminal 1.
 
 ```powershell
 docker compose up -d --wait
