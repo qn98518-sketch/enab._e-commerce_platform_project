@@ -1,5 +1,7 @@
 # Backend handoff • enab. Stage 1
 
+For a walkthrough with the team, see the [five-minute demonstration and questions](presentation-guide.md).
+
 **Branch `Cuog` · Backend contact Cường · Shared PostgreSQL `2.1-cuog.2`**
 
 Use this page for team review. Frontend developers can start with the [integration guide](frontend.md) and [REST route index](routes.md). The [database notes](../../apps/api/shared/README.md) explain how to install the schema. All tests here use fictional data.
