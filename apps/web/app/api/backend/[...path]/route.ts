@@ -8,9 +8,11 @@ async function handle(
   request: Request,
   context: { params: Promise<{ path: string[] }> },
 ) {
+  const serviceUrl = process.env.API_SERVICE_URL;
   return proxyBackend(request, (await context.params).path, {
-    upstream: process.env.API_UPSTREAM_URL,
+    upstream: serviceUrl || process.env.API_UPSTREAM_URL,
     deployed: process.env.VERCEL === "1",
+    internalBinding: Boolean(serviceUrl),
     oidc: async () => getVercelOidcToken(),
   });
 }

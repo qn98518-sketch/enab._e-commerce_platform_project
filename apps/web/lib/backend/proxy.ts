@@ -52,6 +52,7 @@ export async function proxyBackend(
   config: {
     upstream?: string;
     deployed: boolean;
+    internalBinding?: boolean;
     oidc: () => Promise<string | undefined>;
     fetch?: typeof fetch;
   },
@@ -79,13 +80,17 @@ export async function proxyBackend(
     const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(
       upstream.hostname,
     );
+    const allowedBinding =
+      Boolean(config.internalBinding) &&
+      (upstream.protocol === "https:" || upstream.protocol === "http:");
     if (
       upstream.username ||
       upstream.password ||
-      upstream.pathname !== "/" ||
+      (!allowedBinding && upstream.pathname !== "/") ||
       upstream.search ||
       upstream.hash ||
-      (upstream.protocol !== "https:" &&
+      (!allowedBinding &&
+        upstream.protocol !== "https:" &&
         !(loopback && !config.deployed && upstream.protocol === "http:"))
     )
       throw Error();
@@ -129,13 +134,16 @@ export async function proxyBackend(
     const headers = new Headers();
     if (authorization) headers.set("Authorization", authorization);
     if (contentType) headers.set("Content-Type", contentType);
-    if (config.deployed) {
+    if (config.deployed && !config.internalBinding) {
       const token = await config.oidc();
       if (!token) return failure(503, "Dịch vụ tạm thời chưa sẵn sàng.");
       headers.set("x-vercel-trusted-oidc-idp-token", token);
     }
     // The destination is server configuration; no browser header, path or query can change its origin.
-    const target = new URL(route, upstream);
+    const baseUrl = upstream.pathname.endsWith("/")
+      ? upstream
+      : new URL(upstream.pathname + "/", upstream);
+    const target = new URL(route, baseUrl);
     target.search = new URL(request.url).search;
     const result = await (config.fetch ?? fetch)(target, {
       method: request.method,

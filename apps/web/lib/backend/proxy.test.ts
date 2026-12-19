@@ -364,3 +364,43 @@ test("allows bodyless PATCH/DELETE writes without Content-Type while still rejec
   );
   assert.equal(wrongTypeEmptyBody.status, 415);
 });
+
+test("supports private Vercel Service Binding URLs with prefix paths without requiring external OIDC", async () => {
+  let fetchedUrl = "";
+  const r = await proxyBackend(
+    new Request(base + "products?made=1"),
+    ["products"],
+    {
+      upstream: "http://127.0.0.1:4001/svc-api",
+      deployed: true,
+      internalBinding: true,
+      oidc: async () => {
+        throw Error("internal binding should not require external OIDC");
+      },
+      fetch: async (url, options) => {
+        fetchedUrl = String(url);
+        assert.equal(
+          new Headers(options?.headers).get("x-vercel-trusted-oidc-idp-token"),
+          null,
+        );
+        return Response.json([]);
+      },
+    },
+  );
+  assert.equal(r.status, 200);
+  assert.equal(fetchedUrl, "http://127.0.0.1:4001/svc-api/products?made=1");
+
+  for (const bad of [
+    "http://user:pass@127.0.0.1:4001/svc-api",
+    "ftp://127.0.0.1:4001/svc-api",
+    "https://internal.invalid/svc-api?x=1",
+  ]) {
+    const res = await proxyBackend(new Request(base + "health"), ["health"], {
+      upstream: bad,
+      deployed: true,
+      internalBinding: true,
+      oidc: async () => undefined,
+    });
+    assert.equal(res.status, 503);
+  }
+});
