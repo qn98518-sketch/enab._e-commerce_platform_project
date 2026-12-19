@@ -1,6 +1,11 @@
 import { z } from "zod";
 
 export const inboxId = z.uuid();
+export const inboxErrorCode = z.enum([
+  "INBOX_OWN_SHOP",
+  "INBOX_SHOP_UNAVAILABLE",
+]);
+export type InboxErrorCode = z.infer<typeof inboxErrorCode>;
 export const conversationInput = z
   .object({
     shopId: inboxId,

@@ -53,6 +53,9 @@ const browser = await chromium.launch({ headless: true, channel: "chrome" });
 const errors = [];
 let mode = "empty",
   failSend = true;
+let openCalls = 0,
+  failOpen = true,
+  releaseOpen;
 const sentKeys = [],
   sent = [];
 const conversation = {
@@ -100,16 +103,45 @@ async function context(authenticated) {
             id: actor,
             email: user.email,
             displayName: "Kiểm thử UI",
-            shops: [],
+            shops:
+              mode === "own-shop"
+                ? [{ id: shop, name: "Gian hàng của tôi" }]
+                : [],
             preferences: {},
             expiresAt: new Date(Date.now() + 86400000).toISOString(),
           })
         : json({ message: "Vui lòng đăng nhập" }, 401);
     if (path === "/inbox/conversations" && request.method() === "GET")
       return json({
-        items: mode === "empty" ? [] : [conversation],
+        items: mode === "conversation" ? [conversation] : [],
         hasMore: false,
       });
+    if (path === "/inbox/conversations" && request.method() === "POST") {
+      openCalls++;
+      if (mode === "api-own-shop")
+        return json(
+          { code: "INBOX_OWN_SHOP", message: "Đây là gian hàng của bạn." },
+          403,
+        );
+      if (mode === "unavailable")
+        return json(
+          {
+            code: "INBOX_SHOP_UNAVAILABLE",
+            message: "Gian hàng không còn khả dụng.",
+          },
+          404,
+        );
+      if (mode === "slow-open") {
+        await new Promise((resolve) => {
+          releaseOpen = resolve;
+        });
+        return json(conversation);
+      }
+      if (mode === "temporary-open" && failOpen)
+        return json({ message: "Kết nối mở hội thoại tạm gián đoạn." }, 503);
+      mode = "conversation";
+      return json(conversation);
+    }
     if (path === "/inbox/notifications")
       return json({
         items: [],
@@ -159,6 +191,108 @@ try {
     .waitFor();
   assert.equal(await guest.page.getByPlaceholder("Nhập tin nhắn…").count(), 0);
   await guest.ctx.close();
+  mode = "own-shop";
+  const owner = await context(true);
+  await owner.page.goto(base + "/messages?shopId=" + shop);
+  await owner.page
+    .getByRole("heading", { name: "Đây là gian hàng của bạn", exact: true })
+    .waitFor();
+  assert.equal(
+    openCalls,
+    0,
+    "Verified owner must not POST a self-conversation",
+  );
+  assert.equal(await owner.page.locator(".pt-cloud-error").count(), 0);
+  assert.equal(
+    await owner.page
+      .getByRole("button", { name: "Thử lại", exact: true })
+      .count(),
+    0,
+  );
+  await owner.page.setViewportSize({ width: 390, height: 844 });
+  await owner.page.evaluate(
+    () => (document.documentElement.style.fontSize = "200%"),
+  );
+  assert.equal(
+    await owner.page.evaluate(
+      () => document.documentElement.scrollWidth > innerWidth,
+    ),
+    false,
+  );
+  await owner.page
+    .getByRole("button", { name: "Mở hộp thư", exact: true })
+    .click();
+  await owner.page
+    .getByRole("heading", { name: "Chưa có cuộc trò chuyện", exact: true })
+    .waitFor();
+  await owner.ctx.close();
+
+  mode = "api-own-shop";
+  const rejected = await context(true);
+  await rejected.page.goto(base + "/messages?shopId=" + shop);
+  await rejected.page
+    .getByRole("heading", { name: "Đây là gian hàng của bạn", exact: true })
+    .waitFor();
+  assert.equal(await rejected.page.locator(".pt-cloud-error").count(), 0);
+  assert.equal(
+    await rejected.page
+      .getByRole("button", { name: "Thử lại", exact: true })
+      .count(),
+    0,
+  );
+  mode = "unavailable";
+  await rejected.page.goto(base + "/messages?shopId=" + shop);
+  await rejected.page
+    .getByRole("heading", {
+      name: "Gian hàng chưa sẵn sàng nhận tin nhắn",
+      exact: true,
+    })
+    .waitFor();
+  assert.equal(await rejected.page.locator(".pt-cloud-error").count(), 0);
+  mode = "temporary-open";
+  await rejected.page.goto(base + "/messages?shopId=" + shop);
+  await rejected.page
+    .getByRole("alert")
+    .filter({ hasText: "Kết nối mở hội thoại" })
+    .waitFor();
+  failOpen = false;
+  await rejected.page
+    .getByRole("button", { name: "Thử lại", exact: true })
+    .click();
+  await rejected.page
+    .getByRole("heading", { name: conversation.name, exact: true })
+    .waitFor();
+
+  mode = "slow-open";
+  await rejected.page.goto(base + "/messages?shopId=" + shop);
+  await rejected.page
+    .getByText("Đang mở cuộc trò chuyện…", { exact: true })
+    .waitFor();
+  await rejected.page.waitForResponse(
+    (r) => new URL(r.url()).pathname === "/api/backend/inbox/notifications",
+  );
+  assert.equal(typeof releaseOpen, "function");
+  await rejected.page
+    .getByRole("button", { name: "Thông báo", exact: true })
+    .click();
+  await rejected.page
+    .getByRole("heading", { name: "Bạn chưa có thông báo" })
+    .waitFor();
+  releaseOpen();
+  await rejected.page
+    .getByRole("button", { name: "Tin nhắn", exact: true })
+    .click();
+  await rejected.page
+    .getByRole("heading", { name: "Chưa có cuộc trò chuyện", exact: true })
+    .waitFor();
+  assert.equal(
+    await rejected.page
+      .getByText("Đang mở cuộc trò chuyện…", { exact: true })
+      .count(),
+    0,
+  );
+  await rejected.ctx.close();
+  mode = "empty";
   const { ctx, page } = await context(true);
   await page.goto(base + "/messages");
   await page
@@ -219,7 +353,7 @@ try {
   );
   assert.deepEqual(errors, []);
   console.log(
-    "Passed isolated UI checks: guest gate, real empty states, no demo history, failed-send draft retention, stable retry key, confirmed-send refresh, mobile navigation, 200% text. All backend/Auth traffic mocked; cloud UAT not claimed.",
+    "Passed isolated UI checks: own-shop link avoids POST/retry, API owner rejection, unavailable shop, temporary open retry, cancelled-open spinner reset, guest gate, real empty states, no demo history, failed-send draft retention, stable retry key, confirmed-send refresh, mobile navigation, 200% text. All backend/Auth traffic mocked; cloud UAT not claimed.",
   );
   await ctx.close();
 } finally {

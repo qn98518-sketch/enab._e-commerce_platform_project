@@ -40,6 +40,7 @@ function fixture(
     notificationFails?: boolean;
     rate?: number;
     schemaMissing?: boolean;
+    shopOwner?: string | null;
   } = {},
 ) {
   const calls: Call[] = [];
@@ -51,6 +52,13 @@ function fixture(
         throw Object.assign(Error("private schema detail"), { code: "42703" });
       let rows: unknown[] = [];
       if (sql.includes("FROM enab.account WHERE id=$1")) rows = [{ id: actor }];
+      else if (sql.startsWith("SELECT id,owner_id FROM enab.shop"))
+        rows =
+          options.shopOwner === null
+            ? []
+            : [{ id: shop, owner_id: options.shopOwner ?? key }];
+      else if (sql.startsWith("SELECT id FROM enab.conversation"))
+        rows = [{ id: roomId }];
       else if (sql.startsWith("SELECT c.id,c.shop_id"))
         rows = options.denied ? [] : [thread];
       else if (sql.includes("WHERE sender_id=$1 AND client_key=$2"))
@@ -76,6 +84,55 @@ function fixture(
 }
 const status = (n: number) => (e: unknown) =>
   e instanceof HttpException && e.getStatus() === n;
+
+test("own-shop opens return an actionable forbidden code without creating a conversation", async () => {
+  const f = fixture({ shopOwner: actor });
+  await assert.rejects(
+    f.service.open(actor, { shopId: shop }),
+    (e: unknown) => {
+      assert.ok(e instanceof HttpException);
+      assert.equal(e.getStatus(), 403);
+      assert.equal(
+        (e.getResponse() as { code: string }).code,
+        "INBOX_OWN_SHOP",
+      );
+      return true;
+    },
+  );
+  assert.equal(
+    f.calls.some((c) => c.sql.startsWith("INSERT")),
+    false,
+  );
+  assert.equal(f.calls.at(-1)?.sql, "ROLLBACK");
+});
+
+test("missing or inactive shops return the same unavailable code without revealing an owner", async () => {
+  const f = fixture({ shopOwner: null });
+  await assert.rejects(
+    f.service.open(actor, { shopId: shop }),
+    (e: unknown) => {
+      assert.ok(e instanceof HttpException);
+      assert.equal(e.getStatus(), 404);
+      assert.deepEqual(e.getResponse(), {
+        code: "INBOX_SHOP_UNAVAILABLE",
+        message: "Gian hàng không còn khả dụng để bắt đầu trao đổi.",
+      });
+      return true;
+    },
+  );
+  assert.equal(
+    f.calls.some((c) => c.sql.startsWith("INSERT")),
+    false,
+  );
+});
+
+test("an independent buyer can still open an existing conversation", async () => {
+  const f = fixture();
+  const result = await f.service.open(actor, { shopId: shop });
+  assert.equal(result.id, roomId);
+  assert.equal(result.side, "buyer");
+  assert.equal(f.calls.at(-1)?.sql, "COMMIT");
+});
 
 test("message validation rejects forged identity, invalid context, blank/oversized body and read cursors", () => {
   assert.equal(

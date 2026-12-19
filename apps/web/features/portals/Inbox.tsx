@@ -207,6 +207,9 @@ function CloudInbox({
   );
   const skuId = product?.skuId;
   const orderId = params.get("order");
+  // This shop list comes from the server-verified account; the API still enforces ownership.
+  const ownShop =
+    !!targetShop && !!currentAccount()?.shops.some((s) => s.id === targetShop);
   const [active, setActive] = useState<string | null>(
     requested && inboxId.safeParse(requested).success ? requested : null,
   );
@@ -219,6 +222,7 @@ function CloudInbox({
     [actionError, setActionError] = useState("");
   const [opening, setOpening] = useState(false),
     [openAttempt, retryOpen] = useState(0);
+  const [openError, setOpenError] = useState<InboxError | null>(null);
   const [readPulse, setReadPulse] = useState(0),
     [reading, setReading] = useState(false);
   const [olderBusy, setOlderBusy] = useState(false);
@@ -292,7 +296,9 @@ function CloudInbox({
   }, [active, requested, targetShop, threads.data]);
   useEffect(() => {
     let live = true;
-    if (!targetShop) return;
+    setOpening(false);
+    setOpenError(null);
+    if (!targetShop || ownShop || notifications) return;
     setOpening(true);
     setActionError("");
     if (
@@ -316,7 +322,14 @@ function CloudInbox({
         }
       })
       .catch((e) => {
-        if (live) setActionError(errorText(e));
+        if (!live) return;
+        if (
+          e instanceof InboxError &&
+          ((e.status === 403 && e.code === "INBOX_OWN_SHOP") ||
+            (e.status === 404 && e.code === "INBOX_SHOP_UNAVAILABLE"))
+        )
+          setOpenError(e);
+        else setActionError(errorText(e));
       })
       .finally(() => {
         if (live) setOpening(false);
@@ -326,7 +339,15 @@ function CloudInbox({
     };
     // Request intent is stable across polling renders; no automatic duplicate opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accountId, targetShop, skuId, orderId, openAttempt]);
+  }, [
+    accountId,
+    targetShop,
+    skuId,
+    orderId,
+    ownShop,
+    notifications,
+    openAttempt,
+  ]);
   useEffect(() => {
     setDraft("");
     setActionError("");
@@ -463,6 +484,9 @@ function CloudInbox({
         .includes(query.trim().toLocaleLowerCase("vi")),
     ) ?? [];
   const error = actionError || threads.error || notices.error || history.error;
+  const ownShopNotice = ownShop || openError?.code === "INBOX_OWN_SHOP";
+  const openNotice =
+    ownShopNotice || openError?.code === "INBOX_SHOP_UNAVAILABLE";
   return (
     <>
       <Heading
@@ -565,11 +589,36 @@ function CloudInbox({
         </section>
       ) : (
         <>
+          {openNotice && (
+            <EmptyState
+              title={
+                ownShopNotice
+                  ? "Đây là gian hàng của bạn"
+                  : "Gian hàng chưa sẵn sàng nhận tin nhắn"
+              }
+              description={
+                ownShopNotice
+                  ? "Bạn không cần tạo cuộc trò chuyện với chính mình. Mở hộp thư để xem và trả lời tin nhắn từ khách hàng."
+                  : "Gian hàng này không còn khả dụng để bắt đầu trao đổi. Bạn có thể chọn gian hàng khác hoặc quay lại các cuộc trò chuyện đã có."
+              }
+              icon={Store}
+              actions={[
+                { label: "Mở hộp thư", onClick: () => go("/messages") },
+                { label: "Khám phá gian hàng", onClick: () => go("/stores") },
+              ]}
+            />
+          )}
           {opening && <p role="status">Đang mở cuộc trò chuyện…</p>}
           {!threads.data && !threads.error && (
             <p role="status">Đang tải hội thoại…</p>
           )}
-          {threads.data?.items.length === 0 && !active && !opening && !error ? (
+          {openNotice &&
+          !active &&
+          threads.data?.items.length === 0 ? null : threads.data?.items
+              .length === 0 &&
+            !active &&
+            !opening &&
+            !error ? (
             <EmptyState
               title="Chưa có cuộc trò chuyện"
               description="Mở một gian hàng hoặc sản phẩm và chọn nhắn tin để bắt đầu trao đổi."

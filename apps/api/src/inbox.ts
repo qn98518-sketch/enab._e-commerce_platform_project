@@ -1,7 +1,7 @@
 import {
-  BadRequestException,
   Body,
   ConflictException,
+  ForbiddenException,
   Controller,
   Get,
   NotFoundException,
@@ -202,13 +202,20 @@ export class InboxService {
     const b = validate(conversationInput, input);
     return this.tx(actor, async (c) => {
       const shop = await c.query(
-        "SELECT id FROM enab.shop WHERE id=$1 AND status='active' AND owner_id<>$2",
-        [b.shopId, actor],
+        "SELECT id,owner_id FROM enab.shop WHERE id=$1 AND status='active'",
+        [b.shopId],
       );
       if (!shop.rowCount)
-        throw new BadRequestException(
-          "Gian hàng không phù hợp để bắt đầu trao đổi.",
-        );
+        throw new NotFoundException({
+          code: "INBOX_SHOP_UNAVAILABLE",
+          message: "Gian hàng không còn khả dụng để bắt đầu trao đổi.",
+        });
+      if (shop.rows[0].owner_id === actor)
+        throw new ForbiddenException({
+          code: "INBOX_OWN_SHOP",
+          message:
+            "Đây là gian hàng của bạn. Hãy mở hộp thư để xem và trả lời tin nhắn từ khách hàng.",
+        });
       if (
         b.orderId &&
         !(

@@ -4,11 +4,13 @@ import {
   currentAccountSubject,
   expireAccount,
 } from "@/lib/auth/session";
+import { inboxErrorCode, type InboxErrorCode } from "@enab/shared/inbox";
 
 export class InboxError extends Error {
   constructor(
     message: string,
     public readonly status = 0,
+    public readonly code?: InboxErrorCode,
   ) {
     super(message);
   }
@@ -53,11 +55,13 @@ export async function inboxRequest<T>(
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
     if (response.status === 401) void expireAccount();
+    const code = inboxErrorCode.safeParse(result.code);
     throw new InboxError(
       typeof result.message === "string"
         ? result.message
         : "Không thể tải dữ liệu. Vui lòng thử lại.",
       response.status,
+      code.success ? code.data : undefined,
     );
   }
   return result as T;

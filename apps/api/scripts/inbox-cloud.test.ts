@@ -43,6 +43,21 @@ async function main() {
     const service = new InboxService({
       connect: async () => client,
     } as unknown as Pool);
+    await assert.rejects(
+      service.open(fixture.seller, { shopId: fixture.shop }),
+      (e: unknown) =>
+        e instanceof HttpException &&
+        e.getStatus() === 403 &&
+        (e.getResponse() as { code?: string }).code === "INBOX_OWN_SHOP",
+    );
+    await assert.rejects(
+      service.open(fixture.buyer, { shopId: randomUUID() }),
+      (e: unknown) =>
+        e instanceof HttpException &&
+        e.getStatus() === 404 &&
+        (e.getResponse() as { code?: string }).code ===
+          "INBOX_SHOP_UNAVAILABLE",
+    );
     await c.query(
       "INSERT INTO enab.notification_preference(user_id,topic,channel,enabled) SELECT x,'messages','in_app',true FROM unnest($1::uuid[]) x ON CONFLICT(user_id,topic,channel) DO UPDATE SET enabled=true",
       [[fixture.buyer, fixture.seller]],
@@ -199,6 +214,7 @@ async function main() {
       JSON.stringify({
         cloudIntegration: "passed",
         openAndList: true,
+        ownShopAndUnavailableRejection: true,
         notificationListAndRead: true,
         historyCursor: true,
         idempotency: true,

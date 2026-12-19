@@ -151,7 +151,7 @@
   padding: 20px 8px;
   color: var(--teal);
 }
-.ds-links a svg:last-child,
+.ds-links > a > svg:last-child,
 .ds-values .ds-row a {
   margin-left: auto;
 }
@@ -167,9 +167,14 @@
 .ds-home-entrances {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
 }
-.ds-home-entrances a {
+.ds-links.ds-home-entrances > a {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 18px;
+  align-items: start;
+  gap: 12px;
   min-width: 0;
-  padding: 14px 12px;
+  min-height: 104px;
+  padding: 16px;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: white;
@@ -180,25 +185,34 @@
   width: 48px;
   height: 48px;
   flex: none;
+  align-self: center;
   border-radius: 12px;
   background: var(--aqua);
 }
 .ds-home-entrances .ds-entrance-icon svg {
+  display: block;
+  width: 24px;
+  height: 24px;
   margin: 0;
 }
 .ds-home-entrances .ds-entrance-copy {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .ds-home-entrances strong {
   color: var(--teal);
+  line-height: 1.4;
 }
 .ds-home-entrances span {
   display: block;
   margin-top: 4px;
   font-size: 0.875rem;
+  line-height: 1.55;
 }
-.ds-home-entrances a > svg {
+.ds-home-entrances > a > svg {
   flex: none;
+  align-self: center;
+  margin: 0;
 }
 @media (max-width: 800px) {
   .ds-links.ds-home-entrances {
