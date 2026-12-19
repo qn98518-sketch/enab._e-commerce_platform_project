@@ -2,6 +2,10 @@
   "name": "@enab/api",
   "private": true,
   "scripts": {
+    "test:commerce": "tsx --test scripts/commerce.test.ts ../web/lib/backend/commerce-proxy.test.ts",
+    "test:commerce:cloud": "tsx scripts/commerce-cloud.test.ts",
+    "test:commerce:http": "tsx scripts/commerce-http.test.ts",
+    "test:commerce:stock": "tsx scripts/commerce-stock-lock.test.ts",
     "dev": "pnpm --filter @enab/shared build && tsx watch src/main.ts",
     "build": "pnpm --filter @enab/shared build && tsc -p tsconfig.json",
     "check": "pnpm --filter @enab/shared build && tsc --noEmit",

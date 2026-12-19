@@ -15,6 +15,7 @@ import { startupFailureSummary, type StartupPhase } from "./startup-status";
 import { authController } from "./auth";
 import { accountController } from "./account";
 import { inboxController } from "./inbox";
+import { commerceController } from "./commerce";
 import {
   publicVerificationController,
   verificationController,
@@ -118,6 +119,7 @@ async function main() {
       authController(pool),
       accountController(pool),
       inboxController(pool),
+      commerceController(pool),
       publicVerificationController(pool),
       verificationController(pool),
     ],

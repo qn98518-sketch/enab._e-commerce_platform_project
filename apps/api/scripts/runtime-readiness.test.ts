@@ -32,3 +32,25 @@ test("business readiness rejects missing account/verification extensions after A
     /Business database is not ready/,
   );
 });
+
+test("commerce readiness rejects missing private runtime dependencies", async () => {
+  const queries: string[] = [];
+  const pool = {
+    query: async (sql: string) => {
+      queries.push(sql);
+      return {
+        rows: sql.includes("commerce dependencies")
+          ? [{ missing: "commerce dependencies" }]
+          : [],
+      };
+    },
+  } as unknown as Pick<Pool, "query">;
+  await assert.rejects(
+    () => requireRuntimeDatabase(pool),
+    /checkout runtime grants/,
+  );
+  const preflight = queries.at(-1) ?? "";
+  assert.ok(preflight.includes("enab.can_assist_cart(uuid,uuid)"));
+  assert.ok(preflight.includes("enab.cart_invite"));
+  assert.ok(preflight.includes("enab.payment"));
+});

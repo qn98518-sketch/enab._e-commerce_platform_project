@@ -2,6 +2,10 @@
   "name": "@enab/shared",
   "private": true,
   "exports": {
+    "./checkout": {
+      "types": "./dist/checkout-contracts.d.ts",
+      "default": "./dist/checkout-contracts.js"
+    },
     ".": "./index.ts",
     "./account": {
       "types": "./dist/account-contracts.d.ts",

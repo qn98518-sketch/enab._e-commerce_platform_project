@@ -88,6 +88,13 @@ import {
 } from "@/features/discovery/shoppingNeeds";
 import SellerEntry from "@/features/seller/SellerEntry";
 import Checkout from "@/features/checkout/Checkout";
+import CloudCheckout from "@/features/checkout/CloudCheckout";
+import {
+  announceCart,
+  cartChanged,
+  commerceRequest,
+} from "@/features/checkout/commerce-api";
+import type { CartSnapshot } from "@enab/shared/checkout";
 import ShoppingAccess from "@/features/checkout/ShoppingAccess";
 import EmptyState from "./EmptyState";
 import Portals from "@/features/portals/Portals";
@@ -2001,7 +2008,7 @@ export default function Marketplace({
   }
   useEffect(() => {
     load();
-    setBag(read("cart", {}));
+    setBag(remote ? {} : read("cart", {}));
     setFav(read("favorites", []));
     resize(read("size", 100));
     setContrast(read("contrast", false));
@@ -2016,7 +2023,11 @@ export default function Marketplace({
     const resetSessionViews = () => {
       open("");
       notify("");
-      setBag(read("cart", {}));
+      setBag(remote ? {} : read("cart", {}));
+      if (remote && currentAccount())
+        void commerceRequest<CartSnapshot>("/cart")
+          .then(announceCart)
+          .catch(() => {});
       setFav(read("favorites", []));
       setSessionRevision((revision) => revision + 1);
     };
@@ -2025,11 +2036,23 @@ export default function Marketplace({
     };
     const sync = (e: StorageEvent) => {
       if (e.key === null) resetSessionViews();
-      if (e.key === "enab.cart") setBag(read("cart", {}));
+      if (!remote && e.key === "enab.cart") setBag(read("cart", {}));
       if (e.key === "enab.published" || e.key?.startsWith("enab:seller:shop:"))
         load();
     };
     const stopAuth = observeAuth();
+    const updateCart = (event: Event) => {
+      const d = (
+        event as CustomEvent<{ accountId?: string; snapshot: CartSnapshot }>
+      ).detail;
+      if (d.accountId === currentAccount()?.id && d.snapshot)
+        setBag(
+          Object.fromEntries(
+            d.snapshot.lines.map((l) => [l.productId, l.quantity]),
+          ),
+        );
+    };
+    window.addEventListener(cartChanged, updateCart);
     const refreshCatalog = () => {
       if (remote)
         void gateway
@@ -2065,6 +2088,7 @@ export default function Marketplace({
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     return () => {
       stopAuth();
+      window.removeEventListener(cartChanged, updateCart);
       window.removeEventListener("focus", refreshCatalog);
       clearInterval(claimsRefresh);
       window.removeEventListener(
@@ -2152,9 +2176,22 @@ export default function Marketplace({
         go(shoppingSignInUrl(destination));
         return;
       }
-    } catch {
+      if (remote && !buy) {
+        if (!item.skuId) throw Error("SKU không còn hợp lệ.");
+        const next = await commerceRequest<CartSnapshot>(
+          "/cart/items",
+          "POST",
+          { skuId: item.skuId, quantity: n },
+        );
+        announceCart(next);
+        notify("Đã thêm vào giỏ hàng");
+        return;
+      }
+    } catch (e) {
       notify(
-        "Không thể kiểm tra đăng nhập. Vui lòng kiểm tra kết nối và thử lại.",
+        e instanceof Error
+          ? e.message
+          : "Không thể kiểm tra đăng nhập hoặc cập nhật giỏ. Vui lòng thử lại.",
       );
       return;
     } finally {
@@ -2237,7 +2274,7 @@ export default function Marketplace({
               openAccess={() => open("access")}
               profile={path === "/profile"}
             />
-          ) : error ? (
+          ) : error && !checkout ? (
             <div role="alert" className="surface blank">
               Không tải được dữ liệu.{" "}
               <button className="cta" onClick={load}>
@@ -2253,10 +2290,17 @@ export default function Marketplace({
             <Home reducedMotion={motion} />
           ) : checkout ? (
             <ShoppingAccess key={route} route={route}>
-              <Checkout
-                key={purchase ? route : "cart"}
-                {...{ path, cart, setCart, products, go, purchase }}
-              />
+              {remote ? (
+                <CloudCheckout
+                  key={currentAccount()?.id + ":" + route}
+                  {...{ path, params, products, go, purchase }}
+                />
+              ) : (
+                <Checkout
+                  key={purchase ? route : "cart"}
+                  {...{ path, cart, setCart, products, go, purchase }}
+                />
+              )}
             </ShoppingAccess>
           ) : path === "/seller" ? (
             <SellerEntry
@@ -2382,7 +2426,9 @@ export default function Marketplace({
               <a href="/admin?section=login">Quản trị</a>
             )}
             <p>
-              Bản trải nghiệm · Ảnh mang tính minh họa. Không có giao dịch thật.
+              {remote
+                ? "Bản trải nghiệm · Kiểm tra mô tả sản phẩm và thông tin gian hàng trước khi đặt mua."
+                : "Bản trải nghiệm · Ảnh mang tính minh họa. Không có giao dịch thật."}{" "}
               NKT là người khuyết tật.
             </p>
           </div>

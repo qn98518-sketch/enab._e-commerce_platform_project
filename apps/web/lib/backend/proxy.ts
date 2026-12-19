@@ -1,5 +1,11 @@
 const uuid = "[0-9a-fA-F-]{36}";
 const routes: [string, RegExp, boolean][] = [
+  ["GET", /^commerce\/(cart|orders)$/, false],
+  ["POST", /^commerce\/(cart\/(items|price)|quotes|checkouts)$/, false],
+  ["PATCH", new RegExp(`^commerce/cart/items/${uuid}$`), false],
+  ["DELETE", new RegExp(`^commerce/cart/items/${uuid}$`), false],
+  ["GET", new RegExp(`^commerce/checkouts/${uuid}$`), false],
+  ["POST", new RegExp(`^commerce/orders/${uuid}/cancel$`), false],
   ["GET", /^health$/, true],
   ["GET", /^products$/, true],
   ["GET", /^verification\/public$/, true],

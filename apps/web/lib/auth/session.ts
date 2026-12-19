@@ -75,6 +75,12 @@ export function authClient() {
 }
 export function clearAccount() {
   if (expiryTimer) clearTimeout(expiryTimer);
+  if (account && typeof sessionStorage !== "undefined") {
+    // Preserve recovery across a page reload, but retire it on logout/account switch.
+    try {
+      sessionStorage.removeItem("enab.checkout.pending." + account.id);
+    } catch {}
+  }
   generation++;
   account = null;
   accountSubject = undefined;
