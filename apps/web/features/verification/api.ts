@@ -1,4 +1,9 @@
-import { authClient, expireAccount } from "@/lib/auth/session";
+import {
+  authClient,
+  currentAccount,
+  currentAccountSubject,
+  expireAccount,
+} from "@/lib/auth/session";
 export type VerificationIssue = { field: string; message: string };
 export class VerificationRequestError extends Error {
   constructor(
@@ -18,9 +23,18 @@ export async function verificationRequest<T>(
   const base = process.env.NEXT_PUBLIC_API_BASE;
   if (!base) throw Error("Dịch vụ xác minh chưa khả dụng.");
   const headers: Record<string, string> = {};
+  const actor = authenticated ? currentAccount()?.id : undefined,
+    subject = authenticated ? currentAccountSubject() : undefined;
   if (authenticated) {
     const { data } = await authClient().auth.getSession();
-    if (!data.session) throw Error("Vui lòng đăng nhập để tiếp tục.");
+    if (
+      !actor ||
+      !data.session ||
+      subject !== data.session.user.id ||
+      currentAccount()?.id !== actor ||
+      currentAccountSubject() !== subject
+    )
+      throw Error("Vui lòng đăng nhập để tiếp tục.");
     headers.Authorization = "Bearer " + data.session.access_token;
   }
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -38,7 +52,17 @@ export async function verificationRequest<T>(
       "Không thể kết nối dịch vụ xác minh. Thông tin đã nhập được giữ để thử lại.",
     );
   }
+  if (
+    authenticated &&
+    (currentAccount()?.id !== actor || currentAccountSubject() !== subject)
+  )
+    throw new VerificationRequestError("Tài khoản đã thay đổi.", [], 401);
   const result = await response.json().catch(() => ({}));
+  if (
+    authenticated &&
+    (currentAccount()?.id !== actor || currentAccountSubject() !== subject)
+  )
+    throw new VerificationRequestError("Tài khoản đã thay đổi.", [], 401);
   if (!response.ok) {
     if (response.status === 401 && authenticated) void expireAccount();
     throw new VerificationRequestError(
@@ -82,8 +106,17 @@ export async function uploadEvidence(file: File, purpose: "claim" | "report") {
   );
 }
 export async function downloadEvidence(id: string) {
+  const actor = currentAccount()?.id,
+    subject = currentAccountSubject();
   const { data } = await authClient().auth.getSession();
-  if (!data.session) throw Error("Vui lòng đăng nhập.");
+  if (
+    !actor ||
+    !data.session ||
+    subject !== data.session.user.id ||
+    currentAccount()?.id !== actor ||
+    currentAccountSubject() !== subject
+  )
+    throw Error("Vui lòng đăng nhập.");
   const base = process.env.NEXT_PUBLIC_API_BASE!;
   const response = await fetch(
     base.replace(/\/$/, "") +
@@ -95,6 +128,8 @@ export async function downloadEvidence(id: string) {
       signal: AbortSignal.timeout(25000),
     },
   );
+  if (currentAccount()?.id !== actor || currentAccountSubject() !== subject)
+    throw Error("Tài khoản đã thay đổi.");
   if (!response.ok)
     throw Error("Không thể tải bằng chứng hoặc bạn không có quyền truy cập.");
   const blob = await response.blob(),

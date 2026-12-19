@@ -1,4 +1,9 @@
-import { authClient, expireAccount } from "@/lib/auth/session";
+import {
+  authClient,
+  currentAccount,
+  currentAccountSubject,
+  expireAccount,
+} from "@/lib/auth/session";
 export class AccountError extends Error {
   constructor(
     message: string,
@@ -13,8 +18,17 @@ export async function accountRequest<T>(
   method = "GET",
   body?: unknown,
 ): Promise<T> {
+  const actor = currentAccount()?.id,
+    subject = currentAccountSubject();
   const { data, error } = await authClient().auth.getSession();
-  if (error || !data.session)
+  if (
+    !actor ||
+    error ||
+    !data.session ||
+    subject !== data.session.user.id ||
+    currentAccount()?.id !== actor ||
+    currentAccountSubject() !== subject
+  )
     throw new AccountError("Vui lòng đăng nhập lại.", 401);
   const base = process.env.NEXT_PUBLIC_API_BASE;
   if (!base) throw new AccountError("Dịch vụ tài khoản chưa khả dụng.", 503);
@@ -36,7 +50,11 @@ export async function accountRequest<T>(
       0,
     );
   }
+  if (currentAccount()?.id !== actor || currentAccountSubject() !== subject)
+    throw new AccountError("Tài khoản đã thay đổi.", 401);
   const result = await response.json().catch(() => ({}));
+  if (currentAccount()?.id !== actor || currentAccountSubject() !== subject)
+    throw new AccountError("Tài khoản đã thay đổi.", 401);
   if (!response.ok) {
     if (response.status === 401) void expireAccount();
     throw new AccountError(

@@ -16,7 +16,15 @@ export const conversationInput = z
 export const messageInput = z
   .object({
     clientKey: inboxId,
-    body: z.string().trim().min(1).max(1200),
+    body: z
+      .string()
+      .trim()
+      .min(1)
+      .max(1200)
+      .refine(
+        (s) => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(s),
+        "Nội dung có ký tự không hợp lệ.",
+      ),
   })
   .strict();
 export const readInput = z
@@ -61,6 +69,9 @@ export type InboxMessage = {
   sentAt: string;
   sequence: number;
   mine: boolean;
+  senderSide?: "buyer" | "shop";
+  authoredByMe?: boolean;
+  senderName?: string | null;
 };
 export type InboxNotice = {
   id: string;

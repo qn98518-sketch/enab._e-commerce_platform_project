@@ -10,6 +10,7 @@ import {
   Patch,
   Post,
   Req,
+  ServiceUnavailableException,
   UseGuards,
 } from "@nestjs/common";
 import type { Pool, PoolClient } from "pg";
@@ -106,12 +107,29 @@ export function accountController(pool: Pool) {
       [id, action],
     );
   }
+  function isTransientAuthError(error: { status?: number } | null | undefined) {
+    return (
+      !!error &&
+      (!error.status || error.status >= 500 || error.status === 429)
+    );
+  }
   async function reauthenticate(user: AuthContext, password: string) {
     const client = providerClient();
-    const result = await client.auth.signInWithPassword({
-      email: user.user.email!,
-      password,
-    });
+    let result;
+    try {
+      result = await client.auth.signInWithPassword({
+        email: user.user.email!,
+        password,
+      });
+    } catch {
+      throw new ServiceUnavailableException(
+        "Dịch vụ xác thực đang gián đoạn. Vui lòng thử lại.",
+      );
+    }
+    if (isTransientAuthError(result.error))
+      throw new ServiceUnavailableException(
+        "Dịch vụ xác thực đang gián đoạn. Vui lòng thử lại.",
+      );
     if (result.error || result.data.user?.id !== user.user.id)
       throw new BadRequestException({
         message: "Mật khẩu hiện tại không đúng.",
@@ -196,13 +214,24 @@ export function accountController(pool: Pool) {
       const value = validate(emailChangeSchema, raw);
       const client = await reauthenticate(r.auth, value.currentPassword);
       try {
-        const origin = (
-          process.env.WEB_ORIGIN ?? "http://localhost:3000"
-        ).split(",")[0];
-        const result = await client.auth.updateUser(
-          { email: value.email },
-          { emailRedirectTo: origin + "/account?view=signin" },
-        );
+        const origin = (process.env.WEB_ORIGIN ?? "http://localhost:3000")
+          .split(",")[0]
+          .trim();
+        let result;
+        try {
+          result = await client.auth.updateUser(
+            { email: value.email },
+            { emailRedirectTo: origin + "/account?view=signin" },
+          );
+        } catch {
+          throw new ServiceUnavailableException(
+            "Dịch vụ xác thực đang gián đoạn. Vui lòng thử lại.",
+          );
+        }
+        if (isTransientAuthError(result.error))
+          throw new ServiceUnavailableException(
+            "Dịch vụ xác thực đang gián đoạn. Vui lòng thử lại.",
+          );
         if (result.error)
           throw new BadRequestException(
             "Không thể yêu cầu đổi email. Kiểm tra email mới hoặc thử lại sau.",
@@ -212,7 +241,11 @@ export function accountController(pool: Pool) {
             "Kiểm tra email hiện tại và email mới để xác nhận. Email cũ được giữ cho đến khi hoàn tất.",
         };
       } finally {
-        await client.auth.signOut({ scope: "local" });
+        try {
+          await client.auth.signOut({ scope: "local" });
+        } catch {
+          /* Best-effort local cleanup; never overwrite the update outcome. */
+        }
       }
     }
     @Post("password") async password(
@@ -223,10 +256,21 @@ export function accountController(pool: Pool) {
       const client = await reauthenticate(r.auth, value.currentPassword);
       let changed = false;
       try {
-        const result = await client.auth.updateUser({
-          password: value.password,
-          current_password: value.currentPassword,
-        });
+        let result;
+        try {
+          result = await client.auth.updateUser({
+            password: value.password,
+            current_password: value.currentPassword,
+          });
+        } catch {
+          throw new ServiceUnavailableException(
+            "Dịch vụ xác thực đang gián đoạn. Vui lòng thử lại.",
+          );
+        }
+        if (isTransientAuthError(result.error))
+          throw new ServiceUnavailableException(
+            "Dịch vụ xác thực đang gián đoạn. Vui lòng thử lại.",
+          );
         if (result.error)
           throw new BadRequestException(
             "Không thể đổi mật khẩu. Mật khẩu cần đạt chính sách bảo mật.",
@@ -234,7 +278,11 @@ export function accountController(pool: Pool) {
         changed = true;
         return { message: "Đã đổi mật khẩu. Vui lòng đăng nhập lại." };
       } finally {
-        await client.auth.signOut({ scope: changed ? "global" : "local" });
+        try {
+          await client.auth.signOut({ scope: changed ? "global" : "local" });
+        } catch {
+          /* Best-effort cleanup; never turn a completed password change into 500. */
+        }
       }
     }
     @Post("addresses") async add(@Req() r: AuthRequest, @Body() raw: unknown) {

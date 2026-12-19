@@ -115,7 +115,10 @@ export function quoteChanges(
         );
       if (b.discount !== l.discount)
         changes.push(`${l.name}: phần giảm giá được phân bổ đã thay đổi.`);
-      if (b.available !== l.available)
+      if (
+        l.available < l.quantity ||
+        (b.available < b.quantity && l.available !== b.available)
+      )
         changes.push(`${l.name}: tồn khả dụng hiện còn ${l.available}.`);
       if (b.purchasable !== l.purchasable)
         changes.push(`${l.name}: quyền bán đã thay đổi.`);
@@ -392,6 +395,10 @@ export class CommerceService {
     const subtotal = moneyNumber(
       lines.reduce((n, l) => n + moneyNumber(l.unitPrice * l.quantity), 0),
     );
+    const serverNow = (
+      await c.query<{ now: Date }>("SELECT clock_timestamp() AS now")
+    ).rows[0].now;
+    const now = new Date(serverNow).getTime();
     let voucherId: string | null = null,
       reduction = 0,
       eligible: number[] = lines.map(() => 0);
@@ -409,7 +416,6 @@ export class CommerceService {
         promo.enabled === true &&
         promo.suspended_reason === null &&
         promo.published_at !== null;
-      const now = Date.now();
       if (promo) {
         valid =
           valid &&
@@ -493,13 +499,10 @@ export class CommerceService {
     }
     for (const g of groups)
       g.total = moneyNumber(g.subtotal - g.discount + g.shipping + g.extraFees);
-    const serverNow = (
-      await c.query<{ now: Date }>("SELECT clock_timestamp() AS now")
-    ).rows[0].now;
     return {
       id: randomUUID(),
       createdAt: iso(serverNow),
-      expiresAt: new Date(new Date(serverNow).getTime() + 600000).toISOString(),
+      expiresAt: new Date(now + 600000).toISOString(),
       source: v.source,
       cartId,
       revision,
@@ -675,7 +678,7 @@ export class CommerceService {
         throw new ForbiddenException("Tài khoản không có quyền đặt hàng.");
       const fresh = await this.build(c, actor, q.snapshot.input, true, true),
         changes = quoteChanges(q.snapshot, fresh);
-      if (Date.now() >= Date.parse(q.snapshot.expiresAt))
+      if (Date.parse(fresh.createdAt) >= Date.parse(q.snapshot.expiresAt))
         changes.unshift("Báo giá đã hết hạn; cần xác nhận báo giá mới.");
       if (changes.length || !fresh.canConfirm) {
         await this.saveQuote(c, actor, fresh);
@@ -803,12 +806,9 @@ export class CommerceService {
             "ORDER_CHANGED",
             "Đơn đã được xử lý. Không thể hủy tại bước này.",
           );
+        // Trigger guard_order_status records the cancelled order_event and outbox atomically.
         await c.query(
           "UPDATE enab.sales_order SET status='cancelled',cancel_reason=$3 WHERE id=$1 AND buyer_id=$2",
-          [id, actor, v.reason],
-        );
-        await c.query(
-          "INSERT INTO enab.order_event(order_id,event_key,actor_id,status,reason) VALUES($1,'buyer.cancel',$2,'cancelled',$3) ON CONFLICT DO NOTHING",
           [id, actor, v.reason],
         );
       }

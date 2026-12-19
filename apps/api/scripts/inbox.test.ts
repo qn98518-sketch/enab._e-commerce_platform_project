@@ -291,3 +291,80 @@ test("notification preferences retain the old four pairs and support in-app mess
     false,
   );
 });
+
+test("L02: shop side classifies colleague replies on shop side and counts only buyer messages as unread", async () => {
+  const ownerA = actor;
+  const buyer = "00000000-0000-4000-8000-000000000011";
+  const staffB = "00000000-0000-4000-8000-000000000012";
+  const shopThread = { ...thread, buyer_id: buyer, side: "shop" as const };
+  let threadSql = "";
+  const client = {
+    async query(sql: string) {
+      let rows: unknown[] = [];
+      if (sql.includes("FROM enab.account WHERE id=$1"))
+        rows = [{ id: ownerA }];
+      else if (sql.startsWith("SELECT c.id,c.shop_id")) {
+        threadSql = sql;
+        rows = [shopThread];
+      } else if (sql.includes("FROM enab.message m"))
+        rows = [
+          {
+            id: key,
+            body: "Nhân viên B trả lời",
+            sentAt: "2026-12-19T10:02:00Z",
+            sequence: "3",
+            sender_id: staffB,
+            senderName: "Nhân viên B",
+          },
+          {
+            id: shop,
+            body: "Chủ shop A trả lời",
+            sentAt: "2026-12-19T10:01:00Z",
+            sequence: "2",
+            sender_id: ownerA,
+            senderName: "Chủ shop A",
+          },
+          {
+            id: roomId,
+            body: "Khách hỏi sản phẩm",
+            sentAt: "2026-12-19T10:00:00Z",
+            sequence: "1",
+            sender_id: buyer,
+            senderName: "Khách hàng",
+          },
+        ];
+      return { rows, rowCount: rows.length };
+    },
+    release() {},
+  };
+  const service = new InboxService({
+    connect: async () => client,
+  } as unknown as Pool);
+  const result = await service.history(ownerA, roomId, {});
+  assert.equal(result.conversation.side, "shop");
+  assert.match(
+    threadSql,
+    /CASE WHEN c\.buyer_id=\$1 THEN u\.sender_id<>c\.buyer_id ELSE u\.sender_id=c\.buyer_id END/,
+  );
+  assert.equal(result.items[0].mine, false);
+  assert.equal(result.items[0].senderSide, "buyer");
+  assert.equal(result.items[0].senderName, null);
+  assert.equal(result.items[1].mine, true);
+  assert.equal(result.items[1].senderSide, "shop");
+  assert.equal(result.items[1].authoredByMe, true);
+  assert.equal(result.items[2].mine, true);
+  assert.equal(result.items[2].senderSide, "shop");
+  assert.equal(result.items[2].authoredByMe, false);
+  assert.equal(result.items[2].senderName, "Nhân viên B");
+});
+
+test("B07: messageInput rejects NUL/control characters while preserving newlines", () => {
+  assert.equal(
+    messageInput.safeParse({ clientKey: key, body: "Xin\u0000chào" }).success,
+    false,
+  );
+  assert.equal(
+    messageInput.safeParse({ clientKey: key, body: "Dòng 1\nDòng 2" }).success,
+    true,
+  );
+});

@@ -242,8 +242,12 @@ function CloudInbox({
           req<ConversationPage>(`/conversations?offset=${n * 50}`),
         ),
       );
+      const seen = new Set<string>();
+      const items = chunks
+        .flatMap((p) => p.items)
+        .filter((item) => !seen.has(item.id) && (seen.add(item.id), true));
       return {
-        items: chunks.flatMap((p) => p.items),
+        items,
         hasMore: chunks.at(-1)!.hasMore,
       };
     },
@@ -256,9 +260,13 @@ function CloudInbox({
           req<NoticePage>(`/notifications?offset=${n * 50}`),
         ),
       );
+      const seen = new Set<string>();
+      const items = chunks
+        .flatMap((p) => p.items)
+        .filter((item) => !seen.has(item.id) && (seen.add(item.id), true));
       return {
         ...chunks[0],
-        items: chunks.flatMap((p) => p.items),
+        items,
         hasMore: chunks.at(-1)!.hasMore,
       };
     },
@@ -752,6 +760,15 @@ function CloudInbox({
                       key={m.id}
                       className={`pt-bubble-row ${m.mine ? "pt-mine" : ""}`}
                     >
+                      {chat?.side === "shop" &&
+                        m.senderSide === "shop" &&
+                        m.authoredByMe === false && (
+                          <small className="pt-muted">
+                            {m.senderName
+                              ? `Gian hàng · ${m.senderName}`
+                              : "Nhân viên gian hàng"}
+                          </small>
+                        )}
                       <div className="pt-bubble">{m.body}</div>
                       <time dateTime={m.sentAt}>{time(m.sentAt)}</time>
                     </div>

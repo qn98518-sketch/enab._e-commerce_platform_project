@@ -116,6 +116,13 @@ export const reportSubmission = z
     evidenceId: z.uuid().nullable(),
   })
   .strict();
+export const evidenceMimeTypes = [
+  "image/jpeg",
+  "image/png",
+  "application/pdf",
+] as const;
+export const evidenceMimeType = z.enum(evidenceMimeTypes);
+export type EvidenceMimeType = z.infer<typeof evidenceMimeType>;
 export const evidenceSubmission = z
   .object({
     purpose: z.enum(["claim", "report"]),
@@ -123,7 +130,7 @@ export const evidenceSubmission = z
       (s) => !/[\\/\r\n\u0000-\u001f]/.test(s),
       "Tên tệp không hợp lệ.",
     ),
-    mime: z.enum(["image/jpeg", "image/png", "application/pdf"]),
+    mime: evidenceMimeType,
     base64: z
       .string()
       .min(4)

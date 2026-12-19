@@ -11,18 +11,21 @@ import {
   Post,
   Req,
   Res,
+  ServiceUnavailableException,
   UseGuards,
 } from "@nestjs/common";
 import type { Pool, PoolClient } from "pg";
 import {
   claimSubmission,
   reportSubmission,
+  evidenceMimeType,
   evidenceSubmission,
   claimReview,
   reportReview,
   labelDefinitions,
   taskAssignment,
   verificationTaskType,
+  type EvidenceMimeType,
 } from "@enab/shared/verification";
 import { consentSchema, idSchema } from "@enab/shared/account";
 import { createAuthGuard, type AuthRequest } from "./auth-context";
@@ -31,6 +34,27 @@ import { publicSampleGroups } from "./sample-inclusion";
 type Client = Pool | PoolClient;
 function invalid(field: string, message: string): never {
   throw new BadRequestException({ message, fields: [{ field, message }] });
+}
+export function validEvidenceContent(
+  mime: unknown,
+  bytes: unknown,
+): mime is EvidenceMimeType {
+  if (!Buffer.isBuffer(bytes) || !bytes.length || bytes.length > 2_097_152)
+    return false;
+  const parsed = evidenceMimeType.safeParse(mime);
+  if (!parsed.success) return false;
+  if (parsed.data === "application/pdf")
+    return bytes.subarray(0, 5).toString("latin1") === "%PDF-";
+  if (parsed.data === "image/png")
+    return bytes
+      .subarray(0, 8)
+      .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  return (
+    bytes.length > 3 &&
+    bytes[0] === 255 &&
+    bytes[1] === 216 &&
+    bytes[2] === 255
+  );
 }
 // Only resource metadata is available to dispatch; sensitive contents require assignment.
 const reportOwnerSql = `(SELECT s.owner_id FROM enab.shop s WHERE s.id=CASE
@@ -189,21 +213,8 @@ export function verificationController(pool: Pool) {
     ) {
       const v = validate(evidenceSubmission, raw);
       const bytes = Buffer.from(v.base64, "base64");
-      const valid =
-        v.mime === "application/pdf"
-          ? bytes.subarray(0, 5).toString() === "%PDF-"
-          : v.mime === "image/png"
-            ? bytes
-                .subarray(0, 8)
-                .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
-            : bytes.length > 3 &&
-              bytes[0] === 255 &&
-              bytes[1] === 216 &&
-              bytes[2] === 255;
       if (
-        !valid ||
-        !bytes.length ||
-        bytes.length > 2_097_152 ||
+        !validEvidenceContent(v.mime, bytes) ||
         bytes.toString("base64") !== v.base64
       )
         invalid(
@@ -269,13 +280,28 @@ export function verificationController(pool: Pool) {
           )
         ).rows[0];
       if (!row) throw new NotFoundException("Không tìm thấy bằng chứng.");
-      response.setHeader("Content-Type", "application/octet-stream");
+      const body = Buffer.isBuffer(row.body)
+        ? row.body
+        : row.body instanceof Uint8Array
+          ? Buffer.from(row.body)
+          : null;
+      if (!validEvidenceContent(row.mime_type, body) || !body)
+        throw new ServiceUnavailableException(
+          "Bằng chứng không hợp lệ để tải xuống.",
+        );
+      const rawName =
+        typeof row.file_name === "string"
+          ? row.file_name.replace(/[\\/\r\n\u0000-\u001f]/g, "").trim()
+          : "";
+      const safeName = rawName || `bang-chung-${id}`;
+      response.setHeader("Content-Type", row.mime_type);
+      response.setHeader("Cache-Control", "no-store");
       response.setHeader("X-Content-Type-Options", "nosniff");
       response.setHeader(
         "Content-Disposition",
-        `attachment; filename*=UTF-8''${encodeURIComponent(row.file_name)}`,
+        `attachment; filename*=UTF-8''${encodeURIComponent(safeName)}`,
       );
-      return response.send(row.body);
+      return response.send(body);
     }
     @Get("seller/:shopId") async seller(
       @Req() r: AuthRequest,
@@ -379,15 +405,26 @@ export function verificationController(pool: Pool) {
       return tx(r.auth.id, async (c) => {
         const row = (
           await c.query(
-            "SELECT c.id FROM enab.claim c JOIN enab.shop s ON s.id=c.shop_id WHERE c.id=$1 AND s.owner_id=$2 FOR UPDATE OF c",
+            "SELECT c.id,c.status,c.withdrawn_at FROM enab.claim c JOIN enab.shop s ON s.id=c.shop_id WHERE c.id=$1 AND s.owner_id=$2 FOR UPDATE OF c",
             [id, r.auth.id],
           )
         ).rows[0];
         if (!row) throw new NotFoundException("Không tìm thấy hồ sơ.");
-        await c.query(
-          "UPDATE enab.claim SET withdrawn_at=clock_timestamp() WHERE id=$1",
-          [id],
-        );
+        if (["rejected", "revoked"].includes(row.status))
+          throw new ConflictException(
+            "Hồ sơ đã kết thúc, không thể rút đồng thuận.",
+          );
+        if (row.withdrawn_at) return { id };
+        if (["submitted", "needs_info", "appealed"].includes(row.status))
+          await c.query(
+            "UPDATE enab.claim SET status='revoked',withdrawn_at=clock_timestamp(),decision_reason='Chủ gian hàng rút đồng thuận trước khi hoàn tất xét duyệt.' WHERE id=$1",
+            [id],
+          );
+        else
+          await c.query(
+            "UPDATE enab.claim SET withdrawn_at=clock_timestamp() WHERE id=$1",
+            [id],
+          );
         const p = await verificationPolicy(c);
         if (p)
           await c.query(
@@ -422,10 +459,19 @@ export function verificationController(pool: Pool) {
           throw new ConflictException(
             "Nội dung đồng thuận đã thay đổi. Vui lòng tải lại.",
           );
-        await c.query(
-          "UPDATE enab.claim SET consent_at=CASE WHEN $2::boolean THEN clock_timestamp() ELSE NULL END,consent_by=$3,consent_version=$4,withdrawn_at=CASE WHEN $2::boolean THEN NULL ELSE clock_timestamp() END WHERE id=$1",
-          [id, v.accepted, r.auth.id, p.id + ":" + p.version],
-        );
+        if (
+          !v.accepted &&
+          ["submitted", "needs_info", "appealed"].includes(row.status)
+        )
+          await c.query(
+            "UPDATE enab.claim SET status='revoked',consent_at=NULL,consent_by=$2,consent_version=$3,withdrawn_at=clock_timestamp(),decision_reason='Chủ gian hàng rút đồng thuận trước khi hoàn tất xét duyệt.' WHERE id=$1",
+            [id, r.auth.id, p.id + ":" + p.version],
+          );
+        else
+          await c.query(
+            "UPDATE enab.claim SET consent_at=CASE WHEN $2::boolean THEN clock_timestamp() ELSE NULL END,consent_by=$3,consent_version=$4,withdrawn_at=CASE WHEN $2::boolean THEN NULL ELSE clock_timestamp() END WHERE id=$1",
+            [id, v.accepted, r.auth.id, p.id + ":" + p.version],
+          );
         await c.query(
           "INSERT INTO enab.consent(user_id,content_id,accepted,recorded_at) VALUES($1,$2,$3,clock_timestamp())",
           [r.auth.id, p.id, v.accepted],
@@ -510,7 +556,7 @@ export function verificationController(pool: Pool) {
         throw new ForbiddenException("Bạn không có quyền truy cập xác minh.");
       const claims = (
         await pool.query(
-          `SELECT c.id,c.shop_id AS "shopId",s.name AS "shopName",c.kind,c.sku_id AS "skuId",k.code AS "skuCode",c.status,c.public_summary AS summary,c.evidence_ref AS "evidenceId",c.valid_until AS "validUntil",c.consent_at AS "consentAt",c.withdrawn_at AS "withdrawnAt",c.submitted_by AS "submittedBy",s.owner_id AS "ownerId" FROM enab.claim c JOIN enab.shop s ON s.id=c.shop_id LEFT JOIN enab.sku k ON k.id=c.sku_id WHERE $2::boolean AND c.assigned_to=$1 AND c.submitted_by<>$1 AND s.owner_id<>$1 AND c.status IN ('submitted','needs_info','appealed','approved') ORDER BY c.created_at LIMIT 200`,
+          `SELECT c.id,c.shop_id AS "shopId",s.name AS "shopName",c.kind,c.sku_id AS "skuId",k.code AS "skuCode",c.status,c.public_summary AS summary,c.evidence_ref AS "evidenceId",c.valid_until AS "validUntil",c.consent_at AS "consentAt",c.withdrawn_at AS "withdrawnAt",c.submitted_by AS "submittedBy",s.owner_id AS "ownerId" FROM enab.claim c JOIN enab.shop s ON s.id=c.shop_id LEFT JOIN enab.sku k ON k.id=c.sku_id WHERE $2::boolean AND c.assigned_to=$1 AND c.submitted_by<>$1 AND s.owner_id<>$1 AND (c.status IN ('submitted','needs_info','appealed') OR (c.status='approved' AND c.withdrawn_at IS NULL AND c.valid_until>clock_timestamp())) ORDER BY (CASE WHEN c.status='approved' THEN 1 ELSE 0 END),c.created_at LIMIT 200`,
           [r.auth.id, canReview],
         )
       ).rows;
@@ -523,11 +569,17 @@ export function verificationController(pool: Pool) {
       const assignments = canAssign
         ? (
             await pool.query(`
-        SELECT id,'claim' AS type,kind,status,assigned_to AS "assigneeId",created_at AS "createdAt"
-        FROM enab.claim WHERE status IN ('submitted','needs_info','appealed','approved')
-        UNION ALL SELECT id,'report' AS type,NULL AS kind,status,assigned_to,created_at
-        FROM enab.ticket WHERE topic='verification' AND status<>'closed'
-        ORDER BY "createdAt",id LIMIT 200`)
+        SELECT id,type,kind,status,"assigneeId","createdAt" FROM (
+          SELECT id,'claim' AS type,kind,status,assigned_to AS "assigneeId",created_at AS "createdAt",
+            CASE WHEN status='approved' THEN 1 ELSE 0 END AS priority
+          FROM enab.claim
+          WHERE status IN ('submitted','needs_info','appealed')
+            OR (status='approved' AND withdrawn_at IS NULL AND valid_until>clock_timestamp())
+          UNION ALL
+          SELECT id,'report' AS type,NULL AS kind,status,assigned_to,created_at,0 AS priority
+          FROM enab.ticket WHERE topic='verification' AND status<>'closed'
+        ) tasks
+        ORDER BY priority,"createdAt",id LIMIT 200`)
           ).rows
         : [];
       const officers = canAssign
@@ -659,12 +711,24 @@ export function verificationController(pool: Pool) {
         if (v.decision === "revoked" && row.status !== "approved")
           throw new ConflictException("Chỉ thu hồi hồ sơ đã duyệt.");
         if (v.decision === "approved") {
+          if (row.withdrawn_at)
+            throw new ConflictException(
+              "Hồ sơ đã bị rút đồng thuận, không thể phê duyệt.",
+            );
           const s = await shop(c, row.owner_id, row.shop_id);
           if (row.kind === "inclusive" && !inclusiveEligible(s))
             throw new BadRequestException(
               "Hồ sơ doanh nghiệp không đáp ứng điều kiện Hòa nhập.",
             );
-          if (!v.validUntil || Date.parse(v.validUntil) <= Date.now())
+          const validFuture = v.validUntil
+            ? !!(
+                await c.query<{ ok: boolean }>(
+                  "SELECT $1::timestamptz > clock_timestamp() AS ok",
+                  [v.validUntil],
+                )
+              ).rows[0]?.ok
+            : false;
+          if (!v.validUntil || !validFuture)
             throw new BadRequestException({
               message: "Chọn thời hạn xác minh trong tương lai.",
               fields: [

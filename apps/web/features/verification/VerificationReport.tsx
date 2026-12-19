@@ -3,7 +3,11 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { currentAccount } from "@/lib/auth/session";
 import { gateway, type Product } from "@/features/catalog/model";
 import { labelDefinitions } from "@enab/shared/verification";
-import { uploadEvidence, verificationRequest } from "./api";
+import {
+  uploadEvidence,
+  verificationRequest,
+  VerificationRequestError,
+} from "./api";
 import type { PublicVerificationData } from "./PublicVerification";
 import { useVerificationValidation } from "./useVerificationValidation";
 type Receipt = {
@@ -39,10 +43,11 @@ export function VerificationReport({
     );
   const requestId = useRef(""),
     uploaded = useRef<{ file: File; id: string } | undefined>(undefined);
+  const hasPublicData = Boolean(publicData);
   useEffect(() => {
     let live = true;
     setError("");
-    if (!publicData)
+    if (!hasPublicData)
       void verificationRequest<PublicVerificationData>(
         "/public",
         "GET",
@@ -78,7 +83,7 @@ export function VerificationReport({
     return () => {
       live = false;
     };
-  }, [publicData, revision]);
+  }, [hasPublicData, revision]);
   const shops = [
     ...new Map(
       [
@@ -142,6 +147,8 @@ export function VerificationReport({
       uploaded.current = undefined;
       setReports(await verificationRequest<Receipt[]>("/reports"));
     } catch (e) {
+      if (e instanceof VerificationRequestError && e.status === 409)
+        requestId.current = "";
       validation.capture(e, form);
       setError(e instanceof Error ? e.message : "Không thể gửi báo cáo.");
     } finally {
@@ -177,7 +184,14 @@ export function VerificationReport({
           Đăng nhập để gửi báo cáo
         </a>
       ) : (
-        <form className="verification-form" onSubmit={submit} aria-busy={busy}>
+        <form
+          className="verification-form"
+          onSubmit={submit}
+          onChange={() => {
+            requestId.current = "";
+          }}
+          aria-busy={busy}
+        >
           <label>
             Đối tượng báo cáo
             <select

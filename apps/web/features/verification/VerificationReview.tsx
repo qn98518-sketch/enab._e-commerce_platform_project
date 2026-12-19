@@ -56,7 +56,10 @@ export default function VerificationReview() {
       if (currentAccount())
         void verificationRequest<Queue>("/review")
           .then((x) => {
-            if (live) setData(x);
+            if (live) {
+              setData(x);
+              setError("");
+            }
           })
           .catch((e) => {
             if (live) {
@@ -122,6 +125,7 @@ export default function VerificationReview() {
                   : {}),
               },
         );
+        form.reset();
         setNotice("Đã lưu kết quả xử lý.");
         setData(await verificationRequest<Queue>("/review"));
       },

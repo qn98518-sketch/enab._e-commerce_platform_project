@@ -144,10 +144,19 @@ export async function syncAccount(): Promise<Account | null> {
     await expireAccount();
     return null;
   }
+  const previousId =
+    account?.id ??
+    (typeof localStorage !== "undefined"
+      ? localStorage.getItem("enab.session.owner")
+      : null);
+  const switched = Boolean(previousId && previousId !== next.id);
   const changed = account?.id !== next.id;
-  if (changed) clearAccount();
+  if (switched) clearAccount();
   account = next;
   accountSubject = data.session.user.id;
+  try {
+    localStorage.setItem("enab.session.owner", next.id);
+  } catch {}
   if (expiryTimer) clearTimeout(expiryTimer);
   expiryTimer = setTimeout(
     () => {

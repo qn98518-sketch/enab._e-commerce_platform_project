@@ -87,4 +87,24 @@ test("reports, assignments and account inputs reject forged or incomplete payloa
     labelDefinitions.inclusive.limits,
     /không phải chứng nhận nhà nước/,
   );
+  assert.equal(
+    addressSchema.safeParse({
+      recipient: "Name",
+      phone: "0901234567",
+      city: "HCM",
+      detail: "123 Đường A",
+      label: "Nhà\u0000riêng",
+    }).success,
+    false,
+  );
+  assert.equal(
+    addressSchema.safeParse({
+      recipient: "Name",
+      phone: "0901234567",
+      city: "HCM",
+      detail: "123 Đường A",
+      deliveryNote: "Gọi\u0000trước",
+    }).success,
+    false,
+  );
 });

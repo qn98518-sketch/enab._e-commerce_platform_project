@@ -1002,7 +1002,8 @@ function Listing({
   const [mobile, setMobile] = useState(false);
   const categoryId = params.get("categoryId") ?? "";
   const node = categoryNode(categoryId);
-  const min = params.get("min") || "";
+  const min = params.get("min") || "",
+    minPrice = min && Number(min) >= 0 ? Number(min) : 0;
   const facets = [
     ["brand", "Thương hiệu"],
     ["connection", "Kết nối"],
@@ -1041,7 +1042,7 @@ function Listing({
     (p) =>
       (path !== "/saved" || fav.includes(p.id)) &&
       (!cat || p.category === cat) &&
-      p.price >= Number(min) &&
+      p.price >= minPrice &&
       p.price <= limit &&
       facets.every(([k]) => !params.get(k) || spec(p)[k] === params.get(k)) &&
       (!params.get("verified") || p.verified) &&

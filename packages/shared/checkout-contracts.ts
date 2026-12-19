@@ -41,7 +41,15 @@ export const invoiceSchema = z
       .max(30, "Tối đa 30 ký tự.")
       .regex(/^[A-Za-z0-9-]*$/, "Mã số thuế chỉ gồm chữ, số và dấu gạch nối.")
       .default(""),
-    address: z.string().trim().max(500).default(""),
+    address: z
+      .string()
+      .trim()
+      .max(500)
+      .refine(
+        (s) => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(s),
+        "Nội dung có ký tự không hợp lệ.",
+      )
+      .default(""),
   })
   .strict();
 export const cartAddInput = z

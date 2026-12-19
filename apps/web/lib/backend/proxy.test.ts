@@ -180,14 +180,27 @@ test("rejects oversized streamed JSON even without a declared content length", a
   assert.equal(r.status, 413);
 });
 
-test("preserves real backend 401 and evidence attachment headers without caching", async () => {
+test("preserves real backend 401/404 and evidence attachment headers without caching", async () => {
   const id = "00000000-0000-4000-8000-000000000001";
   for (const result of [
     Response.json({ message: "Phiên không hợp lệ" }, { status: 401 }),
-    new Response("pdf", {
+    Response.json({ message: "Không tìm thấy bằng chứng." }, { status: 404 }),
+    new Response("%PDF-1.7", {
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition": "attachment; filename=evidence.pdf",
+      },
+    }),
+    new Response("jpeg", {
+      headers: {
+        "Content-Type": "image/jpeg",
+        "Content-Disposition": "attachment; filename*=UTF-8''proof.jpg",
+      },
+    }),
+    new Response("png", {
+      headers: {
+        "Content-Type": "image/png",
+        "Content-Disposition": "attachment; filename*=UTF-8''proof.png",
       },
     }),
   ]) {
@@ -213,5 +226,141 @@ test("preserves real backend 401 and evidence attachment headers without caching
       result.headers.get("content-disposition"),
     );
     assert.equal(r.headers.get("cache-control"), "no-store");
+    assert.equal(r.headers.get("x-content-type-options"), "nosniff");
   }
+});
+
+test("blocks unsafe evidence MIME, inline PDF, redirects and binary responses on non-evidence routes", async () => {
+  const id = "00000000-0000-4000-8000-000000000001";
+  const blockedEvidenceResponses = [
+    new Response("%PDF-1.7", {
+      headers: {
+        "Content-Type": "application/octet-stream",
+        "Content-Disposition": "attachment; filename=evidence.pdf",
+      },
+    }),
+    new Response("<html>bad</html>", {
+      headers: {
+        "Content-Type": "text/html",
+        "Content-Disposition": "attachment; filename=bad.html",
+      },
+    }),
+    new Response("<svg/>", {
+      headers: {
+        "Content-Type": "image/svg+xml",
+        "Content-Disposition": "attachment; filename=bad.svg",
+      },
+    }),
+    new Response("%PDF-1.7", {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": "inline; filename=evidence.pdf",
+      },
+    }),
+    new Response("%PDF-1.7", {
+      headers: {
+        "Content-Type": "application/pdf",
+      },
+    }),
+    new Response(null, {
+      status: 302,
+      headers: { Location: "https://attacker.invalid/file.pdf" },
+    }),
+  ];
+  for (const upstreamResponse of blockedEvidenceResponses) {
+    const r = await proxyBackend(
+      new Request(base + "verification/evidence/" + id, {
+        headers: { Authorization: "Bearer buyer" },
+      }),
+      ["verification", "evidence", id],
+      {
+        upstream,
+        deployed: true,
+        oidc: async () => "server",
+        fetch: async () => upstreamResponse,
+      },
+    );
+    assert.equal(r.status, 503);
+    assert.equal(r.headers.get("content-disposition"), null);
+    assert.equal(r.headers.get("location"), null);
+    assert.equal(r.headers.get("cache-control"), "no-store");
+  }
+
+  const binaryOnJsonRoute = await proxyBackend(
+    new Request(base + "account", {
+      headers: { Authorization: "Bearer buyer" },
+    }),
+    ["account"],
+    {
+      upstream,
+      deployed: true,
+      oidc: async () => "server",
+      fetch: async () =>
+        new Response("%PDF-1.7", {
+          headers: {
+            "Content-Type": "application/pdf",
+            "Content-Disposition": "attachment; filename=leak.pdf",
+          },
+        }),
+    },
+  );
+  assert.equal(binaryOnJsonRoute.status, 503);
+});
+
+test("allows bodyless PATCH/DELETE writes without Content-Type while still rejecting non-JSON bodies or wrong Content-Type", async () => {
+  const id = "00000000-0000-4000-8000-000000000001";
+  const bodylessRoutes: [string, string[]][] = [
+    ["PATCH", ["verification", "claims", id, "withdraw"]],
+    ["DELETE", ["account", "addresses", id]],
+    ["PATCH", ["account", "payment", id]],
+    ["DELETE", ["account", "payment", id]],
+  ];
+  for (const [method, path] of bodylessRoutes) {
+    let forwardedContentType: string | null = "unset";
+    const r = await proxyBackend(
+      new Request(base + path.join("/"), {
+        method,
+        headers: { Authorization: "Bearer buyer" },
+      }),
+      path,
+      {
+        upstream,
+        deployed: true,
+        oidc: async () => "server",
+        fetch: async (_url, options) => {
+          forwardedContentType = new Headers(options?.headers).get(
+            "content-type",
+          );
+          assert.equal(options?.body, undefined);
+          return Response.json({ ok: true });
+        },
+      },
+    );
+    assert.equal(r.status, 200, `${method} ${path.join("/")}`);
+    assert.equal(forwardedContentType, null);
+  }
+
+  const missingTypeWithBody = await proxyBackend(
+    new Request(base + "account/profile", {
+      method: "PATCH",
+      headers: { Authorization: "Bearer buyer" },
+      body: JSON.stringify({ displayName: "A" }),
+    }),
+    ["account", "profile"],
+    { upstream, deployed: true, oidc: async () => "server" },
+  );
+  assert.equal(missingTypeWithBody.status, 415);
+
+  const wrongTypeEmptyBody = await proxyBackend(
+    new Request(base + `account/addresses/${id}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: "Bearer buyer",
+        "Content-Type": "text/plain",
+      },
+    }),
+    ["account", "addresses", id],
+    { upstream, deployed: true, oidc: async () => "server" },
+  );
+  assert.equal(wrongTypeEmptyBody.status, 415);
 });

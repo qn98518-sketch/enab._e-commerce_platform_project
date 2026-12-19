@@ -1,7 +1,12 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { labelDefinitions, type ClaimKind } from "@enab/shared/verification";
-import { verificationRequest, uploadEvidence, downloadEvidence } from "./api";
+import {
+  verificationRequest,
+  uploadEvidence,
+  downloadEvidence,
+  VerificationRequestError,
+} from "./api";
 import "./verification.css";
 import { useVerificationValidation } from "./useVerificationValidation";
 type Claim = {
@@ -39,7 +44,10 @@ export default function SellerVerification({ shopId }: { shopId: string }) {
     let live = true;
     void verificationRequest<SellerData>("/seller/" + shopId)
       .then((x) => {
-        if (live) setData(x);
+        if (live) {
+          setData(x);
+          setError("");
+        }
       })
       .catch((e) => {
         if (live) setError(e.message);
@@ -57,6 +65,8 @@ export default function SellerVerification({ shopId }: { shopId: string }) {
     try {
       await work();
     } catch (e) {
+      if (e instanceof VerificationRequestError && e.status === 409)
+        requestId.current = "";
       validation.capture(e, form);
       setError(e instanceof Error ? e.message : "Không thể lưu yêu cầu.");
     } finally {
@@ -122,7 +132,10 @@ export default function SellerVerification({ shopId }: { shopId: string }) {
           <p>{error}</p>
           <button
             className="verification-button secondary"
-            onClick={() => setRevision((x) => x + 1)}
+            onClick={() => {
+              setError("");
+              setRevision((x) => x + 1);
+            }}
           >
             Tải lại hồ sơ
           </button>
@@ -136,6 +149,9 @@ export default function SellerVerification({ shopId }: { shopId: string }) {
           <form
             className="verification-card verification-form"
             onSubmit={submit}
+            onChange={() => {
+              requestId.current = "";
+            }}
             aria-busy={busy}
           >
             <h2>Gửi yêu cầu xác minh</h2>

@@ -38,7 +38,8 @@ const threadSelect = `SELECT c.id,c.shop_id AS "shopId",c.buyer_id,
  CASE WHEN c.buyer_id=$1 THEN 'buyer' ELSE 'shop' END AS side,
  c.sku_id AS "skuId",c.order_id AS "orderId",k.title AS "productName",
  m.body AS "lastBody",m.sent_at AS "lastAt",
- (SELECT count(*)::int FROM enab.message u WHERE u.conversation_id=c.id AND u.sender_id<>$1
+ (SELECT count(*)::int FROM enab.message u WHERE u.conversation_id=c.id
+  AND (CASE WHEN c.buyer_id=$1 THEN u.sender_id<>c.buyer_id ELSE u.sender_id=c.buyer_id END)
   AND u.sequence>CASE WHEN c.buyer_id=$1 THEN c.buyer_read_sequence ELSE c.shop_read_sequence END) AS unread
  FROM enab.conversation c JOIN enab.shop s ON s.id=c.shop_id
  JOIN enab.account b ON b.id=c.buyer_id
@@ -86,14 +87,27 @@ type MessageRow = {
   sentAt: string;
   sequence: string;
   sender_id: string;
+  senderName?: string | null;
 };
-function message(row: MessageRow, actor: string): InboxMessage {
+function message(
+  row: MessageRow,
+  actor: string,
+  room: { buyer_id: string; side: "buyer" | "shop" },
+): InboxMessage {
+  const senderSide: "buyer" | "shop" =
+    row.sender_id === room.buyer_id ? "buyer" : "shop";
   return {
     id: row.id,
     body: row.body,
     sentAt: row.sentAt,
     sequence: sequence(row.sequence),
-    mine: row.sender_id === actor,
+    mine: senderSide === room.side,
+    senderSide,
+    authoredByMe: row.sender_id === actor,
+    senderName:
+      room.side === "shop" && senderSide === "shop"
+        ? (row.senderName ?? null)
+        : null,
   };
 }
 export function notice(row: {
@@ -261,10 +275,12 @@ export class InboxService {
     const id = validate(inboxId, rawId),
       p = validate(messagePage, input);
     return this.tx(actor, async (c) => {
-      const conversation = thread(await this.room(c, actor, id));
+      const room = await this.room(c, actor, id);
+      const conversation = thread(room);
       const r = await c.query<MessageRow>(
-        `SELECT id,body,sent_at AS "sentAt",sequence,sender_id FROM enab.message
-        WHERE conversation_id=$1 AND ($2::bigint IS NULL OR sequence<$2) ORDER BY sequence DESC LIMIT 51`,
+        `SELECT m.id,m.body,m.sent_at AS "sentAt",m.sequence,m.sender_id,a.display_name AS "senderName"
+        FROM enab.message m LEFT JOIN enab.account a ON a.id=m.sender_id
+        WHERE m.conversation_id=$1 AND ($2::bigint IS NULL OR m.sequence<$2) ORDER BY m.sequence DESC LIMIT 51`,
         [id, p.before ?? null],
       );
       return {
@@ -272,7 +288,7 @@ export class InboxService {
         items: r.rows
           .slice(0, 50)
           .reverse()
-          .map((row) => message(row, actor)),
+          .map((row) => message(row, actor, room)),
         hasMore: r.rows.length > 50,
       };
     });
@@ -295,7 +311,7 @@ export class InboxService {
           existing.rows[0].body !== b.body
         )
           throw new ConflictException("Mã gửi đã được dùng cho nội dung khác.");
-        return message(existing.rows[0], actor);
+        return message(existing.rows[0], actor, room);
       }
       const count = await c.query(
         "SELECT count(*)::int AS n FROM enab.message WHERE sender_id=$1 AND sent_at>clock_timestamp()-interval '1 minute'",
@@ -318,8 +334,8 @@ export class InboxService {
       );
       // Notification + message commit atomically. No email job or fake order event.
       await c.query(
-        `INSERT INTO enab.notification(recipient_id,event_key,body)
-        SELECT a.id,$1,$2 FROM enab.account a WHERE a.status='active' AND a.id<>$3 AND
+        `INSERT INTO enab.notification(recipient_id,event_key,body,created_at)
+        SELECT a.id,$1,$2,clock_timestamp() FROM enab.account a WHERE a.status='active' AND a.id<>$3 AND
         (CASE WHEN $4::boolean THEN (a.id=(SELECT owner_id FROM enab.shop WHERE id=$5)
           OR EXISTS(SELECT FROM enab.shop_role sr WHERE sr.user_id=a.id AND sr.shop_id=$5 AND sr.role='support'
            AND enab.has_permission(a.id,'inbox.reply',$5))) ELSE a.id=$6 END)
@@ -333,7 +349,7 @@ export class InboxService {
           room.buyer_id,
         ],
       );
-      return message(r.rows[0], actor);
+      return message(r.rows[0], actor, room);
     });
   }
   async read(actor: string, rawId: unknown, input: unknown) {
@@ -360,14 +376,19 @@ export class InboxService {
   async notices(actor: string, input: unknown) {
     const p = validate(inboxPage, input);
     return this.tx(actor, async (c) => {
-      const snapshot = (await c.query("SELECT clock_timestamp() AS through"))
-        .rows[0].through;
+      const snapshot = String(
+        (
+          await c.query(
+            `SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS through`,
+          )
+        ).rows[0].through,
+      );
       const r = await c.query(
-        `SELECT id,body,created_at AS "createdAt",read_at AS "readAt" FROM enab.notification WHERE recipient_id=$1 AND created_at<=$4 ORDER BY created_at DESC,id DESC LIMIT $2 OFFSET $3`,
+        `SELECT id,body,created_at AS "createdAt",read_at AS "readAt" FROM enab.notification WHERE recipient_id=$1 AND created_at<=$4::timestamptz ORDER BY created_at DESC,id DESC LIMIT $2 OFFSET $3`,
         [actor, p.limit + 1, p.offset, snapshot],
       );
       const count = await c.query(
-        "SELECT count(*)::int AS n FROM enab.notification WHERE recipient_id=$1 AND read_at IS NULL AND created_at<=$2",
+        "SELECT count(*)::int AS n FROM enab.notification WHERE recipient_id=$1 AND read_at IS NULL AND created_at<=$2::timestamptz",
         [actor, snapshot],
       );
       return {

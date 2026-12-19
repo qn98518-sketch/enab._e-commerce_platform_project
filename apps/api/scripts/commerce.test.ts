@@ -290,3 +290,65 @@ test("a buy-now request cannot expose an unpublished SKU's internal code or pric
   );
   assert.deepEqual(writes, []);
 });
+
+test("B02: quoteChanges ignores stock fluctuations when remaining stock still satisfies requested quantity", () => {
+  const before = quote();
+  before.groups[0].lines[0].available = 10;
+  before.groups[0].lines[0].quantity = 1;
+  const slightlyLower = structuredClone(before);
+  slightlyLower.groups[0].lines[0].available = 9;
+  assert.deepEqual(quoteChanges(before, slightlyLower), []);
+
+  const restocked = structuredClone(before);
+  restocked.groups[0].lines[0].available = 15;
+  assert.deepEqual(quoteChanges(before, restocked), []);
+
+  const insufficient = structuredClone(before);
+  insufficient.groups[0].lines[0].available = 0;
+  assert.ok(
+    quoteChanges(before, insufficient).some((v) => v.includes("tồn khả dụng")),
+  );
+});
+
+test("B05: buyer order cancel relies on DB trigger without inserting a duplicate order_event", async () => {
+  const calls: string[] = [];
+  const client = {
+    async query(sql: string) {
+      calls.push(sql);
+      if (sql.startsWith("SELECT id FROM enab.account"))
+        return { rows: [{ id: a }], rowCount: 1 };
+      if (sql.startsWith("SELECT status FROM enab.sales_order"))
+        return { rows: [{ status: "pending" }], rowCount: 1 };
+      return { rows: [], rowCount: 1 };
+    },
+    release() {},
+  };
+  const service = new CommerceService({
+    connect: async () => client,
+  } as unknown as Pool);
+  const res = await service.cancel(a, qId, { reason: "Đổi ý" });
+  assert.deepEqual(res, { ok: true });
+  assert.equal(
+    calls.some((sql) => sql.includes("UPDATE enab.sales_order SET status='cancelled'")),
+    true,
+  );
+  assert.equal(
+    calls.some((sql) => sql.includes("INSERT INTO enab.order_event")),
+    false,
+  );
+});
+
+test("B07: invoice address rejects NUL control characters", () => {
+  assert.equal(
+    checkoutInput.safeParse({
+      ...input,
+      invoice: {
+        name: "Công ty A",
+        email: "ketoan@example.com",
+        taxCode: "0123456789",
+        address: "123\u0000ABC",
+      },
+    }).success,
+    false,
+  );
+});

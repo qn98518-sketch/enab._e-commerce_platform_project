@@ -265,7 +265,8 @@ export default function CloudCheckout({
     [fields, setFields] = useState<Record<string, string>>({});
   const [code, setCode] = useState(params.get("code") ?? ""),
     [applied, setApplied] = useState(""),
-    [review, setReview] = useState(false);
+    [review, setReview] = useState(false),
+    [qtyEpoch, setQtyEpoch] = useState(0);
   const [recipient, setRecipient] = useState(emptyRecipient),
     [addressId, setAddressId] = useState("");
   const [addresses, setAddresses] = useState<AccountSnapshot["addresses"]>([]),
@@ -362,11 +363,41 @@ export default function CloudCheckout({
   async function refreshOrders() {
     setOrders(await commerceRequest<BuyerOrder[]>("/orders"));
   }
+  async function refreshAddresses(applyDefault = false) {
+    const a = await accountRequest<AccountSnapshot>();
+    setAddresses(a.addresses);
+    if (applyDefault) {
+      const d = a.addresses.find((item) => item.isDefault);
+      if (d) {
+        setAddressId(d.id);
+        setRecipient({
+          name: d.recipient,
+          phone: d.phone,
+          city: d.city,
+          address: d.detail,
+        });
+      }
+    }
+  }
   async function checkResult(id = checkoutId ?? pending.current?.quoteId) {
     if (!id) return;
-    const result = await commerceRequest<CheckoutState>(
-      "/checkouts/" + encodeURIComponent(id),
-    );
+    let result: CheckoutState;
+    try {
+      result = await commerceRequest<CheckoutState>(
+        "/checkouts/" + encodeURIComponent(id),
+      );
+    } catch (e) {
+      if (
+        e instanceof CommerceError &&
+        e.status === 404 &&
+        pending.current?.quoteId === id
+      ) {
+        sessionStorage.removeItem(pendingKey);
+        pending.current = undefined;
+        setUncertain(false);
+      }
+      throw e;
+    }
     if (result.status === "placed") {
       sessionStorage.removeItem(pendingKey);
       pending.current = undefined;
@@ -383,12 +414,15 @@ export default function CloudCheckout({
       setApplied(result.quote.input.code);
       setInvoiceEnabled(!!result.quote.input.invoice);
       if (result.quote.input.invoice) setInvoice(result.quote.input.invoice);
-      setReview(true);
       setUncertain(false);
-      if (path === "/success")
+      if (path === "/success") {
+        setReview(false);
         setError(
           "Máy chủ chưa ghi nhận đơn cho báo giá này. Hãy quay lại bước xác nhận.",
         );
+      } else {
+        setReview(true);
+      }
     }
   }
   useEffect(() => {
@@ -406,19 +440,8 @@ export default function CloudCheckout({
         }
         await refreshCart();
         if (path === "/checkout") {
-          const a = await accountRequest<AccountSnapshot>();
+          await refreshAddresses(true);
           if (!live) return;
-          setAddresses(a.addresses);
-          const d = a.addresses.find((a) => a.isDefault);
-          if (d) {
-            setAddressId(d.id);
-            setRecipient({
-              name: d.recipient,
-              phone: d.phone,
-              city: d.city,
-              address: d.detail,
-            });
-          }
           const saved = sessionStorage.getItem(pendingKey);
           if (saved) {
             let restored: { quoteId: string; requestKey: string } | undefined;
@@ -462,6 +485,7 @@ export default function CloudCheckout({
       update.quantity !== undefined &&
       !quantitySchema.safeParse(update.quantity).success
     ) {
+      setQtyEpoch((n) => n + 1);
       setError("Số lượng phải là số nguyên từ 1 đến 999.");
       return;
     }
@@ -473,18 +497,16 @@ export default function CloudCheckout({
             l.skuId === skuId ? { ...l, selected: update.selected! } : l,
           ),
         });
+      let next: CartSnapshot;
       try {
-        const next = await commerceRequest<CartSnapshot>(
+        next = await commerceRequest<CartSnapshot>(
           "/cart/items/" + skuId,
           remove ? "DELETE" : "PATCH",
           { revision: cart.revision, ...update },
         );
-        setCart(next);
-        announceCart(next);
-        setQuote(undefined);
-        await loadPrice(next);
       } catch (e) {
         setCart(cart);
+        setQtyEpoch((n) => n + 1);
         if (
           e instanceof CommerceError &&
           ["CART_CHANGED", "DATA_CHANGED"].includes(e.code)
@@ -492,6 +514,10 @@ export default function CloudCheckout({
           await refreshCart();
         throw e;
       }
+      setCart(next);
+      announceCart(next);
+      setQuote(undefined);
+      await loadPrice(next);
     });
   }
   async function preview(e: FormEvent) {
@@ -567,16 +593,16 @@ export default function CloudCheckout({
           go("/success?checkout=" + encodeURIComponent(result.checkoutId));
         }
       } catch (e) {
-        if (e instanceof CommerceError && e.quote) {
-          pending.current = undefined;
-          sessionStorage.removeItem(pendingKey);
-        } else if (
+        const isUncertain =
           !(e instanceof CommerceError) ||
           e.status === 0 ||
           e.status >= 500 ||
-          e.code === "DATA_CHANGED"
-        ) {
+          e.code === "DATA_CHANGED";
+        if (isUncertain && !(e instanceof CommerceError && e.quote)) {
           setUncertain(true);
+        } else {
+          pending.current = undefined;
+          sessionStorage.removeItem(pendingKey);
         }
         throw e;
       }
@@ -656,6 +682,11 @@ export default function CloudCheckout({
                     void run(async () => {
                       if (path === "/orders") await refreshOrders();
                       else if (path === "/success") await checkResult();
+                      else if (path === "/checkout")
+                        await Promise.all([
+                          refreshCart(),
+                          refreshAddresses(!addressId),
+                        ]);
                       else await refreshCart();
                     })
                   }
@@ -675,6 +706,7 @@ export default function CloudCheckout({
           <p>
             Sử dụng “Tải lại trạng thái” để kiểm tra lại kết nối với máy chủ.
           </p>
+          {path === "/success" && button("/checkout", "Quay lại thanh toán")}
         </section>
       ) : path === "/shared" ? (
         <Empty title="Giỏ hàng chia sẻ chưa được mở ở bước này">
@@ -818,7 +850,7 @@ export default function CloudCheckout({
                                   −
                                 </button>
                                 <input
-                                  key={l.skuId + ":" + l.quantity}
+                                  key={l.skuId + ":" + l.quantity + ":" + qtyEpoch}
                                   type="number"
                                   min={1}
                                   max={999}
@@ -953,6 +985,20 @@ export default function CloudCheckout({
                 onClick={() => void run(() => checkResult())}
               >
                 Kiểm tra trạng thái
+              </button>
+              <button
+                type="button"
+                className="ck-button ck-outline"
+                disabled={busy}
+                onClick={() => {
+                  sessionStorage.removeItem(pendingKey);
+                  pending.current = undefined;
+                  setUncertain(false);
+                  setReview(false);
+                  setError("");
+                }}
+              >
+                Quay lại tạo báo giá mới
               </button>
             </Empty>
           ) : review && quote ? (

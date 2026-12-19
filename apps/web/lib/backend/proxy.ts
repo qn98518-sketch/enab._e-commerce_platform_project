@@ -93,16 +93,15 @@ export async function proxyBackend(
     return failure(503, "Dịch vụ chưa được cấu hình.");
   }
   const contentType = request.headers.get("content-type");
-  if (
-    !["GET", "HEAD"].includes(request.method) &&
-    contentType?.split(";")[0].trim() !== "application/json"
-  )
+  const normalizedType = contentType?.split(";")[0].trim();
+  const isWrite = !["GET", "HEAD"].includes(request.method);
+  if (isWrite && normalizedType && normalizedType !== "application/json")
     return failure(415, "Chỉ chấp nhận dữ liệu JSON.");
   if (Number(request.headers.get("content-length")) > limit)
     return failure(413, "Dữ liệu gửi quá lớn.");
   try {
     let body: Uint8Array | undefined;
-    if (!["GET", "HEAD"].includes(request.method) && request.body) {
+    if (isWrite && request.body) {
       const reader = request.body.getReader();
       const chunks: Uint8Array[] = [];
       let length = 0;
@@ -116,11 +115,15 @@ export async function proxyBackend(
         }
         chunks.push(chunk.value);
       }
-      body = new Uint8Array(length);
-      let offset = 0;
-      for (const chunk of chunks) {
-        body.set(chunk, offset);
-        offset += chunk.byteLength;
+      if (length > 0) {
+        if (normalizedType !== "application/json")
+          return failure(415, "Chỉ chấp nhận dữ liệu JSON.");
+        body = new Uint8Array(length);
+        let offset = 0;
+        for (const chunk of chunks) {
+          body.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
       }
     }
     const headers = new Headers();
@@ -143,19 +146,32 @@ export async function proxyBackend(
       signal: AbortSignal.timeout(25000),
     });
     const type = result.headers.get("content-type") ?? "";
+    const isEvidenceDownload =
+      request.method === "GET" &&
+      new RegExp(`^verification/evidence/${uuid}$`).test(route);
+    const isJson = /^application\/json(;|$)/i.test(type);
+    const isEvidenceMime = /^(application\/pdf|image\/(jpeg|png))(;|$)/i.test(
+      type,
+    );
+    const disposition = result.headers.get("content-disposition") ?? "";
+    const validDisposition = /^attachment(\s*;|$)/i.test(disposition);
+    const allowedEvidence =
+      isEvidenceDownload &&
+      result.status === 200 &&
+      isEvidenceMime &&
+      validDisposition;
     if (
       (result.status >= 300 && result.status < 400) ||
-      (result.status !== 204 &&
-        !/^(application\/(json|pdf)|image\/(jpeg|png))(;|$)/i.test(type))
+      (result.status !== 204 && !isJson && !allowedEvidence)
     ) {
       await result.body?.cancel();
       return failure(503, "Không thể kết nối dịch vụ. Vui lòng thử lại.");
     }
     const outgoing = new Headers(responseHeaders);
-    for (const name of ["Content-Type", "Content-Disposition"]) {
-      const value = result.headers.get(name);
-      if (value) outgoing.set(name, value);
-    }
+    const contentTypeOut = result.headers.get("Content-Type");
+    if (contentTypeOut) outgoing.set("Content-Type", contentTypeOut);
+    if (allowedEvidence && disposition)
+      outgoing.set("Content-Disposition", disposition);
     return new Response(result.body, {
       status: result.status,
       headers: outgoing,

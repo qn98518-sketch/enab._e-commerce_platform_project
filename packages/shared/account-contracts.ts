@@ -9,6 +9,16 @@ const text = (n: number) =>
       (s) => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(s),
       "Nội dung có ký tự không hợp lệ.",
     );
+const optionalText = (n: number) =>
+  z
+    .string()
+    .trim()
+    .max(n, `Tối đa ${n} ký tự.`)
+    .refine(
+      (s) => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(s),
+      "Nội dung có ký tự không hợp lệ.",
+    )
+    .default("");
 export const emailSchema = z
   .email("Email không hợp lệ.")
   .max(254)
@@ -44,8 +54,8 @@ export const addressSchema = z
       }, "Số điện thoại cần từ 8 đến 15 chữ số."),
     city: text(100),
     detail: text(500),
-    label: z.string().trim().max(50).default(""),
-    deliveryNote: z.string().trim().max(300).default(""),
+    label: optionalText(50),
+    deliveryNote: optionalText(300),
     isDefault: z.boolean().default(false),
   })
   .strict();

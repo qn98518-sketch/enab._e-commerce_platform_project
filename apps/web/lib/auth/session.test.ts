@@ -68,6 +68,13 @@ test("a temporary API outage retains the same buyer's draft, while account switc
     await assert.rejects(() => syncAccount());
     assert.equal(currentAccount()?.id, "business-a");
     assert.equal(localStorage.getItem("enab.test-draft"), "unsaved input");
+    // F02: reloading the same account (enab.session.owner === business-a) retains localStorage drafts.
+    assert.equal(localStorage.getItem("enab.session.owner"), "business-a");
+    status = 200;
+    await syncAccount();
+    assert.equal(currentAccount()?.id, "business-a");
+    assert.equal(localStorage.getItem("enab.test-draft"), "unsaved input");
+    status = 503;
     subject = "auth-buyer-b";
     await assert.rejects(() => syncAccount());
     assert.equal(currentAccount(), null);
@@ -75,6 +82,7 @@ test("a temporary API outage retains the same buyer's draft, while account switc
     status = 200;
     await syncAccount();
     assert.equal(currentAccount()?.id, "business-b");
+    assert.equal(localStorage.getItem("enab.session.owner"), "business-b");
     status = 403;
     await assert.rejects(() => syncAccount());
     assert.equal(currentAccount(), null);
