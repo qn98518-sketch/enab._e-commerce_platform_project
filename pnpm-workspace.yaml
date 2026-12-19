@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+nodeLinker: hoisted
 allowBuilds:
   '@parcel/watcher': false
   '@scarf/scarf': false
