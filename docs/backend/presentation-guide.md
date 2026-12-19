@@ -1,5 +1,7 @@
 # Explaining the enab. seller backend
 
+[Bản tiếng Việt kèm bảng thuật ngữ và câu hỏi ôn tập](presentation-guide.vi.md)
+
 Use the opening for a short update. For a technical review, show the permission demo, trace one request through the code, then explain the order example. The [team handoff](handoff.md) covers outstanding decisions and [frontend guide](frontend.md) covers setup.
 
 ## 30-second introduction

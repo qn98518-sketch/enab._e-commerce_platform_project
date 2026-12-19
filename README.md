@@ -1,5 +1,7 @@
 # enab. Marketplace frontend prototype (Stage 1)
 
+[Tiếng Việt · Mục lục bàn giao cho nhóm](docs/backend/doc-truoc.vi.md) · [Hướng dẫn thuyết trình backend](docs/backend/presentation-guide.vi.md)
+
 On the `Cuog` branch, start with the [team handoff](docs/backend/handoff.md), [shared API setup and frontend integration](docs/backend/frontend.md) or [REST route index](docs/backend/routes.md). Use Node 22 for the backend. The standalone frontend demo below uses Node 24 and runs independently.
 
 Temporary setup guide for the `main` demo branch. You can remove this README when the prototype is retired. The app does not load it.

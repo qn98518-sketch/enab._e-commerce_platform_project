@@ -1,5 +1,7 @@
 # Backend handoff • enab. Stage 1
 
+[Mục lục tiếng Việt theo vai trò](doc-truoc.vi.md) · [Bài trình bày tiếng Việt](presentation-guide.vi.md)
+
 For a walkthrough with the team, see the [five-minute demonstration and questions](presentation-guide.md).
 
 **Branch `Cuog` · Backend contact Cường · Shared PostgreSQL `2.1-cuog.2`**
