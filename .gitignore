@@ -4,3 +4,36 @@ node_modules/
 *.tsbuildinfo
 .env*
 !.env.example
+
+# Local tools and generated build/test output
+.pnpm-store/
+dist/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.eslintcache
+*.log
+*.tsbuildinfo.*
+.DS_Store
+Thumbs.db
+
+# Local databases, backups and private credentials. Keep migrations tracked.
+*.dump
+*.pgdump
+*.sql.gz
+*.vhdx
+*.key
+*.pfx
+*.p12
+*.private.pem
+/backups/
+/apps/api/backups/
+/apps/api/pgdata/
+/apps/api/*.local.json
+/playwright/.auth/
+/apps/web/playwright/.auth/
+
+# Local review exports. Shared handoff and integration guides live in docs/backend.
+/docs/backend/manual-walkthrough.html
+/docs/backend/team-update.html

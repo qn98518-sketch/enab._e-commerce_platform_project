@@ -1,6 +1,6 @@
 # Cường · Stage 1
 
-Local implementation and automated checks cover Phases A–G. See the [test guide](phase-g.md). No business requirement has passed acceptance. Baseline is Cuog at 9e1dfa0. The FR/NFR draft references another frontend revision. Reconcile changes before integration.
+Local implementation and automated checks cover Phases A–G. Cường reports passing manual tests for A and B. Manual C–G review and team acceptance remain open. See the [shared backend handoff](handoff.md) for evidence and decisions.
 
 | Phase | IDs | Priority | Status |
 | --- | --- | --- | --- |

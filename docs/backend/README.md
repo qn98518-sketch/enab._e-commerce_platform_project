@@ -1,5 +1,9 @@
 # Local API · Phases A–G
 
+**Current shared database** — Start with the [team handoff](handoff.md), [frontend quickstart](frontend.md) and [REST route index](routes.md). Use `shared:start` and `shared:demo` for the team schema. The original development mode below uses separate records.
+
+## Legacy local mode
+
 See the [final test guide](phase-g.md) for cross-phase scenarios and the local seller page. Run these commands from the repository root with Docker Desktop running, Node 22 and pnpm 12.25.1.
 
 ```sh

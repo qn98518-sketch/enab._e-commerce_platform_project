@@ -1,6 +1,6 @@
 # enab. Marketplace frontend prototype (Stage 1)
 
-On the `Cuog` branch, the [local backend setup](docs/backend/README.md) and [Phases A–G test guide](docs/backend/phase-g.md) cover NestJS, PostgreSQL, fictional accounts and the opt-in seller review page. The frontend demo below runs independently. Stay on `Cuog` for backend testing.
+On the `Cuog` branch, start with the [team handoff](docs/backend/handoff.md), [shared API setup and frontend integration](docs/backend/frontend.md) or [REST route index](docs/backend/routes.md). Use Node 22 for the backend. The standalone frontend demo below uses Node 24 and runs independently.
 
 Temporary setup guide for the `main` demo branch. You can remove this README when the prototype is retired. The app does not load it.
 
