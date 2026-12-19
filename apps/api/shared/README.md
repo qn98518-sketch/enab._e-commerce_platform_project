@@ -4,6 +4,8 @@ The supplied PostgreSQL.sql is v1.0. The upgrade file takes that structure to 2.
 
 ## Local setup
 
+Version 2.1-cuog.2 adds the SEL-09.03 schedule and request tables in cuog. Run shared:migrate on existing 2.1-cuog.1 databases before starting the updated API. [Manual tests and mock partner setup](../../../docs/backend/assistance.md).
+
 Use the existing Node 22 and Docker setup for the API, with PostgreSQL running on localhost port 55432. From apps/api run these commands in PowerShell.
 
 ```powershell

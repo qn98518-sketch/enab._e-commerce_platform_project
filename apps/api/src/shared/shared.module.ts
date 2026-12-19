@@ -18,6 +18,8 @@ import { FinanceService } from "../finance/finance.service";
 import { SharedFinance } from "./finance";
 import { GrowthService } from "../growth/growth.service";
 import { SharedGrowth } from "./growth";
+import { AssistanceController } from "./assistance.controller";
+import { AssistanceService } from "./assistance.service";
 import { Live } from "../after/live";
 import { LocalCarrier } from "../orders/carrier";
 import { SharedDb, AuthRequest, operator, backend, one, sql } from "./base";
@@ -60,6 +62,7 @@ class Actions {
 @Module({
   controllers: [
     Actions,
+    AssistanceController,
     SellerController,
     SupportController,
     AfterController,
@@ -69,6 +72,7 @@ class Actions {
   ],
   providers: [
     SharedDb,
+    AssistanceService,
     Live,
     LocalCarrier,
     SharedDrafts,

@@ -46,6 +46,7 @@ export async function patch(c: PoolClient): Promise<void> {
     "02_checkout",
     "03_lifecycle",
     "04_runtime",
+    "05_assistance",
   ])
     await c.query(script(name));
   await check(c);
@@ -98,12 +99,17 @@ export async function install(
       } else {
         assert.deepEqual(
           versions,
-          ["2.0", "2.1-cuog.1"],
+          versions.length === 2
+            ? ["2.0", "2.1-cuog.1"]
+            : ["2.0", "2.1-cuog.1", "2.1-cuog.2"],
           "Refusing to overwrite an unknown database version",
         );
         await check(c);
+        if (versions.length === 2) await c.query(script("05_assistance"));
       }
     }
+    await c.query("select id from cuog.assistance_slot limit 0");
+    await c.query("select id from cuog.assistance_request limit 0");
     await c.query("commit");
   } catch (error) {
     await c.query("rollback");

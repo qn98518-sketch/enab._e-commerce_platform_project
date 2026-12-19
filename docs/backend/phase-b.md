@@ -1,5 +1,7 @@
 # Phase B · Seller access and text support
 
+For the shared PostgreSQL backend, use [SEL-09.03 manual tests](assistance.md) for partner listing and packing requests. The legacy setup below uses separate data.
+
 The local API runs on Node 22. Follow the [setup guide](README.md), including the migration command. For an existing Phase A installation, run `pnpm db:migrate` under apps/api and issue fresh fixtures. Older local users have no verified email. The existing frontend still uses browser storage.
 
 ## Integration contract

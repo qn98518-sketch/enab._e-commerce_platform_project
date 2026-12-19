@@ -10,7 +10,7 @@ async function main(): Promise<void> {
       console.log(
         verify
           ? "Verified v1 upgrade and v2 fresh installation, including legacy voucher"
-          : "Shared schema 2.1-cuog.1 ready",
+          : "Shared schema 2.1-cuog.2 ready",
       );
     } finally {
       client.release();

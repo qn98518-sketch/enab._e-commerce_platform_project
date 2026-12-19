@@ -6,7 +6,7 @@ Local implementation and automated checks cover Phases A–G. See the [test guid
 | --- | --- | --- | --- |
 | B · Simple mode, tickets, grants and audit | SEL-09.01, .02, .04, .05 | P0 | FRONTEND INTEGRATION |
 | B · Invitation and draft restrictions | UQ01–04 | Proposed | Local tests passed. BLOCKED – BA/CLIENT DECISION for final rules |
-| B · Assisted fulfilment | SEL-09.03 | P1 | BLOCKED – BA/CLIENT DECISION |
+| B · Assisted fulfilment | SEL-09.03 | P1 | Shared backend with mock partner slots. Pending manual acceptance, official pricing and partner integration |
 | C · Orders and delivery | SEL-05.01–05 | P0 | FRONTEND INTEGRATION |
 | C · Pickup | SEL-05.06 | P1 | Mock tested. BLOCKED – BA/CLIENT DECISION |
 | D · Returns, messaging and alerts | SEL-06.01, .02, .04 | P0 | FRONTEND INTEGRATION |
@@ -15,7 +15,7 @@ Local implementation and automated checks cover Phases A–G. See the [test guid
 | F · Costs, analytics, promotions and review replies | SEL-07.05, SEL-08.01, .02, SEL-06.03 | P1 | MANUAL TESTING (local only) |
 | B–G · Both frontend areas | A01–09 | NFR | MANUAL TESTING |
 
-Use the linked phase guides and tests under apps/api/test to review each workflow. SEL-09.03 remains deferred.
+Use the linked phase guides and tests under apps/api/test to review each workflow. [Test SEL-09.03](assistance.md) with shared PostgreSQL.
 
 ## Gaps and decisions
 
