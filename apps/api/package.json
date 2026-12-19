@@ -20,6 +20,7 @@
     "shared:migrate": "tsx src/shared/migrate.ts",
     "shared:verify": "tsx src/shared/migrate.ts --verify",
     "shared:demo": "tsx src/shared/demo.ts",
+    "shared:refresh": "tsx src/shared/refresh.ts",
     "shared:start": "node dist/shared/start.js",
     "test:shared": "jest --runInBand --testMatch **/*.shared.ts"
   },

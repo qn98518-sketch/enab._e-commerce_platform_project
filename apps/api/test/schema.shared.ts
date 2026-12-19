@@ -2,6 +2,8 @@ process.env.ENAB_DATABASE = "shared";
 import { createApp } from "../src/bootstrap";
 import { localPool } from "../src/database/database";
 import { fixture } from "../src/shared/fixture";
+import { refresh } from "../src/shared/refresh";
+import { hashToken } from "../src/auth/session.service";
 import request from "supertest";
 import { INestApplication } from "@nestjs/common";
 if (process.env.ENAB_FRESH_DB !== "1" || process.env.NODE_ENV !== "test")
@@ -18,7 +20,7 @@ afterAll(async () => {
   await app?.close();
   await pool.end();
 });
-function get(path: string, who = s.owner) {
+function get(path: string, who: { token: string } = s.owner) {
   return request(app.getHttpServer())
     .get("/api/" + path)
     .set("Authorization", "Bearer " + who.token);
@@ -61,7 +63,7 @@ import { randomUUID } from "node:crypto";
 async function post(
   path: string,
   body: object,
-  who = s.owner,
+  who: { token: string } = s.owner,
   status?: number,
 ) {
   const res = await request(app.getHttpServer())
@@ -74,6 +76,101 @@ async function post(
 }
 const instant = (days = 0) =>
   new Date(Date.now() + days * 86400000).toISOString();
+test("refresh preserves the revision and resumes B8 and B9 with fresh one-hour sessions", async () => {
+  const demo = await fixture(pool);
+  const id = randomUUID();
+  await post(
+    "seller/drafts",
+    { id, storeId: demo.storeId, name: "Resume" },
+    demo.owner,
+  );
+  await request(app.getHttpServer())
+    .patch("/api/seller/drafts/" + id)
+    .set("Authorization", "Bearer " + demo.owner.token)
+    .send({ revision: 1, name: "Saved" })
+    .expect(200);
+  await pool.query(
+    "update public.local_sessions set expires_at=now() where user_id=$1",
+    [demo.owner.id],
+  );
+  await pool.query(
+    "update public.local_sessions set revoked_at=now() where user_id=$1",
+    [demo.other.id],
+  );
+  const updated = await refresh(pool, demo.storeId);
+  for (const key of [
+    "storeId",
+    "orderId",
+    "cancelled",
+    "skuId",
+    "lineId",
+    "product",
+  ] as const)
+    expect(updated[key]).toBe(demo[key]);
+  for (const role of [
+    "owner",
+    "other",
+    "buyer",
+    "operations",
+    "finance",
+    "carrier",
+  ] as const) {
+    const account = updated[role];
+    expect(account.id).toBe(demo[role].id);
+    expect(account.token !== demo[role].token).toBe(true);
+    expect((await get("me", account).expect(200)).body.data.userId).toBe(
+      account.id,
+    );
+    expect(
+      (
+        await pool.query(
+          "select 1 from public.local_sessions where digest=$1 and expires_at-created_at=interval '1 hour'",
+          [hashToken(account.token)],
+        )
+      ).rowCount,
+    ).toBe(1);
+  }
+  await get("me", demo.owner).expect(401);
+  await get("me", demo.other).expect(401);
+  await get("me", demo.buyer).expect(200);
+  expect(
+    (await get("seller/drafts/" + id, updated.owner).expect(200)).body.data,
+  ).toMatchObject({ revision: 2, name: "Saved" });
+  await get("seller/drafts/" + id, updated.other).expect(403);
+  const grant = await post(
+    "seller/delegations",
+    {
+      draftId: id,
+      email: updated.other.id + "@example.test",
+      permission: "edit",
+      days: 7,
+    },
+    updated.owner,
+    201,
+  );
+  const again = await refresh(pool, demo.storeId);
+  await post(
+    "delegations/" + grant.id + "/accept",
+    { token: grant.localToken },
+    again.other,
+    200,
+  );
+  await get("seller/drafts/" + id, again.other).expect(200);
+});
+test("refresh rejects unknown shops and locked demo identities without issuing sessions", async () => {
+  const demo = await fixture(pool);
+  const count = async () =>
+    (await pool.query("select count(*) from public.local_sessions")).rows[0]
+      .count;
+  const before = await count();
+  await expect(refresh(pool, "bad")).rejects.toThrow();
+  await expect(refresh(pool, randomUUID())).rejects.toThrow();
+  await pool.query("update enab.account set status='locked' where id=$1", [
+    demo.other.id,
+  ]);
+  await expect(refresh(pool, demo.storeId)).rejects.toThrow();
+  expect(await count()).toBe(before);
+});
 test("draft and restricted vouchers", async () => {
   await post("seller/drafts", {
     id: randomUUID(),
