@@ -34,6 +34,7 @@ import type { Product } from "@/features/catalog/model";
 import { initial } from "@/features/catalog/model";
 
 import "./seller.css";
+import SellerCases from "@/features/account/SellerCases";
 import { SellerOrders } from "@/features/fulfilment/Fulfilment";
 import SellerWorkspace, {
   sellerWorkspaces,
@@ -713,13 +714,17 @@ export default function Seller({
             )}
           </div>
 
-          {sellerWorkspaces.some((item) => item.id === section) && (
-            <SellerWorkspace
-              key={section}
-              section={section as SellerWorkspaceId}
-              heading={heading}
-              {...{ products, orders, go, shopId, shopName }}
-            />
+          {section === "service" ? (
+            <SellerCases shopId={shopId} />
+          ) : (
+            sellerWorkspaces.some((item) => item.id === section) && (
+              <SellerWorkspace
+                key={section}
+                section={section as SellerWorkspaceId}
+                heading={heading}
+                {...{ products, orders, go, shopId, shopName }}
+              />
+            )
           )}
 
           {section === "overview" && (

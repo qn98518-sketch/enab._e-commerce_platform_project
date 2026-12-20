@@ -36,7 +36,9 @@
     "test:shared-cart": "tsx --test scripts/shared-cart.test.ts ../web/lib/backend/shared-cart-proxy.test.ts",
     "test:shared-cart:cloud": "tsx scripts/shared-cart-cloud.test.ts",
     "test:offers": "tsx --test scripts/offers.test.ts ../web/lib/backend/offers-proxy.test.ts ../web/lib/backend/commerce-proxy.test.ts",
-    "test:offers:cloud": "tsx scripts/offers-cloud.test.ts"
+    "test:offers:cloud": "tsx scripts/offers-cloud.test.ts",
+    "test:buyer": "tsx --test scripts/buyer.test.ts ../web/lib/backend/buyer-proxy.test.ts ../web/lib/backend/commerce-proxy.test.ts",
+    "test:buyer:cloud": "tsx scripts/buyer-cloud.test.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

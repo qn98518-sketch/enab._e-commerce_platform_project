@@ -1,5 +1,14 @@
 const uuid = "[0-9a-fA-F-]{36}";
 const routes: [string, RegExp, boolean][] = [
+  ["GET", /^commerce\/buyer\/(orders|cases|reviews|manage)$/, false],
+  [
+    "GET",
+    new RegExp(`^commerce/buyer/(orders|cases|evidence)/${uuid}$`),
+    false,
+  ],
+  ["POST", /^commerce\/buyer\/cases$/, false],
+  ["POST", new RegExp(`^commerce/buyer/cases/${uuid}/action$`), false],
+  ["POST", new RegExp(`^commerce/buyer/(reviews|manage)/${uuid}$`), false],
   ["GET", /^commerce\/shared$/, false],
   ["POST", /^commerce\/shared$/, false],
   ["GET", new RegExp(`^commerce/shared/${uuid}$`), false],
@@ -29,6 +38,7 @@ const routes: [string, RegExp, boolean][] = [
   ["GET", /^health$/, true],
   ["GET", /^products$/, true],
   ["GET", /^offers$/, true],
+  ["GET", /^product-reviews$/, true],
   ["GET", /^verification\/public$/, true],
   ["GET", /^auth\/me$/, false],
   ["GET", /^account$/, false],
@@ -179,12 +189,12 @@ export async function proxyBackend(
     const type = result.headers.get("content-type") ?? "";
     const isEvidenceDownload =
       request.method === "GET" &&
-      (new RegExp(`^verification/evidence/${uuid}$`).test(route) ||
+      (new RegExp(`^commerce/buyer/evidence/${uuid}$`).test(route) ||
+        new RegExp(`^verification/evidence/${uuid}$`).test(route) ||
         new RegExp(`^fulfilment/proofs/${uuid}/file$`).test(route));
     const isJson = /^application\/json(;|$)/i.test(type);
-    const isEvidenceMime = /^(application\/pdf|image\/(jpeg|png))(;|$)/i.test(
-      type,
-    );
+    const isEvidenceMime =
+      /^(application\/pdf|image\/(jpeg|png|webp))(;|$)/i.test(type);
     const disposition = result.headers.get("content-disposition") ?? "";
     const validDisposition = /^attachment(\s*;|$)/i.test(disposition);
     const allowedEvidence =

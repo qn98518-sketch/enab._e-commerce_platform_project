@@ -1,4 +1,5 @@
 "use client";
+import PublicBuyerReviews from "@/features/account/PublicBuyerReviews";
 import { useState, useEffect, useRef, useId } from "react";
 import {
   ArrowRight,
@@ -563,6 +564,15 @@ export function Directory({
   );
 }
 export function ShopReviews({ items }: { items: Product[] }) {
+  return remote ? (
+    <PublicBuyerReviews
+      skus={items.flatMap((p) => (p.skuId ? [p.skuId] : []))}
+    />
+  ) : (
+    <PrototypeShopReviews items={items} />
+  );
+}
+function PrototypeShopReviews({ items }: { items: Product[] }) {
   const [reviews, setReviews] = useState<
     { productId: string; rating: number; text: string; name: string }[]
   >([]);

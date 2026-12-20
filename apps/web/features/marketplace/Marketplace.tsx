@@ -78,6 +78,7 @@ import {
 } from "@/features/discovery/Discovery";
 import { categoryHref } from "@/features/catalog/categories";
 import Information from "@/features/information/Information";
+import BuyerPurchases from "@/features/account/BuyerPurchases";
 import BuyerAccount from "@/features/account/BuyerAccount";
 import AccountMenuAvatar from "@/features/account/AccountAvatar";
 import categoryPopup from "./category-popup.module.css";
@@ -1094,8 +1095,11 @@ export default function Marketplace({
             ((remote &&
               path !== "/messages" &&
               path !== "/shared" &&
-              path !== "/offers") ||
-              (checkout && path !== "/shared") ||
+              path !== "/offers" &&
+              path !== "/orders") ||
+              (checkout &&
+                path !== "/shared" &&
+                !(remote && path === "/orders")) ||
               (path.startsWith("/product/") && !p)) ? (
             <p className="shell" role="status">
               Đang tải…
@@ -1104,7 +1108,12 @@ export default function Marketplace({
             <Home reducedMotion={motion} />
           ) : checkout ? (
             <ShoppingAccess key={route} route={route}>
-              {remote || path === "/shared" || params.has("shared") ? (
+              {remote && path === "/orders" ? (
+                <BuyerPurchases
+                  params={params}
+                  view={params.get("view") ?? "orders"}
+                />
+              ) : remote || path === "/shared" || params.has("shared") ? (
                 <CloudCheckout
                   key={currentAccount()?.id + ":" + route}
                   {...{ path, params, products, go, purchase }}

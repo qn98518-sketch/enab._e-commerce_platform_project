@@ -16,6 +16,7 @@ export async function requireAuthDatabase(pool: Pick<Pool, "query">) {
 export async function requireRuntimeDatabase(pool: Pick<Pool, "query">) {
   await requireAuthDatabase(pool);
   await requireFulfilmentDatabase(pool);
+  await requireBuyerDatabase(pool);
   const result =
     await pool.query(`WITH required(table_name,column_name) AS (VALUES
     ('account','phone_e164'),('account','preferences'),('address','is_default'),
@@ -60,4 +61,17 @@ export async function requireFulfilmentDatabase(pool: Pick<Pool, "query">) {
       WHERE NOT has_column_privilege(current_user,'enab.shipment',c.name,'SELECT'))`);
   if (grants.rows.length)
     throw Error("Manual fulfilment read grants are not ready.");
+}
+
+export async function requireBuyerDatabase(pool: Pick<Pool, "query">) {
+  const r =
+    await pool.query(`WITH required(signature) AS(VALUES('enab.buyer_delivered(uuid)'),('enab.buyer_case_command(text,uuid,uuid,jsonb,text,bytea)'),('enab.buyer_submit_review(uuid,integer,integer,text)'))
+ SELECT signature FROM required WHERE to_regprocedure(signature) IS NULL OR NOT coalesce(has_function_privilege(current_user,to_regprocedure(signature),'EXECUTE'),false)`);
+  if (r.rows.length)
+    throw Error("Buyer after-sales migration/functions are not ready.");
+  const grants = await pool.query(
+    `SELECT 'buyer grants' AS missing WHERE EXISTS(SELECT FROM (VALUES('return_case'),('refund'),('after_sale_event')) t(name) WHERE NOT coalesce(has_table_privilege(current_user,to_regclass('enab.'||t.name),'SELECT'),false))`,
+  );
+  if (grants.rows.length)
+    throw Error("Buyer after-sales runtime read grants are not ready.");
 }

@@ -15,6 +15,7 @@ import { startupFailureSummary, type StartupPhase } from "./startup-status";
 import { authController } from "./auth";
 import { accountController } from "./account";
 import { inboxController } from "./inbox";
+import { buyerController, publicBuyerReviewsController } from "./buyer";
 import { offersController } from "./offers";
 import { commerceController } from "./commerce";
 import { sharedCartController } from "./shared-cart";
@@ -123,6 +124,8 @@ async function main() {
       accountController(pool),
       inboxController(pool),
       commerceController(pool),
+      buyerController(pool),
+      publicBuyerReviewsController(pool),
       offersController(pool),
       sharedCartController(pool),
       fulfilmentController(pool),

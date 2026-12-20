@@ -591,16 +591,17 @@ export class CommerceService {
       return q;
     });
   }
-  private async ordersIn(
+  async ordersIn(
     c: PoolClient,
     actor: string,
     quoteId?: string,
+    orderIds?: string[],
   ): Promise<BuyerOrder[]> {
     const orders = (
       await c.query<Row>(
         `SELECT o.*,coalesce((SELECT p.status FROM enab.payment p WHERE p.order_id=o.id ORDER BY p.created_at DESC LIMIT 1),'unpaid') AS payment_status
-      FROM enab.sales_order o WHERE buyer_id=$1 AND ($2::uuid IS NULL OR checkout_quote_id=$2) ORDER BY created_at DESC,id LIMIT 100`,
-        [actor, quoteId ?? null],
+      FROM enab.sales_order o WHERE buyer_id=$1 AND ($2::uuid IS NULL OR checkout_quote_id=$2) AND ($3::uuid[] IS NULL OR id=ANY($3::uuid[])) ORDER BY created_at DESC,id LIMIT 100`,
+        [actor, quoteId ?? null, orderIds ?? null],
       )
     ).rows;
     const items = orders.length
@@ -632,6 +633,8 @@ export class CommerceService {
       lines: items
         .filter((l) => l.order_id === o.id)
         .map((l) => ({
+          id: String(l.id),
+          code: String(l.sku_code_snapshot ?? l.sku_id),
           skuId: String(l.sku_id),
           name: String(l.item_name),
           variant: l.variant === null ? null : String(l.variant),
@@ -767,9 +770,10 @@ export class CommerceService {
         ],
       );
       await c.query(
-        `INSERT INTO enab.order_item(order_id,shop_id,sku_id,item_name,variant,image_key,unit_price,quantity,allocated_discount)
-        SELECT x.order_id,x.shop_id,x.sku_id,x.item_name,x.variant,x.image_key,x.unit_price,x.quantity,x.allocated_discount
-        FROM jsonb_to_recordset($1::jsonb) x(order_id uuid,shop_id uuid,sku_id uuid,item_name text,variant text,image_key text,unit_price bigint,quantity integer,allocated_discount bigint)`,
+        `INSERT INTO enab.order_item(order_id,shop_id,sku_id,item_name,variant,image_key,unit_price,quantity,allocated_discount,sku_code_snapshot)
+        SELECT x.order_id,x.shop_id,x.sku_id,x.item_name,x.variant,x.image_key,x.unit_price,x.quantity,x.allocated_discount,k.code
+        FROM jsonb_to_recordset($1::jsonb) x(order_id uuid,shop_id uuid,sku_id uuid,item_name text,variant text,image_key text,unit_price bigint,quantity integer,allocated_discount bigint)
+        JOIN enab.sku k ON k.id=x.sku_id`,
         [JSON.stringify(itemRows)],
       );
       // COD stock commitments last until cancellation/fulfilment; there is no online-payment expiry.
@@ -843,11 +847,21 @@ export class CommerceService {
       ).rows[0];
       if (!row) throw new NotFoundException("Không tìm thấy đơn của bạn.");
       if (row.status !== "cancelled") {
-        if (row.status !== "pending")
-          throw fail(
-            "ORDER_CHANGED",
-            "Đơn đã được xử lý. Không thể hủy tại bước này.",
-          );
+        if (
+          !["pending", "confirmed", "processing"].includes(row.status) ||
+          (
+            await c.query(
+              "SELECT 1 FROM enab.shipment WHERE order_id=$1 AND handed_over_at IS NOT NULL LIMIT 1",
+              [id],
+            )
+          ).rowCount
+        )
+          throw new ConflictException({
+            code: "ORDER_CHANGED",
+            currentStatus: row.status,
+            message:
+              "Đơn đã chuyển trạng thái hoặc đã bàn giao. Tải lại đơn để theo dõi; có thể yêu cầu hậu mãi sau khi nhận hàng.",
+          });
         // Trigger guard_order_status records the cancelled order_event and outbox atomically.
         await c.query(
           "UPDATE enab.sales_order SET status='cancelled',cancel_reason=$3 WHERE id=$1 AND buyer_id=$2",

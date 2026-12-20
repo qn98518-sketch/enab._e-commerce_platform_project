@@ -197,6 +197,8 @@ export type BuyerOrder = {
   extraFees: number;
   total: number;
   lines: {
+    id?: string;
+    code?: string;
     skuId: string;
     name: string;
     variant: string | null;

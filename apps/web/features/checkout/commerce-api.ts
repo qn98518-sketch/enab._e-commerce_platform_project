@@ -31,6 +31,7 @@ export async function commerceRequest<T>(
   path: string,
   method = "GET",
   body?: unknown,
+  binary = false,
 ): Promise<T> {
   const actor = currentAccount()?.id,
     subject = currentAccountSubject(),
@@ -65,7 +66,10 @@ export async function commerceRequest<T>(
   }
   if (currentAccount()?.id !== actor || currentAccountSubject() !== subject)
     throw new CommerceError("Tài khoản đã thay đổi.", 401);
-  const value = await response.json().catch(() => ({}));
+  const value =
+    binary && response.ok
+      ? await response.blob()
+      : await response.json().catch(() => ({}));
   if (currentAccount()?.id !== actor || currentAccountSubject() !== subject)
     throw new CommerceError("Tài khoản đã thay đổi.", 401);
   if (!response.ok) {

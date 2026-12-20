@@ -30,6 +30,10 @@
     "./offers": {
       "types": "./dist/offers-contracts.d.ts",
       "default": "./dist/offers-contracts.js"
+    },
+    "./buyer": {
+      "types": "./dist/buyer-contracts.d.ts",
+      "default": "./dist/buyer-contracts.js"
     }
   },
   "scripts": {

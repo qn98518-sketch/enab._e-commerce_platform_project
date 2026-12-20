@@ -319,6 +319,8 @@ test("B05: buyer order cancel relies on DB trigger without inserting a duplicate
         return { rows: [{ id: a }], rowCount: 1 };
       if (sql.startsWith("SELECT status FROM enab.sales_order"))
         return { rows: [{ status: "pending" }], rowCount: 1 };
+      if (sql.startsWith("SELECT 1 FROM enab.shipment"))
+        return { rows: [], rowCount: 0 };
       return { rows: [], rowCount: 1 };
     },
     release() {},

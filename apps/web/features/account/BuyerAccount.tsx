@@ -25,6 +25,8 @@ import {
 import { money, read, save, type Product } from "@/features/catalog/model";
 import { currentAccount, signOut, accountUpdated } from "@/lib/auth/session";
 import AuthForm from "./AuthForm";
+import BuyerPurchases, { BuyerOverview } from "./BuyerPurchases";
+import { remote } from "@/features/catalog/model";
 import AccountEntry from "./AccountEntry";
 import AccountSettings from "./AccountSettings";
 import type { BuyerOrder } from "@/features/checkout/Checkout";
@@ -98,7 +100,7 @@ const titles: Record<string, string> = {
   order: "Chi tiết đơn hàng",
   tracking: "Theo dõi vận chuyển",
   return: "Chi tiết yêu cầu trả hàng",
-  request: "Tạo yêu cầu trả hàng",
+  request: "Chi tiết hồ sơ hậu mãi",
   reviews: "Đánh giá của tôi",
   review: "Đánh giá sản phẩm",
   viewed: "Sản phẩm đã xem",
@@ -159,9 +161,11 @@ export default function BuyerAccount({
   useEffect(() => {
     setName(currentAccount()?.displayName ?? "");
     setSession(currentAccount()?.email ?? "");
-    setOrders(read("orders", []));
-    setRequests(read("returns", []));
-    setReviews(read("reviews", []));
+    if (!remote) {
+      setOrders(read("orders", []));
+      setRequests(read("returns", []));
+      setReviews(read("reviews", []));
+    }
     setFollowing(read("following", []));
     setViewed(read("viewed", []));
     setVouchers(read("vouchers", []));
@@ -248,6 +252,19 @@ export default function BuyerAccount({
     ].includes(view)
   ) {
     body = <AccountSettings key={view} view={view} go={go} />;
+  } else if (
+    remote &&
+    [
+      "order",
+      "tracking",
+      "request",
+      "return",
+      "review",
+      "returns",
+      "reviews",
+    ].includes(view)
+  ) {
+    body = <BuyerPurchases params={params} view={view} embedded />;
   } else if (
     ["order", "tracking", "request", "return", "review"].includes(view) &&
     !order
@@ -605,36 +622,39 @@ export default function BuyerAccount({
     );
   } else {
     body = (
-      <div className="buyer-grid">
-        {links.map(([group, entries]) => (
-          <section className="ck-panel buyer-group" key={group}>
-            <h2>{group}</h2>
-            {entries.map(([label, href, Icon]) => (
-              <a key={href} className="buyer-list-row" href={href}>
-                <Icon size={20} aria-hidden="true" />
-                <span>
-                  {label}
-                  {href === "/saved" && favorites.length > 0
-                    ? " (" + favorites.length + ")"
-                    : ""}
-                </span>
-                <ChevronRight size={16} aria-hidden="true" />
-              </a>
-            ))}
-            {group === "Cài đặt" && (
-              <button
-                type="button"
-                className="buyer-list-row"
-                onClick={openAccess}
-              >
-                <UserRound size={20} aria-hidden="true" />
-                <span>Cài đặt trợ năng</span>
-                <ChevronRight size={16} aria-hidden="true" />
-              </button>
-            )}
-          </section>
-        ))}
-      </div>
+      <>
+        {remote && <BuyerOverview />}
+        <div className="buyer-grid">
+          {links.map(([group, entries]) => (
+            <section className="ck-panel buyer-group" key={group}>
+              <h2>{group}</h2>
+              {entries.map(([label, href, Icon]) => (
+                <a key={href} className="buyer-list-row" href={href}>
+                  <Icon size={20} aria-hidden="true" />
+                  <span>
+                    {label}
+                    {href === "/saved" && favorites.length > 0
+                      ? " (" + favorites.length + ")"
+                      : ""}
+                  </span>
+                  <ChevronRight size={16} aria-hidden="true" />
+                </a>
+              ))}
+              {group === "Cài đặt" && (
+                <button
+                  type="button"
+                  className="buyer-list-row"
+                  onClick={openAccess}
+                >
+                  <UserRound size={20} aria-hidden="true" />
+                  <span>Cài đặt trợ năng</span>
+                  <ChevronRight size={16} aria-hidden="true" />
+                </button>
+              )}
+            </section>
+          ))}
+        </div>
+      </>
     );
   }
   return (

@@ -69,3 +69,17 @@ test("manual fulfilment readiness fails closed when command/review/dispatcher fu
     /Manual fulfilment database/,
   );
 });
+
+test("buyer readiness fails closed until after-sales migration is present", async () => {
+  const pool = {
+    query: async (sql: string) => ({
+      rows: sql.includes("buyer_case_command")
+        ? [{ signature: "enab.buyer_case_command" }]
+        : [],
+    }),
+  } as unknown as Pick<Pool, "query">;
+  await assert.rejects(
+    () => requireRuntimeDatabase(pool),
+    /Buyer after-sales migration/,
+  );
+});
