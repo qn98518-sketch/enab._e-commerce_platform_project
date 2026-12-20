@@ -1,8 +1,9 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useId } from "react";
 import {
   ArrowRight,
-  ChevronLeft,
+  ChevronsLeft,
+  ChevronsRight,
   Users,
   Package,
   ShoppingBag,
@@ -617,54 +618,81 @@ export function ShopReviews({ items }: { items: Product[] }) {
 
 export function NeedsRail({ items }: { items: typeof shoppingNeeds }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [edges, setEdges] = useState([true, false]);
+  const controls = useRef<(HTMLButtonElement | null)[]>([]);
+  const id = useId();
+  const [edges, setEdges] = useState([true, true]);
   useEffect(() => {
     const row = ref.current!;
-    const sync = () =>
-      setEdges([
-        row.scrollLeft < 1,
-        row.scrollLeft + row.clientWidth >= row.scrollWidth - 1,
-      ]);
+    const sync = () => {
+      const start = row.scrollLeft <= 1;
+      const end = row.scrollLeft + row.clientWidth >= row.scrollWidth - 1;
+      setEdges((previous) =>
+        previous[0] === start && previous[1] === end ? previous : [start, end],
+      );
+      // Keep keyboard focus on a visible card when its arrow disappears.
+      const active = document.activeElement;
+      if (start && active === controls.current[0])
+        (row.firstElementChild as HTMLElement | null)?.focus({
+          preventScroll: true,
+        });
+      else if (end && active === controls.current[1])
+        (row.lastElementChild as HTMLElement | null)?.focus({
+          preventScroll: true,
+        });
+    };
     sync();
     const observer = new ResizeObserver(sync);
     observer.observe(row);
-    row.addEventListener("scroll", sync);
+    Array.from(row.children).forEach((card) => observer.observe(card));
+    row.addEventListener("scroll", sync, { passive: true });
     return () => {
       observer.disconnect();
       row.removeEventListener("scroll", sync);
     };
-  }, []);
+  }, [items]);
   return (
-    <section className="ds-need">
-      <div className="ds-arrows">
-        {[ChevronLeft, ChevronRight].map((Icon, i) => (
+    <section className="ds-need" aria-labelledby={id + "-title"}>
+      <h2 id={id + "-title"}>Khám phá theo nhu cầu</h2>
+      <div className="ds-need-track">
+        {[ChevronsLeft, ChevronsRight].map((Icon, i) => (
           <button
             key={i}
+            ref={(button) => {
+              controls.current[i] = button;
+            }}
+            className={
+              "ds-need-arrow " + (i ? "ds-need-next" : "ds-need-previous")
+            }
+            hidden={edges[i]}
             disabled={edges[i]}
             aria-label={i ? "Nhu cầu tiếp theo" : "Nhu cầu trước"}
+            aria-controls={id + "-cards"}
             onClick={() => {
               const row = ref.current!;
               const card = row.firstElementChild;
               if (card)
                 row.scrollBy({
-                  left: (i ? 1 : -1) * (card.clientWidth + 16),
+                  left:
+                    (i ? 1 : -1) *
+                    (card.getBoundingClientRect().width +
+                      (parseFloat(getComputedStyle(row).columnGap) || 0)),
                 });
             }}
           >
-            <Icon size={20} />
+            <Icon size={28} aria-hidden="true" />
           </button>
         ))}
-      </div>
-      <div className="ds-scroll" ref={ref}>
-        {items.map(({ id, label, image }) => (
-          <a key={id} href={needHref("/products", id)}>
-            <img src={"/" + image + ".jpg"} alt="" loading="lazy" />
-            <strong>{label}</strong>
-            <span>
-              Xem sản phẩm <ArrowRight size={16} aria-hidden="true" />
-            </span>
-          </a>
-        ))}
+        <div className="ds-scroll" ref={ref} id={id + "-cards"}>
+          {items.map(({ id, label, image }) => (
+            <a key={id} href={needHref("/products", id)}>
+              <img src={"/" + image + ".jpg"} alt="" loading="lazy" />
+              <strong>{label}</strong>
+              <span>
+                Xem sản phẩm <ArrowRight size={16} aria-hidden="true" />
+              </span>
+            </a>
+          ))}
+        </div>
       </div>
     </section>
   );

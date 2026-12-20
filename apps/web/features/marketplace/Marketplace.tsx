@@ -51,7 +51,7 @@ import {
   salesPeriod,
 } from "@/features/catalog/ranking";
 import { publicCatalog, resolveShop } from "@/features/catalog/shops";
-import { availableNeeds } from "@/features/discovery/shoppingNeeds";
+import { shoppingNeeds } from "@/features/discovery/shoppingNeeds";
 import SellerEntry from "@/features/seller/SellerEntry";
 import { ManualFulfilmentReview } from "@/features/fulfilment/Fulfilment";
 import Checkout from "@/features/checkout/Checkout";
@@ -627,7 +627,6 @@ function Home({ reducedMotion }: { reducedMotion: boolean }) {
   const madeProducts = products.filter((p) => p.made).slice(0, 5);
   const newest = byPublication(products).slice(0, 5);
   const period = salesPeriod(products);
-  const featuredNeeds = availableNeeds(products);
   const availableCollections = (usePublicCollections() ?? []).filter(
     (collection) => collectionProducts(collection, products).length > 0,
   );
@@ -693,12 +692,7 @@ function Home({ reducedMotion }: { reducedMotion: boolean }) {
         </>
       )}
       <Journey />
-      {featuredNeeds.length > 0 && (
-        <>
-          <Heading title="Khám phá theo nhu cầu" />
-          <NeedsRail items={featuredNeeds} />
-        </>
-      )}
+      <NeedsRail items={shoppingNeeds} />
       {period && (
         <>
           <Heading title="Bán chạy" href="/products?sort=best" />

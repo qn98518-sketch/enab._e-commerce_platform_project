@@ -520,49 +520,75 @@ html:is([style*="150%"], [style*="200%"])
   ) {
   grid-template-columns: minmax(0, 1fr);
 }
-.ds-arrows {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-bottom: 12px;
+.ds-need {
+  margin-top: 40px;
+  padding: 24px 12px 8px;
+  border-radius: 20px;
+  background: var(--aqua);
 }
-.ds-arrows button {
-  border: 1px solid var(--control);
-  border-radius: 50%;
-  width: 44px;
-  height: 44px;
+.ds-need h2 {
+  margin: 0 44px 4px;
+  font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+.ds-need-track {
+  position: relative;
+  padding-inline: 44px;
+}
+.ds-need-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
   display: grid;
   place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--teal);
 }
-.ds-arrows button:disabled {
-  border-color: var(--line);
-  cursor: default;
+.ds-need-arrow[hidden] {
+  display: none;
+}
+.ds-need-previous {
+  left: 0;
+}
+.ds-need-next {
+  right: 0;
 }
 .ds-scroll {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: calc((100% - 32px) / 3);
   gap: 16px;
-  overflow: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
-  padding-bottom: 10px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--control) var(--line);
+  padding-block: 16px;
+  scrollbar-width: none;
+}
+.ds-scroll::-webkit-scrollbar {
+  display: none;
 }
 .ds-scroll a {
+  min-width: 0;
   scroll-snap-align: start;
-  border-radius: 14px;
+  border-radius: 16px;
   background: white;
   border: 1px solid var(--line);
   overflow: hidden;
+  box-shadow: 0 2px 4px rgb(16 44 42 / 4%);
 }
 .ds-scroll a:focus-visible {
   outline-offset: -4px;
 }
 .ds-scroll img {
   width: 100%;
-  height: 160px;
+  height: 200px;
   object-fit: cover;
 }
 .ds-scroll strong,
@@ -576,24 +602,38 @@ html:is([style*="150%"], [style*="200%"])
   font-size: 0.9rem;
   color: var(--teal);
 }
-@media (min-width: 900px) {
-  .ds-need .ds-arrows {
-    margin-top: -62px;
-    margin-right: 0;
-    margin-bottom: 18px;
+@media (hover: hover) {
+  .ds-need-arrow:hover {
+    opacity: 0.7;
+  }
+  .ds-scroll a:hover {
+    box-shadow: 0 10px 24px -12px rgb(16 44 42 / 32%);
   }
 }
 @media (max-width: 780px) {
   .ds-scroll {
-    grid-auto-columns: 78%;
+    grid-auto-columns: 90%;
+  }
+  .ds-scroll img {
+    height: 180px;
   }
 }
-html:not([style*="100%"]) .ds-need .ds-arrows {
-  margin: 0 0 10px;
+html:is([style*="150%"], [style*="200%"]) .ds-scroll {
+  grid-auto-columns: 100%;
 }
 @media (prefers-reduced-motion: no-preference) {
   body:not(.still) .ds-scroll {
     scroll-behavior: smooth;
+  }
+  body:not(.still) .ds-scroll a {
+    transition:
+      transform 180ms var(--ease),
+      box-shadow 180ms var(--ease);
+  }
+  @media (hover: hover) {
+    body:not(.still) .ds-scroll a:hover {
+      transform: translateY(-4px);
+    }
   }
 }
 
