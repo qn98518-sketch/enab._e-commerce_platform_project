@@ -101,3 +101,7 @@ Tổng quan dùng số đếm SQL và phân trang 25 theo kỳ 7/30 ngày và lo
 ## Rollback
 
 Nếu cần, đưa alias về dpl_7Bh2yPBSysMANRDK9aArjWrA2SKZ; giữ migration/cột/dữ liệu/audit vì bổ sung tương thích ngược. Không xóa bảng/đơn/ảnh đã có người dùng. Thu hồi hai grant bằng revoked_at/revoked_by/reason nếu user yêu cầu. Khóa mã hóa và bằng chứng riêng phải được bảo toàn. Không khôi phục local DB/demo auth từ nhánh vu-lam.
+
+## Bản phát hành
+
+Code `ef2789cf262bbf638780778d228db6067fa52851` đã push nhánh test. Production `dpl_8fZRaZHEGRqd3kpzCUz9nmStHdtq` READY; hai alias chính/team khớp. Snapshot451file SHA256590cf66412f19ac2ad6457015f6abfb0004e3a4beabe58840c7f27c1fd25532d. Live18HTTP và6nhómbrowser smoke đạt, 0pageerror; không UAT đăng nhập thật. Báo cáo [phát hành](../../reviews/2026-12-20-vu-lam-integration.md).

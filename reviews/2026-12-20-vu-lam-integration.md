@@ -1,4 +1,4 @@
-# Tích hợp chọn lọc tính năng vu-lam — bản chờ phát hành
+# Tích hợp chọn lọc tính năng vu-lam — đã phát hành Production
 
 Nguồn `vu-lam@eadac073156a21e3859782fb115954e09f02012f`; đích `codex/test-merge-minh-quan` từ f4ee937. Đã kiểm lại remote: không đổi. Ma trận 44 FR và các quyết định ở [vu-lam-integration](../docs/phase1/vu-lam-integration.md).
 
@@ -29,6 +29,16 @@ Không tuyên bố toàn bộ SRS, kiểm thử tải, WCAG hay pentest hoàn t�
 
 ## Phát hành
 
-Đang chờ chốt commit/push test và deploy Vercel. Production trước thay đổi: `dpl_7Bh2yPBSysMANRDK9aArjWrA2SKZ`. Khi deploy xong, bổ sung SHA, deployment/alias và kết quả HTTP/browser live vào mục này; không suy ra đã deploy từ migration.
+Đã commit/push code `ef2789cf262bbf638780778d228db6067fa52851` lên `codex/test-merge-minh-quan`; SHA remote khớp. Vercel **dpl_8fZRaZHEGRqd3kpzCUz9nmStHdtq READY**, hai alias chính/team khớp deployment này:
+
+- https://enab-e-commerce-platform.vercel.app
+- https://enab-e-commerce-platform-dljd0h9jm-hms-343f.vercel.app (immutable)
+- 451 file nguồn từ Git; SHA256 snapshot `590cf66412f19ac2ad6457015f6abfb0004e3a4beabe58840c7f27c1fd25532d`. Không .env/token/cache/node_modules trong snapshot. Receipt ở `../../tools/vu-lam-integration/production/`.
+- **18/18 HTTP Production** đạt: health/catalog/workspace public 200, tệp không công khai 404, capabilities/tickets/drafts/payout/consents/private file/inbox/cart/fulfilment 401 khi là khách, route lạ 404; mọi response là JSON, không trang đăng nhập Vercel.
+- **6 nhóm browser smoke Production** đạt: sáu màn riêng yêu cầu enab sign-in; mẫu không lộ public; trung tâm trợ giúp/đường hỗ trợ hoạt động; inclusive vẫn sáu sản phẩm; mobile390/chữ200% vừa trang; 0 page error. Xác minh lúc 2026-12-20T18:31:17.805Z.
+- Runtime logs deployment trong cửa sổ 10 phút sau smoke không trả về nhóm error/fatal. Đây là quan sát tại thời điểm kiểm tra, không bảo đảm không bao giờ có lỗi.
+- Đọc lại Supabase sau test: **6 catalog SKU, 5 đơn lịch sử, 0 workspace_file, 0 managed ticket, 0 application request_key thử, 7 sample policy nháp / 0 công bố**. Không để lại dữ liệu nghiệp vụ thử.
+
+Không thực hiện UAT browser bằng phiên đăng nhập thật cho đợt tích hợp này; các kiểm tra có actor là runtime service rollback + controller read-only và UI fixture tách biệt. Nội dung chính sách chính thức tiếp tục chờ người phụ trách soạn/duyệt theo yêu cầu user.
 
 Rollback app về deployment trước, giữ schema/dữ liệu/khóa mã hóa/audit. Không drop/reset hoặc xóa lịch sử.
