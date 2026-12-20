@@ -2,7 +2,7 @@
 
 ## Trạng thái phát hành
 
-**Migration đã áp dụng và kiểm thử Supabase đạt; đang chuẩn bị commit/push/deploy.** Production trước phát hành là commit `8675e075566828c115ed99f2c6d9bc4ce42eed49`, deployment `dpl_9fcCc5kXngHT28YxiyN74f6MrxAR` tại https://enab-e-commerce-platform.vercel.app. Branch làm việc: `codex/test-merge-minh-quan`.
+**Đã commit/push và deploy Production:** mã ứng dụng `9150f71c62f736f2784350787d3224f79663f4ed`, deployment `dpl_7Bh2yPBSysMANRDK9aArjWrA2SKZ` READY (arn1), https://enab-e-commerce-platform.vercel.app/orders. Cả2alias đã đối chiếu đúng deployment. Branch `codex/test-merge-minh-quan`. Snapshot425file SHA256 `93f24f340395ffcfa374279dad8055238bfa1eee324eccdaf3321f750b6448ae`; mã nguồn lấy từ Git đã push, không env/protection thay đổi.
 
 Người dùng đã chốt **đổi/trả 7 ngày kể từ giao thành công, khiếu nại 7 ngày kể từ quyết định, gửi/sửa đánh giá 30 ngày kể từ giao thành công**, đồng thời cho phép áp dụng migration, kiểm thử, commit/push test và deploy Vercel.
 
@@ -65,3 +65,12 @@ API mới **fail closed khi thiếu migration** qua requireBuyerDatabase. Runtim
 Chỉ stage file BUY08 mới/chỉnh sửa; giữ các report untracked18–19/12 và supabase/.temp. Commit/push `codex/test-merge-minh-quan`, kiểm tra SHA remote, deploy project Vercel hiện hữu qua snapshot gồm mọi file API/web/shared mới. Không đổi env, API protection hoặc dùng DB local. Sau deploy kiểm tra READY/aliases, health/catalog/offers/public reviews, private endpoints guest401, phản hồi validation và runtime logs. Ghi biên nhận và cập nhật checkpoint.
 
 Rollback ứng dụng về `8675e07`/`dpl_9fcCc5kXngHT28YxiyN74f6MrxAR` nếu cần, **giữ schema additive và lịch sử**. Không drop bảng/xóa lịch sử/hoàn tiền hoặc chạy lại UAT đơn tự động.
+
+## Xác minh Production — 2026-12-20
+
+- Vercel build2/2task thành công; khoảng63s từ build đến READY. Mã source9150f71 đúng Git local/remote và metadata deployment. Các cảnh báo cache env của Turborepo không in giá trị; live health/API đã kiểm thành công.
+- 15HTTP checks và5nhóm browser thật đạt, **không fixture/mock trên Production**: health/catalog/offers/public reviews200; SKU sai400; toàn bộ buyer/list/detail/case/review/manage/evidence/cart guest401+no-store; POST case guest401 và POST public reviews404. 6 sản phẩm public vẫn nguyên.
+- Guest /orders chặn dữ liệu, link đăng nhập giữ next và không chuyển Vercel login; product feed đọc Supabase/empty thật; trang inclusive/dropdown4mục còn đúng; mobile390/200% không tràn. Không pageerror.
+- Runtime errors/fatal trong10phút sau smoke: 0 nhóm ghi nhận. Không có monitoring/drain mới được cấu hình; chỉ xác nhận phạm vi quét này.
+- Chưa làm UAT đăng nhập browser thật BUY08 trên Production; bằng chứng luồng private là runtime API integration+SQL rollback trên Supabase và9nhóm browser fixture đã ghi ở trên. Không tự lấy token/phiên browser.
+- Biên nhận/snapshot/ảnh/script/JSON nằm tại `../tools/production-buyer-orders/`, gồm deployment.json/source-manifest.json/ui-result.json. Giữ nguyên database additive, ảnh/chứng cứ và lịch sử thật khi rollback ứng dụng.

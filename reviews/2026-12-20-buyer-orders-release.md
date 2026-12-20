@@ -9,3 +9,7 @@ Evidence: API/web production build + 28 browser-asset credential scan pass; acco
 After rollback: 5 prior orders, 0 cases/reviews/refunds/case events, 1 active shop. No persistent business fixtures or role/account creation. Seller positive/deadline fixtures are isolated SQL preconditions, not delivered orders actually sent to customers. No authenticated browser UAT claimed.
 
 Release commit/deployment and Production smoke receipt will be recorded in docs/phase1/buyer-orders.md and ../tools/production-buyer-orders/deployment.json after deployment. Previous app rollback: 8675e07 / dpl_9fcCc5kXngHT28YxiyN74f6MrxAR; keep additive schema and audit history.
+
+## Released and verified
+
+App source9150f71c62f736f2784350787d3224f79663f4ed pushed to test. Production dpl_7Bh2yPBSysMANRDK9aArjWrA2SKZ READY arn1; both aliases verified. Snapshot425files digest93f24f340395ffcfa374279dad8055238bfa1eee324eccdaf3321f750b6448ae. 15HTTP +5real browser groups pass, 0pageerrors and0runtime error/fatal groups in10m after smoke. No Production fixtures/mocks or business writes, no env/protection changes. Receipt ../tools/production-buyer-orders/deployment.json; detailed scope/limits in docs/phase1/buyer-orders.md. Follow-up report commit changes documentation only; app source remains identical to deployment.
