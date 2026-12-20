@@ -13,6 +13,7 @@
     "checkout-contracts.ts",
     "account-contracts.ts",
     "verification-contracts.ts",
-    "inbox-contracts.ts"
+    "inbox-contracts.ts",
+    "fulfilment-contracts.ts"
   ]
 }

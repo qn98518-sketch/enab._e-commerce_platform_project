@@ -1,3 +1,5 @@
+> **Cập nhật20/12/2026:** Production5c đã có Seller/COD thủ công và outbox in-app cho event mới. Xem manual-fulfilment.md và báo cáo release20/12; các dòng “chưa nối Seller/outbox” bên dưới là trạng thái lịch sử. Source mới đã UAT đọc bằng hai account thật; tài chính manual kiểm rollback, không commit tiền mẫu.
+
 # BUY-07 / GD01–GD06 — checkout Supabase
 
 Quyết định người dùng ngày 19/12/2026: mua nhiều gian hàng trong một lần xác nhận, tách một đơn/shop; COD trước, online triển khai sau. Không dùng paymentOutcome giả. Supabase duy nhất; code cũ ở orders/ và Checkout.tsx chỉ là lịch sử prototype, không mount cho checkout remote.
@@ -24,7 +26,7 @@ Migration bổ sung `20261219060111_commerce_runtime_dependencies.sql` **đã á
 
 Kiểm tra trước: schema/grants/triggers/function hiện tại và counts commerce. Sau: runtime role hoạt động, anon/authenticated vẫn không có enab USAGE, advisors không có cảnh báo mới. Test fixtures luôn rollback; không commit tin nhắn/đơn thử vào dữ liệu người dùng. Hai kết nối dùng lock_timeout để kiểm cạnh tranh tồn, không commit đơn thử chỉ để chứng minh race.
 
-Rollback vận hành: quay về deployment trước trong đúng hai project test trước; để nguyên quote và đơn đã tạo để bảo toàn dữ liệu. Không DROP bảng/cột hoặc xóa lịch sử để rollback. Chỉ thu hồi phần grant mới sau khi kiểm tác động với các feature khác. Không chạy lại installer hoặc db reset. Source này không tự commit/push/deploy nếu chưa được giao.
+Rollback vận hành hiện tại: web và private API ở một project Vercel Services Production; đối chiếu deployment và pooling policy mới trong báo cáo Production UX trước khi rollback; để nguyên quote và đơn đã tạo để bảo toàn dữ liệu. Không DROP bảng/cột hoặc xóa lịch sử để rollback. Chỉ thu hồi phần grant mới sau khi kiểm tác động với các feature khác. Không chạy lại installer hoặc db reset. Source này không tự commit/push/deploy nếu chưa được giao.
 
 ## Kiểm tra và giới hạn
 
@@ -32,5 +34,9 @@ Rollback vận hành: quay về deployment trước trong đúng hai project tes
 - `pnpm --filter @enab/api test:commerce:cloud`: dùng tài khoản kiểm thử hiện hữu đã được chọn; outer transaction + savepoint và finally ROLLBACK giữ nguyên giỏ thật. Không tạo tài khoản Auth, không gửi mail, không commit đơn thử. Kết quả chạy mới nhất xem báo cáo `reviews/2026-12-19-commerce-checkout.md`; test service rollback không thay thế UAT browser thật.
 - `node scripts/checkout-ui.mjs` từ source sau web production build/start port 3020: Chrome headless profile riêng, Auth/API giả lập, không tạo đơn cloud. Kiểm ENAB10, nhiều shop, validation/giữ trường, đổi phí/giá và xác nhận lại, mất phản hồi rồi reload lấy đơn server, chỉ xóa dòng chọn, mobile/chữ 200%.
 - `test:commerce:stock` kiểm khóa tồn bằng hai kết nối thật, không commit; `test:commerce:http` kiểm API localhost:4021 readiness và 20 ca guest/token sai trên 10 route. Cả hai đã đạt. Báo cáo mới nhất ghi kết quả 24 unit/regression tests và các ca Supabase/UI riêng, không cộng thành chứng nhận toàn bộ SRS.
-- Chưa có UAT checkout xuyên browser thật → BFF → API → Supabase, cạnh tranh hai buyer mua món cuối, fixture nhiều shop trên DB thật, thu COD/carrier, cổng online. DB hiện chỉ có một shop public phù hợp; không tự tạo shop/nhãn xác minh thật để làm test đạt.
+- UAT browser thật → BFF → API → Supabase hai shop đã đạt ngày 19/12/2026: EN-6/EN-7 tổng 84.200đ, ENAB10 giảm 3.800đ, một POST, reload không trùng, hủy ngay cả hai, hoàn held/voucher và đóng shop UAT theo phê duyệt. Xem `reviews/2026-12-19-production-ux-uat.md`. Chưa UAT hai buyer tranh món cuối bằng hai browser; thu COD/carrier và online chưa hoàn tất.
 - Phí vận chuyển là chính sách cố định của giai đoạn này, không phải báo giá hãng vận chuyển. Hóa đơn chỉ ghi yêu cầu, không phát hành hóa đơn điện tử tự động. Xử lý giữ tồn/thu COD và notification outbox worker cần nối Seller Hub theo luồng tiếp theo.
+
+## Cập nhật Production UX 19/12/2026
+
+Runtime Vercel dùng Supabase Transaction Pooler 6543 (enab_app/TLS verify, max2/min0), region arn1. Không rerun migrations/provision/uat-multi-shop.sql. Phê duyệt EN-6/7 đã thực hiện xong; không dùng để đặt đơn mới. Seller/COD/outbox xem `seller-cod-next.md`.

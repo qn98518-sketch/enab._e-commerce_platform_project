@@ -52,17 +52,33 @@ test("a temporary API outage retains the same buyer's draft, while account switc
     data: { session: { user: { id: subject }, access_token: "fixture" } },
     error: null,
   }));
-  globalThis.fetch = async () =>
-    status === 200
+  let requests = 0;
+  globalThis.fetch = async () => {
+    requests++;
+    return status === 200
       ? Response.json({
           id: subject === "auth-buyer-a" ? "business-a" : "business-b",
           preferences: {},
           expiresAt: new Date(Date.now() + 60000).toISOString(),
         })
       : Response.json({}, { status });
+  };
   try {
     await syncAccount();
     assert.equal(currentAccount()?.id, "business-a");
+    const before = requests;
+    await Promise.all([syncAccount(), syncAccount(), syncAccount()]);
+    assert.equal(
+      requests - before,
+      1,
+      "concurrent checks share one API request",
+    );
+    await syncAccount();
+    assert.equal(
+      requests - before,
+      2,
+      "later checks still validate on the server",
+    );
     localStorage.setItem("enab.test-draft", "unsaved input");
     status = 503;
     await assert.rejects(() => syncAccount());
@@ -83,6 +99,37 @@ test("a temporary API outage retains the same buyer's draft, while account switc
     await syncAccount();
     assert.equal(currentAccount()?.id, "business-b");
     assert.equal(localStorage.getItem("enab.session.owner"), "business-b");
+    // A slow response for the previous provider identity must never replace the new buyer.
+    const normalFetch = globalThis.fetch;
+    let releaseOld!: () => void;
+    let markStarted!: () => void;
+    const oldStarted = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
+    const oldBlocked = new Promise<void>((resolve) => {
+      releaseOld = resolve;
+    });
+    globalThis.fetch = async () => {
+      const requestedSubject = subject;
+      if (requestedSubject === "auth-buyer-a") {
+        markStarted();
+        await oldBlocked;
+      }
+      return Response.json({
+        id: requestedSubject === "auth-buyer-a" ? "business-a" : "business-b",
+        preferences: {},
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      });
+    };
+    subject = "auth-buyer-a";
+    const oldCheck = syncAccount();
+    await oldStarted;
+    subject = "auth-buyer-b";
+    await syncAccount();
+    releaseOld();
+    await oldCheck;
+    assert.equal(currentAccount()?.id, "business-b");
+    globalThis.fetch = normalFetch;
     status = 403;
     await assert.rejects(() => syncAccount());
     assert.equal(currentAccount(), null);

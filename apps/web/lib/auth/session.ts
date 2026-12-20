@@ -21,6 +21,14 @@ let client: SupabaseClient | undefined;
 let account: Account | null = null;
 let accountSubject: string | undefined;
 let generation = 0;
+let accountFlight:
+  | {
+      ticket: number;
+      subject: string;
+      token: string;
+      promise: Promise<Account | null>;
+    }
+  | undefined;
 let expiryTimer: ReturnType<typeof setTimeout> | undefined;
 let expiring = false;
 const persistentStorage = {
@@ -82,6 +90,7 @@ export function clearAccount() {
     } catch {}
   }
   generation++;
+  accountFlight = undefined;
   account = null;
   accountSubject = undefined;
   for (const key of Object.keys(localStorage)) {
@@ -107,23 +116,43 @@ export async function expireAccount() {
   window.location.assign("/account?view=signin&reason=expired");
 }
 export async function syncAccount(): Promise<Account | null> {
-  const ticket = ++generation;
   const { data, error } = await authClient().auth.getSession();
   if (error) throw Error("Không thể kiểm tra phiên. Vui lòng thử lại.");
   if (!data.session) {
-    if (ticket === generation && account) clearAccount();
+    if (account || accountFlight) clearAccount();
     return null;
   }
-  if (ticket !== generation) return account;
-  // Never retain the previous buyer's data when the provider identity changes.
-  if (account && accountSubject !== data.session.user.id) {
-    clearAccount();
-    return syncAccount();
+  // Coalesce only the same provider session while a check is in flight. Every
+  // later check still reaches the API; authorization and expiry stay server-side.
+  if (account && accountSubject !== data.session.user.id) clearAccount();
+  if (
+    accountFlight?.ticket === generation &&
+    accountFlight.subject === data.session.user.id &&
+    accountFlight.token === data.session.access_token
+  )
+    return accountFlight.promise;
+  const ticket = ++generation;
+  const promise = loadAccount(data.session, ticket);
+  accountFlight = {
+    ticket,
+    subject: data.session.user.id,
+    token: data.session.access_token,
+    promise,
+  };
+  try {
+    return await promise;
+  } finally {
+    if (accountFlight?.promise === promise) accountFlight = undefined;
   }
+}
+async function loadAccount(
+  session: { access_token: string; user: { id: string } },
+  ticket: number,
+): Promise<Account | null> {
   const base = process.env.NEXT_PUBLIC_API_BASE;
   if (!base) throw Error("Dịch vụ tài khoản chưa khả dụng.");
   const response = await fetch(`${base.replace(/\/$/, "")}/auth/me`, {
-    headers: { Authorization: `Bearer ${data.session.access_token}` },
+    headers: { Authorization: `Bearer ${session.access_token}` },
     cache: "no-store",
     signal: AbortSignal.timeout(12000),
   });
@@ -153,7 +182,7 @@ export async function syncAccount(): Promise<Account | null> {
   const changed = account?.id !== next.id;
   if (switched) clearAccount();
   account = next;
-  accountSubject = data.session.user.id;
+  accountSubject = session.user.id;
   try {
     localStorage.setItem("enab.session.owner", next.id);
   } catch {}

@@ -1,10 +1,5 @@
 "use client";
-import {
-  useState,
-  useRef,
-  useEffect,
-  useLayoutEffect,
-} from "react";
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import {
   ArrowRight,
   ChevronRight,
@@ -59,6 +54,7 @@ import {
 import { publicCatalog, resolveShop } from "@/features/catalog/shops";
 import { availableNeeds } from "@/features/discovery/shoppingNeeds";
 import SellerEntry from "@/features/seller/SellerEntry";
+import { ManualFulfilmentReview } from "@/features/fulfilment/Fulfilment";
 import Checkout from "@/features/checkout/Checkout";
 import CloudCheckout from "@/features/checkout/CloudCheckout";
 import {
@@ -104,12 +100,7 @@ import {
   Empty,
   Sheet,
 } from "./MarketplacePrimitives";
-import {
-  Listing,
-  Detail,
-  Shop,
-  DiscoveryPage,
-} from "./MarketplaceViews";
+import { Listing, Detail, Shop, DiscoveryPage } from "./MarketplaceViews";
 type Bag = Record<string, number>;
 const ecosystem = [
   ["Marketplace", "/"],
@@ -807,7 +798,6 @@ export default function Marketplace({
       .finally(() => ready(true));
   }
   useEffect(() => {
-    load();
     setBag(remote ? {} : read("cart", {}));
     setFav(read("favorites", []));
     resize(read("size", 100));
@@ -854,7 +844,7 @@ export default function Marketplace({
     };
     window.addEventListener(cartChanged, updateCart);
     const refreshCatalog = () => {
-      if (remote)
+      if (remote && location.pathname !== "/messages" && !document.hidden)
         void gateway
           .list()
           .then((data) => setProducts(publicCatalog(data)))
@@ -903,6 +893,17 @@ export default function Marketplace({
       window.history.scrollRestoration = previousScrollRestoration;
     };
   }, []);
+  useEffect(() => {
+    // The inbox does not depend on catalog data, except legacy shop-name/product links.
+    // Fetch the catalog on first use instead of competing with private inbox requests.
+    const needsCatalog =
+      path !== "/messages" ||
+      params.has("product") ||
+      (params.has("shop") && !params.has("shopId"));
+    if (!loaded && needsCatalog) load();
+    // Route changes are the trigger; load/params are recreated by this small client router.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path, route, loaded]);
   useLayoutEffect(() => {
     if (backScroll.current === null) return;
     window.scrollTo({ top: backScroll.current, behavior: "instant" });
@@ -1074,7 +1075,7 @@ export default function Marketplace({
               openAccess={() => open("access")}
               profile={path === "/profile"}
             />
-          ) : error && !checkout ? (
+          ) : error && !checkout && path !== "/messages" ? (
             <div role="alert" className="surface blank">
               Không tải được dữ liệu.{" "}
               <button className="cta" onClick={load}>
@@ -1082,7 +1083,9 @@ export default function Marketplace({
               </button>
             </div>
           ) : !loaded &&
-            (remote || checkout || (path.startsWith("/product/") && !p)) ? (
+            ((remote && path !== "/messages") ||
+              checkout ||
+              (path.startsWith("/product/") && !p)) ? (
             <p className="shell" role="status">
               Đang tải…
             </p>
@@ -1134,6 +1137,8 @@ export default function Marketplace({
               <h1>Báo cáo thông tin xác minh</h1>
               <VerificationReport params={params} />
             </section>
+          ) : path === "/admin" && params.get("section") === "fulfilment" ? (
+            <ManualFulfilmentReview />
           ) : path === "/admin" && params.get("section") === "verify" ? (
             <VerificationReview />
           ) : [

@@ -1,3 +1,5 @@
+> **Cập nhật20/12/2026:** Production5c đã có Seller/COD thủ công và outbox in-app cho event mới. Xem manual-fulfilment.md và báo cáo release20/12; các dòng “chưa nối Seller/outbox” bên dưới là trạng thái lịch sử. Source mới đã UAT đọc bằng hai account thật; tài chính manual kiểm rollback, không commit tiền mẫu.
+
 # Tin nhắn và thông báo lưu Supabase
 
 Phạm vi: hai màn `/messages` và `/messages?tab=notifications`. Không còn dùng `chatInitial`, `notices`, `enab-inbox-v1` hoặc localStorage để lưu nội dung/trạng thái đọc. Không import các hội thoại cũ trên thiết bị vì chúng là dữ liệu giả.
@@ -24,7 +26,7 @@ Rollback ứng dụng: quay lại deployment cũ; giữ schema bổ sung để t
 - Thứ tự tin được cấp trong lock của hội thoại, không dựa vào giờ thiết bị. Mốc đọc chỉ tiến lên và không vượt sequence hiện có. Hộp thư shop dùng mốc đọc chung của nhóm hỗ trợ; thông báo vẫn thuộc từng tài khoản.
 - Thông báo mới chỉ phát sinh từ sự kiện thật. Tin nhắn tạo in-app notification cho bên nhận hợp lệ, tôn trọng tùy chọn `messages/in_app`. Không giả tạo thông báo đơn hàng/Academy để lấp danh sách; các nghiệp vụ chưa có backend phát sự kiện sẽ chưa tạo thông báo.
 - Không gửi email tin nhắn trong phiên bản này; phần tùy chọn chỉ có in-app cho messages. Bốn tùy chọn orders/marketing hiện hữu vẫn tương thích.
-- 401 yêu cầu đăng nhập lại; 403/404 bỏ nội dung không còn được truy cập; 503 giữ draft cho cùng danh tính và cho thử lại. Đổi tài khoản unmount toàn bộ state tin nhắn. Không cache private response/service worker.
+- 401 yêu cầu đăng nhập lại; 403/404 bỏ nội dung không còn được truy cập; 503 giữ draft cho cùng danh tính và cho thử lại. Đổi tài khoản unmount toàn bộ state tin nhắn. Không cache private response/service worker; snapshot UI chỉ ở RAM của tab, theo account, tối đa 20 mục/30s, xóa khi đổi phiên và revalidate với API.
 
 ## API
 
@@ -44,3 +46,9 @@ Tất cả endpoint cần Bearer token thật, no-store; BFF chỉ allowlist met
 ## UAT
 
 Kiểm hai tài khoản thật do người dùng chọn: buyer mở từ sản phẩm đúng shop, gửi, tải lại/trình duyệt khác vẫn thấy, seller/nhân viên được quyền trả lời, cập nhật chưa đọc, đọc một/tất cả, tắt thông báo, tab ẩn/quay lại, mạng chậm/lỗi/thử gửi lại, nội dung XSS hiển thị dạng chữ, mobile/keyboard/zoom 200%. Dùng tài khoản thứ ba kiểm IDOR conversation/notification và thu hồi quyền support khi đang mở. Không coi mock/unit tests là chứng minh đã pass cloud UAT.
+
+## Production UAT và UX 19/12/2026
+
+Hai context thật trên domain chính thức đã gửi/nhận/reload đúng chat 57e00bca-e847-499e-b5ed-cc2670f21994, 2 tin UAT, hai read cursor=2, notification read_at có cả hai. Truy cập chat khác trả404/0 bubble. Xem báo cáo Production UX để biết sai lệch chọn nhầm notification cũ trong thao tác QA, không xóa lịch sử.
+
+Inbox defer catalog không liên quan, gộp auth check đồng thời, skeleton, abort request cũ, backoff 10–60s/pause hidden; hiển thị sau POST đã commit và chuyển notice trước mark-read. Warm return thực110ms; auth/me383–523ms, threads373ms, history422ms là mẫu quan sát, không SLA/load test. Polling vẫn có thể mất tới chu kỳ10s để nhận tin mới khi không đổi focus. Runtime arn1 + Transaction Pooler6543; xem báo cáo để rollback an toàn.

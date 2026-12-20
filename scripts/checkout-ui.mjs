@@ -4,8 +4,10 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-const require = createRequire(import.meta.url),
-  { parse } = require("../apps/api/node_modules/dotenv");
+const require = createRequire(
+    new URL("../apps/api/package.json", import.meta.url),
+  ),
+  { parse } = require("dotenv");
 const env = parse(
     readFileSync(new URL("../apps/web/.env.local", import.meta.url)),
   ),

@@ -20,6 +20,7 @@ export async function inboxRequest<T>(
   path: string,
   method = "GET",
   body?: unknown,
+  signal?: AbortSignal,
 ): Promise<T> {
   const { data } = await authClient().auth.getSession();
   if (
@@ -40,9 +41,12 @@ export async function inboxRequest<T>(
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
-      signal: AbortSignal.timeout(20000),
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(20000)])
+        : AbortSignal.timeout(20000),
     });
   } catch {
+    if (signal?.aborted) throw signal.reason;
     throw new InboxError(
       "Chưa thể kết nối. Nội dung chưa gửi được giữ lại để bạn thử lại.",
     );
@@ -53,6 +57,11 @@ export async function inboxRequest<T>(
   )
     throw new InboxError("Phiên đăng nhập đã thay đổi.", 401);
   const result = await response.json().catch(() => ({}));
+  if (
+    currentAccount()?.id !== accountId ||
+    currentAccountSubject() !== data.session.user.id
+  )
+    throw new InboxError("Phiên đăng nhập đã thay đổi.", 401);
   if (!response.ok) {
     if (response.status === 401) void expireAccount();
     const code = inboxErrorCode.safeParse(result.code);

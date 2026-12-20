@@ -770,6 +770,8 @@ export class CommerceService {
         "INSERT INTO enab.outbox(event_key,topic,entity_id,correlation_id) SELECT 'order.created:'||id,'order.created',id,$2 FROM enab.sales_order WHERE id=ANY($1::uuid[])",
         [orderIds, v.quoteId],
       );
+      for (const orderId of plans.map((g) => g.id))
+        await c.query("SELECT enab.tag_order_notifications($1)", [orderId]);
       if (fresh.cartId)
         await c.query(
           "DELETE FROM enab.cart_item WHERE cart_id=$1 AND sku_id=ANY($2::uuid[]) AND selected",
@@ -811,6 +813,7 @@ export class CommerceService {
           "UPDATE enab.sales_order SET status='cancelled',cancel_reason=$3 WHERE id=$1 AND buyer_id=$2",
           [id, actor, v.reason],
         );
+        await c.query("SELECT enab.tag_order_notifications($1)", [id]);
       }
       return { ok: true };
     });

@@ -11,11 +11,24 @@
           "format": "url",
           "env": "API_SERVICE_URL"
         }
-      ]
+      ],
+      "functions": {
+        "app/api/**/route.ts": {
+          "regions": ["arn1"]
+        },
+        "app/**/page.tsx": {
+          "regions": ["arn1"]
+        }
+      }
     },
     "api": {
       "root": "apps/api",
-      "framework": "nestjs"
+      "framework": "nestjs",
+      "functions": {
+        "src/main.ts": {
+          "regions": ["arn1"]
+        }
+      }
     }
   },
   "rewrites": [
@@ -25,5 +38,6 @@
         "service": "web"
       }
     }
-  ]
+  ],
+  "regions": ["arn1"]
 }

@@ -1,0 +1,10 @@
+# Security follow-up — 20/12/2026 UTC
+
+Phạm vi: advisor Supabase và dependency audit mới; không phải pentest/chứng nhận toàn bộ hệ thống. Không thay đổi plan, Auth setting hoặc lockfile trong kiểm tra này.
+
+- Supabase organization oxgbxpcfdgbvrpyjbkub được connector trả plan Free. Security advisor sau manual fulfilment vẫn đúng một WARN auth_leaked_password_protection; không phát sinh warning security khác. [Supabase password security](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) mô tả leaked-password protection cần Pro trở lên. Chưa nâng gói có phí; không tuyên bố đã bật hoặc thay thế đầy đủ bằng kiểm tra frontend.
+- `pnpm@12.25.1 audit --json` hiện0critical/high,6moderate, tất cả finding dev=true; JSON raw ở2026-12-20-dependency-audit.json. Không có bằng chứng từ audit này rằng request Production đi qua các công cụ dev đó; cũng không coi audit0high là an toàn tuyệt đối.
+- [esbuild advisory](https://github.com/advisories/GHSA-67mh-4wv8-2f99): nhánh esbuild0.18.20 qua @esbuild-kit của drizzle-kit còn cần sửa. Registry hiện drizzle-kit0.31.11 vẫn phụ thuộc @esbuild-kit/esm-loader^2.5.5 dù esbuild trực tiếp^0.25.4, nên chỉ nâng patch cha không loại bỏ nhánh cũ này.
+- [minimatch escape advisory](https://github.com/advisories/GHSA-c859-jr93-m5j4) đã vá11.0.8; [glob ignore advisory](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g) đã vá14.0.6. Registry Jest/jest-runtime mới nhất30.5.2 vẫn dùng glob^13.0.6. Không ép override major chỉ để audit xanh khi chưa có kiểm chứng đầy đủ các công cụ Jest/coverage/Drizzle CLI. Cần đợt nâng parent tương thích hoặc đánh giá override có tests riêng; S03 vẫn mở.
+
+Giữ enab_app hạn chế, TLSverify, API private trong Vercel Services, Auth/role kiểm server. Migration manualfulfilment thêm RLS/policy và functions có search_path cố định/EXECUTE riêng; anon/authenticated vẫn không có USAGE enab. Integration kiểm tự duyệt/số tiền sai/ghi lặp và quyền chứng từ đã qua rollback; không đồng nghĩa mọi quy trình Seller/aftersales/tải/DR/WCAG hoàn tất.

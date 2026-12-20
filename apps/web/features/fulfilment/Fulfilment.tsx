@@ -1,0 +1,810 @@
+"use client";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import type {
+  ManualProof,
+  ManualReviewPage,
+  SellerOrder,
+  SellerOrderPage,
+} from "@enab/shared/fulfilment";
+import {
+  manualProofInput,
+  manualProofDecision,
+  sellerCommand,
+} from "@enab/shared/fulfilment";
+import {
+  currentAccount,
+  sessionChanged,
+  syncAccount,
+} from "@/lib/auth/session";
+import {
+  downloadManualProof,
+  FulfilmentError,
+  fulfilmentRequest,
+  proofFile,
+} from "./api";
+import "./fulfilment.css";
+const money = (v: number) =>
+  v.toLocaleString("vi-VN", { style: "currency", currency: "VND" });
+export const orderNames: Record<string, string> = {
+  pending: "Chờ xác nhận",
+  confirmed: "Đã xác nhận",
+  processing: "Đang chuẩn bị",
+  shipping: "Đang giao",
+  delivered: "Đã giao — chờ đối soát",
+  completed: "Hoàn tất",
+  cancelled: "Đã hủy",
+  failed_delivery: "Giao chưa thành công",
+};
+const date = (v: string) => new Date(v).toLocaleString("vi-VN");
+const errorText = (e: unknown) =>
+  e instanceof Error ? e.message : "Chưa thể tải dữ liệu.";
+function Access({ children }: { children: ReactNode }) {
+  const [identity, setIdentity] = useState(currentAccount()?.id),
+    [error, setError] = useState("");
+  useEffect(() => {
+    let live = true;
+    const changed = () => setIdentity(currentAccount()?.id);
+    window.addEventListener(sessionChanged, changed);
+    void syncAccount()
+      .then((a) => {
+        if (live) {
+          setIdentity(a?.id);
+          if (!a) setError("Đăng nhập để sử dụng nghiệp vụ này.");
+        }
+      })
+      .catch((e) => {
+        if (live) setError(errorText(e));
+      });
+    return () => {
+      live = false;
+      window.removeEventListener(sessionChanged, changed);
+    };
+  }, []);
+  return identity ? (
+    <div key={identity}>{children}</div>
+  ) : (
+    <section className="fl-panel">
+      <h1>Kiểm tra tài khoản</h1>
+      <p role="status">{error || "Đang kiểm tra đăng nhập…"}</p>
+      {error && <a href="/account?view=signin">Đăng nhập</a>}
+    </section>
+  );
+}
+function usePage<T>(path: string) {
+  const [data, setData] = useState<T>(),
+    [error, setError] = useState(""),
+    [status, setStatus] = useState(0),
+    [pulse, setPulse] = useState(0);
+  useEffect(() => {
+    const c = new AbortController();
+    setError("");
+    setData(undefined);
+    void fulfilmentRequest<T>(path, "GET", undefined, c.signal)
+      .then((v) => {
+        if (!c.signal.aborted) setData(v);
+      })
+      .catch((e) => {
+        if (!c.signal.aborted) {
+          setError(errorText(e));
+          setStatus(e instanceof FulfilmentError ? e.status : 0);
+        }
+      });
+    return () => c.abort();
+  }, [path, pulse]);
+  return { data, error, status, reload: () => setPulse((n) => n + 1) };
+}
+export function SellerOrders({
+  shopId,
+  summaryOnly = false,
+}: {
+  shopId: string;
+  summaryOnly?: boolean;
+}) {
+  return (
+    <Access>
+      <SellerOrdersBody
+        key={shopId}
+        shopId={shopId}
+        summaryOnly={summaryOnly}
+      />
+    </Access>
+  );
+}
+function SellerOrdersBody({
+  shopId,
+  summaryOnly,
+}: {
+  shopId: string;
+  summaryOnly: boolean;
+}) {
+  const [offset, setOffset] = useState(0),
+    [selected, setSelected] = useState<string | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, [summaryOnly]);
+  const page = usePage<SellerOrderPage>(
+    "/orders?shopId=" + encodeURIComponent(shopId) + "&offset=" + offset,
+  );
+  const order = page.data?.items.find((o) => o.id === selected);
+  return (
+    <section className="fl-workspace">
+      <div className="fl-heading">
+        <div>
+          <h1 ref={heading} tabIndex={-1}>
+            Đơn hàng của gian hàng
+          </h1>
+          <p>Theo dõi và xử lý đơn được lưu trên hệ thống.</p>
+        </div>
+        <div className="fl-actions">
+          <button className="fl-secondary" onClick={page.reload}>
+            Tải lại
+          </button>
+          <a href="/admin?section=fulfilment">Khu vực đối soát độc lập</a>
+        </div>
+      </div>
+      {page.error ? (
+        <div className="fl-alert" role="alert">
+          {page.status === 403
+            ? "Bạn không có quyền xử lý đơn của gian hàng này."
+            : page.error}
+          <button className="fl-secondary" onClick={page.reload}>
+            Thử lại
+          </button>
+        </div>
+      ) : !page.data ? (
+        <div className="fl-panel" role="status">
+          Đang tải đơn hàng…
+        </div>
+      ) : (
+        <>
+          <div className="fl-summary">
+            {[
+              ["Chờ xác nhận", page.data.summary.pending],
+              ["Đang chuẩn bị", page.data.summary.processing],
+              ["Đang giao", page.data.summary.shipping],
+              ["Đã giao, chưa thu đủ COD", page.data.summary.unpaidDelivered],
+            ].map(([label, value]) => (
+              <article className="fl-panel" key={label}>
+                <span>{label}</span>
+                <strong>{value}</strong>
+              </article>
+            ))}
+          </div>
+          {order ? (
+            <OrderDetail
+              key={order.id + ":" + order.status}
+              order={order}
+              reload={page.reload}
+              back={() => setSelected(null)}
+            />
+          ) : (
+            <div className="fl-panel">
+              <h2>{summaryOnly ? "Đơn hàng gần đây" : "Danh sách đơn hàng"}</h2>
+              {page.data.items.length === 0 ? (
+                <p>
+                  Chưa có đơn hàng trong gian hàng này. Đơn mới sẽ xuất hiện khi
+                  người mua xác nhận đặt hàng.
+                </p>
+              ) : (
+                <ul className="fl-orders">
+                  {(summaryOnly
+                    ? page.data.items.slice(0, 5)
+                    : page.data.items
+                  ).map((o) => (
+                    <li key={o.id}>
+                      <div>
+                        <strong>EN-{o.number}</strong>
+                        <p>
+                          {o.recipient.name} · {date(o.createdAt)}
+                        </p>
+                        <span>{orderNames[o.status] ?? o.status}</span>
+                        <p>
+                          {o.paymentStatus === "succeeded"
+                            ? "Đã đối soát đủ tiền"
+                            : "Chưa xác nhận thu tiền"}
+                        </p>
+                      </div>
+                      <div>
+                        <strong>{money(o.total)}</strong>
+                        <button
+                          className="fl-secondary"
+                          onClick={() => setSelected(o.id)}
+                        >
+                          Xem đơn EN-{o.number}
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!summaryOnly && (
+                <div className="fl-actions">
+                  <button
+                    className="fl-secondary"
+                    disabled={offset === 0}
+                    onClick={() => setOffset((n) => Math.max(0, n - 25))}
+                  >
+                    Trang trước
+                  </button>
+                  <button
+                    className="fl-secondary"
+                    disabled={!page.data.hasMore}
+                    onClick={() => setOffset((n) => n + 25)}
+                  >
+                    Trang sau
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+function OrderDetail({
+  order: o,
+  reload,
+  back,
+}: {
+  order: SellerOrder;
+  reload: () => void;
+  back: () => void;
+}) {
+  const [target, setTarget] = useState(""),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  const pending = useRef<{ signature: string; key: string } | null>(null),
+    working = useRef(false);
+  const detailHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    detailHeading.current?.focus();
+  }, []);
+  const blocked = o.proofs.some((p) => p.status === "submitted");
+  async function run(work: () => Promise<void>) {
+    if (working.current) return;
+    working.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await work();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      working.current = false;
+      setBusy(false);
+    }
+  }
+  async function command(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    await run(async () => {
+      const body = {
+        expectedStatus: o.status,
+        target,
+        reason: String(f.get("reason") ?? "").trim(),
+        carrier: String(f.get("carrier") ?? "").trim(),
+        tracking: String(f.get("tracking") ?? "").trim(),
+      };
+      const signature = JSON.stringify(body);
+      if (pending.current?.signature !== signature)
+        pending.current = { signature, key: crypto.randomUUID() };
+      const v = sellerCommand.safeParse({
+        ...body,
+        requestKey: pending.current!.key,
+      });
+      if (!v.success) throw Error(v.error.issues[0].message);
+      await fulfilmentRequest(
+        "/orders/" + o.id + "/transition",
+        "POST",
+        v.data,
+      );
+      pending.current = null;
+      setTarget("");
+      reload();
+    });
+  }
+  return (
+    <article className="fl-panel">
+      <button className="fl-secondary" onClick={back}>
+        Về danh sách
+      </button>
+      <div className="fl-heading">
+        <h2 ref={detailHeading} tabIndex={-1}>
+          Đơn EN-{o.number}
+        </h2>
+        <strong>{orderNames[o.status] ?? o.status}</strong>
+      </div>
+      <p>
+        {o.recipient.name} · {o.recipient.phone}
+      </p>
+      <p>
+        {o.recipient.address}, {o.recipient.city}
+      </p>
+      <ul className="fl-lines">
+        {o.lines.map((l) => (
+          <li key={l.skuId}>
+            <span>
+              {l.name}
+              {l.variant ? " · " + l.variant : ""} × {l.quantity}
+            </span>
+            <strong>{money(l.unitPrice * l.quantity - l.discount)}</strong>
+          </li>
+        ))}
+      </ul>
+      <dl className="fl-totals">
+        <div>
+          <dt>Tiền hàng</dt>
+          <dd>{money(o.subtotal)}</dd>
+        </div>
+        <div>
+          <dt>Giảm giá</dt>
+          <dd>−{money(o.discount)}</dd>
+        </div>
+        <div>
+          <dt>Vận chuyển</dt>
+          <dd>{money(o.shipping)}</dd>
+        </div>
+        <div>
+          <dt>Thuế/phí bổ sung</dt>
+          <dd>{money(o.extraFees)}</dd>
+        </div>
+        <div>
+          <dt>Tổng đơn</dt>
+          <dd>{money(o.total)}</dd>
+        </div>
+      </dl>
+      <p>
+        {o.paymentStatus === "succeeded"
+          ? "Đã đối soát đủ tiền COD"
+          : "COD chưa được xác nhận thu/đối soát đủ tiền"}
+      </p>
+      {o.shipments.map((p) => (
+        <p key={p.id}>
+          Vận chuyển: {p.carrier} · {p.tracking} ·{" "}
+          {p.status === "delivered"
+            ? "Đã giao"
+            : p.status === "shipping"
+              ? "Đang giao"
+              : p.status}
+        </p>
+      ))}
+      {error && (
+        <p className="fl-alert" role="alert">
+          {error}
+        </p>
+      )}
+      {!target ? (
+        <div className="fl-actions">
+          {o.status === "pending" && (
+            <button onClick={() => setTarget("confirmed")}>Xác nhận đơn</button>
+          )}
+          {o.status === "confirmed" && (
+            <button onClick={() => setTarget("processing")}>
+              Bắt đầu chuẩn bị
+            </button>
+          )}
+          {o.status === "processing" && (
+            <button onClick={() => setTarget("shipping")}>
+              Bàn giao vận chuyển
+            </button>
+          )}
+          {["pending", "confirmed", "processing"].includes(o.status) && (
+            <button
+              className="fl-secondary"
+              onClick={() => setTarget("cancelled")}
+            >
+              Hủy đơn
+            </button>
+          )}
+        </div>
+      ) : (
+        <form className="fl-form" onSubmit={command}>
+          <h3>
+            {target === "cancelled"
+              ? "Xác nhận hủy đơn"
+              : target === "shipping"
+                ? "Thông tin bàn giao"
+                : target === "confirmed"
+                  ? "Xác nhận nhận xử lý đơn"
+                  : "Xác nhận bắt đầu chuẩn bị"}
+          </h3>
+          <p>
+            Đơn EN-{o.number} · {money(o.total)}. Hệ thống kiểm tra lại trạng
+            thái trước khi lưu.
+          </p>
+          {target === "shipping" && (
+            <>
+              <label>
+                Đơn vị vận chuyển
+                <input
+                  name="carrier"
+                  maxLength={100}
+                  required
+                  disabled={busy}
+                />
+              </label>
+              <label>
+                Mã vận đơn / biên bản bàn giao
+                <input
+                  name="tracking"
+                  maxLength={100}
+                  required
+                  disabled={busy}
+                />
+              </label>
+              <p>
+                Bàn giao toàn bộ sản phẩm trong đơn; tồn được trừ tại bước này.
+              </p>
+            </>
+          )}
+          <label>
+            {target === "cancelled" ? "Lý do hủy" : "Ghi chú"}
+            <input
+              name="reason"
+              maxLength={500}
+              required={target === "cancelled"}
+              disabled={busy}
+            />
+          </label>
+          <div className="fl-actions">
+            <button disabled={busy}>
+              {busy ? "Đang lưu…" : "Xác nhận lưu"}
+            </button>
+            <button
+              className="fl-secondary"
+              type="button"
+              disabled={busy}
+              onClick={() => setTarget("")}
+            >
+              Quay lại
+            </button>
+          </div>
+        </form>
+      )}
+      <section>
+        <h3>Chứng từ giao hàng và COD</h3>
+        <p>
+          Gửi chứng từ để người đối soát độc lập kiểm tra. Giao hàng và thu tiền
+          được xác nhận riêng.
+        </p>
+        {o.proofs.map((p) => (
+          <ProofRecord
+            key={p.id}
+            proof={p}
+            download={() => void run(() => downloadManualProof(p.id))}
+            busy={busy}
+          />
+        ))}
+        {["shipping", "delivered"].includes(o.status) && !blocked && (
+          <ProofForm key={o.status} order={o} reload={reload} />
+        )}
+        {blocked && (
+          <p role="status">
+            Chứng từ đang chờ đối soát. Kết quả sẽ xuất hiện khi tải lại đơn.
+          </p>
+        )}
+      </section>
+    </article>
+  );
+}
+function ProofRecord({
+  proof: p,
+  download,
+  busy,
+}: {
+  proof: ManualProof;
+  download: () => void;
+  busy: boolean;
+}) {
+  return (
+    <article className="fl-proof">
+      <strong>
+        {p.kind === "delivery"
+          ? "Chứng từ giao hàng"
+          : "Biên nhận/đối soát COD"}{" "}
+        ·{" "}
+        {p.status === "approved"
+          ? "Đã duyệt"
+          : p.status === "rejected"
+            ? "Cần gửi lại"
+            : "Chờ đối soát"}
+      </strong>
+      <p>
+        {p.reference} · {date(p.occurredAt)}
+        {p.amount !== null ? " · " + money(p.amount) : ""}
+      </p>
+      <p>{p.note}</p>
+      {p.reason && <p>Kết quả: {p.reason}</p>}
+      <button
+        type="button"
+        className="fl-secondary"
+        onClick={download}
+        disabled={busy}
+      >
+        Tải chứng từ {p.fileName}
+      </button>
+    </article>
+  );
+}
+function ProofForm({
+  order: o,
+  reload,
+}: {
+  order: SellerOrder;
+  reload: () => void;
+}) {
+  const kind = o.status === "shipping" ? "delivery" : "cod_receipt";
+  const [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  const lock = useRef(false),
+    pending = useRef<{ signature: string; key: string } | null>(null);
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (lock.current) return;
+    const f = new FormData(e.currentTarget);
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const file = f.get("file");
+      if (!(file instanceof File) || !file.size)
+        throw Error("Chọn tệp chứng từ.");
+      const at = new Date(String(f.get("occurredAt")));
+      if (!Number.isFinite(at.getTime()))
+        throw Error("Nhập thời điểm chứng từ.");
+      const body = {
+        kind,
+        amount: kind === "cod_receipt" ? o.total : null,
+        reference: String(f.get("reference") ?? ""),
+        occurredAt: at.toISOString(),
+        note: String(f.get("note") ?? ""),
+        fileName: file.name,
+        mimeType: file.type,
+        base64: await proofFile(file),
+      };
+      const signature = JSON.stringify(body);
+      if (pending.current?.signature !== signature)
+        pending.current = { signature, key: crypto.randomUUID() };
+      const v = manualProofInput.safeParse({
+        ...body,
+        requestKey: pending.current!.key,
+      });
+      if (!v.success) throw Error(v.error.issues[0].message);
+      await fulfilmentRequest("/orders/" + o.id + "/proofs", "POST", v.data);
+      pending.current = null;
+      reload();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  return (
+    <form className="fl-form" onSubmit={submit}>
+      <h3>
+        {kind === "delivery"
+          ? "Gửi xác nhận giao hàng để đối soát"
+          : "Gửi chứng từ đã nhận/đối soát đủ COD"}
+      </h3>
+      {kind === "cod_receipt" && (
+        <p>
+          Số tiền cần đối soát: <strong>{money(o.total)}</strong>. Chỉ gửi khi
+          có chứng từ nhận đủ tiền, không dùng trạng thái giao hàng thay cho
+          biên nhận tiền.
+        </p>
+      )}
+      <label>
+        Số biên bản / tham chiếu chứng từ
+        <input name="reference" maxLength={150} required disabled={busy} />
+      </label>
+      <label>
+        Thời điểm ghi trên chứng từ
+        <input
+          name="occurredAt"
+          type="datetime-local"
+          required
+          disabled={busy}
+        />
+      </label>
+      <label>
+        Nội dung chứng từ
+        <textarea name="note" maxLength={500} required disabled={busy} />
+      </label>
+      <label>
+        Tệp chứng từ (PDF, PNG, JPEG; tối đa 2 MB)
+        <input
+          name="file"
+          type="file"
+          accept="application/pdf,image/png,image/jpeg"
+          required
+          disabled={busy}
+        />
+      </label>
+      {error && (
+        <p className="fl-alert" role="alert">
+          {error}
+        </p>
+      )}
+      <button disabled={busy}>
+        {busy ? "Đang gửi…" : "Gửi chứng từ để đối soát"}
+      </button>
+    </form>
+  );
+}
+export function ManualFulfilmentReview() {
+  return (
+    <section className="fl-container">
+      <Access>
+        <ReviewBody />
+      </Access>
+    </section>
+  );
+}
+function ReviewBody() {
+  const [offset, setOffset] = useState(0);
+  const page = usePage<ManualReviewPage>("/review?offset=" + offset);
+  return (
+    <section className="fl-workspace">
+      <a href="/account">Tài khoản</a>
+      <div className="fl-heading">
+        <div>
+          <h1>Đối soát giao hàng và COD</h1>
+          <p>
+            Chỉ người có quyền đối soát, độc lập với chủ shop, nhân viên, người
+            mua và người nộp chứng từ mới được duyệt.
+          </p>
+        </div>
+        <button className="fl-secondary" onClick={page.reload}>
+          Tải lại
+        </button>
+      </div>
+      {page.error ? (
+        <div className="fl-alert" role="alert">
+          {page.error}
+          <button className="fl-secondary" onClick={page.reload}>
+            Thử lại
+          </button>
+        </div>
+      ) : !page.data ? (
+        <p role="status">Đang tải hàng chờ đối soát…</p>
+      ) : (
+        <>
+          {!page.data.items.length && (
+            <section className="fl-panel">
+              <h2>Không có chứng từ chờ bạn đối soát</h2>
+              <p>
+                Các chứng từ phù hợp với quyền và tính độc lập của bạn sẽ xuất
+                hiện tại đây.
+              </p>
+            </section>
+          )}
+          {page.data.items.map((p) => (
+            <ReviewItem key={p.id} item={p} reload={page.reload} />
+          ))}
+          <div className="fl-actions">
+            <button
+              className="fl-secondary"
+              disabled={!offset}
+              onClick={() => setOffset((n) => Math.max(0, n - 25))}
+            >
+              Trang trước
+            </button>
+            <button
+              className="fl-secondary"
+              disabled={!page.data.hasMore}
+              onClick={() => setOffset((n) => n + 25)}
+            >
+              Trang sau
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+function ReviewItem({
+  item: p,
+  reload,
+}: {
+  item: ManualReviewPage["items"][number];
+  reload: () => void;
+}) {
+  const [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (lock.current) return;
+    const f = new FormData(e.currentTarget),
+      submitter = (e.nativeEvent as SubmitEvent).submitter;
+    const decision =
+      submitter instanceof HTMLButtonElement ? submitter.value : "";
+    const v = manualProofDecision.safeParse({
+      decision,
+      reason: f.get("reason"),
+    });
+    if (!v.success) {
+      setError(v.error.issues[0].message);
+      return;
+    }
+    if (decision === "approved" && f.get("checked") !== "on") {
+      setError("Xác nhận bạn đã kiểm tra chứng từ và tính độc lập.");
+      return;
+    }
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await fulfilmentRequest("/proofs/" + p.id + "/decision", "POST", v.data);
+      reload();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  return (
+    <article className="fl-panel">
+      <h2>
+        EN-{p.orderNumber} · {p.shopName}
+      </h2>
+      <p>
+        {orderNames[p.orderStatus] ?? p.orderStatus} · Tổng đơn {money(p.total)}
+      </p>
+      <ProofRecord
+        proof={p}
+        busy={busy}
+        download={() => {
+          if (lock.current) return;
+          lock.current = true;
+          setBusy(true);
+          setError("");
+          void downloadManualProof(p.id)
+            .catch((e) => setError(errorText(e)))
+            .finally(() => {
+              lock.current = false;
+              setBusy(false);
+            });
+        }}
+      />
+      <form className="fl-form" onSubmit={submit}>
+        <label>
+          Lý do/kết quả đối soát
+          <textarea name="reason" maxLength={500} required disabled={busy} />
+        </label>
+        <label className="fl-check">
+          <input type="checkbox" name="checked" disabled={busy} />
+          Tôi đã kiểm tra chứng từ và độc lập với giao dịch này.
+        </label>
+        <p>
+          {p.kind === "delivery"
+            ? "Duyệt sẽ xác nhận đã giao, chưa xác nhận thu tiền COD."
+            : "Duyệt sẽ xác nhận đã đối soát đủ tiền COD và hoàn tất đơn."}
+        </p>
+        {error && (
+          <p className="fl-alert" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="fl-actions">
+          <button value="approved" disabled={busy}>
+            Duyệt chứng từ
+          </button>
+          <button className="fl-secondary" value="rejected" disabled={busy}>
+            Từ chối, yêu cầu gửi lại
+          </button>
+        </div>
+      </form>
+    </article>
+  );
+}

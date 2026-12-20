@@ -1,5 +1,13 @@
 const uuid = "[0-9a-fA-F-]{36}";
 const routes: [string, RegExp, boolean][] = [
+  ["GET", /^fulfilment\/(orders|review)$/, false],
+  [
+    "POST",
+    new RegExp(`^fulfilment/orders/${uuid}/(transition|proofs)$`),
+    false,
+  ],
+  ["POST", new RegExp(`^fulfilment/proofs/${uuid}/decision$`), false],
+  ["GET", new RegExp(`^fulfilment/proofs/${uuid}/file$`), false],
   ["GET", /^commerce\/(cart|orders)$/, false],
   ["POST", /^commerce\/(cart\/(items|price)|quotes|checkouts)$/, false],
   ["PATCH", new RegExp(`^commerce/cart/items/${uuid}$`), false],
@@ -156,7 +164,8 @@ export async function proxyBackend(
     const type = result.headers.get("content-type") ?? "";
     const isEvidenceDownload =
       request.method === "GET" &&
-      new RegExp(`^verification/evidence/${uuid}$`).test(route);
+      (new RegExp(`^verification/evidence/${uuid}$`).test(route) ||
+        new RegExp(`^fulfilment/proofs/${uuid}/file$`).test(route));
     const isJson = /^application\/json(;|$)/i.test(type);
     const isEvidenceMime = /^(application\/pdf|image\/(jpeg|png))(;|$)/i.test(
       type,

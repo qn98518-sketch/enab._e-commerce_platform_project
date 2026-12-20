@@ -26,6 +26,7 @@ import { resolveShop } from "@/features/catalog/shops";
 import EmptyState from "@/features/marketplace/EmptyState";
 import { Heading, type Go } from "./PortalUI";
 import { InboxError, inboxRequest } from "./inbox-api";
+import { inboxCache } from "./inbox-cache";
 import "./inbox.css";
 
 const replies = [
@@ -52,7 +53,7 @@ const mergeMessages = (old: InboxMessage[], next: InboxMessage[]) =>
 // Short polling works on Vercel serverless without a persistent Socket.IO server.
 // Stop background requests while hidden; never persist private inbox state locally.
 function usePolling<T>(
-  load: () => Promise<T>,
+  load: (signal: AbortSignal) => Promise<T>,
   key: string,
   merge?: (old: T, next: T) => T,
 ) {
@@ -65,64 +66,132 @@ function usePolling<T>(
     data?: T;
     error: string;
     loading: boolean;
-  }>({ key, error: "", loading: true });
+  }>(() => ({
+    key,
+    data: inboxCache.get<T>(key),
+    error: "",
+    loading: Boolean(key),
+  }));
   const [attempt, retry] = useState(0);
   useEffect(() => {
     let live = true,
-      busy = false;
+      busy = false,
+      failures = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const controller = new AbortController();
     async function tick() {
       if (!key || busy || document.hidden) return;
       busy = true;
       try {
-        const next = await loader.current();
-        if (live)
-          setState((old) => ({
-            key,
-            data:
+        const ticket = inboxCache.generation;
+        const next = await loader.current(controller.signal);
+        failures = 0;
+        if (live && ticket === inboxCache.generation)
+          setState((old) => {
+            const data =
               old.key === key && old.data && reducer.current
                 ? reducer.current(old.data, next)
-                : next,
-            error: "",
-            loading: false,
-          }));
+                : next;
+            inboxCache.set(key, data, ticket);
+            return {
+              key,
+              data,
+              error: "",
+              loading: false,
+            };
+          });
       } catch (e) {
+        if (controller.signal.aborted) return;
+        failures++;
+        if (e instanceof InboxError && [401, 403, 404].includes(e.status))
+          inboxCache.delete(key);
         if (live)
           setState((old) => ({
             key,
             data:
-              old.key === key &&
-              !(e instanceof InboxError && [401, 403, 404].includes(e.status))
-                ? old.data
-                : undefined,
+              e instanceof InboxError && [401, 403, 404].includes(e.status)
+                ? undefined
+                : old.key === key
+                  ? old.data
+                  : inboxCache.get<T>(key),
             error: errorText(e),
             loading: false,
           }));
       } finally {
         busy = false;
+        if (live)
+          timer = setTimeout(
+            () => void tick(),
+            Math.min(10_000 * 2 ** failures, 60_000),
+          );
       }
     }
     void tick();
-    const interval = setInterval(() => void tick(), 10000);
-    const focus = () => void tick();
+    const focus = () => {
+      if (!document.hidden) {
+        clearTimeout(timer);
+        void tick();
+      }
+    };
     window.addEventListener("focus", focus);
     document.addEventListener("visibilitychange", focus);
     return () => {
       live = false;
-      clearInterval(interval);
+      controller.abort();
+      clearTimeout(timer);
       window.removeEventListener("focus", focus);
       document.removeEventListener("visibilitychange", focus);
     };
   }, [key, attempt]);
   return {
-    data: state.key === key ? state.data : undefined,
+    data: key
+      ? state.key === key
+        ? state.data
+        : inboxCache.get<T>(key)
+      : undefined,
     error: state.key === key ? state.error : "",
-    loading: state.key !== key || state.loading,
-    reload: () => retry((v) => v + 1),
+    loading: Boolean(key) && (state.key !== key || state.loading),
+    reload: () => {
+      setState((old) => ({ ...old, error: "", loading: true }));
+      retry((v) => v + 1);
+    },
     update: (change: (old: T) => T) =>
-      setState((old) =>
-        old.key === key && old.data ? { ...old, data: change(old.data) } : old,
-      ),
+      setState((old) => {
+        const previous = old.key === key ? old.data : inboxCache.get<T>(key);
+        if (!previous) return old;
+        const data = change(previous);
+        inboxCache.set(key, data);
+        return { ...old, key, data };
+      }),
   };
+}
+
+function InboxSkeleton() {
+  return (
+    <section
+      className="pt-card pt-inbox pt-inbox-loading"
+      role="status"
+      aria-label="Đang tải tin nhắn"
+    >
+      <span className="pt-sr-only">Đang tải tin nhắn…</span>
+      <div className="pt-loading-sidebar" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="pt-loading-thread">
+            <span />
+            <div>
+              <i />
+              <i />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="pt-loading-chat" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+    </section>
+  );
 }
 
 export default function Inbox(props: {
@@ -130,9 +199,12 @@ export default function Inbox(props: {
   products: Product[];
   params: URLSearchParams;
 }) {
-  const [identity, setIdentity] = useState<string | null | undefined>(
-    undefined,
-  );
+  const [identity, setIdentity] = useState<string | null | undefined>(() => {
+    const verified = currentAccount();
+    return verified && Date.parse(verified.expiresAt) > Date.now()
+      ? verified.id
+      : undefined;
+  });
   const [error, setError] = useState("");
   const [attempt, retry] = useState(0);
   useEffect(() => {
@@ -171,7 +243,16 @@ export default function Inbox(props: {
       />
     );
   if (identity === undefined)
-    return <p role="status">Đang kiểm tra đăng nhập…</p>;
+    return (
+      <>
+        <Heading
+          title="Tin nhắn"
+          description="Trao đổi trực tiếp với gian hàng của bạn."
+          go={props.go}
+        />
+        <InboxSkeleton />
+      </>
+    );
   return (
     <EmptyState
       title="Đăng nhập để xem tin nhắn và thông báo"
@@ -233,13 +314,22 @@ function CloudInbox({
   activeRef.current = active;
   const composer = useRef<HTMLInputElement>(null),
     log = useRef<HTMLDivElement>(null);
-  const req = <T,>(path: string, method = "GET", body?: unknown) =>
-    inboxRequest<T>(accountId, path, method, body);
+  const req = <T,>(
+    path: string,
+    method = "GET",
+    body?: unknown,
+    signal?: AbortSignal,
+  ) => inboxRequest<T>(accountId, path, method, body, signal);
   const threads = usePolling(
-    async () => {
+    async (signal) => {
       const chunks = await Promise.all(
         Array.from({ length: pages }, (_, n) =>
-          req<ConversationPage>(`/conversations?offset=${n * 50}`),
+          req<ConversationPage>(
+            `/conversations?offset=${n * 50}`,
+            "GET",
+            undefined,
+            signal,
+          ),
         ),
       );
       const seen = new Set<string>();
@@ -254,10 +344,15 @@ function CloudInbox({
     accountId + ":threads:" + pages,
   );
   const notices = usePolling(
-    async () => {
+    async (signal) => {
       const chunks = await Promise.all(
         Array.from({ length: noticePages }, (_, n) =>
-          req<NoticePage>(`/notifications?offset=${n * 50}`),
+          req<NoticePage>(
+            `/notifications?offset=${n * 50}`,
+            "GET",
+            undefined,
+            signal,
+          ),
         ),
       );
       const seen = new Set<string>();
@@ -273,8 +368,14 @@ function CloudInbox({
     accountId + ":notices:" + noticePages,
   );
   const history = usePolling(
-    () => req<MessageHistory>(`/conversations/${active}/messages`),
-    active ? accountId + ":" + active : "",
+    (signal) =>
+      req<MessageHistory>(
+        `/conversations/${active}/messages`,
+        "GET",
+        undefined,
+        signal,
+      ),
+    active && !notifications ? accountId + ":" + active : "",
     (old, next) => {
       const previous = old.items.at(-1)?.sequence ?? 0;
       // If a burst exceeds one page, keep a contiguous latest window and let
@@ -289,6 +390,7 @@ function CloudInbox({
     },
   );
   const chat = history.data?.conversation;
+  const selectedThread = threads.data?.items.find((item) => item.id === active);
   const unread = notices.data?.unread ?? 0;
   const lastSequence = history.data?.items.at(-1)?.sequence ?? 0;
 
@@ -423,13 +525,21 @@ function CloudInbox({
     setSending(true);
     setActionError("");
     try {
-      await req(`/conversations/${id}/messages`, "POST", {
-        body,
-        clientKey: pending.current.key,
-      });
+      const sent = await req<InboxMessage>(
+        `/conversations/${id}/messages`,
+        "POST",
+        {
+          body,
+          clientKey: pending.current.key,
+        },
+      );
       pending.current = null;
       if (activeRef.current === id) {
         setDraft("");
+        history.update((old) => ({
+          ...old,
+          items: mergeMessages(old.items, [sent]),
+        }));
         history.reload();
         composer.current?.focus();
       }
@@ -557,9 +667,11 @@ function CloudInbox({
               className="pt-notice"
               key={n.id}
               disabled={reading}
-              onClick={async () => {
-                await readNotices(n.id);
+              onClick={() => {
                 if (n.conversationId) select(n.conversationId);
+                else if (n.orderId)
+                  go(n.seller ? "/seller?section=orders" : "/orders");
+                void readNotices(n.id);
               }}
             >
               <span className="pt-icon-tile">
@@ -617,12 +729,11 @@ function CloudInbox({
             />
           )}
           {opening && <p role="status">Đang mở cuộc trò chuyện…</p>}
-          {!threads.data && !threads.error && (
-            <p role="status">Đang tải hội thoại…</p>
-          )}
-          {openNotice &&
-          !active &&
-          threads.data?.items.length === 0 ? null : threads.data?.items
+          {!threads.data && !threads.error ? (
+            <InboxSkeleton />
+          ) : openNotice &&
+            !active &&
+            threads.data?.items.length === 0 ? null : threads.data?.items
               .length === 0 &&
             !active &&
             !opening &&
@@ -716,10 +827,15 @@ function CloudInbox({
                     <ArrowLeft size={20} />
                   </button>
                   <span className="pt-avatar pt-mint" aria-hidden="true">
-                    {chat?.name.charAt(0).toUpperCase() ?? ""}
+                    {(chat ?? selectedThread)?.name.charAt(0).toUpperCase() ??
+                      ""}
                   </span>
                   <div>
-                    <h2>{chat?.name ?? "Chọn cuộc trò chuyện"}</h2>
+                    <h2>
+                      {chat?.name ??
+                        selectedThread?.name ??
+                        "Chọn cuộc trò chuyện"}
+                    </h2>
                     {chat && (
                       <small>
                         <Store size={14} />

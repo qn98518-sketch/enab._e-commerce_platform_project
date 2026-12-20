@@ -18,6 +18,10 @@
     "./verification": {
       "types": "./dist/verification-contracts.d.ts",
       "default": "./dist/verification-contracts.js"
+    },
+    "./fulfilment": {
+      "types": "./dist/fulfilment-contracts.d.ts",
+      "default": "./dist/fulfilment-contracts.js"
     }
   },
   "scripts": {

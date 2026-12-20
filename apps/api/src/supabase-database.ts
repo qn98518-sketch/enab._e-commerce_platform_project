@@ -53,18 +53,23 @@ export function supabaseDatabaseOptions(
   if (!admin && /^(postgres|supabase_admin|enab_owner)(\.|$)/i.test(user))
     throw new Error("Use a dedicated Supabase runtime role");
   url.search = "";
+  const serverless = !admin && env.VERCEL === "1";
+  // Serverless instances can freeze with idle session connections still held.
+  // The active API uses unnamed queries + explicit transactions/SET LOCAL only.
+  // Reuse the same hosted pooler, role and verified TLS in transaction mode.
+  if (serverless && pooler) url.port = "6543";
   return {
     connectionString: url.toString(),
     ssl: {
       rejectUnauthorized: true,
       ...(env.DATABASE_CA ? { ca: env.DATABASE_CA.replace(/\\n/g, "\n") } : {}),
     },
-    max: 5,
-    min: 1,
+    max: serverless ? 2 : 5,
+    min: serverless ? 0 : 1,
     keepAlive: true,
     keepAliveInitialDelayMillis: 10000,
     connectionTimeoutMillis: 20000,
-    idleTimeoutMillis: 60000,
+    idleTimeoutMillis: serverless ? 10000 : 60000,
     application_name: "enab-api",
   };
 }

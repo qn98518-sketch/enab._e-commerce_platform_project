@@ -7,8 +7,8 @@
     "test:commerce:http": "tsx scripts/commerce-http.test.ts",
     "test:commerce:stock": "tsx scripts/commerce-stock-lock.test.ts",
     "dev": "pnpm --filter @enab/shared build && tsx watch src/main.ts",
-    "build": "pnpm --filter @enab/shared build && tsc -p tsconfig.json && node scripts/stage-shared.mjs",
-    "check": "pnpm --filter @enab/shared build && tsc --noEmit",
+    "build": "pnpm --filter @enab/shared build && tsc -p tsconfig.build.json && node scripts/stage-shared.mjs",
+    "check": "pnpm --filter @enab/shared build && tsc --noEmit -p tsconfig.build.json",
     "start": "node dist/src/main.js",
     "db:check": "tsx scripts/database.ts check",
     "db:install": "tsx scripts/database.ts install",
@@ -28,7 +28,10 @@
     "lint": "eslint src test",
     "format": "prettier --write src test *.ts *.mjs",
     "test": "jest --runInBand",
-    "test:db": "tsx scripts/database.ts check"
+    "test:db": "tsx scripts/database.ts check",
+    "test:fulfilment": "tsx --test scripts/fulfilment.test.ts ../web/lib/backend/fulfilment-proxy.test.ts",
+    "test:fulfilment:cloud": "tsx scripts/fulfilment-cloud.test.ts",
+    "notifications:worker": "tsx scripts/dispatch-order-notifications.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

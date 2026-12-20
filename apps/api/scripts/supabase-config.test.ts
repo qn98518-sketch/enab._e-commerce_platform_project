@@ -74,3 +74,26 @@ test("all local/private/unrelated hosts are rejected before constructing a pool"
   assert.throws(() => localPool(), /retired/);
   assert.throws(() => phase1Pool(), /retired/);
 });
+
+test("Vercel uses transaction pooling with a bounded per-instance pool while admin/session clients stay unchanged", () => {
+  const options = supabaseDatabaseOptions({ ...env, VERCEL: "1" });
+  const before = new URL(env.DATABASE_URL);
+  const after = new URL(String(options.connectionString));
+  assert.equal(after.port, "6543");
+  assert.equal(after.hostname, before.hostname);
+  assert.equal(after.username, before.username);
+  assert.equal(after.password, before.password);
+  assert.deepEqual(options.ssl, { rejectUnauthorized: true });
+  assert.equal(options.max, 2);
+  assert.equal(options.min, 0);
+  assert.equal(options.idleTimeoutMillis, 10000);
+  const admin = supabaseDatabaseOptions(
+    { ...env, VERCEL: "1", DATABASE_ADMIN_URL: env.DATABASE_URL },
+    true,
+  );
+  assert.equal(new URL(String(admin.connectionString)).port, "5432");
+  assert.equal(
+    new URL(String(supabaseDatabaseOptions(env).connectionString)).port,
+    "5432",
+  );
+});

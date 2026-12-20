@@ -15,13 +15,14 @@ export async function requireAuthDatabase(pool: Pick<Pool, "query">) {
 }
 export async function requireRuntimeDatabase(pool: Pick<Pool, "query">) {
   await requireAuthDatabase(pool);
+  await requireFulfilmentDatabase(pool);
   const result =
     await pool.query(`WITH required(table_name,column_name) AS (VALUES
     ('account','phone_e164'),('account','preferences'),('address','is_default'),
     ('payment_method','removed_at'),('notification_preference','enabled'),
     ('claim','public_summary'),('claim','assigned_to'),('ticket','target_type'),
     ('ticket','target_id'),('verification_evidence','body'),
-    ('checkout_quote','snapshot'),('sales_order','checkout_quote_id'))
+    ('checkout_quote','snapshot'),('sales_order','checkout_quote_id'),('manual_order_proof','body'))
     SELECT r.* FROM required r WHERE NOT EXISTS(SELECT FROM information_schema.columns c
      WHERE c.table_schema='enab' AND c.table_name=r.table_name AND c.column_name=r.column_name)`);
   if (result.rows.length)
@@ -41,4 +42,22 @@ export async function requireRuntimeDatabase(pool: Pick<Pool, "query">) {
     throw new Error(
       "Business database is not ready. Apply the checkout runtime grants before starting the API.",
     );
+}
+
+export async function requireFulfilmentDatabase(pool: Pick<Pool, "query">) {
+  const result = await pool.query(`WITH required(signature) AS (VALUES
+ ('enab.command_seller_order(uuid,text,text,text,text,text,uuid)'),
+ ('enab.submit_manual_order_proof(uuid,uuid,text,bigint,text,timestamp with time zone,text,text,text,bytea)'),
+ ('enab.decide_manual_order_proof(uuid,text,text)'),('enab.can_review_manual_order(uuid,uuid)'),
+ ('enab.dispatch_order_notifications(integer)'),('enab.tag_order_notifications(uuid)'))
+ SELECT signature FROM required WHERE to_regprocedure(signature) IS NULL OR NOT coalesce(has_function_privilege(current_user,to_regprocedure(signature),'EXECUTE'),false)`);
+  if (result.rows.length)
+    throw Error("Manual fulfilment database functions/grants are not ready.");
+  const grants =
+    await pool.query(`SELECT 'manual fulfilment read grants' AS missing WHERE
+    NOT coalesce(has_table_privilege(current_user,to_regclass('enab.manual_order_proof'),'SELECT'),false)
+    OR EXISTS(SELECT FROM (VALUES ('id'),('order_id'),('carrier'),('tracking_no'),('status')) c(name)
+      WHERE NOT has_column_privilege(current_user,'enab.shipment',c.name,'SELECT'))`);
+  if (grants.rows.length)
+    throw Error("Manual fulfilment read grants are not ready.");
 }

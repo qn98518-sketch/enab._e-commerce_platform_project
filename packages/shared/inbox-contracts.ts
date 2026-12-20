@@ -80,6 +80,8 @@ export type InboxNotice = {
   createdAt: string;
   readAt: string | null;
   conversationId: string | null;
+  orderId?: string | null;
+  seller?: boolean;
 };
 export type ConversationPage = { items: Conversation[]; hasMore: boolean };
 export type MessageHistory = {

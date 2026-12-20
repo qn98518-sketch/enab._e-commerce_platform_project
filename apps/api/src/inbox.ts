@@ -118,7 +118,9 @@ export function notice(row: {
 }): InboxNotice {
   let title = "Thông báo",
     body = row.body,
-    conversationId: string | null = null;
+    conversationId: string | null = null,
+    orderId: string | null = null,
+    seller = false;
   try {
     const data: unknown = JSON.parse(row.body);
     if (
@@ -132,6 +134,32 @@ export function notice(row: {
       title = "Bạn có tin nhắn mới";
       body = "Có cập nhật trong cuộc trò chuyện của bạn.";
       conversationId = String(data.conversationId);
+    } else if (
+      data &&
+      typeof data === "object" &&
+      "kind" in data &&
+      data.kind === "order" &&
+      "orderId" in data &&
+      inboxId.safeParse(data.orderId).success &&
+      "status" in data &&
+      typeof data.status === "string"
+    ) {
+      const names: Record<string, string> = {
+        created: "Đơn hàng mới",
+        confirmed: "Đơn đã được xác nhận",
+        processing: "Đơn đang được chuẩn bị",
+        shipping: "Đơn đã bàn giao vận chuyển",
+        delivered: "Đơn đã giao, chờ đối soát COD",
+        completed: "Đơn đã đối soát và hoàn tất",
+        cancelled: "Đơn hàng đã hủy",
+      };
+      orderId = String(data.orderId);
+      seller = "seller" in data && data.seller === true;
+      title = names[data.status] ?? "Cập nhật đơn hàng";
+      body =
+        "orderNumber" in data && typeof data.orderNumber === "string"
+          ? "Mã đơn EN-" + data.orderNumber
+          : "Có cập nhật trạng thái đơn hàng của bạn.";
     }
   } catch {
     /* Existing plain-text notifications remain readable. */
@@ -143,6 +171,8 @@ export function notice(row: {
     createdAt: row.createdAt,
     readAt: row.readAt,
     conversationId,
+    orderId,
+    seller,
   };
 }
 
@@ -376,6 +406,7 @@ export class InboxService {
   async notices(actor: string, input: unknown) {
     const p = validate(inboxPage, input);
     return this.tx(actor, async (c) => {
+      await c.query("SELECT enab.dispatch_order_notifications(10)");
       const snapshot = String(
         (
           await c.query(

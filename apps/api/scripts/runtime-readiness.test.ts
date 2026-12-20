@@ -7,7 +7,10 @@ import {
 } from "../src/runtime-readiness";
 test("startup fails closed when Auth database functions are missing or inaccessible", async () => {
   const fake = (rows: unknown[]) =>
-    ({ query: async () => ({ rows }) }) as unknown as Pick<Pool, "query">;
+    ({ query: async (sql: string) => ({ rows }) }) as unknown as Pick<
+      Pool,
+      "query"
+    >;
   await assert.rejects(
     () =>
       requireAuthDatabase(
@@ -18,13 +21,11 @@ test("startup fails closed when Auth database functions are missing or inaccessi
   await assert.doesNotReject(() => requireAuthDatabase(fake([])));
 });
 test("business readiness rejects missing account/verification extensions after Auth is ready", async () => {
-  let calls = 0;
   const pool = {
-    query: async () => ({
-      rows:
-        ++calls === 2
-          ? [{ table_name: "claim", column_name: "assigned_to" }]
-          : [],
+    query: async (sql: string) => ({
+      rows: sql.includes("information_schema.columns")
+        ? [{ table_name: "claim", column_name: "assigned_to" }]
+        : [],
     }),
   } as unknown as Pick<Pool, "query">;
   await assert.rejects(
@@ -53,4 +54,18 @@ test("commerce readiness rejects missing private runtime dependencies", async ()
   assert.ok(preflight.includes("enab.can_assist_cart(uuid,uuid)"));
   assert.ok(preflight.includes("enab.cart_invite"));
   assert.ok(preflight.includes("enab.payment"));
+});
+
+test("manual fulfilment readiness fails closed when command/review/dispatcher functions are missing", async () => {
+  const pool = {
+    query: async (sql: string) => ({
+      rows: sql.includes("command_seller_order")
+        ? [{ signature: "enab.command_seller_order" }]
+        : [],
+    }),
+  } as unknown as Pick<Pool, "query">;
+  await assert.rejects(
+    () => requireRuntimeDatabase(pool),
+    /Manual fulfilment database/,
+  );
 });

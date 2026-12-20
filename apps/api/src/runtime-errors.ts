@@ -40,7 +40,7 @@ export function requestFailure(error: unknown): {
         "57P03",
       ].includes(value.code ?? "") ||
       /^08[A-Z0-9]{3}$/.test(value.code ?? "") ||
-      /connection (terminated|timeout)|timeout exceeded when trying to connect/i.test(
+      /connection (terminated|timeout)|timeout exceeded when trying to connect|MaxClientsInSessionMode|max clients reached|remaining connection slots/i.test(
         value.message ?? "",
       )
     )

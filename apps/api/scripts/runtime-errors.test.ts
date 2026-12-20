@@ -39,6 +39,13 @@ test("database DNS, connection and pool failures return safe retryable 503", () 
     requestFailure(new Error("timeout exceeded when trying to connect")).status,
     503,
   );
+  assert.equal(
+    requestFailure({
+      code: "XX000",
+      message: "MaxClientsInSessionMode: max clients reached",
+    }).status,
+    503,
+  );
 });
 test("unexpected failures never expose SQL, parameters or credentials", () => {
   const result = requestFailure(new Error("PRIVATE credential"));

@@ -1,0 +1,36 @@
+{
+  "deployment": "dpl_5cUeH6pXXDxq98jEj8PRprsii8Qq",
+  "origin": "https://enab-e-commerce-platform.vercel.app",
+  "cases": [
+    {
+      "case": "real owner orders and cancelled EN-7",
+      "status": 200,
+      "readOnly": true
+    },
+    {
+      "case": "real independent reviewer empty queue",
+      "status": 200,
+      "mainLandmarks": 1
+    },
+    {
+      "case": "seller existing two-message history",
+      "bubbles": 2
+    },
+    {
+      "case": "reviewer existing two-message history",
+      "bubbles": 2
+    },
+    {
+      "case": "owner without review permission denied",
+      "status": 403
+    },
+    {
+      "case": "financial reviewer cannot read unrelated chat",
+      "status": 404,
+      "privateBubbles": 0
+    }
+  ],
+  "businessWrites": 0,
+  "pageErrors": [],
+  "manualPaymentCommitTest": false
+}

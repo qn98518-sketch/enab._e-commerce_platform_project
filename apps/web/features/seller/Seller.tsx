@@ -34,9 +34,9 @@ import type { Product } from "@/features/catalog/model";
 import { initial } from "@/features/catalog/model";
 
 import "./seller.css";
+import { SellerOrders } from "@/features/fulfilment/Fulfilment";
 import SellerWorkspace, {
   sellerWorkspaces,
-  SellerDelivery,
   SellerHelpRequest,
   type SellerWorkspaceId,
 } from "./SellerWorkspace";
@@ -90,7 +90,6 @@ type CheckoutOrder = {
 
 const DRAFT_KEY = "enab:seller:draft";
 const GRANT_KEY = "enab:seller:grant";
-const ORDERS_KEY = "enab:seller:orders";
 const PRODUCTS_KEY = "enab:seller:products";
 const DETAILS_KEY = "enab:seller:product-details";
 type ProductDetails = Record<
@@ -110,40 +109,6 @@ const categories = [
 ];
 const steps = ["Thông tin cơ bản", "Hình ảnh", "Giá & tồn kho", "Xem trước"];
 const orderStatuses: Status[] = ["Chờ xác nhận", "Đang chuẩn bị", "Hoàn tất"];
-const initialOrders: Order[] = [
-  {
-    id: "EN-1042",
-    customer: "Nguyễn Minh Anh",
-    product: "Túi cói đan thủ công",
-    price: 285000,
-    date: "15/12/2026",
-    status: "Chờ xác nhận",
-  },
-  {
-    id: "EN-1041",
-    customer: "Trần Gia Hân",
-    product: "Giỏ lục bình tự nhiên",
-    price: 180000,
-    date: "14/12/2026",
-    status: "Chờ xác nhận",
-  },
-  {
-    id: "EN-1039",
-    customer: "Lê Hoàng Nam",
-    product: "Bộ lót ly thủ công",
-    price: 120000,
-    date: "13/12/2026",
-    status: "Đang chuẩn bị",
-  },
-  {
-    id: "EN-1036",
-    customer: "Đỗ Phương Linh",
-    product: "Khay gỗ dáng tròn",
-    price: 265000,
-    date: "12/12/2026",
-    status: "Hoàn tất",
-  },
-];
 
 const nav = [
   { id: "overview", label: "Tổng quan", icon: LayoutDashboard },
@@ -162,38 +127,17 @@ const dateTime = new Intl.DateTimeFormat("vi-VN", {
   timeStyle: "short",
   timeZone: "Asia/Ho_Chi_Minh",
 });
-const dateOnly = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
+const dateOnly = new Intl.DateTimeFormat("vi-VN", {
+  dateStyle: "short",
+  timeZone: "Asia/Ho_Chi_Minh",
+});
 
 import { readLocal as read, tryWrite as save } from "@/lib/storage/demoStore";
 function belongsToShop(
   item: { shopId?: string; shop: string },
   shopId: string,
 ) {
-  return item.shopId
-    ? item.shopId === shopId
-    : false;
-}
-
-function sellerOrders(shopId: string) {
-  const existing = read(ORDERS_KEY, initialOrders);
-  const savedIds = new Set(existing.map((order) => order.id));
-  const recent = read<CheckoutOrder[]>("enab.orders", []).flatMap((order) => {
-    const items = order.items.filter((item) => belongsToShop(item, shopId));
-    if (!items.length || savedIds.has(order.id)) return [];
-    return [
-      {
-        id: order.id,
-        customer: "Khách Marketplace",
-        product: items
-          .map((item) => `${item.name} × ${item.quantity}`)
-          .join(", "),
-        price: items.reduce((sum, item) => sum + item.price * item.quantity, 0),
-        date: dateOnly.format(new Date(order.createdAt)),
-        status: "Chờ xác nhận" as const,
-      },
-    ];
-  });
-  return [...recent, ...existing];
+  return item.shopId ? item.shopId === shopId : false;
 }
 
 function newDraft(): Draft {
@@ -320,12 +264,11 @@ export default function Seller({
   );
   const [draft, setDraft] = useState<Draft | null>(null);
   const [editing, setEditing] = useState(false);
-  const [orders, setOrders] = useState(initialOrders);
+  const orders: Order[] = []; // Legacy non-order workspaces receive no fabricated order data.
   const [products, setProducts] = useState<Product[]>(() =>
     initial.filter((product) => belongsToShop(product, shopId)),
   );
   const [productDetails, setProductDetails] = useState<ProductDetails>({});
-  const [orderFilter, setOrderFilter] = useState<Status | "all">("all");
   const [selectedOrder, setSelectedOrder] = useState("");
   const [grant, setGrant] = useState<Grant | null>(null);
   const [helperMode, setHelperMode] = useState(false);
@@ -346,7 +289,7 @@ export default function Seller({
     const load = () => {
       setDraft(read<Draft | null>(DRAFT_KEY, null));
       setGrant(liveGrant(read<Grant | null>(GRANT_KEY, null)));
-      setOrders(sellerOrders(shopId));
+      // Orders are fetched from Supabase by SellerOrders; never import local demo orders.
       setProducts(
         read(PRODUCTS_KEY, initial).filter((product) =>
           belongsToShop(product, shopId),
@@ -377,19 +320,11 @@ export default function Seller({
     return () => window.clearTimeout(timer);
   }, [grant]);
 
-  const pendingCount = orders.filter(
-    (order) => order.status === "Chờ xác nhận",
-  ).length;
-  const activeOrder = orders.find((order) => order.id === selectedOrder);
   const helperAccess =
     grant?.status === "active" && grant.draftId === draft?.id;
   const readonly = helperMode && (!helperAccess || !grant?.canEdit);
   const currentStep = helperMode ? helperStep : (draft?.step ?? 0);
   const sectionName = nav.find((item) => item.id === section)?.label;
-  const filteredOrders =
-    orderFilter === "all"
-      ? orders
-      : orders.filter((order) => order.status === orderFilter);
 
   function open(next: Section, order = "") {
     moveFocus.current = next !== section || editing || order !== selectedOrder;
@@ -673,22 +608,6 @@ export default function Seller({
       setNotice("Người hỗ trợ đã chấp nhận lời mời.");
   }
 
-  function actionOrder(order: Order) {
-    const status =
-      order.status === "Chờ xác nhận" ? "Đang chuẩn bị" : "Hoàn tất";
-    const next: Order[] = sellerOrders(shopId).map((item) =>
-      item.id === order.id ? { ...item, status } : item,
-    );
-    if (!save(ORDERS_KEY, next)) {
-      setError("Không thể lưu thay đổi đơn hàng. Hãy thử lại.");
-      return;
-    }
-    setOrders(next);
-    setNotice(
-      status === "Hoàn tất" ? "Đã hoàn tất đơn hàng." : "Đã xác nhận đơn hàng.",
-    );
-  }
-
   function toggleSimple() {
     setSimple(!simple);
     save("enab:seller:simple", !simple);
@@ -804,182 +723,7 @@ export default function Seller({
           )}
 
           {section === "overview" && (
-            <>
-              <div className="seller-heading">
-                <div>
-                  <h1 ref={heading} tabIndex={-1}>
-                    Tổng quan gian hàng
-                  </h1>
-                  <p>Theo dõi đơn hàng, sản phẩm và công việc cần xử lý.</p>
-                </div>
-                <button
-                  className="seller-button seller-primary"
-                  type="button"
-                  onClick={openDraft}
-                >
-                  <Plus size={20} /> Đăng sản phẩm
-                </button>
-              </div>
-              <div className="seller-metrics">
-                <article>
-                  <span className="seller-metric-icon">
-                    <ClipboardList size={21} />
-                  </span>
-                  <span className="seller-metric-label">Đơn cần xác nhận</span>
-                  <strong>{pendingCount}</strong>
-                  <button
-                    className="seller-text-button"
-                    type="button"
-                    onClick={() => {
-                      setOrderFilter("Chờ xác nhận");
-                      open("orders");
-                    }}
-                  >
-                    Xem đơn hàng <ArrowRight size={15} />
-                  </button>
-                </article>
-                <article>
-                  <span className="seller-metric-icon seller-metric-blue">
-                    <Package size={21} />
-                  </span>
-                  <span className="seller-metric-label">Sản phẩm đã đăng</span>
-                  <strong>{products.length}</strong>
-                  <button
-                    className="seller-text-button"
-                    type="button"
-                    onClick={() => open("products")}
-                  >
-                    Quản lý sản phẩm <ArrowRight size={15} />
-                  </button>
-                </article>
-                {!simple && (
-                  <article>
-                    <span className="seller-metric-icon seller-metric-gold">
-                      <ArrowDownToLine size={21} />
-                    </span>
-                    <span className="seller-metric-label">
-                      Tiền thực nhận (mẫu)
-                    </span>
-                    <strong>{money.format(850000)}</strong>
-                    <span className="seller-meta">Dữ liệu minh họa</span>
-                  </article>
-                )}
-              </div>
-              <section
-                className="seller-panel seller-tasks"
-                aria-labelledby="seller-tasks-title"
-              >
-                <div className="seller-panel-heading">
-                  <div>
-                    <h2 id="seller-tasks-title">Việc cần làm</h2>
-                    <p>Tiếp tục công việc đang xử lý trong gian hàng.</p>
-                  </div>
-                  <button
-                    type="button"
-                    className="seller-switch"
-                    role="switch"
-                    aria-checked={simple}
-                    onClick={toggleSimple}
-                  >
-                    <span aria-hidden="true" />
-                    Chế độ đơn giản
-                  </button>
-                </div>
-                <div className="seller-task-row">
-                  <span className="seller-task-icon seller-metric-gold">
-                    <Clock3 size={20} />
-                  </span>
-                  <div>
-                    <strong>
-                      {pendingCount
-                        ? "Xác nhận đơn hàng mới"
-                        : "Đã xử lý đơn hàng mới"}
-                    </strong>
-                    <p>
-                      {pendingCount
-                        ? `${pendingCount} đơn hàng đang chờ bạn xác nhận.`
-                        : "Hiện không có đơn hàng chờ xác nhận."}
-                    </p>
-                  </div>
-                  <button
-                    className="seller-button seller-secondary"
-                    type="button"
-                    onClick={() => {
-                      setOrderFilter("Chờ xác nhận");
-                      open("orders");
-                    }}
-                  >
-                    Mở đơn hàng <ArrowRight size={17} />
-                  </button>
-                </div>
-                {draft && (
-                  <div className="seller-task-row">
-                    <span className="seller-task-icon">
-                      <FileText size={20} />
-                    </span>
-                    <div>
-                      <strong>Tiếp tục bản nháp</strong>
-                      <p>
-                        {draft.name || "Sản phẩm chưa có tên"} ·{" "}
-                        {steps[draft.step]}
-                      </p>
-                    </div>
-                    <button
-                      className="seller-button seller-secondary"
-                      type="button"
-                      onClick={openDraft}
-                    >
-                      Mở bản nháp <ArrowRight size={17} />
-                    </button>
-                  </div>
-                )}
-              </section>
-              {!simple && (
-                <section
-                  className="seller-panel seller-order-panel"
-                  aria-labelledby="seller-recent-title"
-                >
-                  <div className="seller-panel-heading">
-                    <div>
-                      <h2 id="seller-recent-title">Đơn hàng gần đây</h2>
-                    </div>
-                    <button
-                      className="seller-text-button"
-                      type="button"
-                      onClick={() => {
-                        setOrderFilter("all");
-                        open("orders");
-                      }}
-                    >
-                      Xem tất cả <ArrowRight size={16} />
-                    </button>
-                  </div>
-                  <OrderTable
-                    orders={orders.slice(0, 3)}
-                    onOrder={(order) => open("orders", order.id)}
-                  />
-                </section>
-              )}
-              <section className="seller-support-band">
-                <span className="seller-task-icon">
-                  <Handshake size={22} />
-                </span>
-                <div>
-                  <h2>Cần người hỗ trợ?</h2>
-                  <p>
-                    Mời một người bạn tin tưởng xem hoặc chuẩn bị bản nháp cùng
-                    bạn.
-                  </p>
-                </div>
-                <button
-                  className="seller-button seller-secondary"
-                  type="button"
-                  onClick={() => open("helper")}
-                >
-                  Quản lý hỗ trợ <ArrowRight size={17} />
-                </button>
-              </section>
-            </>
+            <SellerOrders shopId={shopId} summaryOnly />
           )}
 
           {section === "products" && !editing && (
@@ -1382,123 +1126,7 @@ export default function Seller({
             </>
           )}
 
-          {section === "orders" && (
-            <>
-              <div className="seller-heading">
-                <div>
-                  {activeOrder && (
-                    <button
-                      className="seller-text-button"
-                      type="button"
-                      onClick={() => open("orders")}
-                    >
-                      <ArrowLeft size={17} /> Danh sách đơn hàng
-                    </button>
-                  )}
-                  <h1 ref={heading} tabIndex={-1}>
-                    {activeOrder ? `Đơn hàng #${activeOrder.id}` : "Đơn hàng"}
-                  </h1>
-                  <p>
-                    {activeOrder
-                      ? `Ngày đặt ${activeOrder.date}`
-                      : "Theo dõi và xử lý đơn hàng của gian hàng."}
-                  </p>
-                </div>
-              </div>
-              {activeOrder ? (
-                <>
-                  <section className="seller-panel seller-order-detail">
-                    <div className="seller-panel-heading">
-                      <h2>Thông tin đơn hàng</h2>
-                      <span
-                        className="seller-status"
-                        data-status={activeOrder.status}
-                      >
-                        {statusIcon(activeOrder.status)}
-                        {activeOrder.status}
-                      </span>
-                    </div>
-                    <dl>
-                      <div>
-                        <dt>Khách hàng</dt>
-                        <dd>{activeOrder.customer}</dd>
-                      </div>
-                      <div>
-                        <dt>Sản phẩm</dt>
-                        <dd>{activeOrder.product}</dd>
-                      </div>
-                      <div>
-                        <dt>Tổng tiền</dt>
-                        <dd className="seller-numeric">
-                          {money.format(activeOrder.price)}
-                        </dd>
-                      </div>
-                    </dl>
-                    {error && (
-                      <p className="seller-form-error" role="alert">
-                        {error}
-                      </p>
-                    )}
-                    <div className="seller-buttons seller-order-actions">
-                      <button
-                        type="button"
-                        className="seller-button seller-secondary"
-                        onClick={() => go("/messages")}
-                      >
-                        <MessageCircle size={18} /> Mở tin nhắn
-                      </button>
-                      {activeOrder.status !== "Hoàn tất" && (
-                        <button
-                          type="button"
-                          className="seller-button seller-primary"
-                          onClick={() => actionOrder(activeOrder)}
-                        >
-                          <Check size={18} />
-                          {activeOrder.status === "Chờ xác nhận"
-                            ? "Xác nhận đơn"
-                            : "Đánh dấu hoàn tất"}
-                        </button>
-                      )}
-                    </div>
-                  </section>
-                  <SellerDelivery
-                    key={activeOrder.id}
-                    id={activeOrder.id}
-                    status={activeOrder.status}
-                  />
-                </>
-              ) : (
-                <section className="seller-panel seller-order-panel">
-                  <div
-                    className="seller-order-filters"
-                    aria-label="Lọc đơn theo trạng thái"
-                  >
-                    <button
-                      type="button"
-                      aria-pressed={orderFilter === "all"}
-                      onClick={() => setOrderFilter("all")}
-                    >
-                      Tất cả
-                    </button>
-                    {orderStatuses.map((status) => (
-                      <button
-                        type="button"
-                        key={status}
-                        aria-pressed={orderFilter === status}
-                        onClick={() => setOrderFilter(status)}
-                      >
-                        {status}
-                      </button>
-                    ))}
-                  </div>
-                  <OrderTable
-                    orders={filteredOrders}
-                    onOrder={(order) => open("orders", order.id)}
-                  />
-                </section>
-              )}
-            </>
-          )}
+          {section === "orders" && <SellerOrders shopId={shopId} />}
 
           {section === "helper" && (
             <>
