@@ -260,10 +260,10 @@ export function HomeClose() {
           </div>
         </section>
       </div>
-      <section className="ds-ecosystem">
+      <section className="ds-ecosystem" aria-labelledby="home-ecosystem-title">
         <span className="ds-kicker">Learn. Connect. Earn.</span>
-        <h2>Một hệ sinh thái. Nhiều cơ hội.</h2>
-        <div className="ds-links">
+        <h2 id="home-ecosystem-title">Một hệ sinh thái. Nhiều cơ hội.</h2>
+        <div className="ds-ecosystem-cards">
           {(
             [
               [Store, "Marketplace", "Tìm sản phẩm và gian hàng", "/products"],
@@ -277,18 +277,22 @@ export function HomeClose() {
             ] as const
           ).map(([Icon, name, desc, url]) => (
             <a key={url} href={url}>
-              <Icon />
-              <span>
-                <strong>{name}</strong>
-                {desc}
+              <span className="ds-ecosystem-icon">
+                <Icon size={28} aria-hidden="true" />
               </span>
-              <ArrowRight size={18} />
+              <span className="ds-ecosystem-title">
+                <strong>{name}</strong>
+                <ArrowRight size={24} aria-hidden="true" />
+              </span>
+              <span className="ds-ecosystem-description">{desc}</span>
             </a>
           ))}
         </div>
-        <a className="ds-link" href="/sell">
-          Đăng ký bán hàng <ArrowRight size={18} />
-        </a>
+        <div className="ds-ecosystem-actions">
+          <a className="cta amber ds-ecosystem-sell" href="/sell">
+            Đăng ký bán hàng <ArrowRight size={24} aria-hidden="true" />
+          </a>
+        </div>
       </section>
     </>
   );
