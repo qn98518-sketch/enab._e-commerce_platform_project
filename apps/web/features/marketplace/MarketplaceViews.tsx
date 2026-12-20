@@ -38,9 +38,9 @@ import {
   shoppingNeeds,
 } from "@/features/discovery/shoppingNeeds";
 import EmptyState from "./EmptyState";
+import OffersPage from "@/features/discovery/OffersPage";
 import {
   CollectionGrid,
-  Offer,
   StoryGrid,
   StoryDetail,
   Directory,
@@ -990,7 +990,14 @@ export function DiscoveryPage({
         <>
           <h1>{title}</h1>
           {path === "/offers" ? (
-            <Offer details />
+            <OffersPage
+              code={params.get("code") || ""}
+              select={(code) =>
+                replace(
+                  code ? "/offers?code=" + encodeURIComponent(code) : "/offers",
+                )
+              }
+            />
           ) : path === "/collections" ? (
             availableCollections ? (
               <CollectionGrid items={availableCollections} />

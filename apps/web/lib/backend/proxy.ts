@@ -28,6 +28,7 @@ const routes: [string, RegExp, boolean][] = [
   ["POST", new RegExp(`^commerce/orders/${uuid}/cancel$`), false],
   ["GET", /^health$/, true],
   ["GET", /^products$/, true],
+  ["GET", /^offers$/, true],
   ["GET", /^verification\/public$/, true],
   ["GET", /^auth\/me$/, false],
   ["GET", /^account$/, false],

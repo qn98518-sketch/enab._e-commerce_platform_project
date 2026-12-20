@@ -1070,7 +1070,10 @@ export default function Marketplace({
               openAccess={() => open("access")}
               profile={path === "/profile"}
             />
-          ) : error && !checkout && path !== "/messages" ? (
+          ) : error &&
+            !checkout &&
+            path !== "/messages" &&
+            path !== "/offers" ? (
             <div role="alert" className="surface blank">
               Không tải được dữ liệu.{" "}
               <button className="cta" onClick={load}>
@@ -1078,7 +1081,10 @@ export default function Marketplace({
               </button>
             </div>
           ) : !loaded &&
-            ((remote && path !== "/messages" && path !== "/shared") ||
+            ((remote &&
+              path !== "/messages" &&
+              path !== "/shared" &&
+              path !== "/offers") ||
               (checkout && path !== "/shared") ||
               (path.startsWith("/product/") && !p)) ? (
             <p className="shell" role="status">

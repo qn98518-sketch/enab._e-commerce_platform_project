@@ -26,6 +26,10 @@
     "./shared-cart": {
       "types": "./dist/shared-cart-contracts.d.ts",
       "default": "./dist/shared-cart-contracts.js"
+    },
+    "./offers": {
+      "types": "./dist/offers-contracts.d.ts",
+      "default": "./dist/offers-contracts.js"
     }
   },
   "scripts": {

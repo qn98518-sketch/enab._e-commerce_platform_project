@@ -15,6 +15,7 @@
     "verification-contracts.ts",
     "inbox-contracts.ts",
     "fulfilment-contracts.ts",
-    "shared-cart-contracts.ts"
+    "shared-cart-contracts.ts",
+    "offers-contracts.ts"
   ]
 }
