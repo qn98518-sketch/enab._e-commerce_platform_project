@@ -1,5 +1,7 @@
 # Tài khoản giai đoạn 1
 
+> Bổ sung avatar đã triển khai mã và cấu hình Storage sau phê duyệt, **chưa commit/push/deploy ứng dụng mới**. Chi tiết hành vi, kiểm thử và phạm vi cấu hình cần duyệt tại [account-avatar.md](../../docs/phase1/account-avatar.md).
+
 Mã nguồn dùng Next.js, NestJS, Supabase Auth, PostgreSQL và hợp đồng Zod dùng chung trong `packages/shared/account-contracts.ts`. Database nghiệp vụ hiện kết nối Supabase qua TLS. Không thêm bảng mới cho phần tài khoản này.
 
 | FR | Hành vi đã nối vào hệ thống |

@@ -22,7 +22,11 @@ function imageFormat(data: Buffer) {
   throw new UnsupportedMediaTypeException();
 }
 
-export async function sanitizeImage(bytes: Buffer, declaredType: string) {
+export async function sanitizeImage(
+  bytes: Buffer,
+  declaredType: string,
+  avatar = false,
+) {
   if (bytes.length > uploadBytes) throw new PayloadTooLargeException();
   const format = imageFormat(bytes);
   if (declaredType !== "image/" + format)
@@ -40,9 +44,9 @@ export async function sanitizeImage(bytes: Buffer, declaredType: string) {
     return await image
       .rotate()
       .resize({
-        width: 1600,
-        height: 1600,
-        fit: "inside",
+        width: avatar ? 256 : 1600,
+        height: avatar ? 256 : 1600,
+        fit: avatar ? "cover" : "inside",
         withoutEnlargement: true,
       })
       .webp({ quality: 80 })

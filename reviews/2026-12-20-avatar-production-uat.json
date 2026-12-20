@@ -1,0 +1,28 @@
+{
+  "deployment": "dpl_C4F8Mx47DBD5LuSzokBJVgbuTGWG",
+  "origin": "https://enab-e-commerce-platform.vercel.app",
+  "cases": [
+    "real owner starts without avatar; default account icon",
+    "preview does not replace saved menu before save",
+    "real authenticated API upload 201; menu displays decoded public avatar",
+    "avatar persists after full Production reload",
+    "independent user's account retains its own default icon",
+    "real mobile menu avatar and layout",
+    "real delete 200 restores mobile account icon",
+    "deleted avatar stays removed after reload"
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "method": "DELETE",
+      "status": 200
+    }
+  ],
+  "pageErrors": [],
+  "profileAvatarRestored": true,
+  "otherProfileWrites": 0,
+  "passed": true
+}

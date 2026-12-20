@@ -27,6 +27,23 @@ export const passwordSchema = z
   .string()
   .min(12, "Mật khẩu cần ít nhất 12 ký tự.")
   .max(128, "Mật khẩu quá dài.");
+export const avatarMaxBytes = 2 * 1024 * 1024;
+export const avatarMimeTypes = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+] as const;
+export const avatarUploadSchema = z
+  .object({
+    mimeType: z.enum(avatarMimeTypes, {
+      error: "Chọn ảnh JPG, PNG hoặc WebP.",
+    }),
+    dataBase64: z
+      .string()
+      .min(4)
+      .max(4 * Math.ceil(avatarMaxBytes / 3), "Ảnh tối đa 2 MB."),
+  })
+  .strict();
 export const profileSchema = z.object({ displayName: text(64) }).strict();
 export const emailChangeSchema = z
   .object({ email: emailSchema, currentPassword: z.string().min(1).max(128) })

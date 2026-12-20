@@ -1,0 +1,17 @@
+{
+  "kind": "real-qa-browser-storage-sdk",
+  "cases": [
+    "other owner upload denied",
+    "additional object path denied",
+    "128 KiB bucket limit enforced",
+    "own WebP upload succeeds",
+    "own upsert succeeds",
+    "own download succeeds",
+    "approved public URL readable",
+    "temporary object removed"
+  ],
+  "cleanup": true,
+  "profileWrites": 0,
+  "tokenExported": false,
+  "passed": true
+}

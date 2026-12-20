@@ -10,6 +10,7 @@ export type Account = {
   id: string;
   email: string;
   displayName: string;
+  avatarUrl?: string | null;
   shops: { id: string; name: string }[];
   expiresAt: string;
   preferences: { accessibility?: Accessibility };
@@ -53,6 +54,14 @@ const persistentStorage = {
 };
 export function currentAccount() {
   return account;
+}
+export function updateAccountAvatar(ownerId: string, avatarUrl: string | null) {
+  if (!account || account.id !== ownerId) return;
+  // An older /auth/me response must not overwrite the just-confirmed avatar.
+  generation++;
+  accountFlight = undefined;
+  account = { ...account, avatarUrl };
+  window.dispatchEvent(new Event(accountUpdated));
 }
 export function currentAccountSubject() {
   return accountSubject;

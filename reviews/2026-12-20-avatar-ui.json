@@ -1,0 +1,18 @@
+{
+  "kind": "synthetic-loopback-only",
+  "base": "http://127.0.0.1:3023",
+  "cases": [
+    "unset avatar retains menu account icon",
+    "invalid file and oversize rejected before API",
+    "preview is local until explicit save; double click sends once",
+    "saved avatar survives reload",
+    "server error preserves saved avatar and selected retry",
+    "mobile and 200 percent layout preserve avatar and controls",
+    "image load error falls back to account icon",
+    "remove avatar restores icon immediately and after reload",
+    "logout and next account do not retain previous avatar"
+  ],
+  "pageErrors": [],
+  "cloudWrites": 0,
+  "passed": true
+}

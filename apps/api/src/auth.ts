@@ -15,6 +15,7 @@ export function authController(pool: Pool) {
         id,
         email,
         displayName,
+        avatarUrl: request.auth.avatarUrl ?? null,
         preferences,
         expiresAt,
         shops: shops.rows,

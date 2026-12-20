@@ -1,0 +1,27 @@
+# Avatar tài khoản — kết quả triển khai và kiểm thử
+
+> **Đồng bộ Git sau phát hành:** Theo yêu cầu người dùng, commit chứa cập nhật này lưu mã avatar đang chạy trên Production `dpl_C4F8Mx47DBD5LuSzokBJVgbuTGWG` vào branch `codex/test-merge-minh-quan`. Đã đối chiếu toàn bộ 394 file với snapshot phát hành và Git index, chỉ cho phép chuẩn hóa xuống dòng của Git. Không sửa mã ứng dụng, chạy lại migration hoặc deploy lại khi đồng bộ. Manifest giữ nguyên base8a379f8/dirty của thời điểm deploy; các ghi chú “chưa commit/push” phía dưới là lịch sử trước bước đồng bộ này.
+
+Đã thực hiện theo yêu cầu thêm avatar vào hồ sơ/menu, trên branch `codex/test-merge-minh-quan`, base commit `8a379f8`. Mã đã **deploy Production `dpl_C4F8Mx47DBD5LuSzokBJVgbuTGWG` READY arn1** tại https://enab-e-commerce-platform.vercel.app; **chưa commit/push**. Source snapshot 394 file SHA256 `f7c0b25d6de2318db9662e2497671a7eaf87b844b4c466036e3e7f706f57e625`, base Git8a379f8/dirty=true, rollback app về `dpl_5cUeH6pXXDxq98jEj8PRprsii8Qq` nếu cần.
+
+- Hồ sơ có chọn ảnh/xem trước/lưu/hủy/xóa. Chưa lưu giữ menu cũ; sau API thành công cập nhật menu ngay. Không mất tên đang nhập. Header desktop/Business và mobile dùng chung avatar, fallback icon khi chưa đặt/ảnh lỗi/đăng xuất/đổi tài khoản.
+- Input JPG/PNG/WebP tối đa 2 MiB, server kiểm nội dung thực/canonical Base64/static/12M pixel, chuyển WebP tối đa 256px/128 KiB, bỏ metadata. Không dùng external URL do người dùng nhập hoặc lưu ảnh trong localStorage.
+- Migration `20261220041011_account_avatar_storage.sql` APPLIED ONCE sau phê duyệt cụ thể của người dùng. Tên CLI gốc 20261220035837 đổi khớp history cloud; không áp dụng lại. Bucket public account-avatars, một đường dẫn cố định/auth user; 4 policy own-user/live-session; một helper definer với search_path cố định vì private account/auth data; chỉ thêm UPDATE avatar_key cho enab_app. Không admin/service_role/broad browser access.
+- Automatic approval review đã chặn lần áp dụng trước phê duyệt; không có mutation ở lần đó. Người dùng sau đó duyệt rõ cấu hình công khai/quyền rồi connector áp dụng thành công.
+- Build 3/3 và build web cuối đạt, browser marker scan28 đạt. 16 tests liên quan đạt (5 avatar/proxy là tập con); bao gồm giữ phiên khi outage, từ chối subject mismatch/hết hạn/tài khoản khóa, race response cũ không ghi đè avatar vừa lưu.
+- UI Chrome loopback mock Auth/API/Storage: 9 case đạt, 0pageerror, mobile390/200%, doubleclick một request, retry giữ ảnh cũ và input, reload/đổi user/fallback. Đây không phải live UAT. JSON `2026-12-20-avatar-ui.json`.
+- Supabase READ ONLY/ROLLBACK helper: own active session được phép; other owner/arbitrary path, missing/malformed session, wrong issuer/guest bị chặn; authenticated policy execution không cần USAGE enab. Không sửa hồ sơ để test.
+- Storage SDK thật trong phiên QA hiện có: 8 case đạt (cross-owner denied, arbitrary key denied, >128KiB denied, upload/upsert/download/public-read/remove thành công). Chỉ tạo ảnh màu 32px rồi xóa ngay; không ghi account.avatar_key, không xuất session/token/cookie hoặc đăng xuất tài khoản thật. JSON `2026-12-20-avatar-storage-qa.json`. Kiểm cuối: bucket0object, account có avatar0.
+- Advisor chỉ còn WARN leaked-password protection cũ; không có finding mới. Không thay Auth settings hoặc plan.
+
+Chi tiết thiết kế/giới hạn tại [account-avatar.md](../docs/phase1/account-avatar.md). Storage/DB không là distributed transaction; nếu response/commit mất sau upload, object có thể đã đổi, UI cho retry. Public avatar đã được duyệt: ai có URL đều xem được, xóa không thu hồi bản cached/đã lưu. UAT upload qua API mới và menu trên domain Production đã hoàn thành theo phần sau. Không thay đơn/tiền/voucher hoặc các luồng khác.
+
+## Phát hành Production và UAT sau deploy
+
+- Project `enab-e-commerce-platform`/`prj_5UysmXkFi1yioW0sOfxGTyTPS7Io`, team hms-343f. Cả domain chính và domain team đã gán bản mới; không cần promote lại, không đổi env/protection/Auth/SMTP. Web+private API vẫn cùng Vercel Services; function arn1. Build cloud READY, health200.
+- UAT qua UI bằng hai phiên QA sẵn có, kiểm email đúng trước thao tác. Chủ qn98518@gmail.com ban đầu chưa có avatar; chọn ảnh màu32px chỉ preview, lưu POST201 và menu tải ảnh WebP thật; fullreload giữ ảnh; mobile390px đúng bố cục; tài khoản quannmth03121@fpt.edu.vn vẫn icon riêng. Xóa DELETE200 và fullreload về icon. 8case/0pageerror; `2026-12-20-avatar-production-uat.json`.
+- 9HTTPcheck live đạt: home/profile/signin/health/products; private account và avatar guest401, crossOrigin403, invalidBearer401. Catalog vẫn6 sản phẩm. `2026-12-20-avatar-http.json`.
+- Sau QA Storage0object, account có avatar0. Giữ audit avatar.update/avatar.remove và timestamp updated_at phát sinh hợp lệ từ lượt thử; không sửa tên/email/các trường hồ sơ khác hoặc dữ liệu đơn/tiền. Không giữ ảnh mẫu.
+- Runtime error/fatal logs10phút sau QA không có bản ghi. Không gọi đây là chứng nhận toàn bộ SRS/pentest/load.
+- Source manifest snapshot immutable ở `2026-12-20-avatar-source-manifest.json`, receipt ngoài Git ở root/tools/production-account-avatar/deployment.json. Bộ mã application files394 vẫn khớp snapshot sau deploy; báo cáo/docs ngoài gói deploy được cập nhật sau.
+- Chưa commit/push avatar; không suy diễn Git SHA metadata8a379f8 đã chứa tính năng. Không reset/clean thay đổi local, không chạy lại migration20261220041011 hoặc fixtures. Rollback ứng dụng giữ schema/bucket/quyền/audit, không tự xóa dữ liệu người dùng.

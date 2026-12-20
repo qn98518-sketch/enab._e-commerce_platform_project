@@ -15,6 +15,7 @@ import {
 } from "@nestjs/common";
 import type { Pool, PoolClient } from "pg";
 import { z } from "zod";
+import { prepareAvatar, saveAvatar } from "./account-avatar";
 import {
   profileSchema,
   addressSchema,
@@ -109,8 +110,7 @@ export function accountController(pool: Pool) {
   }
   function isTransientAuthError(error: { status?: number } | null | undefined) {
     return (
-      !!error &&
-      (!error.status || error.status >= 500 || error.status === 429)
+      !!error && (!error.status || error.status >= 500 || error.status === 429)
     );
   }
   async function reauthenticate(user: AuthContext, password: string) {
@@ -176,6 +176,7 @@ export function accountController(pool: Pool) {
       return {
         profile: {
           ...profile,
+          avatarUrl: r.auth.avatarUrl ?? null,
           emailVerifiedAt:
             r.auth.user.email_confirmed_at ?? profile.emailVerifiedAt,
           lastLoginAt: r.auth.user.last_sign_in_at ?? profile.lastLoginAt,
@@ -195,6 +196,13 @@ export function accountController(pool: Pool) {
         consent: consents.rows[0] ?? null,
         policy: await policy(pool),
       };
+    }
+    @Post("avatar") async avatar(@Req() r: AuthRequest, @Body() raw: unknown) {
+      const image = await prepareAvatar(raw);
+      return transaction(r.auth.id, (c) => saveAvatar(c, r.auth, image));
+    }
+    @Delete("avatar") async removeAvatar(@Req() r: AuthRequest) {
+      return transaction(r.auth.id, (c) => saveAvatar(c, r.auth, null));
     }
     @Patch("profile") async profile(
       @Req() r: AuthRequest,

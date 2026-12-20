@@ -11,6 +11,7 @@ import {
   type Accessibility,
 } from "@enab/shared/account";
 import { accountRequest, AccountError } from "./account-api";
+import AvatarEditor from "./AvatarEditor";
 import { authClient, clearAccount, syncAccount } from "@/lib/auth/session";
 type Address = {
   id: string;
@@ -26,6 +27,7 @@ export type AccountSnapshot = {
   profile: {
     id: string;
     displayName: string;
+    avatarUrl: string | null;
     email: string;
     pendingEmail: string | null;
     phone: string | null;
@@ -214,6 +216,20 @@ export default function AccountSettings({
             })}
           >
             <h2>Hồ sơ và thông tin liên hệ</h2>
+            <AvatarEditor
+              ownerId={data.profile.id}
+              avatarUrl={data.profile.avatarUrl ?? null}
+              onSaved={(avatarUrl) =>
+                setData((previous) =>
+                  previous
+                    ? {
+                        ...previous,
+                        profile: { ...previous.profile, avatarUrl },
+                      }
+                    : previous,
+                )
+              }
+            />
             <label>
               Tên hiển thị
               <input
@@ -274,7 +290,7 @@ export default function AccountSettings({
                 </dd>
               </div>
             </dl>
-            {button()}
+            {button("Lưu tên hiển thị")}
           </form>
           <form
             className="ck-panel buyer-form buyer-profile-email"

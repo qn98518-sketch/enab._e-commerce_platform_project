@@ -6,6 +6,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { createClient, type User } from "@supabase/supabase-js";
+import { accountAvatarUrl } from "./account-avatar";
 import type { Pool } from "pg";
 import {
   verifiedSessionId,
@@ -16,6 +17,7 @@ export type AuthContext = {
   id: string;
   email: string;
   displayName: string;
+  avatarUrl?: string | null;
   expiresAt: string;
   user: User;
   token: string;
@@ -102,7 +104,7 @@ export function createAuthGuard(
           );
         const profile = bound.rows[0];
         const details = await pool.query(
-          "SELECT preferences FROM enab.account WHERE id=$1 AND status='active'",
+          "SELECT preferences,avatar_key,updated_at FROM enab.account WHERE id=$1 AND status='active'",
           [profile.id],
         );
         if (!details.rows[0])
@@ -111,6 +113,11 @@ export function createAuthGuard(
           id: profile.id,
           email: profile.email,
           displayName: profile.display_name,
+          avatarUrl: accountAvatarUrl(
+            details.rows[0].avatar_key,
+            details.rows[0].updated_at,
+            user.id,
+          ),
           preferences: details.rows[0].preferences,
           user,
           token,

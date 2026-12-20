@@ -31,7 +31,8 @@
     "test:db": "tsx scripts/database.ts check",
     "test:fulfilment": "tsx --test scripts/fulfilment.test.ts ../web/lib/backend/fulfilment-proxy.test.ts",
     "test:fulfilment:cloud": "tsx scripts/fulfilment-cloud.test.ts",
-    "notifications:worker": "tsx scripts/dispatch-order-notifications.ts"
+    "notifications:worker": "tsx scripts/dispatch-order-notifications.ts",
+    "test:avatar": "tsx --test scripts/avatar.test.ts ../web/lib/backend/avatar-proxy.test.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

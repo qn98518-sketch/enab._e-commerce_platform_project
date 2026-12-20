@@ -10,7 +10,6 @@ import {
   MessageCircle,
   ShoppingCart,
   FileText,
-  UserRound,
   Store,
   CircleHelp,
   Accessibility,
@@ -80,6 +79,7 @@ import {
 import { categoryHref } from "@/features/catalog/categories";
 import Information from "@/features/information/Information";
 import BuyerAccount from "@/features/account/BuyerAccount";
+import AccountMenuAvatar from "@/features/account/AccountAvatar";
 import {
   VerificationCenter,
   VerificationDirectory,
@@ -391,7 +391,7 @@ function Header({
               <span>Tin nhắn</span>
             </a>
             <a href="/account" aria-label="Tài khoản">
-              <UserRound />
+              <AccountMenuAvatar />
               <span>Tài khoản</span>
             </a>
             {business ? (
@@ -466,7 +466,7 @@ function Header({
             Giỏ hàng {count || ""}
           </a>
           <a href="/account" aria-label="Tài khoản">
-            <UserRound />
+            <AccountMenuAvatar />
             Tài khoản
           </a>
         </nav>

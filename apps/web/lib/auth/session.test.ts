@@ -5,6 +5,7 @@ import {
   syncAccount,
   currentAccount,
   clearAccount,
+  updateAccountAvatar,
 } from "./session";
 
 test("a temporary API outage retains the same buyer's draft, while account switches and forbidden access clear it", async () => {
@@ -129,6 +130,42 @@ test("a temporary API outage retains the same buyer's draft, while account switc
     releaseOld();
     await oldCheck;
     assert.equal(currentAccount()?.id, "business-b");
+    // A response started before a confirmed avatar save cannot restore its old URL.
+    let releaseAvatar!: () => void;
+    let startedAvatar!: () => void;
+    const avatarStarted = new Promise<void>((resolve) => {
+      startedAvatar = resolve;
+    });
+    const avatarBlocked = new Promise<void>((resolve) => {
+      releaseAvatar = resolve;
+    });
+    globalThis.fetch = async () => {
+      startedAvatar();
+      await avatarBlocked;
+      return Response.json({
+        id: "business-b",
+        avatarUrl: null,
+        preferences: {},
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      });
+    };
+    const staleAvatarCheck = syncAccount();
+    await avatarStarted;
+    updateAccountAvatar(
+      "business-a",
+      "https://outside.invalid/wrong-owner.webp",
+    );
+    assert.equal(currentAccount()?.avatarUrl, undefined);
+    updateAccountAvatar(
+      "business-b",
+      "https://example.invalid/confirmed-avatar.webp",
+    );
+    releaseAvatar();
+    await staleAvatarCheck;
+    assert.equal(
+      currentAccount()?.avatarUrl,
+      "https://example.invalid/confirmed-avatar.webp",
+    );
     globalThis.fetch = normalFetch;
     status = 403;
     await assert.rejects(() => syncAccount());

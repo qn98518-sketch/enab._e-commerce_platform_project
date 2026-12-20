@@ -19,6 +19,8 @@ const routes: [string, RegExp, boolean][] = [
   ["GET", /^verification\/public$/, true],
   ["GET", /^auth\/me$/, false],
   ["GET", /^account$/, false],
+  ["POST", /^account\/avatar$/, false],
+  ["DELETE", /^account\/avatar$/, false],
   ["GET", /^inbox\/(conversations|notifications)$/, false],
   ["POST", /^inbox\/conversations$/, false],
   ["GET", new RegExp(`^inbox/conversations/${uuid}/messages$`), false],
