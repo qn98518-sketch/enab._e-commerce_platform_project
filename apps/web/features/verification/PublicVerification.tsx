@@ -13,7 +13,12 @@ import { money, type Product } from "@/features/catalog/model";
 import { verificationRequest } from "./api";
 import { VerificationReport } from "./VerificationReport";
 import "./verification.css";
-import { InclusionBanner, InclusionValues } from "./InclusionPresentation";
+import {
+  InclusionBanner,
+  InclusionValues,
+  InclusionImpact,
+  InclusionBusiness,
+} from "./InclusionPresentation";
 export type PublicVerificationData = {
   serverTime: string;
   claims: PublicClaim[];
@@ -260,6 +265,12 @@ export function VerificationDirectory({
           <a href="/trust">Tìm hiểu các nhãn trên enab.</a>
         </div>
       </aside>
+      {!kind && (
+        <>
+          <InclusionImpact />
+          <InclusionBusiness />
+        </>
+      )}
     </section>
   );
 }

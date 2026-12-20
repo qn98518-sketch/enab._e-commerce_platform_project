@@ -1,4 +1,11 @@
-import { ArrowRight, Building2, HandHeart, Store } from "lucide-react";
+import {
+  ArrowRight,
+  BriefcaseBusiness,
+  Building2,
+  ChartNoAxesCombined,
+  HandHeart,
+  Store,
+} from "lucide-react";
 import styles from "./inclusion-presentation.module.css";
 
 const groups = [
@@ -87,6 +94,82 @@ export function InclusionValues({
             <ArrowRight size={20} aria-hidden="true" className={styles.arrow} />
           </a>
         ))}
+      </div>
+    </section>
+  );
+}
+
+export function InclusionImpact() {
+  return (
+    <section className={styles.impact} aria-labelledby="inclusion-impact-title">
+      <header className={styles.impactHeading}>
+        <h2 id="inclusion-impact-title">Giá trị kinh tế và tác động xã hội</h2>
+        <a className={styles.help} href="/impact">
+          Tìm hiểu cách đo lường tác động
+          <ArrowRight size={18} aria-hidden="true" />
+        </a>
+      </header>
+      <ul className={styles.impactCards}>
+        {(
+          [
+            [Store, "Quyền tự chủ kinh doanh"],
+            [BriefcaseBusiness, "Cơ hội kinh doanh thực chất"],
+            [ChartNoAxesCombined, "Thu nhập và tác động kinh tế"],
+          ] as const
+        ).map(([Icon, title]) => (
+          <li key={title}>
+            <span className={styles.icon}>
+              <Icon size={28} aria-hidden="true" />
+            </span>
+            <h3>{title}</h3>
+          </li>
+        ))}
+      </ul>
+      <div className={styles.impactNotes}>
+        <p>
+          enab. hướng đến đo lường giá trị kinh tế và cơ hội kinh doanh được tạo
+          ra thông qua các giao dịch thực tế.
+        </p>
+        <p className={styles.phaseNotice}>
+          <strong>Giai đoạn 1:</strong> Chưa có dữ liệu tác động đã kiểm chứng
+          để công bố.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+export function InclusionBusiness() {
+  return (
+    <section
+      className={styles.business}
+      aria-labelledby="inclusion-business-title"
+    >
+      <h2 className={styles.businessHeading} id="inclusion-business-title">
+        Kết nối cơ hội kinh doanh
+      </h2>
+      <div className={styles.businessCards}>
+        <article className={styles.businessBuyer}>
+          <BriefcaseBusiness size={32} aria-hidden="true" />
+          <h3>Mua hàng doanh nghiệp</h3>
+          <p>
+            Khám phá nhà cung cấp và nguồn hàng phù hợp với mục tiêu mua sắm hòa
+            nhập.
+          </p>
+          <a className={styles.businessAction} href="/business">
+            enab. Business <ArrowRight size={24} aria-hidden="true" />
+          </a>
+        </article>
+        <article className={styles.businessSeller}>
+          <Store size={32} aria-hidden="true" />
+          <h3>Phát triển kinh doanh</h3>
+          <p>
+            Mở gian hàng và tiếp cận các công cụ, học liệu và nguồn lực hỗ trợ.
+          </p>
+          <a className={styles.businessAction} href="/sell">
+            Trở thành người bán <ArrowRight size={24} aria-hidden="true" />
+          </a>
+        </article>
       </div>
     </section>
   );

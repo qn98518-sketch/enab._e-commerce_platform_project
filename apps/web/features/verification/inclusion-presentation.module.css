@@ -200,3 +200,196 @@
   grid-row: 1;
   aspect-ratio: 16 / 9;
 }
+
+.impact {
+  margin-top: 32px;
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--aqua);
+}
+.impactHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-bottom: 20px;
+}
+.impact .impactHeading h2,
+.business .businessHeading {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.25rem, 2.1vw, 1.5rem);
+  line-height: 1.4;
+}
+.impactHeading .help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+  max-width: 100%;
+  min-height: 44px;
+  color: var(--teal);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.6;
+  text-align: right;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.impactHeading .help svg {
+  flex-shrink: 0;
+}
+.impactCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.impactCards > li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  min-height: 104px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.impactCards .icon {
+  flex-shrink: 0;
+}
+.impactCards h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.impactNotes {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #cce2dc;
+}
+.impactNotes p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  line-height: 1.7;
+}
+.impactNotes .phaseNotice {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.business {
+  margin-top: 32px;
+}
+.business .businessHeading {
+  margin-bottom: 20px;
+}
+.businessCards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 16px;
+}
+.businessCards > article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 24px;
+  border-radius: 16px;
+}
+.businessBuyer {
+  background: var(--teal);
+  color: #fff;
+}
+.businessSeller {
+  background: var(--amber);
+  color: var(--ink);
+}
+.businessCards h3 {
+  margin: 0;
+  color: inherit;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.businessCards p {
+  margin: 0 0 10px;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.business .businessAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-shrink: 0;
+  width: 232px;
+  max-width: 100%;
+  min-height: 56px;
+  margin-top: auto;
+  padding: 14px 12px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--teal);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+}
+.businessAction svg {
+  flex-shrink: 0;
+}
+.businessSeller .businessAction {
+  background: var(--teal);
+  color: #fff;
+}
+.businessAction:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.impactHeading .help:focus-visible,
+.businessAction:focus-visible {
+  outline: 3px solid #175cd3;
+  outline-offset: 4px;
+}
+@media (max-width: 1023px) {
+  .impactCards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .businessCards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 680px) {
+  .impact {
+    padding: 16px;
+  }
+  .impactCards > li {
+    padding: 16px;
+  }
+  .businessCards > article {
+    padding: 20px;
+  }
+}
+:global(html:is([style*="125%"], [style*="150%"], [style*="200%"]))
+  .impactCards,
+:global(html:is([style*="125%"], [style*="150%"], [style*="200%"]))
+  .businessCards {
+  grid-template-columns: minmax(0, 1fr);
+}
