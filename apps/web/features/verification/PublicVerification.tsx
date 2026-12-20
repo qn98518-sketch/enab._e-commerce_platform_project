@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowLeft, Store, Info } from "lucide-react";
+import { ChevronRight, Store, Info } from "lucide-react";
 import EmptyState from "@/features/marketplace/EmptyState";
 import {
   labelDefinitions,
@@ -155,10 +155,19 @@ export function VerificationDirectory({
   );
   return (
     <section className="verification-page verification-directory">
-      <a className="verification-directory-back" href="/">
-        <ArrowLeft size={16} aria-hidden="true" />
-        Trang chủ
-      </a>
+      <nav className="crumb" aria-label="Đường dẫn">
+        <a href="/">Trang chủ</a>
+        <ChevronRight size={15} aria-hidden="true" />
+        {kind && (
+          <>
+            <a href="/inclusive">Mua sắm hòa nhập</a>
+            <ChevronRight size={15} aria-hidden="true" />
+          </>
+        )}
+        <span aria-current="page">
+          {kind ? labelDefinitions[kind].name : "Mua sắm hòa nhập"}
+        </span>
+      </nav>
       <header className="verification-directory-heading">
         <p className="verification-directory-kicker">Khám phá enab.</p>
         <h1>{kind ? labelDefinitions[kind].name : "Mua sắm hòa nhập"}</h1>

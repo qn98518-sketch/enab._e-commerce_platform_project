@@ -6,15 +6,12 @@
 }
 .verification-directory {
   max-width: 1328px;
-  padding-block: 28px 48px;
+  padding-block: 0 48px;
 }
-.verification-directory .verification-directory-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
+.verification-directory .crumb a {
   color: var(--teal);
-  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
 }
 .verification-directory-heading {
   margin-block: 16px 28px;
