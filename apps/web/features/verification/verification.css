@@ -35,35 +35,6 @@
   color: var(--muted);
   font-size: 1.125rem;
 }
-.verification-directory-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 28px;
-}
-.verification-directory .verification-directory-nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 48px;
-  padding: 10px 18px;
-  border: 1px solid var(--control);
-  border-radius: 999px;
-  text-decoration: none;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--teal);
-  background: white;
-}
-.verification-directory-nav a:hover {
-  background: var(--aqua);
-}
-.verification-directory-nav a[aria-current] {
-  background: var(--teal);
-  border-color: var(--teal);
-  color: white;
-  text-decoration: underline;
-  text-underline-offset: 5px;
-}
 .verification-directory-note {
   display: flex;
   gap: 14px;
@@ -400,4 +371,65 @@
   .verification-page.verification-directory {
     padding-inline: 16px;
   }
+}
+
+.inclusive-products {
+  margin-block: 32px;
+}
+.inclusive-products-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-bottom: 20px;
+}
+.verification-directory .inclusive-products-heading h2 {
+  margin: 0 0 8px;
+  font-size: 1.5rem;
+}
+.inclusive-products-heading p {
+  margin: 0;
+  max-width: 75ch;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.inclusive-products-heading > span {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.inclusive-sample-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--aqua);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.inclusive-sample-notice svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--teal);
+}
+.verification-directory .inclusive-products .pLink {
+  color: var(--ink);
+  text-decoration: none;
+}
+.verification-directory .inclusive-products .info > a:not(.trust) {
+  color: var(--muted);
+  text-decoration: none;
+}
+.verification-directory .inclusive-products .inclusion-sample-tag {
+  font-size: 0.6875rem;
+  padding: 3px 6px;
+}
+.inclusive-products .verification-error {
+  margin-bottom: 16px;
+}
+
+.verification-directory .inclusive-products .info .trust {
+  color: #fff;
 }

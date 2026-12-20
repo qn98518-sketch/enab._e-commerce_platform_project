@@ -15,7 +15,6 @@ import { VerificationReport } from "./VerificationReport";
 import "./verification.css";
 import {
   InclusionBanner,
-  InclusionValues,
   InclusionImpact,
   InclusionBusiness,
 } from "./InclusionPresentation";
@@ -135,9 +134,12 @@ export function ShopVerifications({ shopId }: { shopId: string }) {
 export function VerificationDirectory({
   kind,
   products,
+  renderProducts,
 }: {
   kind?: "owned" | "benefit";
   products: Product[];
+  // Inject the shared cards to avoid a cycle with their LabelBadge import.
+  renderProducts: (items: Product[], sampleIds: string[]) => ReactNode;
 }) {
   const { data, error, retry } = usePublicVerification();
   const claims =
@@ -158,6 +160,13 @@ export function VerificationDirectory({
         (p) => p.shopId === g.shopId && g.productIds.includes(p.id),
       ),
   );
+  const sampleIds = products
+    .filter((p) =>
+      sampleGroups.some(
+        (g) => g.shopId === p.shopId && g.productIds.includes(p.id),
+      ),
+    )
+    .map((p) => p.id);
   return (
     <section className="verification-page verification-directory">
       <nav className="crumb" aria-label="Đường dẫn">
@@ -178,82 +187,97 @@ export function VerificationDirectory({
         <h1>{kind ? labelDefinitions[kind].name : "Mua sắm hòa nhập"}</h1>
         {kind && <p>{labelDefinitions[kind].limits}</p>}
       </header>
-      {!kind && (
+      {!kind && <InclusionBanner />}
+      {!kind ? (
+        <section
+          className="inclusive-products"
+          aria-labelledby="inclusive-products-title"
+        >
+          <header className="inclusive-products-heading">
+            <div>
+              <h2 id="inclusive-products-title">Tất cả sản phẩm</h2>
+              <p>
+                Khám phá các sản phẩm đang được công khai trên enab. Nhãn xác
+                minh chỉ hiển thị khi đủ điều kiện.
+              </p>
+            </div>
+            <span>{products.length} sản phẩm</span>
+          </header>
+          {error && <Loading {...{ error, retry }} />}
+          {sampleIds.length > 0 && (
+            <p className="inclusive-sample-notice">
+              <Info size={18} aria-hidden="true" />
+              Các sản phẩm thử nghiệm được ghi rõ “Sản phẩm mẫu”. Các nhóm minh
+              họa không phải kết quả xác minh về nhãn hòa nhập.
+            </p>
+          )}
+          {products.length ? (
+            renderProducts(products, sampleIds)
+          ) : (
+            <EmptyState
+              icon={Store}
+              title="Chưa có sản phẩm được công khai"
+              description="Các sản phẩm mới sẽ xuất hiện tại đây khi được công bố. Bạn có thể tìm hiểu các nhãn hoặc khám phá gian hàng."
+              actions={[
+                { label: "Khám phá gian hàng", href: "/stores" },
+                { label: "Hiểu các nhãn", href: "/trust" },
+              ]}
+            />
+          )}
+        </section>
+      ) : (
         <>
-          <InclusionBanner />
-          <InclusionValues />
+          {!data ? (
+            <Loading {...{ error, retry }} />
+          ) : !shops.length ? (
+            sampleGroups.length ? null : (
+              <EmptyState
+                icon={Store}
+                title={
+                  kind
+                    ? "Chưa có gian hàng phù hợp với nhãn này"
+                    : "Chưa có gian hàng được công bố tại đây"
+                }
+                description="Hiện chưa có gian hàng có nhãn phù hợp đang được công khai. Bạn vẫn có thể khám phá sản phẩm hoặc xem các gian hàng khác trên enab."
+                actions={[
+                  { label: "Khám phá sản phẩm", href: "/products" },
+                  { label: "Xem tất cả gian hàng", href: "/stores" },
+                ]}
+              />
+            )
+          ) : (
+            <div className="verification-grid">
+              {shops.map((s) => (
+                <article className="verification-card" key={s.id}>
+                  <h2>
+                    <a href={"/store?shopId=" + s.id}>{s.name}</a>
+                  </h2>
+                  {s.description && <p>{s.description}</p>}
+                  {claims
+                    .filter((c) => c.shopId === s.id)
+                    .map((c) => (
+                      <div key={c.id}>
+                        <LabelBadge kind={c.kind} claim={c} />
+                        <p>{c.summary}</p>
+                        <p>
+                          Hiệu lực đến{" "}
+                          {new Date(c.validUntil).toLocaleDateString("vi-VN")}.
+                        </p>
+                      </div>
+                    ))}
+                  <a
+                    className="verification-button secondary"
+                    href={"/store?shopId=" + s.id}
+                  >
+                    Xem gian hàng
+                  </a>
+                </article>
+              ))}
+            </div>
+          )}
+          <InclusionSamples groups={sampleGroups} products={products} />
         </>
       )}
-      <nav
-        className="verification-directory-nav"
-        aria-label="Khám phá theo nhãn"
-      >
-        <a href="/inclusive" aria-current={!kind ? "page" : undefined}>
-          Tất cả
-        </a>
-        <a
-          href="/inclusive/owned"
-          aria-current={kind === "owned" ? "page" : undefined}
-        >
-          NKT làm chủ
-        </a>
-        <a
-          href="/inclusive/benefiting"
-          aria-current={kind === "benefit" ? "page" : undefined}
-        >
-          Doanh nghiệp Vì NKT
-        </a>
-        <a href="/products?made=1">NKT sản xuất</a>
-      </nav>
-      {!data ? (
-        <Loading {...{ error, retry }} />
-      ) : !shops.length ? (
-        sampleGroups.length ? null : (
-          <EmptyState
-            icon={Store}
-            title={
-              kind
-                ? "Chưa có gian hàng phù hợp với nhãn này"
-                : "Chưa có gian hàng được công bố tại đây"
-            }
-            description="Hiện chưa có gian hàng có nhãn phù hợp đang được công khai. Bạn vẫn có thể khám phá sản phẩm hoặc xem các gian hàng khác trên enab."
-            actions={[
-              { label: "Khám phá sản phẩm", href: "/products" },
-              { label: "Xem tất cả gian hàng", href: "/stores" },
-            ]}
-          />
-        )
-      ) : (
-        <div className="verification-grid">
-          {shops.map((s) => (
-            <article className="verification-card" key={s.id}>
-              <h2>
-                <a href={"/store?shopId=" + s.id}>{s.name}</a>
-              </h2>
-              {s.description && <p>{s.description}</p>}
-              {claims
-                .filter((c) => c.shopId === s.id)
-                .map((c) => (
-                  <div key={c.id}>
-                    <LabelBadge kind={c.kind} claim={c} />
-                    <p>{c.summary}</p>
-                    <p>
-                      Hiệu lực đến{" "}
-                      {new Date(c.validUntil).toLocaleDateString("vi-VN")}.
-                    </p>
-                  </div>
-                ))}
-              <a
-                className="verification-button secondary"
-                href={"/store?shopId=" + s.id}
-              >
-                Xem gian hàng
-              </a>
-            </article>
-          ))}
-        </div>
-      )}
-      <InclusionSamples groups={sampleGroups} products={products} />
       <aside className="verification-directory-note">
         <Info size={22} aria-hidden="true" />
         <div>

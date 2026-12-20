@@ -81,6 +81,7 @@ import Information from "@/features/information/Information";
 import BuyerAccount from "@/features/account/BuyerAccount";
 import AccountMenuAvatar from "@/features/account/AccountAvatar";
 import categoryPopup from "./category-popup.module.css";
+import InclusiveMenu from "./InclusiveMenu";
 import {
   VerificationCenter,
   VerificationDirectory,
@@ -426,15 +427,24 @@ function Header({
               <ChevronDown size={16} />
             </button>
             {(business ? businessNav : availableNav(products)).map(
-              ([name, url, key]) => (
-                <a
-                  key={name}
-                  href={url}
-                  aria-current={business && key === active ? "page" : undefined}
-                >
-                  {name}
-                </a>
-              ),
+              ([name, url, key]) =>
+                !business && url === "/inclusive" ? (
+                  <InclusiveMenu
+                    key={name}
+                    path={path}
+                    made={params.get("made") === "1"}
+                  />
+                ) : (
+                  <a
+                    key={name}
+                    href={url}
+                    aria-current={
+                      business && key === active ? "page" : undefined
+                    }
+                  >
+                    {name}
+                  </a>
+                ),
             )}
             <button onClick={() => open("access")}>
               <Accessibility size={21} />
@@ -1124,6 +1134,9 @@ export default function Marketplace({
             <VerificationDirectory
               key={route}
               products={products}
+              renderProducts={(items, sampleIds) => (
+                <Cards items={items} sampleIds={sampleIds} />
+              )}
               kind={
                 path === "/inclusive/owned"
                   ? "owned"
@@ -1281,12 +1294,21 @@ export default function Marketplace({
                     ? []
                     : [...availableNav(products), ["Danh mục", "/categories"]]),
                   ["Tài khoản", "/account"],
-                ].map(([n, u]) => (
-                  <a key={n} href={u}>
-                    {n}
-                    <ChevronRight size={18} />
-                  </a>
-                ))}
+                ].map(([n, u]) =>
+                  u === "/inclusive" ? (
+                    <InclusiveMenu
+                      key={n}
+                      path={path}
+                      made={params.get("made") === "1"}
+                      compact
+                    />
+                  ) : (
+                    <a key={n} href={u}>
+                      {n}
+                      <ChevronRight size={18} />
+                    </a>
+                  ),
+                )}
                 <button onClick={() => open("access")}>Trợ năng</button>
               </div>
             ) : sheet === "access" ? (

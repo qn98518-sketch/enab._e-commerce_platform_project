@@ -66,7 +66,9 @@ export const activeCats = cats
   .filter(({ id }) => categoryNode(id));
 export const category = (name: string) =>
   "/products?category=" + encodeURIComponent(name);
-export const shops = (items: Product[]) => [...new Set(items.map((p) => p.shopId!))];
+export const shops = (items: Product[]) => [
+  ...new Set(items.map((p) => p.shopId!)),
+];
 export const shopName = (items: Product[], id: string) =>
   items.find((p) => p.shopId === id)?.shop ?? id;
 
@@ -94,7 +96,13 @@ export function Like({ p }: { p: Product }) {
   );
 }
 
-export function Cards({ items }: { items: Product[] }) {
+export function Cards({
+  items,
+  sampleIds = [],
+}: {
+  items: Product[];
+  sampleIds?: readonly string[];
+}) {
   const { add } = useMarket();
   return (
     <div className="tiles">
@@ -106,6 +114,9 @@ export function Cards({ items }: { items: Product[] }) {
           </a>
           <Like p={p} />
           <div className="info">
+            {sampleIds.includes(p.id) && (
+              <span className="inclusion-sample-tag">Sản phẩm mẫu</span>
+            )}
             <strong>{money(p.price)}</strong>
             {p.made && <Badge made p={p} />}
             <a href={storeUrl(p.shopId!)}>{p.shop}</a>

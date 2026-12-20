@@ -157,7 +157,7 @@ body:has(dialog[open]) {
   font-weight: 500;
 }
 .eco a:nth-child(5),
-.shopnav button:last-child {
+.shopnav .shell > button:last-child {
   margin-left: auto;
 }
 .eco a[aria-current] {
@@ -279,7 +279,7 @@ body:has(dialog[open]) {
   color: var(--teal);
   font-weight: 600;
 }
-.shopnav button:first-child:after {
+.shopnav .shell > button:first-child:after {
   content: "";
   height: 20px;
   width: 1px;
