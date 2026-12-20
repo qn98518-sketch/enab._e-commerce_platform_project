@@ -80,6 +80,7 @@ import { categoryHref } from "@/features/catalog/categories";
 import Information from "@/features/information/Information";
 import BuyerAccount from "@/features/account/BuyerAccount";
 import AccountMenuAvatar from "@/features/account/AccountAvatar";
+import categoryPopup from "./category-popup.module.css";
 import {
   VerificationCenter,
   VerificationDirectory,
@@ -1256,12 +1257,13 @@ export default function Marketplace({
             ) : sheet === "cats" ? (
               <>
                 <Categories />
-                <a className="ds-link" href="/categories">
-                  Tất cả danh mục
-                </a>
-                <a className="cta" href="/products">
-                  Xem tất cả sản phẩm
-                </a>
+                <nav
+                  className={categoryPopup.actions}
+                  aria-label="Khám phá danh mục và sản phẩm"
+                >
+                  <a href="/categories">Tất cả danh mục</a>
+                  <a href="/products">Tất cả sản phẩm</a>
+                </nav>
               </>
             ) : sheet === "menu" ? (
               <div className="menuLinks">
