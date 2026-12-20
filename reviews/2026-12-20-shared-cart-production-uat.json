@@ -1,0 +1,539 @@
+{
+  "origin": "https://enab-e-commerce-platform.vercel.app",
+  "deployment": "dpl_HqHjTpBoJcKp17LeHD1pFP8om2xP",
+  "sourceCommit": "42bbb685034dceb827ef08d51ba2a00a1fe4a017",
+  "stage": "passed-and-cleaned",
+  "cases": [
+    "real owner invite and same-key retry retain ID and deadlines; owner self-accept403",
+    "real recipient receives in-app notice/link, accepts verified email and edits shared cart",
+    "owner revoke immediately denies helper already-open revision and hides shared lines",
+    "empty handoff409; helper approve/revoke403; handoff locks edits and notifies owner; stale approval409",
+    "helper direct checkout denied before private address request",
+    "reopen/edit invalidates old quote409 and requires new handoff plus owner approval",
+    "real84200VND two-shop COD creates two unpaid orders; dropped response recovers same group after two reloads",
+    "completion ends helper rights, checkout404 and no owner orders in helper history",
+    "both personal carts unchanged",
+    "both real COD UAT orders cancelled through buyer UI"
+  ],
+  "invites": [
+    "3e4be33e-46b8-456f-ae1c-61006d451735",
+    "eadbc712-2927-4443-911a-cc144a0b53f0",
+    "1922e3f9-fefc-449d-93af-c989670627b8"
+  ],
+  "orders": [
+    {
+      "id": "24bc439d-a317-4852-a918-187a27d4908a",
+      "number": "18",
+      "total": 34000,
+      "checkoutId": "05933786-73e7-4bfd-aab2-87c745133f57",
+      "cancelled": true
+    },
+    {
+      "id": "323366c5-83b1-40b4-ad98-9b70876cc95d",
+      "number": "19",
+      "total": 50200,
+      "checkoutId": "05933786-73e7-4bfd-aab2-87c745133f57",
+      "cancelled": true
+    }
+  ],
+  "http": [
+    {
+      "path": "/api/backend/commerce/shared",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/shared/3e4be33e-46b8-456f-ae1c-61006d451735",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/shared/3e4be33e-46b8-456f-ae1c-61006d451735/accept",
+      "method": "POST",
+      "status": 403
+    },
+    {
+      "path": "/api/backend/commerce/shared/3e4be33e-46b8-456f-ae1c-61006d451735/notify",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/shared/3e4be33e-46b8-456f-ae1c-61006d451735",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/inbox/notifications",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/inbox/notifications/db4504f7-7a8f-4178-bede-eb97e2a63e5d/read",
+      "method": "PATCH",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/3e4be33e-46b8-456f-ae1c-61006d451735",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/3e4be33e-46b8-456f-ae1c-61006d451735/accept",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/shared/3e4be33e-46b8-456f-ae1c-61006d451735/items",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/shared/3e4be33e-46b8-456f-ae1c-61006d451735",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/3e4be33e-46b8-456f-ae1c-61006d451735",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/3e4be33e-46b8-456f-ae1c-61006d451735/revoke",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/shared/3e4be33e-46b8-456f-ae1c-61006d451735/items/3178a55e-6c41-4954-8312-d6bbec296768",
+      "method": "PATCH",
+      "status": 409
+    },
+    {
+      "path": "/api/backend/commerce/shared/3e4be33e-46b8-456f-ae1c-61006d451735",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/3e4be33e-46b8-456f-ae1c-61006d451735",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/shared/eadbc712-2927-4443-911a-cc144a0b53f0",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/eadbc712-2927-4443-911a-cc144a0b53f0",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/eadbc712-2927-4443-911a-cc144a0b53f0/accept",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/shared/eadbc712-2927-4443-911a-cc144a0b53f0/handoff",
+      "method": "POST",
+      "status": 409
+    },
+    {
+      "path": "/api/backend/commerce/shared/eadbc712-2927-4443-911a-cc144a0b53f0/items",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/shared/eadbc712-2927-4443-911a-cc144a0b53f0/items",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/shared/eadbc712-2927-4443-911a-cc144a0b53f0",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/eadbc712-2927-4443-911a-cc144a0b53f0/approve",
+      "method": "POST",
+      "status": 403
+    },
+    {
+      "path": "/api/backend/commerce/shared/eadbc712-2927-4443-911a-cc144a0b53f0/revoke",
+      "method": "POST",
+      "status": 403
+    },
+    {
+      "path": "/api/backend/commerce/shared/eadbc712-2927-4443-911a-cc144a0b53f0/handoff",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/inbox/notifications",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/eadbc712-2927-4443-911a-cc144a0b53f0",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/inbox/notifications/125f2951-43c9-4774-a0d2-4c8b09fa181b/read",
+      "method": "PATCH",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/eadbc712-2927-4443-911a-cc144a0b53f0/approve",
+      "method": "POST",
+      "status": 409
+    },
+    {
+      "path": "/api/backend/commerce/shared/eadbc712-2927-4443-911a-cc144a0b53f0/approve",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/shared/eadbc712-2927-4443-911a-cc144a0b53f0",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/eadbc712-2927-4443-911a-cc144a0b53f0",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/3e4be33e-46b8-456f-ae1c-61006d451735",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/eadbc712-2927-4443-911a-cc144a0b53f0",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/eadbc712-2927-4443-911a-cc144a0b53f0/revoke",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/shared/eadbc712-2927-4443-911a-cc144a0b53f0",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8/accept",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8/handoff",
+      "method": "POST",
+      "status": 409
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8/items",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8/items",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8/approve",
+      "method": "POST",
+      "status": 403
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8/revoke",
+      "method": "POST",
+      "status": 403
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8/handoff",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/inbox/notifications",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/inbox/notifications/a87e888f-a287-467b-aab0-0e7933190551/read",
+      "method": "PATCH",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8/approve",
+      "method": "POST",
+      "status": 409
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8/approve",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/checkouts/9a644717-9572-4924-91e6-2e7bb52baf62",
+      "method": "GET",
+      "status": 404
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8/resume",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8/items/3178a55e-6c41-4954-8312-d6bbec296768",
+      "method": "PATCH",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/checkouts",
+      "method": "POST",
+      "status": 409
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8/items/3178a55e-6c41-4954-8312-d6bbec296768",
+      "method": "PATCH",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8/handoff",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8/approve",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/checkouts/05933786-73e7-4bfd-aab2-87c745133f57",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/checkouts/05933786-73e7-4bfd-aab2-87c745133f57",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/checkouts/05933786-73e7-4bfd-aab2-87c745133f57",
+      "method": "GET",
+      "status": 404
+    },
+    {
+      "path": "/api/backend/commerce/orders",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8/items/3178a55e-6c41-4954-8312-d6bbec296768",
+      "method": "PATCH",
+      "status": 409
+    },
+    {
+      "path": "/api/backend/commerce/checkouts/05933786-73e7-4bfd-aab2-87c745133f57",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/orders/24bc439d-a317-4852-a918-187a27d4908a/cancel",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/checkouts/05933786-73e7-4bfd-aab2-87c745133f57",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/orders/323366c5-83b1-40b4-ad98-9b70876cc95d/cancel",
+      "method": "POST",
+      "status": 201
+    },
+    {
+      "path": "/api/backend/commerce/checkouts/05933786-73e7-4bfd-aab2-87c745133f57",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/3e4be33e-46b8-456f-ae1c-61006d451735",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/eadbc712-2927-4443-911a-cc144a0b53f0",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8",
+      "method": "GET",
+      "status": 200
+    }
+  ],
+  "pageErrors": [],
+  "privateHelperRequests": 0,
+  "approvedTotal": 84200,
+  "passed": true,
+  "lostResponseRecovered": true,
+  "personalCartsUnchanged": true,
+  "ordersCommitted": 2,
+  "ordersCancelled": 2,
+  "cleanupAttempted": true,
+  "databaseCleanup": {
+    "sampleShopClosed": true,
+    "publicCatalogCount": 6,
+    "uatPublicSkuCount": 0,
+    "personalCartsUnchanged": true,
+    "stockRestored": {
+      "Nazarbattu": {
+        "stock": 10,
+        "held": 0
+      },
+      "UAT": {
+        "stock": 2,
+        "held": 0
+      }
+    },
+    "reservationsReleased": 2,
+    "voucherUsesReleased": 2,
+    "voucherReleasedAmount": 3800,
+    "paymentRows": 0,
+    "invitesOwnerRevoked": 2,
+    "invitesCompleted": 1,
+    "cancelledOrdersRetained": [
+      "EN-18",
+      "EN-19"
+    ],
+    "activeTestGrants": 0
+  },
+  "harnessCorrection": "First attempt asserted absence of the checkout page title instead of recipient inputs. Actual recipient inputs and private account requests were0. Corrected assertion and resumed within approved3invitation scope; no application fix or second deployment was required.",
+  "verifiedAtUtc": "2026-12-20T05:41:04.565512+00:00"
+}

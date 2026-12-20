@@ -2,7 +2,9 @@
 
 ## Trạng thái hiện tại
 
-Đang triển khai local trên branch `codex/test-merge-minh-quan`, sau HEAD `e1240f9`. Chưa commit/push/deploy; Production C4 vẫn là bản avatar trước giỏ chia sẻ. Migration `supabase/migrations/20261220051634_shared_cart_workflow.sql` **APPLIED ONCE** trên Supabase `qkafgpdhtqqwduoyojcx`, theo phê duyệt cụ thể của người dùng ngày 2026-12-20. File ban đầu `20261220044449` đã đổi tên khớp version remote; không áp dụng lần hai. Cloud tests đã chạy và rollback, xem kết quả bên dưới.
+Đã phát hành Production tại https://enab-e-commerce-platform.vercel.app/shared, deployment `dpl_HqHjTpBoJcKp17LeHD1pFP8om2xP` READY arn1, source commit `42bbb685034dceb827ef08d51ba2a00a1fe4a017` đã push branch test `codex/test-merge-minh-quan`. Snapshot404file SHA256 `229f8843cb95acfa76cde5805b19a71b0fc980c2601ef3b2e157992bcda01f86`. Hai tài khoản thật đã UAT xong; xem kết quả và hoàn nguyên trong `../../reviews/2026-12-20-shared-cart-release.md`.
+
+Migration `supabase/migrations/20261220051634_shared_cart_workflow.sql` **APPLIED ONCE** trên Supabase `qkafgpdhtqqwduoyojcx`. File ban đầu20261220044449 đã đổi khớp version remote; không áp dụng lại. Không thêm migration/quyền/env trong bước release này.
 
 Người dùng đã chọn **thông báo trong enab + liên kết chia sẻ trước**, chưa tích hợp SMTP/email nghiệp vụ. Lời mời định danh bằng email đã xác minh; URL UUID không tự cấp quyền. Không dùng Supabase Auth inviteUserByEmail để gửi lời mời mua sắm.
 
@@ -34,7 +36,7 @@ Các thông báo lời mời/bàn giao/thu hồi là thông báo vận hành c�
 
 ## Kế hoạch kiểm thử
 
-Đã đạt 45 kiểm thử hồi quy API/BFF/Auth (bao gồm 8 kiểm thử shared-cart), workspace build 3/3 và scan 28 browser assets. Sau sửa cuối, API build/shared 8/8 và web build/scan đã chạy lại thành công. UI fixture 11 tình huống đạt, không page error. Đây chưa phải UAT giỏ chia sẻ có đăng nhập thật trên Production.
+Đã đạt 45 kiểm thử hồi quy API/BFF/Auth (bao gồm 8 kiểm thử shared-cart), workspace build 3/3 và scan 28 browser assets. Sau sửa cuối, API build/shared 8/8 và web build/scan đã chạy lại thành công. UI fixture 11 tình huống đạt, không page error. UAT có đăng nhập thật trên Production cũng đã hoàn tất trong bước phát hành bên dưới.
 
 - `test:shared-cart`: mốc24h/30d, strict inputs, DTO không lộ riêng tư, pending/closed không có lines, helper403 trên approve/revoke/reopen/quote, revision cũ và retry lời mời.
 - `scripts/shared-cart-cloud.test.ts`: runtime enab_app, hai account QA hiện có, third active account chỉ dùng denial, SKU mẫu; outertransaction luôn ROLLBACK kể cả lỗi. Nhận/sửa/gửi duyệt/DBguard/dedup notification/dựng quote/bị đổi/reapprove/place/retry/close/revoke quote đang mở; giữ nguyên hai giỏ personal, không commit đơn/tồn/thông báo.
@@ -53,8 +55,13 @@ Người dùng đã yêu cầu commit/push/deploy và UAT hai tài khoản; phá
 - Advisor security chỉ còn cảnh báo S02 có sẵn `auth_leaked_password_protection`; chưa bật tính năng cần gói khác, chưa thay Auth. Hướng dẫn: https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
 - UX retry đã sửa để cảnh báo thất bại biến mất sau khi xử lý thành công, kể cả reload. UI fixture kiểm tra lại điều này.
 
-## Tiếp tục phát hành
+## Phát hành và tiếp nhận
 
-Đang thực hiện yêu cầu phát hành và UAT thật; trạng thái trước release: code local, Production đang chạy avatar `e1240f9` / deployment C4; migration additive đã sẵn sàng tương thích bản đó. Khi người dùng yêu cầu phát hành: commit đúng các file tính năng/báo cáo liên quan (giữ 5 report local cũ và supabase/.temp ngoài Git), push branch test, deploy cùng Vercel project hiện tại, rồi UAT owner/helper có đăng nhập thật. Không xuất cookies/token để chuyển phiên.
+Đã push/deploy theo yêu cầu người dùng, UAT hai tài khoản thật sau đó trên domain chính. Bản ghi source commit42bbb685; các commit bổ sung báo cáo/read-only script sau phát hành không thay đổi404file ứng dụng đang chạy. Hai alias chính/team cùng deployment HqHj; receipt ở root/tools/production-shared-cart/.
 
-UAT Production cần kiểm lại thông báo+link đúng email, phiên helper đang mở bị thu hồi, chủ duyệt rồi checkout; việc tạo lời mời/đơn lưu thật phải có phạm vi dữ liệu cụ thể được duyệt trước. Bộ hiện tại không gửi email nghiệp vụ. Rollback app giữ migration/history, không reset DB.
+- UAT thật10nhóm kiểm thử: mời/nhận thông báo/link/email đã xác minh; idempotency lời mời; thu hồi phiên đang mở; riêng tư/403/404; bàn giao khóa sửa; stale approval/quote; duyệt lại; COD hai shop84200đ; mất phản hồi rồi reload không trùng đơn; đóng quyền và giữ hai giỏ personal.
+- Đã hủy EN-18/EN-19 qua buyer UI, giữ lịch sử. Reservations và voucher_use đều released, stock10/2 held0, payment0, shop UATclosed, catalog6. Ba invite có lịch sử:2revoked/1completed, không còn quyền hỗ trợ thử mở. Các số0fixture ở phần rollback là mốc trước UAT lưu thật; hiện có lịch sử UAT theo phê duyệt, không xóa để làm báo cáo sạch.
+- Smoke10HTTP +3guestUI, scan10asset,0pageerror; runtime error/fatal logs trong cửa sổ15phút không ghi nhận. Không gửi email nghiệp vụ; không cấp role/account hoặc nới bảo vệ Vercel.
+- Mốc24h/30ngày được kiểm bằng unit/DB, không đổi đồng hồ hoặc sửa hạn Production để giả lập. Chưa phải kiểm thử tải/WCAG toàn diện hay pentest.
+
+Không rerun UAT/đặt lại đơn bằng approval đã dùng. Không chạy lại migration. Rollback app về `dpl_C4F8Mx47DBD5LuSzokBJVgbuTGWG`, giữ schema/history. S02/S03 và các phần ngoàiGC01–GC08 vẫn là backlog riêng.

@@ -1,3 +1,5 @@
+> **Released and real UAT completed:** See [shared-cart-release.md](2026-12-20-shared-cart-release.md). The local/pending descriptions and zero-fixture counts below describe the pre-release/rollback-test stage, not current Production.
+
 # GC01–GC08 — implementation and verification
 
 Date: 2026-12-20. Branch codex/test-merge-minh-quan, base e1240f9. User has now requested commit/push/deploy and approved the bounded84,200VND UAT. Release in progress; pre-release Production web/API is avatar deployment dpl_C4F8Mx47DBD5LuSzokBJVgbuTGWG.
