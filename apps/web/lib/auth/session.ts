@@ -98,6 +98,14 @@ export function clearAccount() {
       sessionStorage.removeItem("enab.checkout.pending." + account.id);
     } catch {}
   }
+  if (account) {
+    try {
+      sessionStorage.removeItem("enab.shared.invite." + account.id);
+      for (const key of Object.keys(sessionStorage))
+        if (key.startsWith("enab.checkout.pending." + account.id + ":shared:"))
+          sessionStorage.removeItem(key);
+    } catch {}
+  }
   generation++;
   accountFlight = undefined;
   account = null;

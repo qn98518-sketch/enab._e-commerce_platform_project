@@ -43,6 +43,7 @@ import {
 } from "@enab/shared/checkout";
 import { createAuthGuard, type AuthRequest } from "./auth-context";
 import { validate } from "./account";
+import { approvedSharedCart } from "./shared-cart-access";
 
 type Row = Record<string, unknown>;
 const fail = (
@@ -50,7 +51,7 @@ const fail = (
   message: string,
   fields?: { field: string; message: string }[],
 ) => new ConflictException({ code, message, fields });
-const lineSelect = `SELECT k.id AS "skuId",coalesce(k.legacy_id,k.id::text) AS "productId",k.shop_id AS "shopId",s.name AS "shopName",
+export const lineSelect = `SELECT k.id AS "skuId",coalesce(k.legacy_id,k.id::text) AS "productId",k.shop_id AS "shopId",s.name AS "shopName",
  coalesce(c.title,k.code) AS name,k.variant,coalesce(c.object_key,k.image_key) AS image,
  k.price AS "unitPrice",greatest(k.stock-k.held,0) AS available,(c.id IS NOT NULL) AS purchasable
  FROM enab.sku k JOIN enab.shop s ON s.id=k.shop_id LEFT JOIN enab.catalog c ON c.id=k.id`;
@@ -65,7 +66,7 @@ function image(v: unknown): string | null {
         v.split("/").map(encodeURIComponent).join("/")
     : null;
 }
-function line(r: Row): CartLine {
+export function line(r: Row): CartLine {
   const published = r.purchasable === true;
   return {
     skuId: String(r.skuId),
@@ -309,7 +310,15 @@ export class CommerceService {
   private async calculate(
     c: PoolClient,
     actor: string,
-    input: Pick<CheckoutInput, "source" | "items" | "delivery" | "code"> &
+    input: Pick<
+      CheckoutInput,
+      | "source"
+      | "items"
+      | "delivery"
+      | "code"
+      | "sharedInviteId"
+      | "sharedRevision"
+    > &
       Partial<Pick<CheckoutInput, "recipient" | "addressId">>,
     lock = false,
     removeInvalidVoucher = false,
@@ -344,7 +353,24 @@ export class CommerceService {
     let cartId: string | null = null,
       revision: number | null = null,
       requested: { skuId: string; quantity: number }[];
-    if (v.source === "personal") {
+    if (v.source === "shared") {
+      if (!v.sharedInviteId || v.sharedRevision === undefined)
+        throw new BadRequestException("Thiếu giỏ chia sẻ đã duyệt.");
+      const b = await approvedSharedCart(
+        c,
+        actor,
+        v.sharedInviteId,
+        v.sharedRevision,
+      );
+      cartId = b.cart_id;
+      revision = b.revision;
+      requested = (
+        await c.query<{ skuId: string; quantity: number }>(
+          `SELECT sku_id AS "skuId",quantity FROM enab.cart_item WHERE cart_id=$1 AND selected ORDER BY sku_id`,
+          [cartId],
+        )
+      ).rows;
+    } else if (v.source === "personal") {
       const b = await this.basket(c, actor);
       cartId = b.id;
       revision = b.revision;
@@ -772,7 +798,7 @@ export class CommerceService {
       );
       for (const orderId of plans.map((g) => g.id))
         await c.query("SELECT enab.tag_order_notifications($1)", [orderId]);
-      if (fresh.cartId)
+      if (fresh.cartId && fresh.source === "personal")
         await c.query(
           "DELETE FROM enab.cart_item WHERE cart_id=$1 AND sku_id=ANY($2::uuid[]) AND selected",
           [
@@ -784,6 +810,20 @@ export class CommerceService {
         "UPDATE enab.checkout_quote SET placed_at=clock_timestamp(),request_key=$3 WHERE id=$1 AND buyer_id=$2",
         [v.quoteId, actor, v.requestKey],
       );
+      if (fresh.source === "shared" && fresh.cartId) {
+        await c.query(
+          "UPDATE enab.cart SET status='completed',completed_checkout_id=$2,completed_by=$3,completed_at=clock_timestamp() WHERE id=$1",
+          [fresh.cartId, v.quoteId, actor],
+        );
+        await c.query(
+          "UPDATE enab.cart_invite SET revoked_at=clock_timestamp(),revoked_by=$2,closed_reason='completed' WHERE cart_id=$1 AND revoked_at IS NULL",
+          [fresh.cartId, actor],
+        );
+        await c.query(
+          "INSERT INTO enab.audit_event(actor_id,action,entity_type,entity_id,correlation_id,result) VALUES($1,'shared.complete','cart',$2,$3,'ok')",
+          [actor, fresh.cartId, v.quoteId],
+        );
+      }
       return {
         status: "placed",
         checkoutId: v.quoteId,

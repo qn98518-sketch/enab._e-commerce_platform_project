@@ -1083,8 +1083,8 @@ export default function Marketplace({
               </button>
             </div>
           ) : !loaded &&
-            ((remote && path !== "/messages") ||
-              checkout ||
+            ((remote && path !== "/messages" && path !== "/shared") ||
+              (checkout && path !== "/shared") ||
               (path.startsWith("/product/") && !p)) ? (
             <p className="shell" role="status">
               Đang tải…
@@ -1093,7 +1093,7 @@ export default function Marketplace({
             <Home reducedMotion={motion} />
           ) : checkout ? (
             <ShoppingAccess key={route} route={route}>
-              {remote ? (
+              {remote || path === "/shared" || params.has("shared") ? (
                 <CloudCheckout
                   key={currentAccount()?.id + ":" + route}
                   {...{ path, params, products, go, purchase }}

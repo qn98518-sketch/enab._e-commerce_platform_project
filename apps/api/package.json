@@ -32,7 +32,9 @@
     "test:fulfilment": "tsx --test scripts/fulfilment.test.ts ../web/lib/backend/fulfilment-proxy.test.ts",
     "test:fulfilment:cloud": "tsx scripts/fulfilment-cloud.test.ts",
     "notifications:worker": "tsx scripts/dispatch-order-notifications.ts",
-    "test:avatar": "tsx --test scripts/avatar.test.ts ../web/lib/backend/avatar-proxy.test.ts"
+    "test:avatar": "tsx --test scripts/avatar.test.ts ../web/lib/backend/avatar-proxy.test.ts",
+    "test:shared-cart": "tsx --test scripts/shared-cart.test.ts ../web/lib/backend/shared-cart-proxy.test.ts",
+    "test:shared-cart:cloud": "tsx scripts/shared-cart-cloud.test.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

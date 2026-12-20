@@ -33,6 +33,8 @@ import { accountRequest } from "@/features/account/account-api";
 import type { AccountSnapshot } from "@/features/account/AccountSettings";
 import { announceCart, CommerceError, commerceRequest } from "./commerce-api";
 import "./checkout.css";
+import SharedCart from "./SharedCart";
+import type { SharedCartSnapshot } from "@enab/shared/shared-cart";
 
 const money = (v: number) =>
   new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(
@@ -238,21 +240,37 @@ function OrderCards({
     </div>
   );
 }
-export default function CloudCheckout({
-  path,
-  params,
-  products,
-  purchase,
-  go,
-}: {
+type CloudCheckoutProps = {
   path: string;
   params: URLSearchParams;
   products: Product[];
   purchase?: { id: string; quantity: number };
   go: (url: string) => void;
-}) {
+};
+export default function CloudCheckout(props: CloudCheckoutProps) {
+  return props.path === "/shared" ? (
+    <SharedCart params={props.params} products={props.products} go={props.go} />
+  ) : (
+    <CloudPurchase {...props} />
+  );
+}
+function CloudPurchase({
+  path,
+  params,
+  products,
+  purchase,
+  go,
+}: CloudCheckoutProps) {
+  const sharedId = params.get("shared");
+  const [sharedScope, setSharedScope] = useState<SharedCartSnapshot>();
+  const cartHref = sharedId
+    ? "/shared?invite=" + encodeURIComponent(sharedId)
+    : "/cart";
   const actor = currentAccount()?.id ?? "",
-    pendingKey = "enab.checkout.pending." + actor;
+    pendingKey =
+      "enab.checkout.pending." +
+      actor +
+      (sharedId ? ":shared:" + sharedId : "");
   const [cart, setCart] = useState<CartSnapshot>(),
     [price, setPrice] = useState<CartPrice>(),
     [quote, setQuote] = useState<CheckoutQuote>();
@@ -299,6 +317,10 @@ export default function CloudCheckout({
         setApplied(e.quote.input.code);
         setChanges(e.changes);
         setReview(true);
+      } else if (e.code.startsWith("SHARED_")) {
+        setReview(false);
+        setQuote(undefined);
+        setCart(undefined);
       } else if (
         ["ADDRESS_CHANGED", "CART_EMPTY", "ITEM_CHANGED"].includes(e.code)
       ) {
@@ -355,10 +377,42 @@ export default function CloudCheckout({
     }
   }
   async function refreshCart() {
+    if (sharedId && path === "/checkout") {
+      const scope = await commerceRequest<SharedCartSnapshot>(
+        "/shared/" + encodeURIComponent(sharedId),
+      );
+      if (scope.role !== "owner")
+        throw new CommerceError(
+          "Chỉ chủ giỏ được nhập thông tin nhận hàng và đặt mua.",
+          403,
+          "SHARED_CLOSED",
+        );
+      if (scope.status === "completed" && scope.completion) {
+        sessionStorage.removeItem(pendingKey);
+        go("/success?checkout=" + scope.completion.checkoutId);
+        return false;
+      }
+      if (scope.status !== "approved")
+        throw new CommerceError(
+          "Giỏ chưa được duyệt đúng phiên bản hoặc quyền hỗ trợ đã hết. Quay lại giỏ chia sẻ.",
+          409,
+          "SHARED_REVIEW_REQUIRED",
+        );
+      setSharedScope(scope);
+      setCart({
+        id: scope.cartId,
+        ownerId: actor,
+        revision: scope.revision,
+        lines: scope.lines,
+        selectedSubtotal: scope.subtotal,
+      });
+      return true;
+    }
     const next = await commerceRequest<CartSnapshot>("/cart");
     setCart(next);
     announceCart(next);
     if (path === "/cart") await loadPrice(next);
+    return true;
   }
   async function refreshOrders() {
     setOrders(await commerceRequest<BuyerOrder[]>("/orders"));
@@ -406,6 +460,16 @@ export default function CloudCheckout({
       if (path !== "/success")
         go("/success?checkout=" + encodeURIComponent(result.checkoutId));
     } else {
+      if (
+        path === "/checkout" &&
+        ((result.quote.source === "shared") !== !!sharedId ||
+          (sharedId && result.quote.input.sharedInviteId !== sharedId))
+      )
+        throw new CommerceError(
+          "Báo giá không thuộc giỏ đang mở. Quay lại đúng giỏ để xác nhận.",
+          409,
+          "SHARED_CHANGED",
+        );
       setQuote(result.quote);
       setRecipient(result.quote.input.recipient);
       setAddressId(result.quote.input.addressId ?? "");
@@ -429,7 +493,6 @@ export default function CloudCheckout({
     let live = true;
     void (async () => {
       try {
-        if (path === "/shared") return;
         if (path === "/orders") {
           await refreshOrders();
           return;
@@ -438,7 +501,7 @@ export default function CloudCheckout({
           if (checkoutId) await checkResult(checkoutId);
           return;
         }
-        await refreshCart();
+        if (!(await refreshCart())) return;
         if (path === "/checkout") {
           await refreshAddresses(true);
           if (!live) return;
@@ -475,6 +538,23 @@ export default function CloudCheckout({
     // Route/identity changes remount this component; drafts are kept while editing the review.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {
+    if (!sharedId || path !== "/checkout") return;
+    let active = true;
+    const refreshScope = () => {
+      if (!document.hidden && !working.current)
+        void refreshCart().catch((e) => {
+          if (active) report(e);
+        });
+    };
+    window.addEventListener("focus", refreshScope);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refreshScope);
+    };
+    // Shared checkout keeps recipient drafts; only access/revision is refreshed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sharedId, path]);
   async function change(
     skuId: string,
     update: { quantity?: number; selected?: boolean },
@@ -529,7 +609,10 @@ export default function CloudCheckout({
       if (purchase && !item?.skuId)
         throw new CommerceError("Sản phẩm mua ngay không còn trong catalog.");
       const input = {
-        source: purchase ? "buy_now" : "personal",
+        source: sharedId ? "shared" : purchase ? "buy_now" : "personal",
+        ...(sharedId
+          ? { sharedInviteId: sharedId, sharedRevision: sharedScope?.revision }
+          : {}),
         ...(purchase
           ? { items: [{ skuId: item!.skuId, quantity: purchase.quantity }] }
           : {}),
@@ -644,7 +727,7 @@ export default function CloudCheckout({
     <main className="checkout ck-container ck-cloud">
       <button
         className="ck-back"
-        onClick={() => go(path === "/cart" ? "/" : "/cart")}
+        onClick={() => go(path === "/cart" ? "/" : cartHref)}
       >
         <ArrowLeft size={18} />
         {path === "/cart" ? "Tiếp tục mua sắm" : "Về giỏ hàng"}
@@ -682,12 +765,16 @@ export default function CloudCheckout({
                     void run(async () => {
                       if (path === "/orders") await refreshOrders();
                       else if (path === "/success") await checkResult();
-                      else if (path === "/checkout")
-                        await Promise.all([
-                          refreshCart(),
-                          refreshAddresses(!addressId),
-                        ]);
-                      else await refreshCart();
+                      else if (path === "/checkout") {
+                        if (sharedId) {
+                          if (await refreshCart())
+                            await refreshAddresses(!addressId);
+                        } else
+                          await Promise.all([
+                            refreshCart(),
+                            refreshAddresses(!addressId),
+                          ]);
+                      } else await refreshCart();
                     })
                   }
                 >
@@ -708,14 +795,6 @@ export default function CloudCheckout({
           </p>
           {path === "/success" && button("/checkout", "Quay lại thanh toán")}
         </section>
-      ) : path === "/shared" ? (
-        <Empty title="Giỏ hàng chia sẻ chưa được mở ở bước này">
-          <p>
-            Bạn có thể sử dụng giỏ cá nhân để đặt hàng. Quyền hỗ trợ soạn giỏ sẽ
-            được triển khai riêng.
-          </p>
-          {button("/cart", "Mở giỏ cá nhân")}
-        </Empty>
       ) : path === "/orders" ? (
         <>
           {!orders.length ? (
@@ -850,7 +929,9 @@ export default function CloudCheckout({
                                   −
                                 </button>
                                 <input
-                                  key={l.skuId + ":" + l.quantity + ":" + qtyEpoch}
+                                  key={
+                                    l.skuId + ":" + l.quantity + ":" + qtyEpoch
+                                  }
                                   type="number"
                                   min={1}
                                   max={999}

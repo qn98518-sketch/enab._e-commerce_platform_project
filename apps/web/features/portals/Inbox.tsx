@@ -668,7 +668,9 @@ function CloudInbox({
               key={n.id}
               disabled={reading}
               onClick={() => {
-                if (n.conversationId) select(n.conversationId);
+                if (n.sharedInviteId)
+                  go("/shared?invite=" + encodeURIComponent(n.sharedInviteId));
+                else if (n.conversationId) select(n.conversationId);
                 else if (n.orderId)
                   go(n.seller ? "/seller?section=orders" : "/orders");
                 void readNotices(n.id);

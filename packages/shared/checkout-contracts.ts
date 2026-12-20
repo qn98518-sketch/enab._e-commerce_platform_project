@@ -71,7 +71,9 @@ export const cartDeleteInput = z
   .strict();
 export const checkoutInput = z
   .object({
-    source: z.enum(["personal", "buy_now"]),
+    source: z.enum(["personal", "buy_now", "shared"]),
+    sharedInviteId: commerceId.optional(),
+    sharedRevision: z.number().int().nonnegative().optional(),
     items: z.array(cartAddInput).length(1).optional(),
     recipient: recipientSchema,
     addressId: commerceId.optional(),
@@ -88,6 +90,18 @@ export const checkoutInput = z
   })
   .strict()
   .superRefine((v, ctx) => {
+    if (
+      (v.source === "shared" &&
+        (!v.sharedInviteId || v.sharedRevision === undefined)) ||
+      (v.source !== "shared" &&
+        (v.sharedInviteId !== undefined || v.sharedRevision !== undefined))
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["sharedInviteId"],
+        message:
+          "Giỏ chia sẻ cần đúng lời mời và phiên bản đã duyệt; nguồn khác không nhận phạm vi chia sẻ.",
+      });
     if ((v.source === "buy_now") !== !!v.items)
       ctx.addIssue({
         code: "custom",

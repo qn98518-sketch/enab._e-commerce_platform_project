@@ -81,6 +81,7 @@ export type InboxNotice = {
   readAt: string | null;
   conversationId: string | null;
   orderId?: string | null;
+  sharedInviteId?: string;
   seller?: boolean;
 };
 export type ConversationPage = { items: Conversation[]; hasMore: boolean };

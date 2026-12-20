@@ -1,5 +1,17 @@
 const uuid = "[0-9a-fA-F-]{36}";
 const routes: [string, RegExp, boolean][] = [
+  ["GET", /^commerce\/shared$/, false],
+  ["POST", /^commerce\/shared$/, false],
+  ["GET", new RegExp(`^commerce/shared/${uuid}$`), false],
+  [
+    "POST",
+    new RegExp(
+      `^commerce/shared/${uuid}/(notify|accept|handoff|approve|resume|revoke|items)$`,
+    ),
+    false,
+  ],
+  ["PATCH", new RegExp(`^commerce/shared/${uuid}/items/${uuid}$`), false],
+  ["DELETE", new RegExp(`^commerce/shared/${uuid}/items/${uuid}$`), false],
   ["GET", /^fulfilment\/(orders|review)$/, false],
   [
     "POST",

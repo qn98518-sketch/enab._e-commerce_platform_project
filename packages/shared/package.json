@@ -22,6 +22,10 @@
     "./fulfilment": {
       "types": "./dist/fulfilment-contracts.d.ts",
       "default": "./dist/fulfilment-contracts.js"
+    },
+    "./shared-cart": {
+      "types": "./dist/shared-cart-contracts.d.ts",
+      "default": "./dist/shared-cart-contracts.js"
     }
   },
   "scripts": {

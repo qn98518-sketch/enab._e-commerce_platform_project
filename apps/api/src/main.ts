@@ -16,6 +16,7 @@ import { authController } from "./auth";
 import { accountController } from "./account";
 import { inboxController } from "./inbox";
 import { commerceController } from "./commerce";
+import { sharedCartController } from "./shared-cart";
 import { fulfilmentController } from "./fulfilment";
 import {
   publicVerificationController,
@@ -121,6 +122,7 @@ async function main() {
       accountController(pool),
       inboxController(pool),
       commerceController(pool),
+      sharedCartController(pool),
       fulfilmentController(pool),
       publicVerificationController(pool),
       verificationController(pool),

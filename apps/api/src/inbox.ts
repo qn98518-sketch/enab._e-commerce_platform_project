@@ -121,6 +121,7 @@ export function notice(row: {
     conversationId: string | null = null,
     orderId: string | null = null,
     seller = false;
+  let sharedInviteId: string | undefined;
   try {
     const data: unknown = JSON.parse(row.body);
     if (
@@ -134,6 +135,26 @@ export function notice(row: {
       title = "Bạn có tin nhắn mới";
       body = "Có cập nhật trong cuộc trò chuyện của bạn.";
       conversationId = String(data.conversationId);
+    } else if (
+      data &&
+      typeof data === "object" &&
+      "kind" in data &&
+      data.kind === "shared_cart" &&
+      "inviteId" in data &&
+      inboxId.safeParse(data.inviteId).success
+    ) {
+      sharedInviteId = String(data.inviteId);
+      const names: Record<string, string> = {
+        invited: "Bạn có lời mời hỗ trợ giỏ hàng",
+        handoff: "Giỏ chia sẻ đang chờ bạn rà soát",
+        revoked: "Lượt hỗ trợ giỏ hàng đã được thu hồi",
+        completed: "Lượt hỗ trợ giỏ hàng đã hoàn tất",
+      };
+      title =
+        "event" in data && typeof data.event === "string"
+          ? (names[data.event] ?? "Cập nhật giỏ chia sẻ")
+          : "Cập nhật giỏ chia sẻ";
+      body = "Mở giỏ chia sẻ để xem phạm vi và trạng thái hiện tại.";
     } else if (
       data &&
       typeof data === "object" &&
@@ -173,6 +194,7 @@ export function notice(row: {
     conversationId,
     orderId,
     seller,
+    ...(sharedInviteId ? { sharedInviteId } : {}),
   };
 }
 

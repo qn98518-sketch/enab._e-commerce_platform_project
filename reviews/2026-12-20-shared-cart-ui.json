@@ -1,0 +1,22 @@
+{
+  "kind": "synthetic-loopback-two-users",
+  "cases": [
+    "shared landing renders while catalog is blocked",
+    "lost invite response reuses request key and notification retry preserves deadline",
+    "third account cannot see or accept invitation",
+    "verified helper edits only assigned shared cart; local demo role ignored",
+    "shared helper layout at 390px and 200 percent",
+    "handoff freezes helper editing",
+    "stale owner approval rejected until current revision explicitly approved",
+    "helper cannot enter private shared checkout or request account addresses",
+    "revoke blocks already-open owner quote and removes former helper lines",
+    "lost checkout response recovers two COD orders without repeating placement",
+    "completed helper has no private order link or remaining write access"
+  ],
+  "createPosts": 3,
+  "placePosts": 1,
+  "privateHelperRequests": 0,
+  "pageErrors": [],
+  "cloudWrites": 0,
+  "passed": true
+}
