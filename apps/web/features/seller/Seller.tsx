@@ -31,9 +31,10 @@ import {
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import type { Product } from "@/features/catalog/model";
-import { initial } from "@/features/catalog/model";
+import { initial, remote } from "@/features/catalog/model";
 
 import "./seller.css";
+import WorkspacePage from "@/features/workspace/WorkspacePage";
 import SellerCases from "@/features/account/SellerCases";
 import { SellerOrders } from "@/features/fulfilment/Fulfilment";
 import SellerWorkspace, {
@@ -714,10 +715,11 @@ export default function Seller({
             )}
           </div>
 
+          {["onboarding","shop","finance","products","overview"].includes(section) && <WorkspacePage mode="seller"/>}
           {section === "service" ? (
             <SellerCases shopId={shopId} />
           ) : (
-            sellerWorkspaces.some((item) => item.id === section) && (
+            !["onboarding","shop","finance"].includes(section) && sellerWorkspaces.some((item) => item.id === section) && (
               <SellerWorkspace
                 key={section}
                 section={section as SellerWorkspaceId}
@@ -727,11 +729,11 @@ export default function Seller({
             )
           )}
 
-          {section === "overview" && (
+          {!remote && section === "overview" && (
             <SellerOrders shopId={shopId} summaryOnly />
           )}
 
-          {section === "products" && !editing && (
+          {!remote && section === "products" && !editing && (
             <>
               <div className="seller-heading">
                 <div>
@@ -823,7 +825,7 @@ export default function Seller({
             </>
           )}
 
-          {section === "products" && editing && draft && (
+          {!remote && section === "products" && editing && draft && (
             <>
               <div className="seller-heading">
                 <div>

@@ -1,4 +1,7 @@
 "use client";
+import WorkspacePage from "@/features/workspace/WorkspacePage";
+import { WorkspacePolicyPage } from "@/features/workspace/Policies";
+import { workspaceRequest } from "@/features/workspace/api";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import {
   ArrowRight,
@@ -805,7 +808,11 @@ export default function Marketplace({
   }
   useEffect(() => {
     setBag(remote ? {} : read("cart", {}));
-    setFav(read("favorites", []));
+    setFav(remote ? [] : read("favorites", []));
+    if (remote && currentAccount())
+      void workspaceRequest<{ product_id: string }[]>("/preferences/favorites")
+        .then((rows) => setFav(rows.map((r) => r.product_id)))
+        .catch(() => {});
     resize(read("size", 100));
     setContrast(read("contrast", false));
     setMotion(read("motion", false));
@@ -824,7 +831,13 @@ export default function Marketplace({
         void commerceRequest<CartSnapshot>("/cart")
           .then(announceCart)
           .catch(() => {});
-      setFav(read("favorites", []));
+      setFav(remote ? [] : read("favorites", []));
+      if (remote && currentAccount())
+        void workspaceRequest<{ product_id: string }[]>(
+          "/preferences/favorites",
+        )
+          .then((rows) => setFav(rows.map((r) => r.product_id)))
+          .catch(() => {});
       setSessionRevision((revision) => revision + 1);
     };
     const restorePage = (event: PageTransitionEvent) => {
@@ -1019,7 +1032,29 @@ export default function Marketplace({
     setCart({ ...cart, [item.id]: qty });
     notify("Đã thêm vào giỏ hàng");
   }
-  function like(id: string) {
+  async function like(id: string) {
+    if (remote) {
+      if (!currentAccount()) {
+        go("/account?view=signin");
+        return;
+      }
+      const sku = products.find((p) => p.id === id)?.skuId;
+      if (!sku) return;
+      try {
+        await workspaceRequest("/preferences/favorites/" + sku, {
+          method: fav.includes(id) ? "DELETE" : "POST",
+        });
+        setFav((rows) =>
+          rows.includes(id) ? rows.filter((v) => v !== id) : [...rows, id],
+        );
+        notify("Đã cập nhật yêu thích");
+      } catch (e) {
+        notify(
+          e instanceof Error ? e.message : "Chưa cập nhật được yêu thích.",
+        );
+      }
+      return;
+    }
     const next = fav.includes(id) ? fav.filter((f) => f !== id) : [...fav, id];
     setFav(next);
     try {
@@ -1071,7 +1106,33 @@ export default function Marketplace({
           count={Object.values(cart).reduce((a, b) => a + b, 0)}
         />
         <Wrapper id="main" tabIndex={-1}>
-          {["/account", "/profile"].includes(path) ? (
+          {[
+            "/history",
+            "/wallet",
+            "/support",
+            "/review",
+            "/help/admin",
+            "/policies/admin",
+          ].includes(path) ? (
+            <WorkspacePage
+              key={route + sessionRevision}
+              mode={
+                path === "/support"
+                  ? params.get("queue") === "1"
+                    ? "support-admin"
+                    : "support"
+                  : path === "/help/admin"
+                    ? "help-admin"
+                    : path === "/policies/admin"
+                      ? "policy-admin"
+                      : path.slice(1)
+              }
+              params={params}
+              products={products}
+            />
+          ) : path === "/policy" ? (
+            <WorkspacePolicyPage id={params.get("version") ?? undefined} />
+          ) : ["/account", "/profile"].includes(path) ? (
             <BuyerAccount
               key={route}
               params={params}

@@ -111,7 +111,7 @@ export const checkoutInput = z
       });
   });
 export const placeCheckoutInput = z
-  .object({ quoteId: commerceId, requestKey: commerceId })
+  .object({ quoteId: commerceId, requestKey: commerceId, policyVersionIds:z.array(commerceId).max(7).default([]) })
   .strict();
 export const cartPriceInput = z
   .object({
@@ -160,7 +160,9 @@ export type QuoteGroup = {
   extraFees: number;
   total: number;
 };
+export type PolicySnapshot = {id:string; key:string; title:string; body:string; version:number;owner:string;effectiveAt:string};
 export type CheckoutQuote = {
+ policies?:PolicySnapshot[];
   id: string;
   createdAt: string;
   expiresAt: string;
@@ -179,6 +181,7 @@ export type CheckoutQuote = {
   issues: string[];
 };
 export type BuyerOrder = {
+ policies?:PolicySnapshot[];
   id: string;
   number: string;
   checkoutId: string | null;

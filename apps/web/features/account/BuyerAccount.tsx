@@ -24,6 +24,8 @@ import {
 } from "lucide-react";
 import { money, read, save, type Product } from "@/features/catalog/model";
 import { currentAccount, signOut, accountUpdated } from "@/lib/auth/session";
+import {Following} from "@/features/workspace/BuyerLibrary";
+import WorkspacePage from "@/features/workspace/WorkspacePage";
 import AuthForm from "./AuthForm";
 import BuyerPurchases, { BuyerOverview } from "./BuyerPurchases";
 import { remote } from "@/features/catalog/model";
@@ -63,8 +65,8 @@ const links = [
     [
       ["Sản phẩm yêu thích", "/saved", Heart],
       ["Gian hàng theo dõi", account("following"), Store],
-      ["Sản phẩm đã xem", account("viewed"), Package],
-      ["Voucher của tôi", account("vouchers"), BookOpen],
+      ["Sản phẩm đã xem", "/history", Package],
+      ["Voucher của tôi", "/wallet", BookOpen],
     ],
   ],
   [
@@ -241,6 +243,9 @@ export default function BuyerAccount({
         Đăng nhập để xem tài khoản
       </a>
     );
+  } else if(remote && view==="following"){body=<Following/>;
+  } else if (remote && ["viewed","vouchers"].includes(view)) {
+ body=<WorkspacePage mode={view==="viewed"?"history":"wallet"} products={products}/>;
   } else if (
     [
       "profile",

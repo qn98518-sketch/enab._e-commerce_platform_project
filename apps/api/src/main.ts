@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { workspaceControllers } from "./workspace";
 import {
   Controller,
   Get,
@@ -120,6 +121,7 @@ async function main() {
   @Module({
     controllers: [
       CatalogController,
+      ...workspaceControllers(pool),
       authController(pool),
       accountController(pool),
       inboxController(pool),

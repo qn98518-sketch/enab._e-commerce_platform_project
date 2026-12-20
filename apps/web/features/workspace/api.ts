@@ -1,0 +1,110 @@
+import {
+  authClient,
+  currentAccount,
+  currentAccountSubject,
+  expireAccount,
+} from "@/lib/auth/session";
+export class WorkspaceError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+export async function workspaceRequest<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const actor = currentAccount()?.id,
+    subject = currentAccountSubject(),
+    { data } = await authClient().auth.getSession();
+  if (
+    !actor ||
+    !data.session ||
+    data.session.user.id !== subject ||
+    currentAccount()?.id !== actor
+  )
+    throw new WorkspaceError("Vui lòng đăng nhập để tiếp tục.", 401);
+  const base = process.env.NEXT_PUBLIC_API_BASE;
+  if (!base) throw new WorkspaceError("Dịch vụ chưa được cấu hình.", 503);
+  const u = new URL(
+    base.replace(/\/$/, "") + "/workspace" + path,
+    location.origin,
+  );
+  const shop =
+    new URLSearchParams(location.search).get("shopId") ??
+    (location.pathname === "/review"
+      ? undefined
+      : currentAccount()?.shops[0]?.id);
+  if (shop) u.searchParams.set("shopId", shop);
+  let r: Response;
+  try {
+    r = await fetch(u, {
+      ...init,
+      headers: {
+        Authorization: "Bearer " + data.session.access_token,
+        ...(init.body ? { "Content-Type": "application/json" } : {}),
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(20000),
+    });
+  } catch {
+    throw new WorkspaceError(
+      "Chưa nhận được kết quả. Giữ nội dung và thử lại sau khi kiểm tra trạng thái.",
+      0,
+    );
+  }
+  if (currentAccount()?.id !== actor || currentAccountSubject() !== subject)
+    throw new WorkspaceError("Tài khoản đã thay đổi.", 401);
+  const binary =
+    r.ok &&
+    ["image/webp", "image/jpeg", "image/png", "application/pdf"].includes(
+      (r.headers.get("Content-Type") ?? "").split(";")[0],
+    );
+  const value = binary ? await r.blob() : await r.json().catch(() => ({}));
+  if (currentAccount()?.id !== actor || currentAccountSubject() !== subject)
+    throw new WorkspaceError("Tài khoản đã thay đổi.", 401);
+  if (!r.ok) {
+    if (r.status === 401) void expireAccount();
+    throw new WorkspaceError(
+      typeof value.message === "string"
+        ? value.message
+        : "Chưa thể xử lý yêu cầu.",
+      r.status,
+    );
+  }
+  return value as T;
+}
+export const readWorkspaceBlob = (path: string) => workspaceRequest<Blob>(path);
+export async function downloadWorkspaceAttachment(path: string, name: string) {
+  const blob = await readWorkspaceBlob(path),
+    u = URL.createObjectURL(blob),
+    a = document.createElement("a");
+  a.href = u;
+  a.download = name.replace(/[\x00-\x1f/\\]/g, "_");
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(u), 3000);
+}
+// Only product draft recovery is cached, scoped to the verified business account.
+export function readDraftRecovery<T>(key: string, fallback: T): T {
+  const actor = currentAccount()?.id;
+  if (!actor) return fallback;
+  try {
+    return (
+      JSON.parse(
+        localStorage.getItem("enab:workspace:" + actor + ":" + key) ?? "null",
+      ) ?? fallback
+    );
+  } catch {
+    return fallback;
+  }
+}
+export function writeDraftRecovery(key: string, value: unknown) {
+  const actor = currentAccount()?.id;
+  if (actor)
+    localStorage.setItem(
+      "enab:workspace:" + actor + ":" + key,
+      JSON.stringify(value),
+    );
+}

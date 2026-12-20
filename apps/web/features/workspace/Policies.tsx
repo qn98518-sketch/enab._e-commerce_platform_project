@@ -1,0 +1,434 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+
+import { workspaceRequest } from "./api";
+import "./workspace.css";
+
+export const policyLabels = [
+  ["purchase", "Điều kiện mua hàng"],
+  ["shipping", "Vận chuyển"],
+  ["returns", "Đổi trả và hoàn tiền"],
+  ["protection", "Bảo vệ người mua"],
+  ["terms", "Điều khoản sử dụng"],
+  ["privacy", "Quyền riêng tư"],
+  ["accessibility", "Tuyên bố trợ năng"],
+] as const;
+type Receipt = { version: string; policies: string[]; acceptedAt: string };
+export type DisplayPolicy = {
+  key: string;
+  ref: string;
+  title: string;
+  body: string;
+  version: string;
+  owner: string;
+  effectiveAt?: string;
+  sample: boolean;
+};
+export async function loadWorkspacePolicies(
+  id?: string,
+): Promise<DisplayPolicy[]> {
+  const r = await fetch(
+    "/api/backend/workspace/policies" +
+      (id ? "?id=" + encodeURIComponent(id) : ""),
+    { cache: "no-store", signal: AbortSignal.timeout(15000) },
+  );
+  if (!r.ok) throw Error("Chưa tải được chính sách.");
+  const rows = (await r.json()) as PolicyRow[];
+  return rows.map((row) => ({
+    key: row.policy_key,
+    ref: row.id,
+    title: row.title,
+    body: row.body,
+    version: String(row.version),
+    owner: row.owner,
+    effectiveAt: row.effective_at,
+    sample: false,
+  }));
+}
+export async function readPolicyReceipt(
+  policies: DisplayPolicy[],
+): Promise<Receipt | null> {
+  const rows = await workspaceRequest<
+    { content_id: string; accepted: boolean; recorded_at: string }[]
+  >("/policies/acceptances");
+  const required = policies.filter((p) => p.key !== "accessibility");
+  return required.every((p) =>
+    rows.some((r) => r.content_id === p.ref && r.accepted),
+  )
+    ? {
+        version: policies.map((p) => p.key + ":" + p.version).join(","),
+        policies: required.map((p) => p.ref),
+        acceptedAt: rows[0]?.recorded_at ?? "",
+      }
+    : null;
+}
+
+const links: Record<string, [string, string][]> = {
+  shipping: [["shipping", "Báo giao hàng thất bại"]],
+  returns: [["return", "Yêu cầu đổi trả"]],
+  protection: [
+    ["report", "Báo cáo vấn đề"],
+    ["dispute", "Gửi tranh chấp"],
+  ],
+  privacy: [
+    ["correct", "Yêu cầu chỉnh sửa dữ liệu"],
+    ["erase", "Yêu cầu xóa dữ liệu"],
+  ],
+  accessibility: [["barrier", "Báo rào cản bằng văn bản"]],
+};
+export function PolicyArticles({
+  policies,
+  order,
+}: {
+  policies: DisplayPolicy[];
+  order?: string;
+}) {
+  return (
+    <>
+      {policies.map((policy) => (
+        <details
+          className="surface review-card policy-article"
+          key={policy.key}
+          data-policy={policy.key}
+        >
+          <summary>{policy.title}</summary>
+          <p>
+            Phiên bản {policy.version} · {policy.owner}{" "}
+            {policy.effectiveAt &&
+              new Date(policy.effectiveAt).toLocaleDateString("vi-VN")}
+          </p>
+          <p className="policy-body">{policy.body}</p>
+          <div className="review-actions">
+            {links[policy.key]?.map(([topic, label]) => (
+              <a
+                className="cta outline"
+                key={topic}
+                href={
+                  "/support?" +
+                  new URLSearchParams({ topic, ...(order ? { order } : {}) })
+                }
+              >
+                {label}
+              </a>
+            ))}
+            {policy.key === "protection" && (
+              <a className="cta outline" href="/support">
+                Theo dõi phiếu hỗ trợ
+              </a>
+            )}
+            {policy.key === "privacy" && (
+              <a className="cta outline" href="/history">
+                Quản lý lịch sử xem
+              </a>
+            )}
+          </div>
+        </details>
+      ))}
+    </>
+  );
+}
+
+export function WorkspacePolicyPage({ id }: { id?: string }) {
+  const [policies, setPolicies] = useState<DisplayPolicy[]>([]);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    void loadWorkspacePolicies(id)
+      .then(setPolicies)
+      .catch(() =>
+        setError("Không thể tải chính sách. Hãy kiểm tra kết nối và dữ liệu."),
+      );
+  }, [id]);
+  return (
+    <section className="shell review-workspace lam-workspace">
+      <h1>Chính sách của enab.</h1>
+      <p>
+        Phiên bản, ngày hiệu lực và đơn vị phụ trách được ghi tại từng chính
+        sách.
+      </p>
+      {error && <p role="alert">{error}</p>}
+      {!error && !policies.length && (
+        <p role="status">
+          Chưa có chính sách chính thức được công bố trong mục này.
+        </p>
+      )}
+      <PolicyArticles policies={policies} />
+    </section>
+  );
+}
+
+type PolicyRow = {
+  id: string;
+  policy_key: string;
+  title: string;
+  body: string;
+  version: string;
+  owner: string;
+  effective_at: string;
+  status: string;
+  sample?: boolean;
+};
+export function WorkspacePolicyAdmin({ allowed }: { allowed: boolean }) {
+  const [items, setItems] = useState<PolicyRow[]>([]),
+    [policyKey, setPolicyKey] = useState("purchase"),
+    [title, setTitle] = useState(""),
+    [body, setBody] = useState(""),
+    [version, setVersion] = useState(""),
+    [owner, setOwner] = useState(""),
+    [effectiveAt, setEffectiveAt] = useState(""),
+    [error, setError] = useState("");
+
+  async function load() {
+    setItems(await workspaceRequest<PolicyRow[]>("/policies/drafts"));
+  }
+  useEffect(() => {
+    if (allowed)
+      void load().catch(() =>
+        setError("Chưa tải được dữ liệu. Vui lòng thử lại."),
+      );
+  }, [allowed]);
+  async function create(event: FormEvent) {
+    event.preventDefault();
+    try {
+      await workspaceRequest("/policies/drafts", {
+        method: "POST",
+        body: JSON.stringify({
+          key: policyKey,
+          title,
+          body,
+          owner,
+          effectiveAt: new Date(effectiveAt).toISOString(),
+        }),
+      });
+      setTitle("");
+      setBody("");
+      setVersion("");
+      setOwner("");
+      setEffectiveAt("");
+      setError("");
+      await load();
+    } catch {
+      setError(
+        "Chưa tạo được phiên bản. Kiểm tra nội dung, ngày hiệu lực và mã phiên bản.",
+      );
+    }
+  }
+  async function approve(id: string) {
+    try {
+      await workspaceRequest(`/policies/${encodeURIComponent(id)}/approve`, {
+        method: "POST",
+      });
+      setError("");
+      await load();
+    } catch {
+      setError("Chưa duyệt được phiên bản. Vui lòng thử lại.");
+    }
+  }
+  if (!allowed)
+    return (
+      <section className="shell review-workspace lam-workspace">
+        <h1>Quản lý chính sách</h1>
+        <p>Chỉ vai trò quản lý chính sách được truy cập.</p>
+      </section>
+    );
+  return (
+    <section className="shell review-workspace lam-workspace">
+      <h1>Quản lý chính sách </h1>
+      <p>
+        Nội dung mẫu được giữ ở nháp. Chỉ công bố phiên bản chính thức sau khi
+        được người phụ trách rà soát.
+      </p>
+      {error && <p role="alert">{error}</p>}
+      <form className="surface review-card" onSubmit={create}>
+        <h2>Tạo phiên bản chính thức ở nháp</h2>
+        <label>
+          Loại chính sách
+          <select
+            value={policyKey}
+            onChange={(event) => setPolicyKey(event.target.value)}
+          >
+            {policyLabels.map(([id, label]) => (
+              <option value={id} key={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Tiêu đề
+          <input
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            required
+            maxLength={200}
+          />
+        </label>
+        <label>
+          Nội dung
+          <textarea
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
+            required
+            maxLength={20000}
+          />
+        </label>
+        <p>Phiên bản được cấp tự động khi lưu.</p>
+        <label>
+          Đơn vị phụ trách
+          <input
+            value={owner}
+            onChange={(event) => setOwner(event.target.value)}
+            required
+            maxLength={200}
+          />
+        </label>
+        <label>
+          Thời điểm hiệu lực
+          <input
+            type="datetime-local"
+            step="1"
+            value={effectiveAt}
+            onChange={(event) => setEffectiveAt(event.target.value)}
+            required
+          />
+        </label>
+        <button className="cta">Tạo bản nháp</button>
+      </form>
+      <h2>Các phiên bản</h2>
+      {items.length === 0 && <p>Chưa có phiên bản.</p>}
+      {items.map((item) => (
+        <article key={item.id} className="surface review-card">
+          <h3>
+            {item.title} · {item.version}
+          </h3>
+          <p>
+            {item.status === "approved" ? "Đã duyệt " : "Bản nháp"} ·{" "}
+            {item.owner} · Hiệu lực{" "}
+            {new Date(item.effective_at).toLocaleString("vi-VN")}
+          </p>
+          {item.sample && <p>Nháp mẫu — không được công bố.</p>}
+          <p>{item.body}</p>
+          {item.status === "draft" && !item.sample && (
+            <button className="cta" onClick={() => void approve(item.id)}>
+              Công bố phiên bản
+            </button>
+          )}
+        </article>
+      ))}
+    </section>
+  );
+}
+
+export function PolicyGate({
+  policies,
+  onAccept,
+  onCancel,
+}: {
+  policies: DisplayPolicy[];
+  onAccept: (receipt: Receipt) => void;
+  onCancel: () => void;
+}) {
+  const [read, setRead] = useState<string[]>([]);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const atEnd = (id: string, element: HTMLElement) => {
+    if (element.scrollTop + element.clientHeight >= element.scrollHeight - 2)
+      setRead((previous) =>
+        previous.includes(id) ? previous : [...previous, id],
+      );
+  };
+  async function accept() {
+    if (read.length !== policies.length || saving) return;
+    setSaving(true);
+    const receipt = {
+      version: policies
+        .map((policy) => `${policy.key}:${policy.version}`)
+        .join(","),
+      policies: policies.map((policy) => policy.ref),
+      acceptedAt: new Date().toISOString(),
+    };
+    try {
+      const acceptedVersions = policies
+        .filter((policy) => policy.key !== "accessibility")
+        .map((policy) => policy.ref);
+      if (acceptedVersions.length)
+        await workspaceRequest("/policies/acceptances", {
+          method: "POST",
+          body: JSON.stringify({ policyVersionIds: acceptedVersions }),
+        });
+
+      onAccept(receipt);
+    } catch {
+      setError(
+        "Không thể lưu xác nhận hoặc chính sách đã thay đổi. Vui lòng thử lại.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <section
+      className="surface policy-gate"
+      aria-labelledby="workspace-policy-title"
+    >
+      <h2 id="workspace-policy-title">Xem chính sách trước khi tiếp tục</h2>
+      <p>
+        Mở từng mục để đọc nội dung đang có hiệu lực. Bạn có thể dùng chuột, bàn
+        phím hoặc thiết bị hỗ trợ.
+      </p>
+      {policies.map((policy) => (
+        <details
+          key={policy.key}
+          onToggle={(event) => {
+            if (event.currentTarget.open) {
+              const panel =
+                event.currentTarget.querySelector<HTMLElement>(
+                  ".policy-scroll",
+                );
+              if (panel) requestAnimationFrame(() => atEnd(policy.key, panel));
+            }
+          }}
+        >
+          <summary>
+            {policy.title}{" "}
+            {read.includes(policy.key) ? "— Đã xem đến cuối" : "— Chưa xem hết"}
+          </summary>
+          <div
+            className="policy-scroll"
+            tabIndex={0}
+            aria-label={policy.title}
+            onScroll={(event) => atEnd(policy.key, event.currentTarget)}
+          >
+            <h3>{policy.title}</h3>
+            <p>
+              Phiên bản: {policy.version} · {policy.owner}
+              {policy.effectiveAt
+                ? ` · ${new Date(policy.effectiveAt).toLocaleString("vi-VN")}`
+                : ""}
+            </p>
+            <p className="policy-body">{policy.body}</p>
+            <p>Vui lòng đọc nội dung trước khi xác nhận.</p>
+            <p>Bạn đã đến cuối phần nội dung này.</p>
+          </div>
+        </details>
+      ))}
+      <p>
+        Chọn Tiếp tục để đồng ý với điều khoản. Hệ thống ghi tài khoản, phiên
+        bản và thời điểm. Tuyên bố trợ năng chỉ cần đọc.
+      </p>
+      {error && <p role="alert">{error}</p>}
+      <div className="review-actions">
+        <button
+          className="cta"
+          disabled={read.length !== policies.length || saving}
+          onClick={() => void accept()}
+        >
+          Tiếp tục
+        </button>
+        <button type="button" disabled={saving} onClick={onCancel}>
+          Từ chối và quay lại
+        </button>
+      </div>
+    </section>
+  );
+}

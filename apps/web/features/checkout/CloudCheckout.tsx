@@ -274,6 +274,7 @@ function CloudPurchase({
   const [cart, setCart] = useState<CartSnapshot>(),
     [price, setPrice] = useState<CartPrice>(),
     [quote, setQuote] = useState<CheckoutQuote>();
+  const [acceptedQuote,setAcceptedQuote]=useState("");
   const [orders, setOrders] = useState<BuyerOrder[]>([]),
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),
@@ -296,7 +297,7 @@ function CloudPurchase({
       taxCode: "",
       address: "",
     });
-  const pending = useRef<{ quoteId: string; requestKey: string } | undefined>(
+  const pending = useRef<{ quoteId: string; requestKey: string;policyVersionIds?:string[] } | undefined>(
       undefined,
     ),
     working = useRef(false);
@@ -653,11 +654,12 @@ function CloudPurchase({
   }
   async function place() {
     if (!quote || !quote.canConfirm) return;
+    if((quote.policies??[]).some(p=>p.key!=="accessibility")&&acceptedQuote!==quote.id){setError("Cần xem và đồng ý chính sách của báo giá.");return;}
     await run(async () => {
       const intent =
         pending.current?.quoteId === quote.id
           ? pending.current
-          : { quoteId: quote.id, requestKey: crypto.randomUUID() };
+          : { quoteId: quote.id, requestKey: crypto.randomUUID(),policyVersionIds:(quote.policies??[]).filter(p=>p.key!=="accessibility").map(p=>p.id) };
       pending.current = intent;
       sessionStorage.setItem(pendingKey, JSON.stringify(intent));
       try {
@@ -1167,6 +1169,8 @@ function CloudPurchase({
                 </section>
               </div>
               <Totals value={quote}>
+                {!!quote.policies?.length&&<section><h3>Chính sách áp dụng</h3>{quote.policies.map(p=><details key={p.id}><summary>{p.title} · v{p.version}</summary><p style={{whiteSpace:"pre-wrap"}}>{p.body}</p><a href={"/policy?version="+p.id} target="_blank" rel="noopener noreferrer">Xem phiên bản</a></details>)}{quote.policies.some(p=>p.key!=="accessibility")&&<label><input type="checkbox" checked={acceptedQuote===quote.id} onChange={e=>setAcceptedQuote(e.target.checked?quote.id:"")}/>Tôi đã đọc và đồng ý các chính sách nêu trên.</label>}</section>}
+
                 <button
                   className="ck-button"
                   disabled={busy || !quote.canConfirm}

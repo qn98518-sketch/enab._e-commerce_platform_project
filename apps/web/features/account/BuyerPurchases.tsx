@@ -641,6 +641,7 @@ export default function BuyerPurchases({
                   {detail.order.recipient.address},{" "}
                   {detail.order.recipient.city}
                 </p>
+                {!!detail.order.policies?.length&&<details><summary>Chính sách tại lúc đặt đơn</summary>{detail.order.policies.map(p=><article key={p.id}><h3>{p.title} · v{p.version}</h3><p style={{whiteSpace:"pre-wrap"}}>{p.body}</p></article>)}</details>}
                 {detail.order.invoice && (
                   <p>
                     Hóa đơn: {detail.order.invoice.name} ·{" "}

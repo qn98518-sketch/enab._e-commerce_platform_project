@@ -1,4 +1,8 @@
 import {
+  officialPolicies,
+  acceptOrderPolicies,
+} from "./workspace/policy-checkout";
+import {
   BadRequestException,
   Body,
   ConflictException,
@@ -88,6 +92,11 @@ export function quoteChanges(
   next: CheckoutQuote,
 ): string[] {
   const changes: string[] = [];
+  if (
+    JSON.stringify((old.policies ?? []).map((p) => p.id)) !==
+    JSON.stringify((next.policies ?? []).map((p) => p.id))
+  )
+    changes.push("Chính sách đã đổi; cần xem và xác nhận phiên bản mới.");
   if (old.revision !== next.revision)
     changes.push("Các dòng hoặc lựa chọn trong giỏ đã thay đổi.");
   const before = new Map(
@@ -558,7 +567,11 @@ export class CommerceService {
       lock,
       removeInvalidVoucher,
     );
-    return { ...priced, input: { ...input, code } };
+    return {
+      ...priced,
+      input: { ...input, code },
+      policies: await officialPolicies(c),
+    };
   }
   price(actor: string, raw: unknown) {
     const v = validate(cartPriceInput, raw);
@@ -614,6 +627,7 @@ export class CommerceService {
       : [];
     return orders.map((o) => ({
       id: String(o.id),
+      policies: (o.policy_snapshot ?? []) as BuyerOrder["policies"],
       number: String(o.order_no),
       checkoutId: o.checkout_quote_id ? String(o.checkout_quote_id) : null,
       shopId: String(o.shop_id),
@@ -713,6 +727,12 @@ export class CommerceService {
         await this.saveQuote(c, actor, fresh);
         return { status: "changed", quote: fresh, changes };
       }
+      await acceptOrderPolicies(
+        c,
+        actor,
+        fresh.policies ?? [],
+        v.policyVersionIds,
+      );
       // Batch writes keep round-trips bounded even when a checkout spans many shops.
       const plans = fresh.groups.map((g) => ({ ...g, id: randomUUID() }));
       const orderIds = plans.map((g) => g.id);
@@ -741,9 +761,9 @@ export class CommerceService {
           "Không còn đủ tồn cho toàn bộ lần mua. Chưa tạo đơn nào.",
         );
       await c.query(
-        `INSERT INTO enab.sales_order(id,buyer_id,shop_id,request_key,request_hash,source,cart_id,cart_revision,voucher_id,recipient,invoice,delivery,method,subtotal,shipping,discount,extra_fees,checkout_quote_id,fee_breakdown)
+        `INSERT INTO enab.sales_order(id,buyer_id,shop_id,request_key,request_hash,source,cart_id,cart_revision,voucher_id,recipient,invoice,delivery,method,subtotal,shipping,discount,extra_fees,checkout_quote_id,fee_breakdown,policy_snapshot)
         SELECT x.id,$2,x.shop_id,$3||':'||x.shop_id::text,$4,$5,$6,$7,CASE WHEN x.discount>0 THEN $8::uuid ELSE NULL END,$9::jsonb,$10::jsonb,$11,'cod',x.subtotal,x.shipping,x.discount,x.extra_fees,$12,
-        jsonb_build_object('shipping',x.shipping,'additionalTax',0,'other',0,'policy','phase1-cod-v1')
+        jsonb_build_object('shipping',x.shipping,'additionalTax',0,'other',0,'policy','phase1-cod-v1'),$13::jsonb
         FROM jsonb_to_recordset($1::jsonb) x(id uuid,shop_id uuid,subtotal bigint,shipping bigint,discount bigint,extra_fees bigint)`,
         [
           JSON.stringify(
@@ -767,6 +787,7 @@ export class CommerceService {
           fresh.input.invoice ? JSON.stringify(fresh.input.invoice) : null,
           fresh.input.delivery,
           v.quoteId,
+          JSON.stringify(fresh.policies ?? []),
         ],
       );
       await c.query(

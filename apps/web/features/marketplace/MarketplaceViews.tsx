@@ -37,6 +37,11 @@ import {
   needHref,
   shoppingNeeds,
 } from "@/features/discovery/shoppingNeeds";
+import { workspaceRequest } from "@/features/workspace/api";
+import { currentAccount } from "@/lib/auth/session";
+import { remote } from "@/features/catalog/model";
+import { PublishedShopDetails } from "@/features/workspace/PublicHelp";
+import { UnavailableFavorites } from "@/features/workspace/BuyerLibrary";
 import EmptyState from "./EmptyState";
 import OffersPage from "@/features/discovery/OffersPage";
 import {
@@ -330,6 +335,7 @@ export function Listing({
   );
   return (
     <div className="shell browse">
+      {path === "/saved" && currentAccount() && <UnavailableFavorites />}
       <Crumb
         name={node && title === node[1] ? "Sản phẩm" : title}
         categoryId={categoryId || marketplaceCategoryId(cat)}
@@ -560,6 +566,13 @@ export function Detail({ p, loaded }: { p: Product; loaded: boolean }) {
   const { add, open, products, notify } = useMarket();
   useEffect(() => {
     if (!loaded) return;
+    if (remote) {
+      if (currentAccount() && p.skuId)
+        void workspaceRequest("/preferences/history/" + p.skuId, {
+          method: "POST",
+        }).catch(() => {});
+      return;
+    }
     try {
       save(
         "viewed",
@@ -727,13 +740,20 @@ export function Detail({ p, loaded }: { p: Product; loaded: boolean }) {
   );
 }
 export function Shop({ shop, tab }: { shop: string; tab: string }) {
-  const { products, open } = useMarket();
+  const { products, open, go, notify } = useMarket();
   const [following, set] = useState<string[]>([]);
-  useEffect(() => set(read("following", [])), []);
+  useEffect(() => {
+    if (remote) {
+      if (currentAccount())
+        void workspaceRequest<{ id: string }[]>("/preferences/follows")
+          .then((rows) => set(rows.map((r) => r.id)))
+          .catch(() => {});
+    } else set(read("following", []));
+  }, []);
   const items = products.filter((p) => p.shopId === shop);
   const profile = items[0];
   const followed = following.some(
-    (value) => resolveShop(products, value) === shop,
+    (value) => (remote ? value : resolveShop(products, value)) === shop,
   );
   return items.length ? (
     <div className="shell browse">
@@ -750,7 +770,24 @@ export function Shop({ shop, tab }: { shop: string; tab: string }) {
         <button
           aria-pressed={followed}
           className="cta outline"
-          onClick={() => {
+          onClick={async () => {
+            if (remote) {
+              if (!currentAccount()) {
+                go("/account?view=signin");
+                return;
+              }
+              try {
+                await workspaceRequest("/preferences/follows/" + shop, {
+                  method: followed ? "DELETE" : "POST",
+                });
+                set((v) =>
+                  followed ? v.filter((x) => x !== shop) : [...v, shop],
+                );
+              } catch (e) {
+                notify(e instanceof Error ? e.message : "Chưa theo dõi được.");
+              }
+              return;
+            }
             const a = followed
               ? following.filter((x) => resolveShop(products, x) !== shop)
               : [...following, shop];
@@ -791,6 +828,7 @@ export function Shop({ shop, tab }: { shop: string; tab: string }) {
         <section className="ds-review">
           <h2>Giới thiệu {profile.shop}</h2>
           <p>{profile.shopBio || "Gian hàng chưa cập nhật giới thiệu."}</p>
+          <PublishedShopDetails id={shop} />
           <h3>Giao hàng và đổi trả</h3>
           <p>
             {profile.shopPolicy || "Gian hàng chưa cập nhật chính sách riêng."}

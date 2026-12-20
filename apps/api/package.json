@@ -38,7 +38,9 @@
     "test:offers": "tsx --test scripts/offers.test.ts ../web/lib/backend/offers-proxy.test.ts ../web/lib/backend/commerce-proxy.test.ts",
     "test:offers:cloud": "tsx scripts/offers-cloud.test.ts",
     "test:buyer": "tsx --test scripts/buyer.test.ts ../web/lib/backend/buyer-proxy.test.ts ../web/lib/backend/commerce-proxy.test.ts",
-    "test:buyer:cloud": "tsx scripts/buyer-cloud.test.ts"
+    "test:buyer:cloud": "tsx scripts/buyer-cloud.test.ts",
+    "test:workspace": "tsx --test scripts/workspace.test.ts ../web/lib/backend/workspace-proxy.test.ts",
+    "test:workspace:cloud": "tsx scripts/workspace-cloud.test.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

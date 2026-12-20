@@ -668,7 +668,8 @@ function CloudInbox({
               key={n.id}
               disabled={reading}
               onClick={() => {
-                if (n.sharedInviteId)
+                if(n.workspacePath) go(n.workspacePath);
+                  else if (n.sharedInviteId)
                   go("/shared?invite=" + encodeURIComponent(n.sharedInviteId));
                 else if (n.conversationId) select(n.conversationId);
                 else if (n.orderId)

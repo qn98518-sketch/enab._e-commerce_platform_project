@@ -1,4 +1,6 @@
 "use client";
+import {ManagedHelp} from "@/features/workspace/PublicHelp";
+import WorkspacePage from "@/features/workspace/WorkspacePage";
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -744,12 +746,7 @@ function Help({ go, params }: { go: Go; params: URLSearchParams }) {
   const article = questions.find((item) => item.id === params.get("id"));
   if (view === "tickets" || view === "new")
     return (
-      <HelpRequests
-        key={view}
-        go={go}
-        view={view}
-        verification={params.get("topic") === "verification"}
-      />
+      <WorkspacePage mode="support" params={params}/>
     );
   if (view === "article")
     return (
@@ -783,6 +780,7 @@ function Help({ go, params }: { go: Go; params: URLSearchParams }) {
     );
   return (
     <>
+      <ManagedHelp/>
       <Heading
         title="Trợ giúp"
         description="Tìm câu trả lời về đơn hàng, gian hàng và các dịch vụ trên enab."

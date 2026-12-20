@@ -1,0 +1,162 @@
+"use client";
+import { useEffect, useState } from "react";
+import type { Product } from "@/features/catalog/model";
+import { currentAccount, sessionChanged } from "@/lib/auth/session";
+import type { WorkspaceCapabilities } from "@enab/shared/workspace";
+import SellerManagement from "./SellerManagement";
+import { SupportTickets } from "./SupportTickets";
+import { History, Wallet } from "./BuyerLibrary";
+import { WorkspacePolicyAdmin } from "./Policies";
+import HelpAdmin from "./HelpAdmin";
+import { workspaceRequest } from "./api";
+import "./workspace.css";
+type Caps = WorkspaceCapabilities & {
+  payoutConfigured: boolean;
+  reviewShops: { id: string; name: string }[];
+};
+export default function WorkspacePage({
+  mode,
+  params = new URLSearchParams(),
+  products = [],
+}: {
+  mode: string;
+  params?: URLSearchParams;
+  products?: Product[];
+}) {
+  const [actor, setActor] = useState<string | null | undefined>(),
+    [caps, setCaps] = useState<Caps>(),
+    [error, setError] = useState(""),
+    [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const refresh = () => {
+      setActor(currentAccount()?.id ?? null);
+      setCaps(undefined);
+      setError("");
+    };
+    refresh();
+    window.addEventListener(sessionChanged, refresh);
+    return () => window.removeEventListener(sessionChanged, refresh);
+  }, []);
+  useEffect(() => {
+    if (!actor) return;
+    let active = true;
+    void workspaceRequest<Caps>("/capabilities")
+      .then((c) => {
+        if (active) setCaps(c);
+      })
+      .catch((e) => {
+        if (active) setError(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [actor, retry]);
+  if (actor === undefined)
+    return (
+      <p role="status" className="shell">
+        Đang kiểm tra tài khoản…
+      </p>
+    );
+  if (!actor)
+    return (
+      <section className="shell lam-workspace">
+        <h1>Đăng nhập để tiếp tục</h1>
+        <a
+          className="cta"
+          href={
+            "/account?view=signin&next=" +
+            encodeURIComponent(location.pathname + location.search)
+          }
+        >
+          Đăng nhập
+        </a>
+      </section>
+    );
+  if (error)
+    return (
+      <section className="shell lam-workspace" role="alert">
+        {error}{" "}
+        <button
+          onClick={() => {
+            setError("");
+            setRetry((n) => n + 1);
+          }}
+        >
+          Thử lại
+        </button>
+      </section>
+    );
+  if (!caps)
+    return (
+      <p className="shell" role="status">
+        Đang tải quyền và dữ liệu…
+      </p>
+    );
+  const staff = mode === "support-admin",
+    review = mode === "review";
+  return (
+    <div key={actor} className="lam-workspace">
+      <nav className="shell review-actions" aria-label="Tiện ích tài khoản">
+        <a href="/support">Phiếu hỗ trợ</a>
+        <a href="/history">Đã xem</a>
+        <a href="/wallet">Ví ưu đãi</a>
+        {caps.supportManage && <a href="/support?queue=1">Xử lý hỗ trợ</a>}
+        {caps.contentManage && (
+          <>
+            <a href="/policies/admin">Quản lý chính sách</a>
+            <a href="/help/admin">Quản lý trợ giúp</a>
+          </>
+        )}
+        {(caps.applicationReview || caps.listingReview) && (
+          <a href="/review">Xét duyệt bán hàng</a>
+        )}
+      </nav>
+      {mode === "history" ? (
+        <History products={products} />
+      ) : mode === "wallet" ? (
+        <Wallet />
+      ) : mode === "policy-admin" ? (
+        <WorkspacePolicyAdmin allowed={caps.contentManage} />
+      ) : mode === "help-admin" ? (
+        <HelpAdmin allowed={caps.contentManage} />
+      ) : mode === "support" || staff ? (
+        !staff || caps.supportManage ? (
+          <SupportTickets role={staff ? "reviewer" : "buyer"} params={params} />
+        ) : (
+          <p role="alert">Bạn không có quyền xử lý hỗ trợ.</p>
+        )
+      ) : review && !caps.applicationReview && !caps.listingReview ? (
+        <p role="alert">Bạn không có quyền xét duyệt.</p>
+      ) : (
+        <>
+          {review && caps.applicationReview && (
+            <label className="shell">
+              Gian hàng cần kiểm tra{" "}
+              <select
+                value={params.get("shopId") ?? ""}
+                onChange={(e) =>
+                  location.assign(
+                    "/review" +
+                      (e.target.value ? "?shopId=" + e.target.value : ""),
+                  )
+                }
+              >
+                <option value="">Tất cả hồ sơ/sản phẩm</option>
+                {caps.reviewShops.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <SellerManagement
+            key={params.get("shopId") ?? "own"}
+            role={review ? "reviewer" : "seller"}
+            caps={caps}
+          />
+        </>
+      )}
+    </div>
+  );
+}

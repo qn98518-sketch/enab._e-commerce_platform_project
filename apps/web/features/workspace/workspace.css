@@ -1,0 +1,143 @@
+/* Scoped adaptation of vu-lam's new workspaces; no global shell/header/homepage styles. */
+.lam-workspace {
+  padding-block: 32px 64px;
+  color: var(--ink);
+  min-width: 0;
+}
+.lam-workspace .review-card {
+  padding: 24px;
+  margin-block: 16px;
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+}
+.lam-workspace .review-card,
+.lam-workspace .review-card > *,
+.lam-workspace label {
+  min-width: 0;
+  max-width: 100%;
+}
+.lam-workspace :is(p, button, a, summary, pre) {
+  overflow-wrap: anywhere;
+}
+.lam-workspace label,
+.lam-workspace .review-reason {
+  display: grid;
+  gap: 8px;
+}
+.lam-workspace :is(input, select, textarea) {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  padding: 10px 12px;
+  max-width: 100%;
+  min-height: 48px;
+  background: white;
+}
+.lam-workspace input[type="checkbox"] {
+  width: auto;
+  min-height: auto;
+  align-self: center;
+}
+.lam-workspace textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+.lam-workspace .review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.lam-workspace .review-image {
+  width: min(100%, 280px);
+  max-height: 280px;
+  object-fit: contain;
+}
+.lam-workspace .shop-profile-banner {
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+}
+.lam-workspace .shop-profile-logo {
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
+}
+.lam-workspace .policy-body,
+.lam-workspace pre {
+  white-space: pre-wrap;
+}
+.lam-workspace .policy-gate {
+  padding: 20px;
+  display: grid;
+  gap: 12px;
+}
+.lam-workspace .policy-gate details {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+}
+.lam-workspace .policy-scroll {
+  max-height: 14rem;
+  overflow-y: auto;
+  padding: 12px;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+}
+.lam-workspace .communication-layout {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 3fr);
+  gap: 16px;
+}
+.lam-workspace .communication-layout nav button {
+  text-align: left;
+  padding: 10px;
+  width: 100%;
+}
+.lam-workspace .communication-messages {
+  min-height: 8rem;
+  max-height: 24rem;
+  overflow-y: auto;
+}
+.lam-workspace .communication-compose {
+  display: grid;
+  gap: 8px;
+}
+.lam-workspace .policy-article {
+  display: block;
+}
+.lam-workspace summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.lam-workspace .draft-preview {
+  width: min(560px, 94vw);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px;
+  color: inherit;
+  margin: auto;
+}
+.lam-workspace .draft-preview::backdrop {
+  background: rgb(12 34 30 / 55%);
+}
+.lam-workspace :focus-visible {
+  outline: 3px solid #175cd3;
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .lam-workspace .communication-layout {
+    grid-template-columns: 1fr;
+  }
+  .lam-workspace .review-card {
+    padding: 16px;
+  }
+}

@@ -17,6 +17,7 @@
     "fulfilment-contracts.ts",
     "shared-cart-contracts.ts",
     "offers-contracts.ts",
-    "buyer-contracts.ts"
+    "buyer-contracts.ts",
+    "workspace-contracts.ts"
   ]
 }

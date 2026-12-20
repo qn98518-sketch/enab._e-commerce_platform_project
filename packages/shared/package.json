@@ -34,6 +34,10 @@
     "./buyer": {
       "types": "./dist/buyer-contracts.d.ts",
       "default": "./dist/buyer-contracts.js"
+    },
+    "./workspace": {
+      "types": "./dist/workspace-contracts.d.ts",
+      "default": "./dist/workspace-contracts.js"
     }
   },
   "scripts": {

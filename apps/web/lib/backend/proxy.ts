@@ -1,5 +1,46 @@
 const uuid = "[0-9a-fA-F-]{36}";
 const routes: [string, RegExp, boolean][] = [
+  ["GET", /^workspace\/(policies|categories|help\/articles)$/, true],
+  ["GET", new RegExp(`^workspace/(media/${uuid}|shops/${uuid}/public)$`), true],
+  [
+    "GET",
+    /^workspace\/(capabilities|bootstrap|seller-applications|drafts|submissions|seller\/products|shops\/(profile|status|operations)|payout-settings|preferences\/(history|favorites|follows|vouchers)|tickets|support-orders|policies\/(drafts|acceptances)|help\/admin)$/,
+    false,
+  ],
+  [
+    "GET",
+    new RegExp(
+      `^workspace/(seller-applications/${uuid}/(events|evidence)|seller-applications/${uuid}/evidence/${uuid}|drafts/${uuid}/origin-evidence|submissions/${uuid}/origin-evidence|product-images/${uuid}/(draft|review)|(files|origin-evidence)/${uuid}|tickets/${uuid}/(messages|events|attachments)|tickets/${uuid}/attachments/${uuid})$`,
+    ),
+    false,
+  ],
+  [
+    "POST",
+    /^workspace\/(seller-applications|drafts|product-images|payout-settings|tickets|policies\/(drafts|acceptances)|help\/admin|shops\/(profile\/(submit|decision)|status))$/,
+    false,
+  ],
+  [
+    "POST",
+    new RegExp(
+      `^workspace/(seller-applications/${uuid}/(submit|appeal|decision|priority|evidence)|drafts/${uuid}/(submit|origin-evidence)|submissions/${uuid}/decision|preferences/(history|favorites|follows)/${uuid}|tickets/${uuid}/messages|policies/${uuid}/approve|help/admin/${uuid}/publish)$`,
+    ),
+    false,
+  ],
+  [
+    "PATCH",
+    new RegExp(
+      `^workspace/(seller-applications/${uuid}|drafts/${uuid}(/step)?|products/${uuid}/(availability|stock)|shops/profile|tickets/${uuid})$`,
+    ),
+    false,
+  ],
+  [
+    "DELETE",
+    new RegExp(
+      `^workspace/preferences/(history(/${uuid})?|(favorites|follows)/${uuid})$`,
+    ),
+    false,
+  ],
+
   ["GET", /^commerce\/buyer\/(orders|cases|reviews|manage)$/, false],
   [
     "GET",
@@ -191,7 +232,15 @@ export async function proxyBackend(
       request.method === "GET" &&
       (new RegExp(`^commerce/buyer/evidence/${uuid}$`).test(route) ||
         new RegExp(`^verification/evidence/${uuid}$`).test(route) ||
-        new RegExp(`^fulfilment/proofs/${uuid}/file$`).test(route));
+        new RegExp(`^fulfilment/proofs/${uuid}/file$`).test(route) ||
+        new RegExp(
+          `^workspace/(seller-applications/${uuid}/evidence/${uuid}|product-images/${uuid}/(draft|review)|(files|origin-evidence)/${uuid}|tickets/${uuid}/attachments/${uuid})$`,
+        ).test(route));
+    const publicWorkspaceImage =
+      request.method === "GET" &&
+      new RegExp(`^workspace/media/${uuid}$`).test(route) &&
+      result.status === 200 &&
+      /^image\/webp(;|$)/i.test(type);
     const isJson = /^application\/json(;|$)/i.test(type);
     const isEvidenceMime =
       /^(application\/pdf|image\/(jpeg|png|webp))(;|$)/i.test(type);
@@ -204,7 +253,10 @@ export async function proxyBackend(
       validDisposition;
     if (
       (result.status >= 300 && result.status < 400) ||
-      (result.status !== 204 && !isJson && !allowedEvidence)
+      (result.status !== 204 &&
+        !isJson &&
+        !allowedEvidence &&
+        !publicWorkspaceImage)
     ) {
       await result.body?.cancel();
       return failure(503, "Không thể kết nối dịch vụ. Vui lòng thử lại.");
