@@ -1,5 +1,7 @@
 :root {
   --teal: #00574f;
+  --marketplace-banner-min-height: clamp(350px, 29vw, 396px);
+  --marketplace-banner-radius: 16px;
   --ink: #102c2a;
   --muted: #536864;
   --line: #d8e5e1;
@@ -290,13 +292,13 @@ body:has(dialog[open]) {
 .campaign {
   isolation: isolate;
   position: relative;
-  border-radius: 16px;
+  border-radius: var(--marketplace-banner-radius);
   overflow: hidden;
   background: var(--teal);
   color: white;
   display: flex;
   align-items: center;
-  min-height: clamp(350px, 29vw, 396px);
+  min-height: var(--marketplace-banner-min-height);
 }
 .campaignPhoto {
   position: absolute;
@@ -1128,6 +1130,9 @@ body:has(dialog[open]) {
   }
 }
 @media (max-width: 1023px) {
+  :root {
+    --marketplace-banner-min-height: 330px;
+  }
   .tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1184,9 +1189,6 @@ body:has(dialog[open]) {
   }
   .campaignPhoto {
     left: 46%;
-  }
-  .campaign {
-    min-height: 330px;
   }
   .detail {
     gap: 22px;

@@ -13,6 +13,7 @@ import { money, type Product } from "@/features/catalog/model";
 import { verificationRequest } from "./api";
 import { VerificationReport } from "./VerificationReport";
 import "./verification.css";
+import { InclusionBanner, InclusionValues } from "./InclusionPresentation";
 export type PublicVerificationData = {
   serverTime: string;
   claims: PublicClaim[];
@@ -161,12 +162,14 @@ export function VerificationDirectory({
       <header className="verification-directory-heading">
         <p className="verification-directory-kicker">Khám phá enab.</p>
         <h1>{kind ? labelDefinitions[kind].name : "Mua sắm hòa nhập"}</h1>
-        <p>
-          {kind
-            ? labelDefinitions[kind].limits
-            : "Kết nối với các gian hàng hòa nhập và tìm hiểu những nhãn xác minh trên enab."}
-        </p>
+        {kind && <p>{labelDefinitions[kind].limits}</p>}
       </header>
+      {!kind && (
+        <>
+          <InclusionBanner />
+          <InclusionValues />
+        </>
+      )}
       <nav
         className="verification-directory-nav"
         aria-label="Khám phá theo nhãn"

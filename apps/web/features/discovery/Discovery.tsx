@@ -7,7 +7,6 @@ import {
   Users,
   Package,
   ShoppingBag,
-  ShieldCheck,
   Store,
   BookOpen,
   MessagesSquare,
@@ -35,6 +34,10 @@ import specs from "@/features/catalog/data/specs.json";
 import { needHref, type shoppingNeeds } from "./shoppingNeeds";
 import "./discovery.css";
 import EmptyState from "@/features/marketplace/EmptyState";
+import {
+  InclusionValues,
+  type InclusionValueKind,
+} from "@/features/verification/InclusionPresentation";
 import {
   vouchers as voucherOffers,
   isVoucherExpired,
@@ -349,50 +352,14 @@ export function Entrances({ hasMadeProducts }: { hasMadeProducts: boolean }) {
   );
 }
 export function InclusiveLinks({ products }: { products?: Product[] }) {
-  const links = [
-    [
-      "Sản phẩm NKT sản xuất",
-      "Người khuyết tật trực tiếp tham gia sản xuất.",
-      "/products?made=1",
-      !products || products.some((p) => p.made),
-    ],
-    [
-      "Gian hàng NKT làm chủ",
-      "Người khuyết tật sở hữu và điều hành gian hàng.",
-      "/inclusive/owned",
-      !products || products.some((p) => hasValidClaim(p, "owned")),
-    ],
-    [
-      "Doanh nghiệp Vì NKT",
-      "Có cơ chế tạo lợi ích kinh tế cho người khuyết tật.",
-      "/inclusive/benefiting",
-      !products || products.some((p) => hasValidClaim(p, "benefit")),
-    ],
-  ] as const;
-  const available = links.filter(([, , , visible]) => visible);
-  if (!available.length) return null;
-  return (
-    <div className="ds-values">
-      <div className="ds-row">
-        <ShieldCheck />
-        <strong>Khám phá giá trị hòa nhập</strong>
-        <a href="/trust" className="ds-link">
-          Hiểu các nhãn
-        </a>
-      </div>
-      <div className="ds-links">
-        {available.map(([name, desc, url]) => (
-          <a href={url} key={url}>
-            <span>
-              <strong>{name}</strong>
-              {desc}
-            </span>
-            <ChevronRight size={18} />
-          </a>
-        ))}
-      </div>
-    </div>
+  const kinds: InclusionValueKind[] = (
+    ["made", "owned", "benefit"] as const
+  ).filter(
+    (kind) =>
+      !products ||
+      products.some((p) => (kind === "made" ? p.made : hasValidClaim(p, kind))),
   );
+  return <InclusionValues kinds={kinds} />;
 }
 export function Journey() {
   const story = publishedStory("business");

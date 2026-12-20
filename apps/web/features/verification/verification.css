@@ -398,3 +398,9 @@
     padding: 18px;
   }
 }
+
+@media (max-width: 680px) {
+  .verification-page.verification-directory {
+    padding-inline: 16px;
+  }
+}
