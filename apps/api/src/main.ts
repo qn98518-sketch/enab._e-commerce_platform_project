@@ -20,6 +20,7 @@ import { buyerController, publicBuyerReviewsController } from "./buyer";
 import { offersController } from "./offers";
 import { commerceController } from "./commerce";
 import { sharedCartController } from "./shared-cart";
+import { sellerToolsController } from "./seller-tools";
 import { fulfilmentController } from "./fulfilment";
 import {
   publicVerificationController,
@@ -131,6 +132,7 @@ async function main() {
       offersController(pool),
       sharedCartController(pool),
       fulfilmentController(pool),
+      sellerToolsController(pool),
       publicVerificationController(pool),
       verificationController(pool),
     ],

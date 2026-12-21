@@ -92,6 +92,9 @@ type OrderRow = {
   discount: string;
   extra_fees: string;
   total: string;
+  confirm_by?: Date;
+  handover_by?: Date;
+  cancel_reason?: string;
 };
 type LineRow = {
   order_id: string;
@@ -169,6 +172,9 @@ export class FulfilmentService {
       method: o.method,
       createdAt: new Date(o.created_at).toISOString(),
       updatedAt: new Date(o.updated_at).toISOString(),
+      confirmBy: o.confirm_by ? new Date(o.confirm_by).toISOString() : null,
+      handoverBy: o.handover_by ? new Date(o.handover_by).toISOString() : null,
+      cancelReason: o.cancel_reason ?? null,
       recipient: o.recipient,
       invoice: o.invoice,
       delivery: o.delivery,
@@ -214,16 +220,32 @@ export class FulfilmentService {
         throw new ForbiddenException(
           "Bạn không có quyền xử lý đơn gian hàng này.",
         );
+      await c.query(
+        `INSERT INTO enab.notification(recipient_id,event_key,body) SELECT $1,'seller-deadline:'||o.id||':'||coalesce(o.handover_by,o.confirm_by)::text,jsonb_build_object('kind','seller_tools','target','order','targetId',o.id,'title','Đơn hàng cần xử lý','body','Đơn EN-'||o.order_no||' sắp đến hoặc đã quá hạn xử lý.')::text FROM enab.sales_order o WHERE enab.has_permission($1,'order.fulfill',o.shop_id) AND ($2::uuid IS NULL OR o.shop_id=$2) AND o.status IN('pending','confirmed','processing') AND coalesce(o.handover_by,o.confirm_by)<=clock_timestamp()+interval '24 hours' ON CONFLICT(recipient_id,event_key) DO NOTHING`,
+        [actor, p.shopId ?? null],
+      );
+      const where = `enab.has_permission($1,'order.fulfill',o.shop_id) AND ($2::uuid IS NULL OR o.shop_id=$2) AND ($3='' OR o.order_no::text LIKE '%'||$3||'%') AND ($4='' OR ($4='awaiting' AND o.status IN('pending','confirmed','processing')) OR o.status=$4) AND ($5::date IS NULL OR o.created_at>=($5::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')) AND ($6::date IS NULL OR o.created_at<($6::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')) AND ($7::int=0 OR o.created_at>=clock_timestamp()-make_interval(days=>$7))`;
+      if (p.from && p.to && p.from >= p.to)
+        throw new BadRequestException("Kiểm tra khoảng ngày.");
+      const args = [
+        actor,
+        p.shopId ?? null,
+        p.q.replace(/^EN-/i, ""),
+        p.status,
+        p.from ?? null,
+        p.to ?? null,
+        p.days,
+      ];
       const rows = (
         await c.query<OrderRow>(
-          `${orderSelect} WHERE enab.has_permission($1,'order.fulfill',o.shop_id) AND ($2::uuid IS NULL OR o.shop_id=$2) ORDER BY o.created_at DESC,o.id DESC LIMIT 26 OFFSET $3`,
-          [actor, p.shopId ?? null, p.offset],
+          `${orderSelect} WHERE ${where} ORDER BY o.created_at DESC,o.id DESC LIMIT 26 OFFSET $8`,
+          [...args, p.offset],
         )
       ).rows;
       const summary = (
         await c.query<SellerOrderPage["summary"]>(
-          `SELECT count(*) FILTER(WHERE o.status='pending')::int AS pending,count(*) FILTER(WHERE o.status IN ('confirmed','processing'))::int AS processing,count(*) FILTER(WHERE o.status='shipping')::int AS shipping,count(*) FILTER(WHERE o.status='delivered' AND NOT EXISTS(SELECT FROM enab.payment p WHERE p.order_id=o.id AND p.status='succeeded'))::int AS "unpaidDelivered" FROM enab.sales_order o WHERE enab.has_permission($1,'order.fulfill',o.shop_id) AND ($2::uuid IS NULL OR o.shop_id=$2)`,
-          [actor, p.shopId ?? null],
+          `SELECT count(*) FILTER(WHERE o.status='pending')::int AS pending,count(*) FILTER(WHERE o.status IN ('confirmed','processing'))::int AS processing,count(*) FILTER(WHERE o.status='shipping')::int AS shipping,count(*) FILTER(WHERE o.status='delivered' AND NOT EXISTS(SELECT FROM enab.payment p WHERE p.order_id=o.id AND p.status='succeeded'))::int AS "unpaidDelivered" FROM enab.sales_order o WHERE ${where}`,
+          args,
         )
       ).rows[0];
       return {
@@ -231,6 +253,20 @@ export class FulfilmentService {
         hasMore: rows.length > 25,
         summary,
       };
+    });
+  }
+  detail(actor: string, rawId: unknown) {
+    const id = validate(fulfilmentId, rawId);
+    return this.tx(actor, async (c) => {
+      const rows = (
+        await c.query<OrderRow>(
+          orderSelect +
+            " WHERE o.id=$1 AND enab.has_permission($2,'order.fulfill',o.shop_id)",
+          [id, actor],
+        )
+      ).rows;
+      if (!rows.length) throw new NotFoundException();
+      return (await this.mapOrders(c, rows))[0];
     });
   }
   command(actor: string, rawId: unknown, raw: unknown) {
@@ -330,6 +366,9 @@ export function fulfilmentController(pool: Pool) {
   class FulfilmentController {
     @Get("orders") list(@Req() r: AuthRequest, @Query() q: unknown) {
       return service.list(r.auth.id, q);
+    }
+    @Get("orders/:id") detail(@Req() r: AuthRequest, @Param("id") id: string) {
+      return service.detail(r.auth.id, id);
     }
     @Post("orders/:id/transition") command(
       @Req() r: AuthRequest,

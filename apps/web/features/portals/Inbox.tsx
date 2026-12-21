@@ -26,6 +26,7 @@ import { resolveShop } from "@/features/catalog/shops";
 import EmptyState from "@/features/marketplace/EmptyState";
 import { Heading, type Go } from "./PortalUI";
 import { InboxError, inboxRequest } from "./inbox-api";
+import { sellerToolsRequest } from "@/features/workspace/api";
 import { inboxCache } from "./inbox-cache";
 import "./inbox.css";
 
@@ -390,6 +391,25 @@ function CloudInbox({
     },
   );
   const chat = history.data?.conversation;
+  const [shopReplies, setShopReplies] = useState<
+    { id: string; title: string; body: string }[]
+  >([]);
+  useEffect(() => {
+    let live = true;
+    setShopReplies([]);
+    if (chat?.side === "shop")
+      void sellerToolsRequest<{
+        items: { id: string; title: string; body: string }[];
+      }>("/templates?shopId=" + chat.shopId)
+        .then((v) => {
+          if (live) setShopReplies(v.items);
+        })
+        .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [accountId, chat?.side, chat?.shopId]);
+
   const selectedThread = threads.data?.items.find((item) => item.id === active);
   const unread = notices.data?.unread ?? 0;
   const lastSequence = history.data?.items.at(-1)?.sequence ?? 0;
@@ -668,8 +688,8 @@ function CloudInbox({
               key={n.id}
               disabled={reading}
               onClick={() => {
-                if(n.workspacePath) go(n.workspacePath);
-                  else if (n.sharedInviteId)
+                if (n.workspacePath) go(n.workspacePath);
+                else if (n.sharedInviteId)
                   go("/shared?invite=" + encodeURIComponent(n.sharedInviteId));
                 else if (n.conversationId) select(n.conversationId);
                 else if (n.orderId)
@@ -908,7 +928,10 @@ function CloudInbox({
                 {chat && !history.error && (
                   <div className="pt-chat-compose">
                     <div className="pt-replies" aria-label="Gợi ý trả lời">
-                      {replies.map((reply) => (
+                      {(chat.side === "shop"
+                        ? shopReplies.map((r) => r.body)
+                        : replies
+                      ).map((reply) => (
                         <button
                           type="button"
                           key={reply}
@@ -922,6 +945,17 @@ function CloudInbox({
                         </button>
                       ))}
                     </div>
+                    {chat.side === "shop" && (
+                      <>
+                        <p className="pt-muted">
+                          Mẫu chỉ điền nội dung; kiểm tra khách hàng và chỉnh
+                          sửa trước khi gửi.
+                        </p>
+                        <a href="/seller?section=finance">
+                          Quản lý mẫu trả lời
+                        </a>
+                      </>
+                    )}
                     <form onSubmit={send}>
                       <label htmlFor="pt-chat-draft" className="pt-sr-only">
                         Tin nhắn của bạn

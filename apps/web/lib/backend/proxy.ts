@@ -1,5 +1,59 @@
 const uuid = "[0-9a-fA-F-]{36}";
 const routes: [string, RegExp, boolean][] = [
+  [
+    "GET",
+    new RegExp(
+      `^seller-tools/(orders/${uuid}/logistics|shipments/review|shipments/proofs/${uuid}/file)$`,
+    ),
+    false,
+  ],
+  [
+    "POST",
+    new RegExp(
+      `^seller-tools/(orders/${uuid}/(parcels|parcel-proofs)|shipments/proofs/${uuid}/decision)$`,
+    ),
+    false,
+  ],
+  ["GET", /^seller-tools\/(finance|finance-shops|finance\/options)$/, false],
+  [
+    "GET",
+    new RegExp(
+      `^seller-tools/finance/(settlements/${uuid}|proofs/${uuid}/file)$`,
+    ),
+    false,
+  ],
+  ["POST", /^seller-tools\/finance\/(settlements|payouts|proofs)$/, false],
+  ["POST", new RegExp(`^seller-tools/finance/proofs/${uuid}/decision$`), false],
+  ["PATCH", /^seller-tools\/preferences$/, false],
+  [
+    "GET",
+    /^seller-tools\/(delegations|expenses|analytics|promotions|reviews|templates|preferences|skus)$/,
+    false,
+  ],
+  [
+    "POST",
+    /^seller-tools\/(delegations|expenses|promotions|templates)$/,
+    false,
+  ],
+  [
+    "GET",
+    new RegExp(`^seller-tools/delegations/${uuid}(/(draft|events))?$`),
+    false,
+  ],
+  [
+    "POST",
+    new RegExp(
+      `^seller-tools/(delegations/${uuid}/(accept|revoke|image)|drafts/${uuid}/owner-review|promotions/${uuid}/status|reviews/${uuid}/reply)$`,
+    ),
+    false,
+  ],
+  [
+    "PATCH",
+    new RegExp(
+      `^seller-tools/(delegations/${uuid}/draft|(expenses|promotions)/${uuid})$`,
+    ),
+    false,
+  ],
   ["GET", /^workspace\/(policies|categories|help\/articles)$/, true],
   ["GET", new RegExp(`^workspace/(media/${uuid}|shops/${uuid}/public)$`), true],
   [
@@ -63,6 +117,7 @@ const routes: [string, RegExp, boolean][] = [
   ["PATCH", new RegExp(`^commerce/shared/${uuid}/items/${uuid}$`), false],
   ["DELETE", new RegExp(`^commerce/shared/${uuid}/items/${uuid}$`), false],
   ["GET", /^fulfilment\/(orders|review)$/, false],
+  ["GET", new RegExp(`^fulfilment/orders/${uuid}$`), false],
   [
     "POST",
     new RegExp(`^fulfilment/orders/${uuid}/(transition|proofs)$`),
@@ -233,6 +288,10 @@ export async function proxyBackend(
       (new RegExp(`^commerce/buyer/evidence/${uuid}$`).test(route) ||
         new RegExp(`^verification/evidence/${uuid}$`).test(route) ||
         new RegExp(`^fulfilment/proofs/${uuid}/file$`).test(route) ||
+        new RegExp(`^seller-tools/finance/proofs/${uuid}/file$`).test(route) ||
+        new RegExp(`^seller-tools/shipments/proofs/${uuid}/file$`).test(
+          route,
+        ) ||
         new RegExp(
           `^workspace/(seller-applications/${uuid}/evidence/${uuid}|product-images/${uuid}/(draft|review)|(files|origin-evidence)/${uuid}|tickets/${uuid}/attachments/${uuid})$`,
         ).test(route));

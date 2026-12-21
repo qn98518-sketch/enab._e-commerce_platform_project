@@ -141,3 +141,92 @@
     padding: 16px;
   }
 }
+
+.cuong-tools .cuong-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.cuong-tools :is(button, a.cta) {
+  min-height: 48px;
+  max-width: 100%;
+}
+.cuong-tools fieldset {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px;
+}
+.cuong-tools dialog {
+  width: min(600px, calc(100vw - 32px));
+  max-height: 85dvh;
+  overflow: auto;
+  color: var(--ink);
+}
+.cuong-tools dialog::backdrop {
+  background: rgb(16 44 42 / 0.5);
+}
+.cuong-tools pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cuong-tools :focus-visible {
+  outline: 3px solid #00574f;
+  outline-offset: 3px;
+}
+
+.cuong-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 16px;
+}
+.cuong-metrics h2 {
+  font-size: 1rem;
+}
+.cuong-tools article {
+  overflow-wrap: anywhere;
+}
+.lam-workspace [hidden] {
+  display: none !important;
+}
+
+.cuong-tools dialog.review-card:not([open]) {
+  display: none;
+}
+
+.cuong-tools button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  background: white;
+  color: #00574f;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cuong-tools button:hover:not(:disabled) {
+  background: #e5f5f3;
+}
+.cuong-tools form button:not([type="button"]),
+.cuong-tools button[aria-pressed="true"],
+.cuong-tools dialog button:last-child {
+  background: #00574f;
+  color: white;
+  border-color: #00574f;
+}
+.cuong-tools button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.cuong-tools form {
+  display: grid;
+  gap: 16px;
+}

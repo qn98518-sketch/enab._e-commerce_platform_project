@@ -97,6 +97,8 @@ export class WorkspaceProducts {
       id: p.id,
       listing_id: l.id,
       status: l.status,
+      assistance_pending:
+        l.assistance_revision !== l.assistance_reviewed_revision,
       revision: p.workspace_revision,
       editor_step: l.step + 1,
       updated_at: l.updated_at,
@@ -108,7 +110,7 @@ export class WorkspaceProducts {
       const s = await this.ctx.shop(c, actor, shopId, "catalog.edit");
       return (
         await c.query(
-          `SELECT p.id,l.status,l.id AS listing_id,p.workspace_revision AS revision,l.step+1 AS editor_step,l.updated_at,coalesce(nullif(l.draft_data,'{}'::jsonb),jsonb_build_object('name',coalesce(l.title,''),'description',coalesce(l.description,''),'origin',coalesce(l.origin,''),'category',g.name,'sku',coalesce(k.code,''),'price',coalesce(k.price,0),'stock',coalesce(k.stock,0),'madeToOrderCapacity',coalesce(k.capacity,0),'image',coalesce(k.image_key,i.object_key,''),'alt',coalesce(k.image_alt,i.alt,''),'attributes',l.attributes,'originEvidenceIds','[]'::jsonb)) AS data FROM enab.product p JOIN LATERAL(SELECT * FROM enab.listing WHERE product_id=p.id ORDER BY version DESC LIMIT 1)l ON true JOIN enab.category g ON g.id=p.category_id LEFT JOIN LATERAL(SELECT * FROM enab.sku WHERE product_id=p.id ORDER BY id LIMIT 1)k ON true LEFT JOIN enab.listing_image i ON i.listing_id=l.id AND i.position=0 WHERE p.shop_id=$1 ORDER BY l.updated_at DESC,p.id LIMIT 200`,
+          `SELECT p.id,l.status,(l.assistance_revision<>l.assistance_reviewed_revision) AS assistance_pending,l.id AS listing_id,p.workspace_revision AS revision,l.step+1 AS editor_step,l.updated_at,coalesce(nullif(l.draft_data,'{}'::jsonb),jsonb_build_object('name',coalesce(l.title,''),'description',coalesce(l.description,''),'origin',coalesce(l.origin,''),'category',g.name,'sku',coalesce(k.code,''),'price',coalesce(k.price,0),'stock',coalesce(k.stock,0),'madeToOrderCapacity',coalesce(k.capacity,0),'image',coalesce(k.image_key,i.object_key,''),'alt',coalesce(k.image_alt,i.alt,''),'attributes',l.attributes,'originEvidenceIds','[]'::jsonb)) AS data FROM enab.product p JOIN LATERAL(SELECT * FROM enab.listing WHERE product_id=p.id ORDER BY version DESC LIMIT 1)l ON true JOIN enab.category g ON g.id=p.category_id LEFT JOIN LATERAL(SELECT * FROM enab.sku WHERE product_id=p.id ORDER BY id LIMIT 1)k ON true LEFT JOIN enab.listing_image i ON i.listing_id=l.id AND i.position=0 WHERE p.shop_id=$1 ORDER BY l.updated_at DESC,p.id LIMIT 200`,
           [s.id],
         )
       ).rows;
@@ -359,6 +361,10 @@ export class WorkspaceProducts {
       const l = await this.latest(c, p.id);
       if (!["draft", "needs_info", "rejected"].includes(l.status))
         throw new ConflictException("Phiên bản không được gửi duyệt.");
+      if (l.assistance_revision !== l.assistance_reviewed_revision)
+        throw new ConflictException(
+          "Chủ shop cần rà soát thay đổi của người hỗ trợ trước khi gửi duyệt.",
+        );
       const v = await this.validateSubmission(c, p, l);
       await c.query(
         "INSERT INTO enab.listing_image(listing_id,position,object_key,alt) VALUES($1,0,$2,$3) ON CONFLICT(listing_id,position) DO UPDATE SET object_key=EXCLUDED.object_key,alt=EXCLUDED.alt",
@@ -389,7 +395,7 @@ export class WorkspaceProducts {
       const review = await this.ctx.permission(c, actor, "listing.review");
       return (
         await c.query(
-          "SELECT s.owner_id,l.created_by,l.id,l.product_id AS draft_id,p.workspace_revision AS draft_revision,l.status,(l.draft_data||jsonb_build_object('categoryRule',l.category_snapshot)) AS snapshot,l.reason AS decision_reason FROM enab.listing l JOIN enab.product p ON p.id=l.product_id JOIN enab.shop s ON s.id=p.shop_id WHERE l.status<>'draft' AND (enab.has_permission($1,'catalog.edit',p.shop_id) OR ($2 AND s.owner_id<>$1 AND l.status='submitted')) AND ($3::uuid IS NULL OR p.shop_id=$3) ORDER BY l.updated_at DESC,l.id LIMIT 200",
+          "SELECT s.owner_id,l.created_by,l.id,l.product_id AS draft_id,p.workspace_revision AS draft_revision,l.status,(l.draft_data||jsonb_build_object('categoryRule',l.category_snapshot)) AS snapshot,l.reason AS decision_reason FROM enab.listing l JOIN enab.product p ON p.id=l.product_id JOIN enab.shop s ON s.id=p.shop_id WHERE l.status<>'draft' AND (enab.has_permission($1,'catalog.edit',p.shop_id) OR ($2 AND s.owner_id<>$1 AND l.status='submitted' AND NOT EXISTS(SELECT FROM enab.draft_grant dg WHERE dg.listing_id=l.id AND dg.helper_id=$1 AND dg.accepted_at IS NOT NULL))) AND ($3::uuid IS NULL OR p.shop_id=$3) ORDER BY l.updated_at DESC,l.id LIMIT 200",
           [actor, review, shopId ? this.ctx.id(shopId) : null],
         )
       ).rows.map((r) => ({
@@ -426,7 +432,16 @@ export class WorkspaceProducts {
         p.workspace_revision !== d.revision
       )
         throw new ConflictException("Phiên bản chờ duyệt đã thay đổi.");
-      if (p.owner_id === actor || l.created_by === actor)
+      if (
+        p.owner_id === actor ||
+        l.created_by === actor ||
+        (
+          await c.query(
+            "SELECT id FROM enab.draft_grant WHERE listing_id=$1 AND helper_id=$2 AND accepted_at IS NOT NULL",
+            [l.id, actor],
+          )
+        ).rowCount
+      )
         throw new ForbiddenException("Cần người duyệt độc lập.");
       if (d.action === "approved") {
         const s = await this.ctx.shop(

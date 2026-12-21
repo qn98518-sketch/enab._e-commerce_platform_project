@@ -1,4 +1,5 @@
 "use client";
+import SellerFinance from "@/features/workspace/SellerFinance";
 import WorkspacePage from "@/features/workspace/WorkspacePage";
 import { WorkspacePolicyPage } from "@/features/workspace/Policies";
 import { workspaceRequest } from "@/features/workspace/api";
@@ -1221,6 +1222,10 @@ export default function Marketplace({
               <h1>Báo cáo thông tin xác minh</h1>
               <VerificationReport params={params} />
             </section>
+          ) : path === "/admin" && params.get("section") === "finance" ? (
+            <div className="shell">
+              <SellerFinance key={sessionRevision} review />
+            </div>
           ) : path === "/admin" && params.get("section") === "fulfilment" ? (
             <ManualFulfilmentReview />
           ) : path === "/admin" && params.get("section") === "verify" ? (

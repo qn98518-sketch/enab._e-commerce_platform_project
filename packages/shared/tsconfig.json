@@ -18,6 +18,7 @@
     "shared-cart-contracts.ts",
     "offers-contracts.ts",
     "buyer-contracts.ts",
-    "workspace-contracts.ts"
+    "workspace-contracts.ts",
+    "seller-tools-contracts.ts"
   ]
 }

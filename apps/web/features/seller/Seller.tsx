@@ -34,6 +34,8 @@ import type { Product } from "@/features/catalog/model";
 import { initial, remote } from "@/features/catalog/model";
 
 import "./seller.css";
+import SellerBusiness from "@/features/workspace/SellerBusiness";
+import SellerDelegations from "@/features/workspace/SellerDelegations";
 import WorkspacePage from "@/features/workspace/WorkspacePage";
 import SellerCases from "@/features/account/SellerCases";
 import { SellerOrders } from "@/features/fulfilment/Fulfilment";
@@ -275,7 +277,6 @@ export default function Seller({
   const [grant, setGrant] = useState<Grant | null>(null);
   const [helperMode, setHelperMode] = useState(false);
   const [helperStep, setHelperStep] = useState(0);
-  const [simple, setSimple] = useState(false);
   const [notice, setNotice] = useState("");
   const [draftStatus, setDraftStatus] = useState("");
   const [error, setError] = useState("");
@@ -298,7 +299,6 @@ export default function Seller({
         ),
       );
       setProductDetails(read(DETAILS_KEY, {}));
-      setSimple(read("enab:seller:simple", false));
     };
     load();
     window.addEventListener("storage", load);
@@ -610,11 +610,6 @@ export default function Seller({
       setNotice("Người hỗ trợ đã chấp nhận lời mời.");
   }
 
-  function toggleSimple() {
-    setSimple(!simple);
-    save("enab:seller:simple", !simple);
-  }
-
   const fieldProps = (name: string) => ({
     id: `seller-field-${name}`,
     "aria-invalid": invalid === name || undefined,
@@ -622,11 +617,7 @@ export default function Seller({
   });
 
   return (
-    <div
-      className="seller"
-      data-helper-preview={helperMode}
-      data-simple={simple || undefined}
-    >
+    <div className="seller" data-helper-preview={helperMode}>
       <div className="seller-shell">
         <aside className="seller-sidebar">
           <div className="seller-shop">
@@ -715,11 +706,14 @@ export default function Seller({
             )}
           </div>
 
-          {["onboarding","shop","finance","products","overview"].includes(section) && <WorkspacePage mode="seller"/>}
+          {["onboarding", "shop", "products", "overview"].includes(section) && (
+            <WorkspacePage mode="seller" />
+          )}
           {section === "service" ? (
             <SellerCases shopId={shopId} />
           ) : (
-            !["onboarding","shop","finance"].includes(section) && sellerWorkspaces.some((item) => item.id === section) && (
+            !["onboarding", "shop", "finance"].includes(section) &&
+            sellerWorkspaces.some((item) => item.id === section) && (
               <SellerWorkspace
                 key={section}
                 section={section as SellerWorkspaceId}
@@ -1133,249 +1127,10 @@ export default function Seller({
             </>
           )}
 
+          {section === "finance" && <SellerBusiness shopId={shopId} />}
           {section === "orders" && <SellerOrders shopId={shopId} />}
 
-          {section === "helper" && (
-            <>
-              <div className="seller-heading">
-                <div>
-                  <h1 ref={heading} tabIndex={-1}>
-                    Trợ năng & hỗ trợ
-                  </h1>
-                  <p>Cấp quyền chuẩn bị bản nháp cho người bạn tin tưởng.</p>
-                </div>
-              </div>
-              <div className="seller-banner">
-                <ShieldCheck size={24} />
-                <p>
-                  Quyền hỗ trợ chỉ áp dụng cho một bản nháp sản phẩm. Chủ gian
-                  hàng giữ quyền đăng sản phẩm và có thể thu hồi quyền bất cứ
-                  lúc nào.
-                </p>
-              </div>
-              {error && (
-                <p className="seller-form-error" role="alert">
-                  {error}
-                </p>
-              )}
-              {!helperMode &&
-                (!grant ||
-                  ["revoked", "expired", "completed"].includes(
-                    grant.status,
-                  )) && (
-                  <form
-                    className="seller-panel seller-listing"
-                    onSubmit={invite}
-                  >
-                    <div className="seller-panel-heading">
-                      <div>
-                        <h2>Mời người hỗ trợ</h2>
-                        <p>
-                          Thử tạo lời mời và chấp nhận ngay trên thiết bị này.
-                        </p>
-                      </div>
-                      <span className="seller-task-icon">
-                        <UserPlus size={21} />
-                      </span>
-                    </div>
-                    <div className="seller-fields">
-                      <label htmlFor="seller-helper-email">
-                        Email người hỗ trợ
-                      </label>
-                      <input
-                        id="seller-helper-email"
-                        type="email"
-                        name="email"
-                        autoComplete="off"
-                        required
-                        placeholder="ten@example.com"
-                      />
-                      <label htmlFor="seller-helper-duration">
-                        Thời hạn truy cập
-                      </label>
-                      <select
-                        id="seller-helper-duration"
-                        name="duration"
-                        defaultValue="30"
-                      >
-                        <option value="1">1 ngày</option>
-                        <option value="7">7 ngày</option>
-                        <option value="30">30 ngày</option>
-                      </select>
-                      <div className="seller-permission">
-                        <CheckCircle2 size={19} />{" "}
-                        <span>Xem bản nháp sản phẩm</span>
-                      </div>
-                      <label className="seller-check">
-                        <input type="checkbox" name="edit" defaultChecked /> Cho
-                        phép chỉnh sửa bản nháp
-                      </label>
-                    </div>
-                    <div className="seller-listing-footer">
-                      <button
-                        type="submit"
-                        className="seller-button seller-primary"
-                      >
-                        <Mail size={18} /> Tạo lời mời
-                      </button>
-                    </div>
-                  </form>
-                )}
-              {grant && (
-                <section className="seller-panel seller-grant">
-                  <div className="seller-panel-heading">
-                    <div>
-                      <h2>Quyền hỗ trợ</h2>
-                      <p>{grant.email}</p>
-                    </div>
-                    <span
-                      className="seller-status"
-                      data-status={
-                        grant.status === "active" ? "Hoàn tất" : "Chờ xác nhận"
-                      }
-                    >
-                      {grant.status === "active" ? (
-                        <BadgeCheck size={16} />
-                      ) : (
-                        <Clock3 size={15} />
-                      )}
-                      {
-                        {
-                          pending: "Chờ chấp nhận",
-                          active: "Đang hoạt động",
-                          revoked: "Đã thu hồi",
-                          expired: "Đã hết hạn",
-                          completed: "Đã hoàn thành",
-                        }[grant.status]
-                      }
-                    </span>
-                  </div>
-                  <dl>
-                    <div>
-                      <dt>Phạm vi</dt>
-                      <dd>
-                        {draft?.id === grant.draftId
-                          ? draft.name || "Sản phẩm chưa có tên"
-                          : "Bản nháp sản phẩm"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Quyền</dt>
-                      <dd>
-                        {grant.canEdit
-                          ? "Xem và chỉnh sửa bản nháp"
-                          : "Xem bản nháp"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Hết hạn</dt>
-                      <dd>
-                        {dateTime.format(
-                          grant.status === "pending"
-                            ? Math.min(grant.inviteExpires, grant.expires)
-                            : grant.expires,
-                        )}
-                      </dd>
-                    </div>
-                  </dl>
-                  <div className="seller-buttons seller-order-actions">
-                    {grant.status === "pending" && !helperMode && (
-                      <button
-                        type="button"
-                        className="seller-button seller-primary"
-                        onClick={accept}
-                      >
-                        <Check size={18} /> Mô phỏng chấp nhận
-                      </button>
-                    )}
-                    {grant.status === "active" &&
-                      draft?.id === grant.draftId && (
-                        <button
-                          type="button"
-                          className="seller-button seller-primary"
-                          onClick={() => {
-                            setHelperStep(draft.step);
-                            setHelperMode(true);
-                            openDraft();
-                          }}
-                        >
-                          <Users size={18} /> Mở vai trò hỗ trợ
-                        </button>
-                      )}
-                    {["active", "pending"].includes(grant.status) &&
-                      !helperMode && (
-                        <button
-                          type="button"
-                          className="seller-button seller-secondary"
-                          onClick={() => {
-                            if (
-                              grantEvent(
-                                "Chủ gian hàng đã thu hồi quyền hỗ trợ.",
-                                "revoked",
-                              )
-                            )
-                              setNotice("Đã thu hồi quyền hỗ trợ.");
-                          }}
-                        >
-                          <LockKeyhole size={17} /> Thu hồi quyền
-                        </button>
-                      )}
-                  </div>
-                  <div className="seller-history">
-                    <h3>Nhật ký hoạt động</h3>
-                    <ul>
-                      {[...grant.events].reverse().map((event, index) => (
-                        <li key={`${event.time}-${index}`}>
-                          <span>{event.message}</span>
-                          <time dateTime={new Date(event.time).toISOString()}>
-                            {dateTime.format(event.time)}
-                          </time>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </section>
-              )}
-              {!helperMode && (
-                <>
-                  <SellerHelpRequest draftName={draft?.name} />
-                  <div className="seller-buttons">
-                    <a
-                      className="seller-button seller-secondary"
-                      href="/academy"
-                    >
-                      Hướng dẫn trên Academy
-                    </a>
-                    <a
-                      className="seller-button seller-secondary"
-                      href="/community"
-                    >
-                      Cố vấn và Community
-                    </a>
-                  </div>
-                </>
-              )}
-              <section className="seller-support-band">
-                <span className="seller-task-icon">
-                  <CircleHelp size={22} />
-                </span>
-                <div>
-                  <h2>Chế độ đơn giản</h2>
-                  <p>Rút gọn tổng quan để tập trung vào công việc cần làm.</p>
-                </div>
-                <button
-                  type="button"
-                  className="seller-switch"
-                  role="switch"
-                  aria-checked={simple}
-                  onClick={toggleSimple}
-                >
-                  <span aria-hidden="true" />
-                  {simple ? "Đang bật" : "Đang tắt"}
-                </button>
-              </section>
-            </>
-          )}
+          {section === "helper" && <SellerDelegations shopId={shopId} />}
         </main>
       </div>
     </div>

@@ -12,7 +12,7 @@ Start in the folder for the feature you are changing. The URL structure is indep
 | [features/account](features/account) | Account entry screens, accessible auth forms and validation, buyer profile/avatar editor, shared account menu avatar, history and account settings |
 | [features/checkout](features/checkout) | Prototype checkout, server-clock voucher checks and fresh account/address/payment preflight |
 | [features/seller](features/seller) | Seller entry, access state, dashboard and workspace |
-| [features/workspace](features/workspace) | Selectively adapted vu-lam screens: seller registration/drafts/shop profile, support tickets, library, managed help/policies; uses real enab workspace API and scoped styles |
+| [features/workspace](features/workspace) | Selectively adapted vu-lam screens: seller registration/drafts/shop profile, support tickets, library, managed help/policies; uses real enab workspace API and scoped styles; Cuog selective seller-tools workflows add draft delegation, parcel evidence, manual finance, expenses, shop vouchers and review replies |
 | [features/business](features/business) | Business catalog and guide. Quotation requests and follow-up live in [quotes](features/business/quotes). |
 | [features/portals](features/portals) | Portal routing, shared portal UI, authenticated Supabase inbox/notifications via API, and extensions |
 | [features/information](features/information) | Information and policy pages |

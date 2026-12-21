@@ -7,10 +7,12 @@ import {
   stages,
   useOperations,
 } from "./ShopOperations";
+import { useSellerSimple } from "./useSellerSimple";
 import WorkspaceImage from "./WorkspaceImage";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   workspaceRequest,
+  sellerToolsRequest,
   downloadWorkspaceAttachment,
   readWorkspaceBlob,
 } from "./api";
@@ -162,6 +164,7 @@ const draftSteps = [
   "Rà soát",
 ];
 type ServerDraft = {
+  assistance_pending?: boolean;
   status?: string;
   editor_step: number;
   updated_at: string;
@@ -536,6 +539,11 @@ export default function SellerManagement({
   focus?: string | null;
   caps: WorkspaceCapabilities & { payoutConfigured: boolean };
 }) {
+  const {
+    simple,
+    setSimple,
+    busy: simpleSaving,
+  } = useSellerSimple(role === "seller");
   const applicationKey = useRef(crypto.randomUUID());
   const draftKey = useRef(crypto.randomUUID());
   const hasShop = caps.shops.length > 0;
@@ -1669,6 +1677,32 @@ export default function SellerManagement({
               className="surface review-card"
             >
               <h3>Chỉnh sửa {editor.data.name}</h3>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={simple}
+                  disabled={simpleSaving}
+                  onChange={(e) =>
+                    void setSimple(e.target.checked).catch((e) =>
+                      setNotice(e.message),
+                    )
+                  }
+                />
+                Chế độ đơn giản · chỉ hiển thị bước đang làm
+              </label>
+              <nav className="review-actions" aria-label="Các bước nháp">
+                {draftSteps.map((label, i) => (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-current={currentStep === i + 1 ? "step" : undefined}
+                    onClick={() => activateStep(i + 1)}
+                  >
+                    {i + 1}. {label}
+                  </button>
+                ))}
+              </nav>
+              <a href="/seller?section=helper">Mời và quản lý người hỗ trợ</a>
               <p>
                 Bước {currentStep} · {draftSteps[currentStep - 1]}
               </p>
@@ -1738,6 +1772,7 @@ export default function SellerManagement({
               <fieldset
                 className="review-card"
                 id="draft-step-1"
+                hidden={simple && currentStep !== 1}
                 onFocus={() => activateStep(1)}
                 tabIndex={-1}
                 style={{ minWidth: 0 }}
@@ -1903,6 +1938,7 @@ export default function SellerManagement({
                 style={{ minWidth: 0 }}
                 className="review-card"
                 id="draft-step-2"
+                hidden={simple && currentStep !== 2}
                 onFocus={() => activateStep(2)}
                 tabIndex={-1}
               >
@@ -1951,6 +1987,7 @@ export default function SellerManagement({
                 style={{ minWidth: 0 }}
                 className="review-card"
                 id="draft-step-3"
+                hidden={simple && currentStep !== 3}
                 onFocus={() => activateStep(3)}
                 tabIndex={-1}
               >
@@ -2005,10 +2042,53 @@ export default function SellerManagement({
                 style={{ minWidth: 0 }}
                 className="review-card"
                 id="draft-step-4"
+                hidden={simple && currentStep !== 4}
                 onFocus={() => activateStep(4)}
                 tabIndex={-1}
               >
                 <legend>4. Rà soát</legend>
+                {editor.assistance_pending && (
+                  <div>
+                    <p>
+                      Nháp đã có thay đổi từ người hỗ trợ. Đọc toàn bộ nội dung
+                      trước khi xác nhận.
+                    </p>
+                    <button
+                      disabled={
+                        saving ||
+                        !!conflict ||
+                        saveFailed ||
+                        editData !== editor.saved ||
+                        !!unsavedStep
+                      }
+                      onClick={() =>
+                        void sellerToolsRequest(
+                          "/drafts/" + editor.id + "/owner-review",
+                          {
+                            method: "POST",
+                            body: JSON.stringify({ revision: editor.revision }),
+                          },
+                        )
+                          .then(async () => {
+                            const rows =
+                              await workspaceRequest<ServerDraft[]>("/drafts");
+                            setDrafts(rows);
+                            const fresh = rows.find((d) => d.id === editor.id);
+                            if (fresh)
+                              setEditor({
+                                ...fresh,
+                                step: 4,
+                                saved: JSON.stringify(fresh.data),
+                              });
+                            setNotice("Đã rà soát đúng phiên bản hỗ trợ.");
+                          })
+                          .catch((e) => setNotice(e.message))
+                      }
+                    >
+                      Tôi đã rà soát thay đổi của người hỗ trợ
+                    </button>
+                  </div>
+                )}
                 {Object.entries(editor.data.attributes || {}).map(
                   ([key, value]) => (
                     <p key={key}>
@@ -2097,6 +2177,7 @@ export default function SellerManagement({
                       !!unsavedStep ||
                       !!conflict ||
                       saveFailed ||
+                      !!editor.assistance_pending ||
                       editData !== editor.saved
                     }
                     onClick={() => {

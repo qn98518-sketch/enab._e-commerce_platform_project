@@ -1,0 +1,732 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { sellerToolsRequest as api } from "./api";
+import SellerFinance from "./SellerFinance";
+import "./workspace.css";
+type Expense = {
+  id: string;
+  incurredOn: string;
+  amount: string;
+  note: string;
+  revision: number;
+};
+type Promotion = {
+  id: string;
+  code: string;
+  title: string;
+  enabled: boolean;
+  publishedAt: string | null;
+  revision: number;
+  percent: number;
+  minimum: string;
+  cap: string;
+  budget: string;
+  maxUses: number;
+  perUser: number;
+  startsAt: string;
+  endsAt: string;
+  skus: string[];
+};
+type Review = {
+  id: string;
+  stars: number;
+  body: string;
+  reply: string | null;
+  revision: number;
+  name: string;
+  orderNumber: string;
+};
+type Template = { id: string; title: string; body: string; revision: number };
+type Stats = {
+  currency: string;
+  orders: number;
+  units: string;
+  revenue: string;
+  refunds: number;
+  refunded: string;
+  returnedUnits: string;
+  expense: string;
+  estimatedProfit: string;
+  serverNow: string;
+  method: string;
+  hasData: boolean;
+};
+const money = (v: string | number) => BigInt(v).toLocaleString("vi-VN") + " ₫";
+const localTime = (s: string) => {
+  const d = new Date(s);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16);
+};
+export default function SellerBusiness({ shopId }: { shopId: string }) {
+  const [tab, setTab] = useState("finance"),
+    [error, setError] = useState(""),
+    [notice, setNotice] = useState(""),
+    [busy, setBusy] = useState(false),
+    [loaded, setLoaded] = useState(false),
+    [offset, setOffset] = useState(0),
+    [hasMore, setHasMore] = useState(false),
+    [from, setFrom] = useState(""),
+    [to, setTo] = useState(""),
+    [expenses, setExpenses] = useState<Expense[]>([]),
+    [promos, setPromos] = useState<Promotion[]>([]),
+    [reviews, setReviews] = useState<Review[]>([]),
+    [templates, setTemplates] = useState<Template[]>([]),
+    [stats, setStats] = useState<Stats>(),
+    [skus, setSkus] = useState<{ id: string; title: string; code: string }[]>(
+      [],
+    ),
+    [productId, setProductId] = useState(""),
+    [products, setProducts] = useState<
+      { id: string; data: { name: string } }[]
+    >([]),
+    [editExpense, setEditExpense] = useState<Expense>(),
+    [editPromo, setEditPromo] = useState<Promotion>(),
+    [editTemplate, setEditTemplate] = useState<Template>();
+  const key = useRef(crypto.randomUUID()),
+    lastPayload = useRef("");
+  const qs = "?shopId=" + shopId,
+    period =
+      qs +
+      "&offset=" +
+      offset +
+      (from ? "&from=" + from : "") +
+      (to ? "&to=" + to : "");
+  async function load() {
+    setError("");
+    if (tab === "finance") return;
+    try {
+      if (tab === "analytics") {
+        setStats(
+          await api(
+            "/analytics" +
+              period +
+              (productId ? "&productId=" + productId : ""),
+          ),
+        );
+        const ds = await import("./api");
+        setProducts(await ds.workspaceRequest("/drafts" + qs));
+        setHasMore(false);
+      } else if (tab === "templates") {
+        setTemplates(
+          (await api<{ items: Template[] }>("/templates" + qs)).items,
+        );
+        setHasMore(false);
+      } else {
+        const v = await api<{ items: unknown[]; hasMore: boolean }>(
+          "/" + tab + period,
+        );
+        setHasMore(v.hasMore);
+        if (tab === "expenses") setExpenses(v.items as Expense[]);
+        if (tab === "promotions") {
+          setPromos(v.items as Promotion[]);
+          setSkus(await api("/skus" + qs));
+        }
+        if (tab === "reviews") setReviews(v.items as Review[]);
+      }
+      setLoaded(true);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  useEffect(() => {
+    setLoaded(false);
+    setEditExpense(undefined);
+    setEditPromo(undefined);
+    setEditTemplate(undefined);
+    void load();
+  }, [tab, shopId, offset, from, to, productId]);
+  async function run(work: () => Promise<unknown>, message: string) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await work();
+      setNotice(message);
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  function requestKey(raw: unknown) {
+    const current = JSON.stringify(raw);
+    if (lastPayload.current && lastPayload.current !== current)
+      key.current = crypto.randomUUID();
+    lastPayload.current = current;
+    return key.current;
+  }
+  const tabs = [
+    ["finance", "Doanh thu / đối soát"],
+    ["expenses", "Chi phí riêng"],
+    ["analytics", "Thống kê"],
+    ["promotions", "Mã ưu đãi shop"],
+    ["reviews", "Phản hồi đánh giá"],
+    ["templates", "Mẫu trả lời"],
+  ];
+  return (
+    <section className="lam-workspace cuong-tools">
+      <nav aria-label="Tài chính và phát triển" className="review-actions">
+        {tabs.map(([id, label]) => (
+          <button
+            key={id}
+            aria-pressed={tab === id}
+            onClick={() => {
+              setTab(id);
+              setOffset(0);
+              key.current = crypto.randomUUID();
+              lastPayload.current = "";
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      {tab === "finance" ? (
+        <SellerFinance shopId={shopId} />
+      ) : (
+        <>
+          <h1>{tabs.find((t) => t[0] === tab)?.[1]}</h1>
+          {error && (
+            <div role="alert">
+              <p>{error}</p>
+              <button onClick={() => void load()}>Thử tải lại</button>
+            </div>
+          )}
+          {notice && <p role="status">{notice}</p>}
+          {!["templates"].includes(tab) && (
+            <div className="review-actions">
+              <label>
+                Từ ngày
+                <input
+                  type="date"
+                  value={from}
+                  onChange={(e) => {
+                    setFrom(e.target.value);
+                    setOffset(0);
+                  }}
+                />
+              </label>
+              <label>
+                Đến trước ngày
+                <input
+                  type="date"
+                  value={to}
+                  onChange={(e) => {
+                    setTo(e.target.value);
+                    setOffset(0);
+                  }}
+                />
+              </label>
+            </div>
+          )}
+          {!loaded && !error ? (
+            <p role="status">Đang tải dữ liệu…</p>
+          ) : (
+            <>
+              {tab === "expenses" && (
+                <>
+                  <p>
+                    Chi phí này chỉ phục vụ ước tính cá nhân, không thay sổ đối
+                    soát chính thức.
+                  </p>
+                  <form
+                    key={editExpense?.id ?? "new"}
+                    className="review-card"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const f = new FormData(e.currentTarget),
+                        raw = {
+                          incurredOn: String(f.get("date")),
+                          amount: Number(f.get("amount")),
+                          note: String(f.get("note")),
+                        };
+                      void run(async () => {
+                        await api(
+                          "/expenses" +
+                            (editExpense ? "/" + editExpense.id : "") +
+                            qs,
+                          {
+                            method: editExpense ? "PATCH" : "POST",
+                            body: JSON.stringify({
+                              ...raw,
+                              ...(editExpense
+                                ? { revision: editExpense.revision }
+                                : { requestKey: requestKey(raw) }),
+                            }),
+                          },
+                        );
+                        setEditExpense(undefined);
+                        key.current = crypto.randomUUID();
+                        lastPayload.current = "";
+                      }, "Đã lưu chi phí riêng.");
+                    }}
+                  >
+                    <h2>{editExpense ? "Sửa chi phí" : "Thêm chi phí"}</h2>
+                    <label>
+                      Ngày phát sinh
+                      <input
+                        type="date"
+                        name="date"
+                        defaultValue={editExpense?.incurredOn}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Số tiền VND
+                      <input
+                        name="amount"
+                        type="number"
+                        step="1"
+                        min="1"
+                        max="1000000000000"
+                        defaultValue={editExpense?.amount}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Ghi chú
+                      <textarea
+                        name="note"
+                        maxLength={2000}
+                        defaultValue={editExpense?.note}
+                        required
+                      />
+                    </label>
+                    <button disabled={busy}>Lưu chi phí</button>
+                    {editExpense && (
+                      <button
+                        type="button"
+                        onClick={() => setEditExpense(undefined)}
+                      >
+                        Thêm khoản mới
+                      </button>
+                    )}
+                  </form>
+                  {!expenses.length ? (
+                    <p>Chưa có chi phí trong kỳ.</p>
+                  ) : (
+                    expenses.map((x) => (
+                      <article key={x.id} className="review-card">
+                        <p>
+                          {x.incurredOn} · {money(x.amount)} · {x.note}
+                        </p>
+                        <button onClick={() => setEditExpense(x)}>
+                          Sửa khoản này
+                        </button>
+                      </article>
+                    ))
+                  )}
+                </>
+              )}
+              {tab === "analytics" && stats && (
+                <>
+                  <label>
+                    Sản phẩm
+                    <select
+                      value={productId}
+                      onChange={(e) => setProductId(e.target.value)}
+                    >
+                      <option value="">Tất cả sản phẩm</option>
+                      {products.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.data.name || p.id}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <p>{stats.method}</p>
+                  <p>
+                    Cập nhật {new Date(stats.serverNow).toLocaleString("vi-VN")}{" "}
+                    · {stats.currency}
+                  </p>
+                  {!stats.hasData ? (
+                    <div className="review-card">
+                      <h2>Chưa có giao dịch phù hợp</h2>
+                      <p>
+                        Đổi khoảng ngày hoặc sản phẩm để xem dữ liệu thực tế.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="cuong-metrics">
+                      {[
+                        ["Đơn hoàn tất", String(stats.orders)],
+                        ["Số lượng bán", stats.units],
+                        ["Doanh thu hàng hóa", money(stats.revenue)],
+                        ["Số lượng hoàn", stats.returnedUnits],
+                        ["Tiền hoàn thực tế", money(stats.refunded)],
+                        ["Chi phí riêng", money(stats.expense)],
+                        [
+                          "Ước tính sau hoàn và chi phí riêng",
+                          money(stats.estimatedProfit),
+                        ],
+                      ].map(([k, v]) => (
+                        <article className="review-card" key={k}>
+                          <h2>{k}</h2>
+                          <strong>{v}</strong>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                  <p>
+                    Ước tính không phải khoản được chi; chưa bao gồm phí/điều
+                    chỉnh chưa đối soát. Khi lọc một sản phẩm, chi phí riêng vẫn
+                    thuộc toàn shop trong kỳ.
+                  </p>
+                </>
+              )}
+              {tab === "promotions" && (
+                <>
+                  <form
+                    className="review-card"
+                    key={editPromo?.id ?? "new"}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const f = new FormData(e.currentTarget),
+                        raw = {
+                          code: String(f.get("code")).trim().toUpperCase(),
+                          title: String(f.get("title")),
+                          startsAt: new Date(
+                            String(f.get("start")),
+                          ).toISOString(),
+                          endsAt: new Date(String(f.get("end"))).toISOString(),
+                          percent: Number(f.get("percent")),
+                          minimum: Number(f.get("minimum")),
+                          cap: Number(f.get("cap")),
+                          budget: Number(f.get("budget")),
+                          maxUses: Number(f.get("maxUses")),
+                          perUser: Number(f.get("perUser")),
+                          skus: f.getAll("sku"),
+                          funding: "seller",
+                        };
+                      void run(async () => {
+                        await api(
+                          "/promotions" +
+                            (editPromo ? "/" + editPromo.id : "") +
+                            qs,
+                          {
+                            method: editPromo ? "PATCH" : "POST",
+                            body: JSON.stringify({
+                              ...raw,
+                              requestKey: requestKey(raw),
+                              ...(editPromo
+                                ? { revision: editPromo.revision }
+                                : {}),
+                            }),
+                          },
+                        );
+                        setEditPromo(undefined);
+                        key.current = crypto.randomUUID();
+                        lastPayload.current = "";
+                      }, "Đã lưu nháp ưu đãi. Chưa bật công khai.");
+                    }}
+                  >
+                    <h2>
+                      {editPromo ? "Sửa nháp ưu đãi" : "Tạo mã ưu đãi shop"}
+                    </h2>
+                    <p>
+                      Shop tài trợ. Điều kiện đã công bố được giữ nguyên; muốn
+                      đổi điều kiện hãy tạo mã mới.
+                    </p>
+                    <label>
+                      Mã
+                      <input
+                        name="code"
+                        pattern="[A-Za-z0-9_-]+"
+                        maxLength={40}
+                        defaultValue={editPromo?.code}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Tên ưu đãi
+                      <input
+                        name="title"
+                        maxLength={200}
+                        defaultValue={editPromo?.title}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Bắt đầu
+                      <input
+                        name="start"
+                        type="datetime-local"
+                        defaultValue={
+                          editPromo ? localTime(editPromo.startsAt) : ""
+                        }
+                        required
+                      />
+                    </label>
+                    <label>
+                      Kết thúc
+                      <input
+                        name="end"
+                        type="datetime-local"
+                        defaultValue={
+                          editPromo ? localTime(editPromo.endsAt) : ""
+                        }
+                        required
+                      />
+                    </label>
+                    {[
+                      ["percent", "Phần trăm giảm", editPromo?.percent, 1, 100],
+                      [
+                        "minimum",
+                        "Tiền hàng tối thiểu",
+                        editPromo?.minimum ?? 0,
+                        0,
+                        1e12,
+                      ],
+                      ["cap", "Giảm tối đa VND/lượt", editPromo?.cap, 1, 1e12],
+                      ["budget", "Ngân sách VND", editPromo?.budget, 1, 1e12],
+                      [
+                        "maxUses",
+                        "Tổng lượt sử dụng",
+                        editPromo?.maxUses,
+                        1,
+                        100000,
+                      ],
+                      [
+                        "perUser",
+                        "Lượt/tài khoản",
+                        editPromo?.perUser ?? 1,
+                        1,
+                        1000,
+                      ],
+                    ].map(([name, label, value, min, max]) => (
+                      <label key={String(name)}>
+                        {label}
+                        <input
+                          name={String(name)}
+                          type="number"
+                          step="1"
+                          min={Number(min)}
+                          max={Number(max)}
+                          defaultValue={value as string | number | undefined}
+                          required
+                        />
+                      </label>
+                    ))}
+                    <fieldset>
+                      <legend>SKU được áp dụng</legend>
+                      {!skus.length ? (
+                        <p>Chưa có SKU được phép bán.</p>
+                      ) : (
+                        skus.map((s) => (
+                          <label key={s.id}>
+                            <input
+                              type="checkbox"
+                              name="sku"
+                              value={s.id}
+                              defaultChecked={editPromo?.skus.includes(s.id)}
+                            />
+                            {s.title} · {s.code}
+                          </label>
+                        ))
+                      )}
+                    </fieldset>
+                    <button disabled={busy || !skus.length}>Lưu nháp mã</button>
+                    {editPromo && (
+                      <button
+                        type="button"
+                        onClick={() => setEditPromo(undefined)}
+                      >
+                        Tạo mã mới
+                      </button>
+                    )}
+                  </form>
+                  {!promos.length ? (
+                    <p>Chưa có ưu đãi của shop trong kỳ.</p>
+                  ) : (
+                    promos.map((v) => (
+                      <article key={v.id} className="review-card">
+                        <h2>
+                          {v.code} · {v.title}
+                        </h2>
+                        <p>
+                          {v.percent}% · Giảm tối đa {money(v.cap)} · Ngân sách{" "}
+                          {money(v.budget)}
+                        </p>
+                        <p>
+                          {v.enabled ? "Đang bật" : "Đang tắt"} ·{" "}
+                          {v.publishedAt
+                            ? "Đã công bố điều kiện"
+                            : "Chưa công bố"}
+                        </p>
+                        <p>
+                          {new Date(v.startsAt).toLocaleString("vi-VN")} →{" "}
+                          {new Date(v.endsAt).toLocaleString("vi-VN")}
+                        </p>
+                        <div className="review-actions">
+                          {!v.publishedAt && !v.enabled && (
+                            <button onClick={() => setEditPromo(v)}>
+                              Sửa nháp
+                            </button>
+                          )}
+                          <button
+                            disabled={busy}
+                            onClick={() =>
+                              void run(
+                                () =>
+                                  api("/promotions/" + v.id + "/status" + qs, {
+                                    method: "POST",
+                                    body: JSON.stringify({
+                                      revision: v.revision,
+                                      enabled: !v.enabled,
+                                    }),
+                                  }),
+                                v.enabled
+                                  ? "Đã tạm dừng mã."
+                                  : "Đã bật mã theo điều kiện đã lưu.",
+                              )
+                            }
+                          >
+                            {v.enabled ? "Tạm dừng" : "Bật mã"}
+                          </button>
+                        </div>
+                      </article>
+                    ))
+                  )}
+                </>
+              )}
+              {tab === "reviews" &&
+                (!reviews.length ? (
+                  <p>Chưa có đánh giá công khai phù hợp.</p>
+                ) : (
+                  reviews.map((r) => (
+                    <form
+                      key={r.id + ":" + r.revision}
+                      className="review-card"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const body = String(
+                          new FormData(e.currentTarget).get("reply"),
+                        );
+                        void run(
+                          () =>
+                            api("/reviews/" + r.id + "/reply" + qs, {
+                              method: "POST",
+                              body: JSON.stringify({
+                                revision: r.revision,
+                                body,
+                              }),
+                            }),
+                          "Đã lưu phản hồi; giữ nguyên đánh giá của người mua.",
+                        );
+                      }}
+                    >
+                      <h2>
+                        {r.name} · EN-{r.orderNumber}
+                      </h2>
+                      <p>
+                        {r.stars}/5 · {r.body}
+                      </p>
+                      <label>
+                        Phản hồi của shop
+                        <textarea
+                          name="reply"
+                          defaultValue={r.reply ?? ""}
+                          maxLength={3000}
+                          required
+                        />
+                      </label>
+                      <button disabled={busy}>Lưu phản hồi</button>
+                    </form>
+                  ))
+                ))}
+              {tab === "templates" && (
+                <>
+                  <p>
+                    Mẫu chỉ điền vào ô soạn tin. Bạn kiểm tra người nhận và sửa
+                    nội dung trước khi bấm Gửi.
+                  </p>
+                  <form
+                    className="review-card"
+                    key={editTemplate?.id ?? "new"}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const f = new FormData(e.currentTarget),
+                        raw = {
+                          title: String(f.get("title")),
+                          body: String(f.get("body")),
+                        };
+                      void run(async () => {
+                        await api("/templates" + qs, {
+                          method: "POST",
+                          body: JSON.stringify({
+                            ...raw,
+                            requestKey: editTemplate?.id ?? requestKey(raw),
+                            ...(editTemplate
+                              ? { revision: editTemplate.revision }
+                              : {}),
+                          }),
+                        });
+                        setEditTemplate(undefined);
+                        key.current = crypto.randomUUID();
+                        lastPayload.current = "";
+                      }, "Đã lưu mẫu trả lời.");
+                    }}
+                  >
+                    <label>
+                      Tên mẫu
+                      <input
+                        name="title"
+                        maxLength={100}
+                        defaultValue={editTemplate?.title}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Nội dung
+                      <textarea
+                        name="body"
+                        maxLength={1200}
+                        defaultValue={editTemplate?.body}
+                        required
+                      />
+                    </label>
+                    <button disabled={busy}>Lưu mẫu</button>
+                    {editTemplate && (
+                      <button
+                        type="button"
+                        onClick={() => setEditTemplate(undefined)}
+                      >
+                        Tạo mẫu khác
+                      </button>
+                    )}
+                  </form>
+                  {templates.map((t) => (
+                    <article className="review-card" key={t.id}>
+                      <h2>{t.title}</h2>
+                      <p>{t.body}</p>
+                      <button onClick={() => setEditTemplate(t)}>
+                        Sửa mẫu
+                      </button>
+                    </article>
+                  ))}
+                  <a href="/messages">Mở hộp thư</a>
+                </>
+              )}
+              <div className="review-actions">
+                <button
+                  disabled={!offset}
+                  onClick={() => setOffset(Math.max(0, offset - 25))}
+                >
+                  Trang trước
+                </button>
+                <button
+                  disabled={!hasMore}
+                  onClick={() => setOffset(offset + 25)}
+                >
+                  Trang sau
+                </button>
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

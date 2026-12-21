@@ -99,6 +99,8 @@ export class WorkspaceFiles {
       raw,
       purpose === "product_image" || purpose === "shop_image",
     );
+    if (Number(usage.bytes) + f.bytes.length > 52428800)
+      throw new BadRequestException("Đã đạt giới hạn lưu tệp 50 MB.");
     if (
       Number(
         (
@@ -124,6 +126,17 @@ export class WorkspaceFiles {
     target: string,
     write = false,
   ) {
+    if (
+      purpose === "product_image" &&
+      !write &&
+      (
+        await c.query(
+          "SELECT l.id FROM enab.listing l WHERE l.product_id=$1 AND enab.can_assist_draft($2,l.id,false) ORDER BY l.version DESC LIMIT 1",
+          [target, actor],
+        )
+      ).rowCount
+    )
+      return { shop_id: null };
     if (purpose === "application") {
       const a = (
         await c.query("SELECT * FROM enab.application WHERE id=$1", [target])
@@ -149,10 +162,24 @@ export class WorkspaceFiles {
             ).rows[0]
           : (
               await c.query(
-                "SELECT p.shop_id,s.owner_id,l.status FROM enab.listing l JOIN enab.product p ON p.id=l.product_id JOIN enab.shop s ON s.id=p.shop_id WHERE p.id=$1 ORDER BY l.version DESC LIMIT 1",
+                "SELECT p.shop_id,s.owner_id,l.id AS listing_id,l.status FROM enab.listing l JOIN enab.product p ON p.id=l.product_id JOIN enab.shop s ON s.id=p.shop_id WHERE p.id=$1 ORDER BY l.version DESC LIMIT 1",
                 [target],
               )
             ).rows[0];
+      if (
+        row &&
+        row.owner_id !== actor &&
+        purpose !== "shop_image" &&
+        (
+          await c.query(
+            "SELECT id FROM enab.draft_grant WHERE listing_id=$1 AND helper_id=$2 AND accepted_at IS NOT NULL",
+            [row.listing_id, actor],
+          )
+        ).rowCount
+      )
+        throw new NotFoundException(
+          "Tài liệu riêng tư không thuộc phạm vi hỗ trợ.",
+        );
       if (
         row &&
         (!write ||

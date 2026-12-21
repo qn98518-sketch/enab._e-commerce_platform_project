@@ -38,6 +38,10 @@
     "./workspace": {
       "types": "./dist/workspace-contracts.d.ts",
       "default": "./dist/workspace-contracts.js"
+    },
+    "./seller-tools": {
+      "types": "./dist/seller-tools-contracts.d.ts",
+      "default": "./dist/seller-tools-contracts.js"
     }
   },
   "scripts": {

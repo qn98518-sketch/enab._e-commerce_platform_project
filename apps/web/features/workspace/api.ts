@@ -15,6 +15,7 @@ export class WorkspaceError extends Error {
 export async function workspaceRequest<T>(
   path: string,
   init: RequestInit = {},
+  prefix: "workspace" | "seller-tools" = "workspace",
 ): Promise<T> {
   const actor = currentAccount()?.id,
     subject = currentAccountSubject(),
@@ -29,7 +30,7 @@ export async function workspaceRequest<T>(
   const base = process.env.NEXT_PUBLIC_API_BASE;
   if (!base) throw new WorkspaceError("Dịch vụ chưa được cấu hình.", 503);
   const u = new URL(
-    base.replace(/\/$/, "") + "/workspace" + path,
+    base.replace(/\/$/, "") + "/" + prefix + path,
     location.origin,
   );
   const shop =
@@ -37,7 +38,12 @@ export async function workspaceRequest<T>(
     (location.pathname === "/review"
       ? undefined
       : currentAccount()?.shops[0]?.id);
-  if (shop) u.searchParams.set("shopId", shop);
+  if (
+    shop &&
+    !u.searchParams.has("shopId") &&
+    !(prefix === "seller-tools" && path.startsWith("/delegations"))
+  )
+    u.searchParams.set("shopId", shop);
   let r: Response;
   try {
     r = await fetch(u, {
@@ -108,3 +114,6 @@ export function writeDraftRecovery(key: string, value: unknown) {
       JSON.stringify(value),
     );
 }
+
+export const sellerToolsRequest = <T>(path: string, init: RequestInit = {}) =>
+  workspaceRequest<T>(path, init, "seller-tools");

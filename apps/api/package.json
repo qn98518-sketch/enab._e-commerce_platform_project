@@ -40,7 +40,10 @@
     "test:buyer": "tsx --test scripts/buyer.test.ts ../web/lib/backend/buyer-proxy.test.ts ../web/lib/backend/commerce-proxy.test.ts",
     "test:buyer:cloud": "tsx scripts/buyer-cloud.test.ts",
     "test:workspace": "tsx --test scripts/workspace.test.ts ../web/lib/backend/workspace-proxy.test.ts",
-    "test:workspace:cloud": "tsx scripts/workspace-cloud.test.ts"
+    "test:workspace:cloud": "tsx scripts/workspace-cloud.test.ts",
+    "test:seller-tools": "tsx --test scripts/seller-tools.test.ts ../web/lib/backend/seller-tools-proxy.test.ts",
+    "test:seller-tools:cloud": "tsx scripts/seller-tools-cloud.test.ts",
+    "test:parcels:cloud": "tsx scripts/parcel-tools-cloud.test.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

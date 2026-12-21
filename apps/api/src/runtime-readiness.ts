@@ -19,7 +19,7 @@ export async function requireRuntimeDatabase(pool: Pick<Pool, "query">) {
   await requireBuyerDatabase(pool);
   const result =
     await pool.query(`WITH required(table_name,column_name) AS (VALUES
-    ('workspace_file','body'),('content','workspace_status'),('sales_order','policy_snapshot'),('listing','draft_data'),('product','workspace_request_key'),('account','phone_e164'),('account','preferences'),('address','is_default'),
+    ('manual_finance_proof','body'),('manual_shipment_proof','body'),('listing','assistance_revision'),('draft_grant','grant_days'),('workspace_file','body'),('content','workspace_status'),('sales_order','policy_snapshot'),('listing','draft_data'),('product','workspace_request_key'),('account','phone_e164'),('account','preferences'),('address','is_default'),
     ('payment_method','removed_at'),('notification_preference','enabled'),
     ('claim','public_summary'),('claim','assigned_to'),('ticket','target_type'),
     ('ticket','target_id'),('verification_evidence','body'),

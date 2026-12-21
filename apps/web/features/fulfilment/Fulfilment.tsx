@@ -28,6 +28,10 @@ import {
   fulfilmentRequest,
   proofFile,
 } from "./api";
+import {
+  SellerParcels,
+  ShipmentReview,
+} from "@/features/workspace/SellerParcels";
 import "./fulfilment.css";
 const money = (v: number) =>
   v.toLocaleString("vi-VN", { style: "currency", currency: "VND" });
@@ -82,6 +86,10 @@ function usePage<T>(path: string) {
     [status, setStatus] = useState(0),
     [pulse, setPulse] = useState(0);
   useEffect(() => {
+    if (!path) {
+      setData(undefined);
+      return;
+    }
     const c = new AbortController();
     setError("");
     setData(undefined);
@@ -124,15 +132,36 @@ function SellerOrdersBody({
   summaryOnly: boolean;
 }) {
   const [offset, setOffset] = useState(0),
-    [selected, setSelected] = useState<string | null>(null);
+    [selected, setSelected] = useState<string | null>(() =>
+      new URLSearchParams(location.search).get("order"),
+    );
+  const [filters, setFilters] = useState({
+      q: "",
+      status: "",
+      days: "7",
+      from: "",
+      to: "",
+    }),
+    [search, setSearch] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();
   }, [summaryOnly]);
   const page = usePage<SellerOrderPage>(
-    "/orders?shopId=" + encodeURIComponent(shopId) + "&offset=" + offset,
+    "/orders?shopId=" +
+      encodeURIComponent(shopId) +
+      "&offset=" +
+      offset +
+      "&" +
+      new URLSearchParams(
+        Object.fromEntries(Object.entries(filters).filter(([, v]) => !!v)),
+      ).toString(),
   );
-  const order = page.data?.items.find((o) => o.id === selected);
+  const fullOrder = usePage<SellerOrder>(
+    selected ? "/orders/" + encodeURIComponent(selected) : "",
+  );
+  const order =
+    fullOrder.data ?? page.data?.items.find((o) => o.id === selected);
   return (
     <section className="fl-workspace">
       <div className="fl-heading">
@@ -149,6 +178,91 @@ function SellerOrdersBody({
           <a href="/admin?section=fulfilment">Khu vực đối soát độc lập</a>
         </div>
       </div>
+      <form
+        className="fl-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setFilters({ ...filters, q: search });
+          setOffset(0);
+          setSelected(null);
+        }}
+      >
+        <label>
+          Mã đơn
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="EN-123"
+            pattern="([Ee][Nn]-)?[0-9]*"
+            maxLength={40}
+          />
+        </label>
+        <label>
+          Trạng thái
+          <select
+            value={filters.status}
+            onChange={(e) => {
+              setFilters({ ...filters, status: e.target.value });
+              setOffset(0);
+              setSelected(null);
+            }}
+          >
+            <option value="">Tất cả</option>
+            <option value="awaiting">Cần xử lý</option>
+            {Object.entries(orderNames).map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Khoảng ngày
+          <select
+            value={filters.days}
+            onChange={(e) => {
+              setFilters({
+                ...filters,
+                days: e.target.value,
+                from: "",
+                to: "",
+              });
+              setOffset(0);
+            }}
+          >
+            <option value="7">7 ngày qua</option>
+            <option value="30">30 ngày qua</option>
+            <option value="0">Tất cả / khoảng ngày riêng</option>
+          </select>
+        </label>
+        <label>
+          Từ ngày
+          <input
+            type="date"
+            value={filters.from}
+            onChange={(e) => {
+              setFilters({ ...filters, from: e.target.value, days: "0" });
+              setOffset(0);
+            }}
+          />
+        </label>
+        <label>
+          Đến trước ngày
+          <input
+            type="date"
+            value={filters.to}
+            onChange={(e) => {
+              setFilters({ ...filters, to: e.target.value, days: "0" });
+              setOffset(0);
+            }}
+          />
+        </label>
+        <button>Tìm đơn</button>
+      </form>
+      {fullOrder.error && <p role="alert">{fullOrder.error}</p>}
+      {selected && !order && !fullOrder.error && (
+        <p role="status">Đang tải chi tiết đơn…</p>
+      )}
       {page.error ? (
         <div className="fl-alert" role="alert">
           {page.status === 403
@@ -181,7 +295,10 @@ function SellerOrdersBody({
             <OrderDetail
               key={order.id + ":" + order.status}
               order={order}
-              reload={page.reload}
+              reload={() => {
+                page.reload();
+                fullOrder.reload();
+              }}
               back={() => setSelected(null)}
             />
           ) : (
@@ -328,6 +445,9 @@ function OrderDetail({
       <p>
         {o.recipient.address}, {o.recipient.city}
       </p>
+      {o.confirmBy && <p>Hạn xác nhận: {date(o.confirmBy)}</p>}
+      {o.handoverBy && <p>Hạn bàn giao: {date(o.handoverBy)}</p>}
+      {o.cancelReason && <p>Lý do hủy: {o.cancelReason}</p>}
       <ul className="fl-lines">
         {o.lines.map((l) => (
           <li key={l.skuId}>
@@ -366,6 +486,7 @@ function OrderDetail({
           ? "Đã đối soát đủ tiền COD"
           : "COD chưa được xác nhận thu/đối soát đủ tiền"}
       </p>
+      <SellerParcels orderId={o.id} reload={reload} />
       {o.shipments.map((p) => (
         <p key={p.id}>
           Vận chuyển: {p.carrier} · {p.tracking} ·{" "}
@@ -391,7 +512,7 @@ function OrderDetail({
               Bắt đầu chuẩn bị
             </button>
           )}
-          {o.status === "processing" && (
+          {o.status === "processing" && o.shipments.length === 0 && (
             <button onClick={() => setTarget("shipping")}>
               Bàn giao vận chuyển
             </button>
@@ -645,6 +766,7 @@ export function ManualFulfilmentReview() {
     <section className="fl-container">
       <Access>
         <ReviewBody />
+        <ShipmentReview />
       </Access>
     </section>
   );

@@ -140,6 +140,30 @@ export function notice(row: {
       data &&
       typeof data === "object" &&
       "kind" in data &&
+      data.kind === "seller_tools"
+    ) {
+      const item = data as Record<string, unknown>;
+      title =
+        typeof item.title === "string"
+          ? item.title.slice(0, 200)
+          : "Cập nhật Seller Hub";
+      body =
+        typeof item.body === "string"
+          ? item.body.slice(0, 1000)
+          : "Mở để kiểm tra trạng thái.";
+      if (inboxId.safeParse(item.targetId).success) {
+        if (item.target === "delegation")
+          workspacePath =
+            "/seller?section=helper&incoming=1&invite=" + item.targetId;
+        else if (item.target === "finance")
+          workspacePath = "/seller?section=finance&shopId=" + item.targetId;
+        else if (item.target === "order")
+          workspacePath = "/seller?section=orders&order=" + item.targetId;
+      }
+    } else if (
+      data &&
+      typeof data === "object" &&
+      "kind" in data &&
       data.kind === "workspace"
     ) {
       const item = data as Record<string, unknown>;
@@ -217,7 +241,7 @@ export function notice(row: {
     orderId,
     seller,
     ...(sharedInviteId ? { sharedInviteId } : {}),
-    ...(workspacePath?{workspacePath}:{}),
+    ...(workspacePath ? { workspacePath } : {}),
   };
 }
 

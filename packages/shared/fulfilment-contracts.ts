@@ -14,6 +14,32 @@ const text = (max: number) =>
 export const fulfilmentPage = z
   .object({
     shopId: fulfilmentId.optional(),
+    q: z
+      .string()
+      .trim()
+      .max(40)
+      .regex(/^(EN-)?[0-9]*$/i)
+      .default(""),
+    status: z
+      .enum([
+        "",
+        "awaiting",
+        "pending",
+        "confirmed",
+        "processing",
+        "shipping",
+        "delivered",
+        "completed",
+        "cancelled",
+        "failed_delivery",
+      ])
+      .default(""),
+    days: z.coerce
+      .number()
+      .refine((n) => [0, 7, 30].includes(n))
+      .default(7),
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
     offset: z.coerce.number().int().min(0).max(10000).default(0),
   })
   .strict();
@@ -106,6 +132,9 @@ export type ManualProof = {
 };
 export type SellerOrder = BuyerOrder & {
   updatedAt: string;
+  confirmBy?: string | null;
+  handoverBy?: string | null;
+  cancelReason?: string | null;
   shipments: {
     id: string;
     carrier: string;
