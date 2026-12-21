@@ -45,7 +45,7 @@ export class SellerFinance {
         review,
         shops: (
           await c.query(
-            "SELECT id,name,owner_id=$1 AS own FROM enab.shop WHERE owner_id=$1 OR ($2 AND owner_id<>$1) ORDER BY name,id LIMIT 100",
+            "SELECT id,name,owner_id=$1 AS own FROM enab.shop WHERE (owner_id=$1 AND status='active') OR ($2 AND owner_id<>$1) ORDER BY name,id LIMIT 100",
             [actor, review],
           )
         ).rows,
