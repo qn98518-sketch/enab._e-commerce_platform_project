@@ -1,6 +1,10 @@
 # UAT Cường bằng hai tài khoản thật trên Production
 
-## Trạng thái tiếp nhận
+## Kết quả hiện hành — 21/12/2026
+
+Đã UAT hai danh tính thật độc lập; ủy quyền xem/sửa, conflict phiên bản và thu hồi giữa phiên đạt. Đã sửa/deploy lỗi phục hồi bộ lọc tài chính và notice cũ, rồi sửa focus form; focus11bd881 đã được kiểm tra thật trong Edge owner. Báo cáo và giới hạn chi tiết: `reviews/2026-12-21-cuong-production-uat.md`. Bản sửa hover code316102d đã push branchtest, deploy READY và kiểm tra trực tiếp thành công; receipt ở cuối báo cáo UAT. Phần tài chính mới đạt đọc/phân quyền/input sai; nộp và từ chối chứng từ0đ chưa được duyệt, không tự mở shop hay ghi hồ sơ. Các đoạn tiếp nhận bên dưới là lịch sử.
+
+## Trạng thái tiếp nhận (lịch sử)
 
 Yêu cầu người dùng: UAT hai tài khoản thật, ưu tiên ủy quyền nháp và đối soát tài chính; sửa lỗi và deploy lại nếu có. Chưa chạy browser thật trong lượt này: Browser Use getState thất bại2lần (có reset), node_repl/Computer Use Initialize thất bại cùng lỗi `failed to start helper: The directory name is invalid. (os error267)`. CWD của tác vụ vẫn là `C:/Users/Admin/OneDrive/Tài liệu/ChatGPT/enab` đã không tồn tại. Checkout hợp lệ tại `C:/Users/Admin/Downloads/enab/source`. Đã hỏi người dùng chuyển tác vụ sang thư mục hợp lệ. Không tạo lại OneDrive, không tự mở task mới, không trích xuất cookie/token hoặc thay thế phiên thật bằng fixture.
 

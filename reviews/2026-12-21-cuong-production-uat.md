@@ -1,6 +1,6 @@
 # UAT Production Cường — kết quả hiện hành và lịch sử kiểm thử
 
-> Trạng thái mới nhất: UAT hai tài khoản thật đã chạy; ủy quyền nháp và thu hồi đạt. Ba lỗi logic/UX đã sửa và deploy code `11bd881`; focus cuối được xác nhận lại trong Edge chủ shop. Phần nộp/từ chối chứng từ tài chính 0đ vẫn chờ xác nhận riêng, chưa chạy. Các checkpoint bên dưới giữ theo trình tự lịch sử, không mô tả trạng thái hiện hành.
+> Trạng thái mới nhất: UAT hai tài khoản thật đã chạy; ủy quyền nháp và thu hồi đạt. Bốn lỗi logic/UX đã sửa; Production hiện là code `316102d` (gồm focus11bd881 và sửa tương phản hover). Focus cuối và hover được xác nhận trực tiếp trong Edge chủ shop. Phần nộp/từ chối chứng từ tài chính 0đ vẫn chờ xác nhận riêng, chưa chạy. Các checkpoint bên dưới giữ theo trình tự lịch sử, không mô tả trạng thái hiện hành.
 
 Thời điểm checkpoint: 2026-12-21T12:05:41.176600+00:00
 
@@ -79,3 +79,15 @@ Người dùng báo đã mở ownerChrome, inventory có Chrome459242 (reviewer 
 ### Bản sửa tương phản hover
 
 Đã thêm selector hover riêng cho tab aria-pressed=true, nút submit và nút chính dialog trong phạm vi cuong-tools: nền#00473f/chữ trắng; nút phụ vẫn hover xanh nhạt. Giữ outline bàn phím. Web production build (bao gồm TypeScript) PASS,28browserassets credential-marker scan PASS. Không thêm unit test lặp lại selector cho thay đổi CSS nhỏ; cần kiểm tra native UI sau deploy. Chưa có thay đổi API/DB/role/env.
+
+
+### Chốt phát hành và kiểm tra bản hover — 21/12/2026 15:09 UTC
+
+- Code `316102d1eed08a10441c7325f06eec07a7094aef` đã commit/push branch `codex/test-merge-minh-quan`; deployment `dpl_EDKSX5dXDmTQk7ZLMDQ4ovxUD9c6` READY. Immutable `enab-e-commerce-platform-35e0hh26j-hms-343f.vercel.app`; cả hai alias `enab-e-commerce-platform.vercel.app` và `enab-e-commerce-platform-hms-343f.vercel.app` trỏ đúng deployment mới.
+- Kiểm lại project/team/Services/Node24/protection trước phát hành; không Gitlink, vì vậy đã deploy qua authenticated Vercel MCP. Upload đúng một CSS mới, giữ manifest468files từ bản kiểm chứng trước. Digest manifest mới `799e5adf012bb3969886a2a808f323699d8f8f4bf479679cc0ac5dd19a85454f`; không gọi đây là git archive byte-exact vì baseline cache có chuẩn hóa EOL lịch sử. Report/docs không thuộc manifest runtime. Rollback `dpl_kN8wsDhKJEPzJ7T3cjBL3WmptxQz`.
+- Bảy HTTP smoke PASS: health200/no-store, signin/seller200 không VercelLogin, finance guest/bearer giả401, cross-origin POST không bearer401/có bearer giả403. Cả7có nosniff/no-store. Artifact không chứa credential tại `../tools/cuong-production-uat/hover-release/http-result.json`, manifest cùng thư mục.
+- Native Edge owner reload bản mới: click Chi phí riêng, rê chuột vẫn ở chính tab được chọn; screenshot nền xanh đậm/chữ trắng đọc rõ (lỗi cũ nền nhạt/chữ trắng đã hết). Tab sang Thống kê vẫn có viền focus rõ, trang chi phí tải xong đúng. Tương phản màu khai báo trắng/#00473f khoảng10.64:1, trước trắng/#e5f5f3 khoảng1.12:1; đây không phải chứng nhận WCAG toàn app.
+- Chrome reviewer reload toolbar sau phát hành, hiển thị Đối soát tài chính độc lập và Cập nhật22:08:58 21/12/2026. Kết thúc Edge ở tài chính chủ shop, Chrome ở tài chính reviewer. Không đăng xuất hoặc đổi role.
+- UAT dương về nộp/từ chối chứng từ0đ còn chờ người dùng chọn; chưa mở shop hoặc tạo hồ sơ. Kiểm tra nơi nhận/chốt kỳ/ghi nhận đã chi qua browser chưa hoàn tất do chưa có hồ sơ hợp lệ được chọn. Không suy rộng các kết quả trên thành toàn bộ chức năng Cường/SRS đã UAT hết.
+
+Vercel get_runtime_errors cửa sổ10phút sau phát hành trả No runtime errors found. Đây chỉ là quan sát trong cửa sổ được chọn, không thay cho kiểm toán bảo mật hoặc kiểm thử mọi nhánh.
