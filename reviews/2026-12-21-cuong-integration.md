@@ -38,3 +38,5 @@ SEL-09.03 và SEL-05.06 chưa mở booking vì chưa có đối tác/địa bàn
 Chưa UAT browser đăng nhập thật trên Production cho các màn mới; kiểm tra quyền nghiệp vụ đã dùng hai danh tính thực trong test rollback API/database. Leaked Password Protection Disabled là cảnh báo Supabase cũ; tham khảo [hướng dẫn](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection), không thay gói/cấu hình ngoài phạm vi.
 
 Rollback bản Auth gần nhất: `dpl_EhWsa5GsQTK6DtcxEbFpnvx6E4hr` (giữ API/schema Cuong). Baseline trước Cuong: `dpl_8fZRaZHEGRqd3kpzCUz9nmStHdtq`; đọc kế hoạch drain nháp/proof pending trong tài liệu trước khi quay về UI cũ. Không drop lịch sử hay vô hiệu guard review.
+
+Đối chiếu nguồn có xét Git EOL trên Windows: 464/468 file khớp byte với git archive; 4 file cập nhật bổ sung dùng LF khớp raw Git blob, trong khi archive xuất CRLF. Chỉ khác xuống dòng, không khác nội dung; manifest giữ SHA của đúng byte đã upload. git-source-parity.json ghi rõ bốn file và cách kiểm tra, không yêu cầu deploy lại vì đổi EOL.
