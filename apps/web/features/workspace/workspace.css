@@ -54,6 +54,27 @@
   flex-wrap: wrap;
   gap: 10px;
 }
+.lam-workspace .finance-filters {
+  align-items: flex-end;
+  gap: 16px;
+}
+.lam-workspace .finance-filters > label {
+  flex: 1 1 11rem;
+}
+.lam-workspace .finance-filters > button {
+  flex: 0 0 auto;
+  align-self: flex-end;
+  height: 48px;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .lam-workspace .finance-filters > label {
+    flex-basis: 100%;
+  }
+  .lam-workspace .finance-filters > button {
+    width: 100%;
+  }
+}
 .lam-workspace .review-image {
   width: min(100%, 280px);
   max-height: 280px;

@@ -42,6 +42,22 @@ export default function InclusiveMenu({
     <div
       ref={root}
       className={`${styles.root} ${compact ? styles.compact : ""}`}
+      onPointerEnter={(event) => {
+        if (
+          !compact &&
+          event.pointerType === "mouse" &&
+          window.matchMedia("(hover: hover) and (pointer: fine)").matches
+        )
+          setOpen(true);
+      }}
+      onPointerLeave={(event) => {
+        if (
+          !compact &&
+          event.pointerType === "mouse" &&
+          !event.currentTarget.contains(document.activeElement)
+        )
+          setOpen(false);
+      }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}

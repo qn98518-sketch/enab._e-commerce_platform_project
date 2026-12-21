@@ -499,7 +499,7 @@ export default function SellerFinance({
       )}
       {notice && <p role="status">{notice}</p>}
       {!!shops.length && (
-        <div className="review-actions">
+        <div className="review-actions finance-filters">
           <label>
             Từ ngày
             <input
