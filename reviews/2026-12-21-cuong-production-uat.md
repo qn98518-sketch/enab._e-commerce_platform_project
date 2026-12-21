@@ -31,3 +31,16 @@ Sau restart: Browser Use vẫn lỗi kernel Windows sandbox CreateProcessWithLog
 2. Sau helper lưu thành công rồi lưu bị thu hồi, UI còn thông báo thành công cũ bên cạnh lỗi mới. Đã sửa xóa notice cũ khi bắt đầu mutation; áp dụng tương tự finance.
 
 Kiểm tra trước deploy: web TypeScriptcheck PASS;9seller-tools contract/BFF tests PASS; web production build PASS; kiểm tra 28 browser assets không phát hiện credential marker. Chưa gọi các kiểm tra này là UAT bản sửa Production. Ca chứng từ tài chính0đ trên shopUAT đang chờ người dùng phê duyệt cụ thể; chưa reopen shop hoặc ghi hồ sơ tài chính.
+
+### Release bản sửa UAT
+
+Webcheck PASS;9seller-tools/BFF tests PASS; webbuild PASS và browser asset credential-marker scan28files PASS. Đã commit/push `faf2ddbc354827956bd1363c92ba868ac7605e7d` lên codex/test-merge-minh-quan. Project Vercel được kiểm lại đúng prj_5UysmXkFi1yioW0sOfxGTyTPS7Io/team_aabfzWMLRVXlDc9QMx1KSnYA, frameworkservices, node24, protectionall_except_custom_domains, không Gitlink. Đã xác nhận alias cũ vẫn dpl_EF1H2CFVGerNmGZzfLSGxsd3LN6i trước phát hành; tạo dpl_HXHLm2kfihChq8uAGAoty7AnoaLf bằng manifest468files, chỉ upload2component đổi, giữsourcefile cache từ bản đã kiểm chứng. Không đổi env/Services/protection/Auth/SMTP/DB/role. Manifest tại tools/cuong-production-uat/release/source-manifest.json ngoài git source. Đang đợi READY và UAT lại bản sửa; chưa kết luận phát hành đã đạt kiểm tra.
+
+
+### UAT sau deploy faf2ddb
+
+- dpl_HXHLm2kfihChq8uAGAoty7AnoaLf READY; cả hai alias trỏ đúng deployment.7HTTP checks PASS: health200/no-store, signin/seller200 không Vercel Login, guest/invalid bearer401, cross-origin có bearer giả đúng cú pháp403. Ca cross-origin không bearer trả401 là thứ tự guard, không phải lỗi ứng dụng.
+- Owner session thật trên bản mới: nhập from2027-01-01/to2026-12-20 hiện lỗi khoảng ngày rõ, dateControlCount1 (không mất ô ngày), loadingfalse, nút ghi disabled; nội dung form gửi chứng từ giữ nguyên. Xóa bộ lọc: ngày trống, nút ghi bật lại sau tải, nội dung form vẫn giữ. Reviewer Chrome reload thực nút toolbar cũng thấy UI Xóa bộ lọc mới.
+- Mở kỳ với ngày đảo ngược bị từ chối và giữ ngày/nội dung; không tạo kỳ. Tái hiện thêm lỗi focus: activeElement lại thuộc form Gửi chứng từ, placeholderEN-123, dù người dùng gửi form Lập kỳ. Bản sửa tiếp theo chỉ đưa focus về form thực sự vừa submit; không đổi validation/rule/DB.
+- Hồi quy helper bằng grant43e92cba-3380-4957-aab8-ca38630ea036 (cùng một nhápUAT, edit7ngày): đúng reviewer nhận, sửa mô tả và lưu revision6→7; thu hồi khi giữ nội dung chưa lưu; lần lưu sau từ chối. UI đã sửa có forbiddenVisible=true, oldSuccessStillVisible=false, unsavedTextRetained=true. Owner tải bản server và rà đúng revision thành công. Grant thứ3 cũng revoked; nháp chưa submit/publish.
+- Ca tài chính0đ vẫn đang chờ trả lời phê duyệt; chưa reopen shop, không kỳ/proof/ledger/payout mới. Không ghi nhận chi tiền giả.

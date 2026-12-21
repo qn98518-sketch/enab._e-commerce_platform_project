@@ -273,7 +273,6 @@ export default function SellerFinance({
     payoutKey = useRef(crypto.randomUUID()),
     proofKey = useRef(crypto.randomUUID()),
     lastProof = useRef(""),
-    formRef = useRef<HTMLFormElement>(null),
     loadVersion = useRef(0),
     activeQuery = useRef("");
   useEffect(() => {
@@ -416,6 +415,10 @@ export default function SellerFinance({
   }, [period, lineOffset, data]);
   async function run(work: () => Promise<unknown>, success: string) {
     if (busy) return;
+    const submittedForm =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement.closest("form")
+        : null;
     setBusy(true);
     setError("");
     setNotice("");
@@ -425,7 +428,12 @@ export default function SellerFinance({
       await load();
     } catch (e) {
       setError((e as Error).message);
-      formRef.current?.querySelector<HTMLInputElement>("input")?.focus();
+      if (submittedForm?.isConnected) {
+        const field =
+          submittedForm.querySelector<HTMLElement>(":invalid") ??
+          submittedForm.querySelector<HTMLElement>("input, select, textarea");
+        field?.focus();
+      }
     } finally {
       setBusy(false);
     }
@@ -791,7 +799,6 @@ export default function SellerFinance({
           )}
           {!review && (
             <form
-              ref={formRef}
               className="review-card"
               onSubmit={(e) => {
                 e.preventDefault();
