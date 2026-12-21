@@ -1,4 +1,6 @@
-# UAT Production Cường — đang chờ khôi phục công cụ browser
+# UAT Production Cường — kết quả hiện hành và lịch sử kiểm thử
+
+> Trạng thái mới nhất: UAT hai tài khoản thật đã chạy; ủy quyền nháp và thu hồi đạt. Ba lỗi logic/UX đã sửa và deploy code `11bd881`; focus cuối được xác nhận lại trong Edge chủ shop. Phần nộp/từ chối chứng từ tài chính 0đ vẫn chờ xác nhận riêng, chưa chạy. Các checkpoint bên dưới giữ theo trình tự lịch sử, không mô tả trạng thái hiện hành.
 
 Thời điểm checkpoint: 2026-12-21T12:05:41.176600+00:00
 
@@ -44,3 +46,36 @@ Webcheck PASS;9seller-tools/BFF tests PASS; webbuild PASS và browser asset cred
 - Mở kỳ với ngày đảo ngược bị từ chối và giữ ngày/nội dung; không tạo kỳ. Tái hiện thêm lỗi focus: activeElement lại thuộc form Gửi chứng từ, placeholderEN-123, dù người dùng gửi form Lập kỳ. Bản sửa tiếp theo chỉ đưa focus về form thực sự vừa submit; không đổi validation/rule/DB.
 - Hồi quy helper bằng grant43e92cba-3380-4957-aab8-ca38630ea036 (cùng một nhápUAT, edit7ngày): đúng reviewer nhận, sửa mô tả và lưu revision6→7; thu hồi khi giữ nội dung chưa lưu; lần lưu sau từ chối. UI đã sửa có forbiddenVisible=true, oldSuccessStillVisible=false, unsavedTextRetained=true. Owner tải bản server và rà đúng revision thành công. Grant thứ3 cũng revoked; nháp chưa submit/publish.
 - Ca tài chính0đ vẫn đang chờ trả lời phê duyệt; chưa reopen shop, không kỳ/proof/ledger/payout mới. Không ghi nhận chi tiền giả.
+
+### Release focus tiếp theo
+
+Bản sửa focus đã qua webcheck và webbuild; scan28browserassets PASS. Lần commit đầu không chạy vì automatic approval review báo workspace hết credits; không bypass, không có commit/push nào được thực hiện tại thời điểm lỗi. Sau khi user yêu cầu tiếp tục, retry đúng hành động đã thành công: commit/push11bd8810becc63de6dc74ce07213b3369ce72b5e lên branchtest. Tạo dpl_kN8wsDhKJEPzJ7T3cjBL3WmptxQz từ manifest468files, chỉ uploadSellerFinance.tsx mới; rollback dpl_HXHLm2kfihChq8uAGAoty7AnoaLf. Manifest riêng tại tools/cuong-production-uat/focus-release/source-manifest.json. Chưa chốt UAT focus bản mới trước khi kiểm tra trực tiếp.
+
+### Production 11bd881 READY — còn chốt focus bằng phiên owner
+
+- Deployment dpl_kN8wsDhKJEPzJ7T3cjBL3WmptxQz READY; immutable enab-e-commerce-platform-hmhw09kza-hms-343f.vercel.app. Hai alias chính đã xác nhận trỏ đúng deployment. Source code11bd8810becc63de6dc74ce07213b3369ce72b5e, digestc98636898922428b474b99a6ddd6482e5502703e1fd1295174b36a9f57a900c6.7HTTP smoke checks PASS/no-store như release trước.
+- Phiên reviewer Chrome Guest vẫn đăng nhập và thấy đối soát, Xóa bộ lọc, chưa có chứng từ. Khi kết nối lại công cụ, inventory browser rỗng và báo `Local browser access is unavailable for this chat`; native Chrome vẫn dùng được. Chưa thể kiểm tra focus cuối trên owner IAB, không được ghi nhận là UAT focus PASS.
+- Đã yêu cầu người dùng mở thêm cửa sổ Chrome thường/Edge bằng qn98518@gmail.com, giữ Chrome Guest reviewer. Không trích token/cookie, không điều khiển giao diện Codex để lách giới hạn browser. Đang chờ phiên owner native.
+- Đồng thời ca chứng từ0đ trước đó vẫn chưa được trả lời phê duyệt cụ thể. Chưa tạm mở shopUAT hoặc tạo settlement/proof/ledger/payout. Lượt này chưa kiểm thử ghi nhận đã chi vì không có hồ sơ chi thực tế. Không gọi các smoke/build/unit hoặc fixture lịch sử là bằng chứng browser dương của toàn bộ tài chính.
+
+### Chuẩn bị hai phiên native độc lập
+
+Người dùng báo đã mở ownerChrome, inventory có Chrome459242 (reviewer cũ) và Chrome12782820 (cửa sổ mới). Đọc /profile ở cửa sổ mới xác nhận thực tế vẫn là quannmth03121@fpt.edu.vn, account92cb30de-fbad-4d9d-9a10-4e196f9ed98d; UIChromeGuest(2) cho thấy chung Guest profile. Không coi thông báo đã đăng nhập là bằng chứng đúng danh tính khi UI mâu thuẫn; không đổi role hay đăng xuất reviewer.
+
+Đã mở Edge bằng API launch_app chính thức, chọn đúng window22413486/MSEdge từ inventory, mở trang signin enab có next=/seller?section=finance và điền sẵn email qn98518@gmail.com. Không nhập/đọc mật khẩu hoặc OTP. Đang chờ người dùng tự đăng nhập đúng Edge. CUA native handles trong phiên hiện tại: edgeOwnerApp22413486, reviewerApp459242; bindings có thể mất sau idle, phải lấy inventory mới nếu mất. Chưa chốt UATfocus11bd881; không có thay đổi mã nguồn/DB/cloud trong lượt chuẩn bị phiên này.
+
+
+### Chốt UAT focus và hai vai trò thật trên Production 11bd881
+
+- Người dùng tự đăng nhập Edge owner. Đọc /profile xác nhận qn98518@gmail.com/account e51f31a6-983c-476e-9c4c-d1fec5129b85; Chrome Guest reviewer là quannmth03121@fpt.edu.vn/account92cb30de-fbad-4d9d-9a10-4e196f9ed98d. Hai phiên độc lập; không lấy credential/token/cookie.
+- Ca focus thực tế: form Lập kỳ đối soát, bắt đầu20/12/2026, kết thúc trước19/12/2026. Đối chiếu cả hai ngày trong native AX trước khi bấm Mở kỳ. Hệ thống báo Dữ liệu không hợp lệ, giữ nguyên ngày và nội dung; ảnh màn hình cho thấy focus xanh trở về ô Ngày bắt đầu của chính form này, không nhảy sang form chứng từ. PASS trên bản Production mới; không tạo kỳ.
+- Lần kiểm tra quyền cuối: Edge owner mở /admin?section=finance nhận Bạn không có quyền đối soát tài chính. Chrome reviewer cùng URL hiển thị Đối soát tài chính độc lập và dữ liệu thật. PASS.
+- Đọc bổ sung bằng owner: Chi phí riêng tải xong hiển thị chưa có chi phí, nói rõ không thay sổ chính thức; Thống kê không có giao dịch phù hợp và nói rõ chỉ tính completed/thu đủ tiền; ưu đãi shop chỉ có6SKU đúng shop, không hiện ENAB10 nền tảng như mã riêng của shop; phản hồi đánh giá có trạng thái rỗng; mẫu trả lời nói rõ chỉ điền composer, không tự gửi. Không tạo chi phí/voucher/reply/template hoặc gửi tin. Đây là smoke đọc, không phải UAT ghi đủ mọi nhánh.
+- Đối chiếu Supabase sau test: cả3grant đều revoked; product742436fa-3041-4c72-86d7-05f6ab59200b vẫn draft/published_atNULL; shop UAT18f016db-c5d6-4dbc-8e46-d6b618c11812 vẫn closed, published_at gốc giữ nguyên. settlement0/manual_finance_proof0/ledger_entry0/payout0; vẫn2đơn pending. Không cấp/gia hạn role, không đổi auth/protection/env.
+- Phát hiện thêm lỗi CSS trực tiếp: tab Tài chính đang chọn và các nút chính khi hover bị selector hover nền xanh nhạt ưu tiên hơn selector nền xanh đậm, chữ trắng mất tương phản. Đang sửa selector hover của nhóm nút chính/tab được chọn để giữ nền xanh đậm; không đổi điều hướng/nghiệp vụ.
+- Đã nhắc lại lựa chọn UAT chứng từ0đ bằng câu hỏi riêng: chưa có trả lời tại checkpoint này. Không coi xác nhận đăng nhập là duyệt ghi hồ sơ tài chính. Nhánh duyệt/ghi sổ/đã chi chưa có UAT browser dương và không được tuyên bố đã hoàn tất.
+
+
+### Bản sửa tương phản hover
+
+Đã thêm selector hover riêng cho tab aria-pressed=true, nút submit và nút chính dialog trong phạm vi cuong-tools: nền#00473f/chữ trắng; nút phụ vẫn hover xanh nhạt. Giữ outline bàn phím. Web production build (bao gồm TypeScript) PASS,28browserassets credential-marker scan PASS. Không thêm unit test lặp lại selector cho thay đổi CSS nhỏ; cần kiểm tra native UI sau deploy. Chưa có thay đổi API/DB/role/env.

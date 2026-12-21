@@ -222,6 +222,12 @@
   color: white;
   border-color: #00574f;
 }
+.cuong-tools form button:not([type="button"]):hover:not(:disabled),
+.cuong-tools button[aria-pressed="true"]:hover:not(:disabled),
+.cuong-tools dialog button:last-child:hover:not(:disabled) {
+  background: #00473f;
+  color: white;
+}
 .cuong-tools button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
