@@ -864,7 +864,11 @@ export default function Marketplace({
     };
     window.addEventListener(cartChanged, updateCart);
     const refreshCatalog = () => {
-      if (remote && location.pathname !== "/messages" && !document.hidden)
+      if (
+        remote &&
+        !["/messages", "/seller"].includes(location.pathname) &&
+        !document.hidden
+      )
         void gateway
           .list()
           .then((data) => setProducts(publicCatalog(data)))
@@ -917,9 +921,10 @@ export default function Marketplace({
     // The inbox does not depend on catalog data, except legacy shop-name/product links.
     // Fetch the catalog on first use instead of competing with private inbox requests.
     const needsCatalog =
-      path !== "/messages" ||
-      params.has("product") ||
-      (params.has("shop") && !params.has("shopId"));
+      path !== "/seller" &&
+      (path !== "/messages" ||
+        params.has("product") ||
+        (params.has("shop") && !params.has("shopId")));
     if (!loaded && needsCatalog) load();
     // Route changes are the trigger; load/params are recreated by this small client router.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -966,9 +971,16 @@ export default function Marketplace({
     }
     setRoute(url);
     window.scrollTo(0, 0);
-    requestAnimationFrame(() =>
-      document.getElementById("main")?.focus({ preventScroll: true }),
-    );
+    requestAnimationFrame(() => {
+      const heading =
+        location.pathname === "/seller"
+          ? document.querySelector<HTMLElement>("#seller-content h1")
+          : null;
+      if (heading) heading.tabIndex = -1;
+      (heading ?? document.getElementById("main"))?.focus({
+        preventScroll: true,
+      });
+    });
   }
   function setCart(c: Bag) {
     const account = currentAccount();
@@ -1098,14 +1110,18 @@ export default function Marketplace({
           }
         }}
       >
-        <ServiceSwitcher path={path} />
-        <Header
-          path={path}
-          params={params}
-          replaceFilters={replaceFilters}
-          q={params.get("q") || ""}
-          count={Object.values(cart).reduce((a, b) => a + b, 0)}
-        />
+        {path !== "/seller" && (
+          <>
+            <ServiceSwitcher path={path} />
+            <Header
+              path={path}
+              params={params}
+              replaceFilters={replaceFilters}
+              q={params.get("q") || ""}
+              count={Object.values(cart).reduce((a, b) => a + b, 0)}
+            />
+          </>
+        )}
         <Wrapper id="main" tabIndex={-1}>
           {[
             "/history",
@@ -1146,6 +1162,7 @@ export default function Marketplace({
           ) : error &&
             !checkout &&
             path !== "/messages" &&
+            path !== "/seller" &&
             path !== "/offers" ? (
             <div role="alert" className="surface blank">
               Không tải được dữ liệu.{" "}
@@ -1156,6 +1173,7 @@ export default function Marketplace({
           ) : !loaded &&
             ((remote &&
               path !== "/messages" &&
+              path !== "/seller" &&
               path !== "/shared" &&
               path !== "/offers" &&
               path !== "/orders") ||
@@ -1189,11 +1207,13 @@ export default function Marketplace({
             </ShoppingAccess>
           ) : path === "/seller" ? (
             <SellerEntry
-              key={route}
+              key={sessionRevision}
               start={
                 requested === "/sell" ? "onboarding" : params.get("section")
               }
-              {...{ go, publish }}
+              {...{ go, publish, params }}
+              replace={replaceFilters}
+              openAccess={() => open("access")}
             />
           ) : path === "/trust" ? (
             <VerificationCenter key={route} params={params} />
@@ -1291,42 +1311,44 @@ export default function Marketplace({
             <Empty />
           )}
         </Wrapper>
-        <footer className="sitefoot">
-          <div className="shell">
-            <img src="/reverse.svg" alt="enab." />
-            <a href="/seller">Kênh người bán</a>
-            {path === "/business" ? (
-              <>
-                <a href="/business?view=catalog">Danh mục B2B</a>
-                <a href="/business?view=suppliers">Nhà cung cấp</a>
-                <a href="/business?view=requests">Yêu cầu của tôi</a>
-                {!params.has("view") && (
-                  <>
-                    <a href="#biz-solutions">Giải pháp</a>
-                    <a href="#biz-faq">Câu hỏi thường gặp</a>
-                  </>
-                )}
-              </>
-            ) : (
-              <a href="/business">Business</a>
-            )}
-            <a href="/help">Trợ giúp</a>
-            <a href="/policy">Chính sách</a>
-            <a href="/about">Về enab.</a>
-            <a href="/impact">Tác động xã hội</a>
-            <a href="/contact">Liên hệ</a>
-            <button onClick={() => open("trust")}>Nhãn xác minh</button>
-            {path !== "/business" && (
-              <a href="/admin?section=login">Quản trị</a>
-            )}
-            <p>
-              {remote
-                ? "Bản trải nghiệm · Kiểm tra mô tả sản phẩm và thông tin gian hàng trước khi đặt mua."
-                : "Bản trải nghiệm · Ảnh mang tính minh họa. Không có giao dịch thật."}{" "}
-              NKT là người khuyết tật.
-            </p>
-          </div>
-        </footer>
+        {path !== "/seller" && (
+          <footer className="sitefoot">
+            <div className="shell">
+              <img src="/reverse.svg" alt="enab." />
+              <a href="/seller">Kênh người bán</a>
+              {path === "/business" ? (
+                <>
+                  <a href="/business?view=catalog">Danh mục B2B</a>
+                  <a href="/business?view=suppliers">Nhà cung cấp</a>
+                  <a href="/business?view=requests">Yêu cầu của tôi</a>
+                  {!params.has("view") && (
+                    <>
+                      <a href="#biz-solutions">Giải pháp</a>
+                      <a href="#biz-faq">Câu hỏi thường gặp</a>
+                    </>
+                  )}
+                </>
+              ) : (
+                <a href="/business">Business</a>
+              )}
+              <a href="/help">Trợ giúp</a>
+              <a href="/policy">Chính sách</a>
+              <a href="/about">Về enab.</a>
+              <a href="/impact">Tác động xã hội</a>
+              <a href="/contact">Liên hệ</a>
+              <button onClick={() => open("trust")}>Nhãn xác minh</button>
+              {path !== "/business" && (
+                <a href="/admin?section=login">Quản trị</a>
+              )}
+              <p>
+                {remote
+                  ? "Bản trải nghiệm · Kiểm tra mô tả sản phẩm và thông tin gian hàng trước khi đặt mua."
+                  : "Bản trải nghiệm · Ảnh mang tính minh họa. Không có giao dịch thật."}{" "}
+                NKT là người khuyết tật.
+              </p>
+            </div>
+          </footer>
+        )}
         {sheet && (
           <Sheet key={sheet} title={titles[sheet]} close={() => open("")}>
             {sheet === "cats" && path === "/business" ? (

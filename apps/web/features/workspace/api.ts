@@ -17,6 +17,15 @@ export async function workspaceRequest<T>(
   init: RequestInit = {},
   prefix: "workspace" | "seller-tools" = "workspace",
 ): Promise<T> {
+  // Capture the entity scope before waiting for Auth: navigation may change it.
+  const routeShop = new URLSearchParams(location.search).get("shopId");
+  const shop =
+    routeShop ??
+    (location.pathname === "/review"
+      ? undefined
+      : currentAccount()?.shops[0]?.id);
+  const scopeChanged = () =>
+    new URLSearchParams(location.search).get("shopId") !== routeShop;
   const actor = currentAccount()?.id,
     subject = currentAccountSubject(),
     { data } = await authClient().auth.getSession();
@@ -27,17 +36,17 @@ export async function workspaceRequest<T>(
     currentAccount()?.id !== actor
   )
     throw new WorkspaceError("Vui lòng đăng nhập để tiếp tục.", 401);
+  if (scopeChanged())
+    throw new WorkspaceError(
+      "Gian hàng đã thay đổi. Vui lòng thử lại tại gian hàng hiện tại.",
+      409,
+    );
   const base = process.env.NEXT_PUBLIC_API_BASE;
   if (!base) throw new WorkspaceError("Dịch vụ chưa được cấu hình.", 503);
   const u = new URL(
     base.replace(/\/$/, "") + "/" + prefix + path,
     location.origin,
   );
-  const shop =
-    new URLSearchParams(location.search).get("shopId") ??
-    (location.pathname === "/review"
-      ? undefined
-      : currentAccount()?.shops[0]?.id);
   if (
     shop &&
     !u.searchParams.has("shopId") &&
@@ -63,6 +72,11 @@ export async function workspaceRequest<T>(
   }
   if (currentAccount()?.id !== actor || currentAccountSubject() !== subject)
     throw new WorkspaceError("Tài khoản đã thay đổi.", 401);
+  if (scopeChanged())
+    throw new WorkspaceError(
+      "Gian hàng đã thay đổi. Vui lòng tải lại dữ liệu.",
+      409,
+    );
   const binary =
     r.ok &&
     ["image/webp", "image/jpeg", "image/png", "application/pdf"].includes(
@@ -71,6 +85,11 @@ export async function workspaceRequest<T>(
   const value = binary ? await r.blob() : await r.json().catch(() => ({}));
   if (currentAccount()?.id !== actor || currentAccountSubject() !== subject)
     throw new WorkspaceError("Tài khoản đã thay đổi.", 401);
+  if (scopeChanged())
+    throw new WorkspaceError(
+      "Gian hàng đã thay đổi. Vui lòng tải lại dữ liệu.",
+      409,
+    );
   if (!r.ok) {
     if (r.status === 401) void expireAccount();
     throw new WorkspaceError(

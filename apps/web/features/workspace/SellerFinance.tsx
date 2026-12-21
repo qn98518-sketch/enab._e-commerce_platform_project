@@ -304,7 +304,9 @@ export default function SellerFinance({
       .then((v) => {
         if (!live) return;
         setAllowed(!review || v.review);
-        const list = v.shops.filter((s) => (review ? !s.own : s.own));
+        const list = v.shops.filter((s) =>
+          review ? !s.own : s.own && (!shopId || s.id === shopId),
+        );
         setShops(list);
         setShop((old) =>
           list.some((s) => s.id === old) ? old : (list[0]?.id ?? ""),
@@ -319,7 +321,7 @@ export default function SellerFinance({
     return () => {
       live = false;
     };
-  }, [actor, review]);
+  }, [actor, review, shopId]);
   const qs =
     "?shopId=" + encodeURIComponent(shop) + (review ? "&review=1" : "");
   const scopeKey = JSON.stringify([actor, shop, review]);
@@ -463,15 +465,35 @@ export default function SellerFinance({
         chuyển tiền ngân hàng.
       </p>
       <nav className="review-actions">
-        <a href="/seller?section=shop">Thông tin và nơi nhận tiền</a>
+        <a
+          href={
+            "/seller?" +
+            new URLSearchParams({
+              section: "shop",
+              ...(shop ? { shopId: shop } : {}),
+            }).toString()
+          }
+        >
+          Thông tin và nơi nhận tiền
+        </a>
         <a href="/admin?section=finance">Khu vực đối soát độc lập</a>
-        <a href="/seller?section=finance">Tài chính gian hàng</a>
+        <a
+          href={
+            "/seller?" +
+            new URLSearchParams({
+              section: "finance",
+              ...(shop ? { shopId: shop } : {}),
+            }).toString()
+          }
+        >
+          Tài chính gian hàng
+        </a>
       </nav>
       <label>
         Gian hàng
         <select
           value={shop}
-          disabled={busy || shopsLoading}
+          disabled={busy || shopsLoading || Boolean(shopId && !review)}
           onChange={(e) => {
             setShop(e.target.value);
             setOffset(0);

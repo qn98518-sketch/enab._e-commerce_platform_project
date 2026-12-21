@@ -112,7 +112,13 @@ export function workspaceControllers(pool: Pool) {
           payoutConfigured: !!process.env.PAYOUT_DATA_KEY,
           shops: (
             await c.query(
-              "SELECT id,name FROM enab.shop WHERE owner_id=$1 AND status='active' ORDER BY published_at NULLS LAST,id",
+              `SELECT s.id,s.name,s.status,a.subject_type AS "subjectType",a.id AS "applicationId"
+               FROM enab.shop s JOIN enab.application a ON a.id=s.application_id
+               JOIN enab.account u ON u.id=s.owner_id
+               WHERE s.owner_id=$1 AND s.status='active' AND a.status='approved'
+                 AND u.status='active' AND u.closed_at IS NULL
+                 AND (a.subject_type='individual' OR (a.authority_until>=current_date AND a.details->>'scope'='sell'))
+               ORDER BY s.published_at NULLS LAST,s.id`,
               [actor],
             )
           ).rows,
@@ -134,24 +140,31 @@ export function workspaceControllers(pool: Pool) {
     ) {
       const actor = r.auth.id,
         review = mode === "review";
-      const canReview = await ctx.tx(actor, (c) =>
-        ctx.permission(c, actor, "application.review"),
-      );
-      const canListing = await ctx.tx(actor, (c) =>
-        ctx.permission(c, actor, "listing.review"),
-      );
+      // Seller requests are authorized by the scoped services below. Review
+      // permissions are only needed for the separate review workspace.
+      const [canReview, canListing] = review
+        ? await ctx.tx(actor, (c) =>
+            Promise.all([
+              ctx.permission(c, actor, "application.review"),
+              ctx.permission(c, actor, "listing.review"),
+            ]),
+          )
+        : [false, false];
       if (review && !canReview && !canListing)
         throw new NotFoundException("Bạn không có quyền xét duyệt.");
-      const own = await ctx.tx(
-        actor,
-        async (c) =>
-          (
-            await c.query(
-              "SELECT id FROM enab.shop WHERE owner_id=$1 AND status='active' ORDER BY published_at NULLS LAST,id LIMIT 1",
-              [actor],
+      const own =
+        !shopId && !review
+          ? await ctx.tx(
+              actor,
+              async (c) =>
+                (
+                  await c.query(
+                    "SELECT id FROM enab.shop WHERE owner_id=$1 AND status='active' ORDER BY published_at NULLS LAST,id LIMIT 1",
+                    [actor],
+                  )
+                ).rows[0]?.id,
             )
-          ).rows[0]?.id,
-      );
+          : undefined;
       const selected = shopId ? ctx.id(shopId) : review ? undefined : own;
       const activeSeller = !review && !!selected;
       const [

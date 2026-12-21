@@ -1,6 +1,15 @@
 import { z } from "zod";
 export const workspaceId = z.uuid();
-const text = (n: number) => z.string().trim().min(1).max(n).refine(s=>!/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(s),"Nội dung có ký tự không hợp lệ.");
+const text = (n: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(n)
+    .refine(
+      (s) => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(s),
+      "Nội dung có ký tự không hợp lệ.",
+    );
 export const evidenceFile = z
   .object({ filename: text(200), content: z.string().max(2800000) })
   .strict();
@@ -136,5 +145,11 @@ export type WorkspaceCapabilities = {
   listingReview: boolean;
   contentManage: boolean;
   supportManage: boolean;
-  shops: { id: string; name: string }[];
+  shops: {
+    id: string;
+    name: string;
+    status?: string;
+    subjectType?: "individual" | "representative" | "organization";
+    applicationId?: string;
+  }[];
 };

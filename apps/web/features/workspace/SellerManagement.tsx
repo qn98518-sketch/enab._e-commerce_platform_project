@@ -9,7 +9,13 @@ import {
 } from "./ShopOperations";
 import { useSellerSimple } from "./useSellerSimple";
 import WorkspaceImage from "./WorkspaceImage";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import {
   workspaceRequest,
   sellerToolsRequest,
@@ -106,6 +112,25 @@ function SubjectFields({
     </>
   );
 }
+function SubmissionHistory({
+  collapsed,
+  count,
+  children,
+}: {
+  collapsed: boolean;
+  count: number;
+  children: ReactNode;
+}) {
+  return collapsed ? (
+    <details className="submission-history">
+      <summary>Lịch sử gửi duyệt ({count})</summary>
+      {children}
+    </details>
+  ) : (
+    <>{children}</>
+  );
+}
+
 type Application = {
   seller_id: string;
   id: string;
@@ -534,9 +559,15 @@ export default function SellerManagement({
   role,
   focus,
   caps,
+  view = "all",
+  applicationId,
+  shopId,
 }: {
   role: WorkspaceRole;
   focus?: string | null;
+  view?: "all" | "products" | "shop" | "onboarding";
+  applicationId?: string;
+  shopId?: string;
   caps: WorkspaceCapabilities & { payoutConfigured: boolean };
 }) {
   const {
@@ -544,9 +575,28 @@ export default function SellerManagement({
     setSimple,
     busy: simpleSaving,
   } = useSellerSimple(role === "seller");
+  const workspaceRoot = useRef<HTMLElement>(null);
   const applicationKey = useRef(crypto.randomUUID());
   const draftKey = useRef(crypto.randomUUID());
   const hasShop = caps.shops.length > 0;
+  const [initialized, setInitialized] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  useEffect(() => {
+    if (!initialized || view === "all") return;
+    const active = document.activeElement;
+    if (
+      active !== document.body &&
+      active?.id !== "main" &&
+      active?.tagName !== "H1"
+    )
+      return;
+    const heading = workspaceRoot.current?.querySelector("h1");
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  }, [initialized, view]);
   const [applications, setApplications] = useState<Application[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [ops, setOps] = useState<Parameters<typeof Overview>[0]["ops"]>();
@@ -591,6 +641,8 @@ export default function SellerManagement({
   const [gatePolicies, setGatePolicies] = useState<DisplayPolicy[]>([]);
 
   async function load() {
+    setLoading(true);
+    setLoadError("");
     try {
       const data = await workspaceRequest<{
         applications: Application[];
@@ -614,12 +666,15 @@ export default function SellerManagement({
       setPayout(data.payout);
       setOps(data.ops);
       setNotice("");
+      setInitialized(true);
     } catch (e) {
-      setNotice(
+      setLoadError(
         e instanceof Error
           ? e.message
           : "Chưa tải được dữ liệu. Vui lòng thử lại.",
       );
+    } finally {
+      setLoading(false);
     }
   }
   useEffect(() => {
@@ -1065,18 +1120,68 @@ export default function SellerManagement({
         <p>Đăng nhập bằng vai trò người bán hoặc người duyệt để tiếp tục.</p>
       </section>
     );
+  if (!initialized)
+    return (
+      <section className="lam-workspace">
+        <h1>
+          {view === "products"
+            ? "Quản lý sản phẩm"
+            : view === "shop"
+              ? "Quản lý gian hàng"
+              : view === "onboarding"
+                ? "Hồ sơ bán hàng"
+                : "Hồ sơ và sản phẩm"}
+        </h1>
+        {loading ? (
+          <p role="status">Đang tải dữ liệu gian hàng…</p>
+        ) : (
+          <div role="alert">
+            <p>{loadError || "Chưa tải được dữ liệu."}</p>
+            <button type="button" className="cta" onClick={() => void load()}>
+              Thử lại
+            </button>
+          </div>
+        )}
+      </section>
+    );
   return (
-    <section className="shell review-workspace lam-workspace">
+    <section
+      ref={workspaceRoot}
+      className="shell review-workspace lam-workspace"
+      data-seller-unsaved={
+        Boolean(
+          (editor && (editData !== editor.saved || unsavedStep || saving)) ||
+          (shopForm &&
+            shopProfile &&
+            JSON.stringify(shopForm) !== JSON.stringify(shopProfile.draft)),
+        ) || undefined
+      }
+    >
       <h1>
-        {role === "reviewer"
-          ? "Duyệt hồ sơ và sản phẩm"
-          : "Hồ sơ và sản phẩm đã gửi"}
+        {view === "products"
+          ? "Quản lý sản phẩm"
+          : view === "shop"
+            ? "Quản lý gian hàng"
+            : view === "onboarding"
+              ? "Hồ sơ bán hàng"
+              : role === "reviewer"
+                ? "Duyệt hồ sơ và sản phẩm"
+                : "Hồ sơ và sản phẩm đã gửi"}
       </h1>
       <p>
         Hồ sơ, bản nháp và kết quả được lưu theo tài khoản và quyền của bạn.
       </p>
       {notice && <p role="alert">{notice}</p>}
-      {role === "seller" && (
+      {loadError && (
+        <div role="alert">
+          <p>{loadError}</p>
+          <button type="button" className="cta" onClick={() => void load()}>
+            Tải lại dữ liệu
+          </button>
+        </div>
+      )}
+      {loading && <p role="status">Đang cập nhật dữ liệu…</p>}
+      {role === "seller" && hasShop && view === "all" && (
         <Overview
           ops={ops}
           drafts={drafts.filter(
@@ -1101,7 +1206,7 @@ export default function SellerManagement({
         />
       )}
 
-      {role === "seller" && (
+      {role === "seller" && (view === "all" || view === "onboarding") && (
         <>
           <section className="surface review-card">
             <h2>Trước khi đăng ký bán</h2>
@@ -1196,53 +1301,56 @@ export default function SellerManagement({
           </div>
         </section>
       )}
-      {role === "seller" && shopProfile && shopForm && (
-        <form
-          className="surface review-card"
-          onSubmit={saveShop}
-          id="review-shop"
-          tabIndex={-1}
-        >
-          <h2>Hồ sơ gian hàng</h2>
-          <p>Quyền bán · {statusLabel[shopStatus] || shopStatus}</p>
-          <p>
-            Bản xem trước riêng tư. Nội dung mới chỉ công khai sau khi được
-            duyệt và phải phù hợp chính sách nền tảng.
-          </p>
-          {shopProfile.decision_reason && (
-            <p>Lý do từ người duyệt: {shopProfile.decision_reason}</p>
-          )}
-          <ShopFields
-            data={shopForm}
-            limits={ops?.limits}
-            update={(patch) =>
-              setShopForm((prev) => prev && { ...prev, ...patch })
-            }
-          />
-          <div className="review-actions">
-            <button className="cta" type="submit">
-              Lưu hồ sơ gian hàng
-            </button>
-            <button
-              className="cta"
-              type="button"
-              disabled={
-                Boolean(shopProfile.pending) ||
-                JSON.stringify(shopForm) !== JSON.stringify(shopProfile.draft)
+      {role === "seller" &&
+        (view === "all" || view === "shop") &&
+        shopProfile &&
+        shopForm && (
+          <form
+            className="surface review-card"
+            onSubmit={saveShop}
+            id="review-shop"
+            tabIndex={-1}
+          >
+            <h2>Hồ sơ gian hàng</h2>
+            <p>Quyền bán · {statusLabel[shopStatus] || shopStatus}</p>
+            <p>
+              Bản xem trước riêng tư. Nội dung mới chỉ công khai sau khi được
+              duyệt và phải phù hợp chính sách nền tảng.
+            </p>
+            {shopProfile.decision_reason && (
+              <p>Lý do từ người duyệt: {shopProfile.decision_reason}</p>
+            )}
+            <ShopFields
+              data={shopForm}
+              limits={ops?.limits}
+              update={(patch) =>
+                setShopForm((prev) => prev && { ...prev, ...patch })
               }
-              onClick={() =>
-                action("/shops/profile/submit", {
-                  revision: shopProfile.revision,
-                })
-              }
-            >
-              {shopProfile.pending
-                ? "Đang chờ duyệt"
-                : "Gửi hồ sơ gian hàng để duyệt"}
-            </button>
-          </div>
-        </form>
-      )}
+            />
+            <div className="review-actions">
+              <button className="cta" type="submit">
+                Lưu hồ sơ gian hàng
+              </button>
+              <button
+                className="cta"
+                type="button"
+                disabled={
+                  Boolean(shopProfile.pending) ||
+                  JSON.stringify(shopForm) !== JSON.stringify(shopProfile.draft)
+                }
+                onClick={() =>
+                  action("/shops/profile/submit", {
+                    revision: shopProfile.revision,
+                  })
+                }
+              >
+                {shopProfile.pending
+                  ? "Đang chờ duyệt"
+                  : "Gửi hồ sơ gian hàng để duyệt"}
+              </button>
+            </div>
+          </form>
+        )}
       {role === "reviewer" &&
         caps.applicationReview &&
         shopProfile?.pending && (
@@ -1295,956 +1403,1022 @@ export default function SellerManagement({
             </div>
           </section>
         )}
-      {role === "seller" && hasShop && caps.payoutConfigured && (
-        <form
-          className="surface review-card"
-          id="review-payout"
-          tabIndex={-1}
-          onSubmit={savePayout}
-        >
-          <h2>Thông tin nhận tiền</h2>
-          <p>
-            Cần xác thực lại bằng mật khẩu hiện tại. Thông tin được mã hóa và
-            chưa được xác minh với ngân hàng.
-          </p>
-          {payout && <p>Đã lưu: {payout.masked_label}</p>}
-          <label>
-            Tên ngân hàng
-            <input
-              value={bank}
-              onChange={(event) => setBank(event.target.value)}
-              required
-              maxLength={100}
-            />
-          </label>
-          <label>
-            Số tài khoản
-            <input
-              value={accountNumber}
-              onChange={(event) => setAccountNumber(event.target.value)}
-              required
-              inputMode="numeric"
-              pattern="[0-9]{6,30}"
-            />
-          </label>
-          <label>
-            Mật khẩu hiện tại
-            <input
-              value={confirmation}
-              onChange={(event) => setConfirmation(event.target.value)}
-              type="password"
-              autoComplete="current-password"
-              required
-            />
-          </label>
-          <button className="cta" type="submit">
-            Lưu thông tin nhận tiền
-          </button>
-        </form>
-      )}
-      <h2>Hồ sơ người bán</h2>
-      {applications.length === 0 && <p>Chưa có hồ sơ.</p>}
-      {applications.map((item) => (
-        <article
-          id={"review-application-" + item.id}
-          tabIndex={-1}
-          className="surface review-card"
-          key={item.id}
-        >
-          <h3>{item.details.name || "Hồ sơ "}</h3>
-          <p>Trạng thái: {statusLabel[item.status] || item.status}</p>
-          <p>
-            Mã hồ sơ {item.id} · Bản {item.revision} · Người nộp{" "}
-            {item.seller_id}
-          </p>
-          <p>
-            {item.seller_type === "organization"
-              ? "Tổ chức " + (item.details.registration || "")
-              : item.seller_type === "individual"
-                ? "Cá nhân"
-                : "Người đại diện"}{" "}
-            {item.details.representative}{" "}
-            {item.details.scope === "sell" ? "· Được bán hàng" : " "}{" "}
-            {item.details.expires}
-          </p>
-          {item.priority_status && (
-            <div>
-              <p>
-                Xét ưu tiên riêng · {statusLabel[item.priority_status]}{" "}
-                {item.priority_reason}
-              </p>
-              {role === "reviewer" &&
-                item.priority_status === "pending" &&
-                ["pending", "approved", "appealed"].includes(item.status) && (
-                  <div className="review-actions">
-                    {["approved", "rejected"].map((a) => (
+      {role === "seller" &&
+        (view === "all" || view === "shop") &&
+        hasShop &&
+        caps.payoutConfigured && (
+          <form
+            className="surface review-card"
+            id="review-payout"
+            tabIndex={-1}
+            onSubmit={savePayout}
+          >
+            <h2>Thông tin nhận tiền</h2>
+            <p>
+              Cần xác thực lại bằng mật khẩu hiện tại. Thông tin được mã hóa và
+              chưa được xác minh với ngân hàng.
+            </p>
+            {payout && <p>Đã lưu: {payout.masked_label}</p>}
+            <label>
+              Tên ngân hàng
+              <input
+                value={bank}
+                onChange={(event) => setBank(event.target.value)}
+                required
+                maxLength={100}
+              />
+            </label>
+            <label>
+              Số tài khoản
+              <input
+                value={accountNumber}
+                onChange={(event) => setAccountNumber(event.target.value)}
+                required
+                inputMode="numeric"
+                pattern="[0-9]{6,30}"
+              />
+            </label>
+            <label>
+              Mật khẩu hiện tại
+              <input
+                value={confirmation}
+                onChange={(event) => setConfirmation(event.target.value)}
+                type="password"
+                autoComplete="current-password"
+                required
+              />
+            </label>
+            <button className="cta" type="submit">
+              Lưu thông tin nhận tiền
+            </button>
+          </form>
+        )}
+      {(view === "all" || view === "onboarding") && (
+        <>
+          <h2>Hồ sơ người bán</h2>
+          {applications.length === 0 && <p>Chưa có hồ sơ.</p>}
+          {applications
+            .filter(
+              (item) =>
+                !applicationId || view === "all" || item.id === applicationId,
+            )
+            .map((item) => (
+              <article
+                id={"review-application-" + item.id}
+                tabIndex={-1}
+                className="surface review-card"
+                key={item.id}
+              >
+                <h3>{item.details.name || "Hồ sơ "}</h3>
+                <p>Trạng thái: {statusLabel[item.status] || item.status}</p>
+                <p>
+                  Mã hồ sơ {item.id} · Bản {item.revision} · Người nộp{" "}
+                  {item.seller_id}
+                </p>
+                <p>
+                  {item.seller_type === "organization"
+                    ? "Tổ chức " + (item.details.registration || "")
+                    : item.seller_type === "individual"
+                      ? "Cá nhân"
+                      : "Người đại diện"}{" "}
+                  {item.details.representative}{" "}
+                  {item.details.scope === "sell" ? "· Được bán hàng" : " "}{" "}
+                  {item.details.expires}
+                </p>
+                {item.priority_status && (
+                  <div>
+                    <p>
+                      Xét ưu tiên riêng · {statusLabel[item.priority_status]}{" "}
+                      {item.priority_reason}
+                    </p>
+                    {role === "reviewer" &&
+                      item.priority_status === "pending" &&
+                      ["pending", "approved", "appealed"].includes(
+                        item.status,
+                      ) && (
+                        <div className="review-actions">
+                          {["approved", "rejected"].map((a) => (
+                            <button
+                              key={a}
+                              className="cta"
+                              disabled={!reason.trim()}
+                              onClick={() =>
+                                action(
+                                  "/seller-applications/" +
+                                    item.id +
+                                    "/priority",
+                                  {
+                                    revision: item.revision,
+                                    action: a,
+                                    reason,
+                                  },
+                                )
+                              }
+                            >
+                              {a === "approved"
+                                ? "Chấp thuận ưu tiên"
+                                : "Từ chối ưu tiên"}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                  </div>
+                )}
+                {item.details.description && <p>{item.details.description}</p>}
+                {item.decision_reason && <p>Lý do: {item.decision_reason}</p>}
+                <ApplicationHistory
+                  key={item.priority_status}
+                  id={item.id}
+                  revision={item.revision}
+                />
+                <ApplicationEvidence
+                  key={item.revision}
+                  application={item}
+                  role={role}
+                />
+                {role === "seller" &&
+                  ["draft", "needs_info", "rejected"].includes(item.status) && (
+                    <ApplicationEditor application={item} onSaved={load} />
+                  )}
+                {role === "seller" &&
+                  ["draft", "needs_info", "rejected"].includes(item.status) && (
+                    <button
+                      className="cta"
+                      onClick={() => void submitApplication(item)}
+                    >
+                      Gửi hồ sơ để duyệt
+                    </button>
+                  )}
+                {role === "seller" && item.status === "rejected" && (
+                  <>
+                    <label>
+                      Lý do khiếu nại{" "}
+                      <textarea
+                        value={reason}
+                        onChange={(event) => setReason(event.target.value)}
+                      />
+                    </label>
+                    <button
+                      className="cta"
+                      disabled={!reason.trim()}
+                      onClick={() =>
+                        action(`/seller-applications/${item.id}/appeal`, {
+                          revision: item.revision,
+                          reason,
+                        })
+                      }
+                    >
+                      Gửi khiếu nại
+                    </button>
+                  </>
+                )}
+                {role === "reviewer" &&
+                  ["pending", "appealed"].includes(item.status) && (
+                    <div className="review-actions">
                       <button
-                        key={a}
+                        className="cta"
+                        onClick={() =>
+                          action(`/seller-applications/${item.id}/decision`, {
+                            revision: item.revision,
+                            action: "approved",
+                          })
+                        }
+                      >
+                        Duyệt
+                      </button>
+                      <button
                         className="cta"
                         disabled={!reason.trim()}
                         onClick={() =>
-                          action(
-                            "/seller-applications/" + item.id + "/priority",
-                            { revision: item.revision, action: a, reason },
-                          )
+                          action(`/seller-applications/${item.id}/decision`, {
+                            revision: item.revision,
+                            action: "needs_info",
+                            reason,
+                          })
                         }
                       >
-                        {a === "approved"
-                          ? "Chấp thuận ưu tiên"
-                          : "Từ chối ưu tiên"}
+                        Yêu cầu bổ sung
                       </button>
-                    ))}
-                  </div>
-                )}
-            </div>
-          )}
-          {item.details.description && <p>{item.details.description}</p>}
-          {item.decision_reason && <p>Lý do: {item.decision_reason}</p>}
-          <ApplicationHistory
-            key={item.priority_status}
-            id={item.id}
-            revision={item.revision}
-          />
-          <ApplicationEvidence
-            key={item.revision}
-            application={item}
-            role={role}
-          />
-          {role === "seller" &&
-            ["draft", "needs_info", "rejected"].includes(item.status) && (
-              <ApplicationEditor application={item} onSaved={load} />
-            )}
-          {role === "seller" &&
-            ["draft", "needs_info", "rejected"].includes(item.status) && (
-              <button
-                className="cta"
-                onClick={() => void submitApplication(item)}
-              >
-                Gửi hồ sơ để duyệt
-              </button>
-            )}
-          {role === "seller" && item.status === "rejected" && (
-            <>
-              <label>
-                Lý do khiếu nại{" "}
-                <textarea
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
-                />
-              </label>
-              <button
-                className="cta"
-                disabled={!reason.trim()}
-                onClick={() =>
-                  action(`/seller-applications/${item.id}/appeal`, {
-                    revision: item.revision,
-                    reason,
-                  })
-                }
-              >
-                Gửi khiếu nại
-              </button>
-            </>
-          )}
-          {role === "reviewer" &&
-            ["pending", "appealed"].includes(item.status) && (
-              <div className="review-actions">
-                <button
-                  className="cta"
-                  onClick={() =>
-                    action(`/seller-applications/${item.id}/decision`, {
-                      revision: item.revision,
-                      action: "approved",
-                    })
-                  }
-                >
-                  Duyệt
-                </button>
-                <button
-                  className="cta"
-                  disabled={!reason.trim()}
-                  onClick={() =>
-                    action(`/seller-applications/${item.id}/decision`, {
-                      revision: item.revision,
-                      action: "needs_info",
-                      reason,
-                    })
-                  }
-                >
-                  Yêu cầu bổ sung
-                </button>
-                <button
-                  className="cta"
-                  disabled={!reason.trim()}
-                  onClick={() =>
-                    action(`/seller-applications/${item.id}/decision`, {
-                      revision: item.revision,
-                      action: "rejected",
-                      reason,
-                    })
-                  }
-                >
-                  Từ chối
-                </button>
-              </div>
-            )}
-        </article>
-      ))}
-      <h2>Sản phẩm đã gửi</h2>
-      {submissions.length === 0 && <p>Chưa có sản phẩm gửi duyệt.</p>}
-      {submissions.map((item) => (
-        <article
-          id={"review-submission-" + item.id}
-          tabIndex={-1}
-          className="surface review-card"
-          key={item.id}
-        >
-          <h3>{item.snapshot.name || "Sản phẩm"}</h3>
-          <p>Trạng thái: {statusLabel[item.status] || item.status}</p>
-          <p>
-            Danh mục: {item.snapshot.category} · SKU: {item.snapshot.sku} · Giá:{" "}
-            {item.snapshot.price?.toLocaleString("vi-VN")} ₫ · Tồn kho:{" "}
-            {item.snapshot.stock}
-          </p>
-          <p>{item.snapshot.description}</p>
-          {item.snapshot.origin && <p>Nguồn gốc · {item.snapshot.origin}</p>}
-          {item.snapshot.categoryRule && (
-            <p>
-              Quy tắc danh mục phiên bản {item.snapshot.categoryRule.revision} ·{" "}
-              {item.snapshot.categoryRule.origin_evidence_required
-                ? "Cần tài liệu nguồn gốc"
-                : "Không bắt buộc tài liệu nguồn gốc"}
-            </p>
-          )}
-          {item.snapshot.attributes &&
-            Object.entries(item.snapshot.attributes).map(([key, value]) => (
-              <p key={key}>
-                {item.snapshot.categoryRule?.attributes.find(
-                  (field) => field.key === key,
-                )?.label || key}
-                : {value}
-              </p>
-            ))}
-          {role === "reviewer" &&
-            Boolean(item.snapshot.originEvidenceIds?.length) && (
-              <OriginReviewFiles submissionId={item.id} />
-            )}
-          {role === "reviewer" &&
-            item.status === "pending" &&
-            item.snapshot.image && (
-              <ReviewImage
-                image={item.snapshot.image}
-                alt={item.snapshot.alt || "Ảnh sản phẩm chờ duyệt"}
-              />
-            )}
-          {item.decision_reason && <p>Lý do: {item.decision_reason}</p>}
-          {role === "reviewer" &&
-            caps.listingReview &&
-            item.status === "pending" && (
-              <div className="review-actions">
-                <button
-                  className="cta"
-                  onClick={() =>
-                    action(`/submissions/${item.id}/decision`, {
-                      revision: item.draft_revision,
-                      action: "approved",
-                      reason: "Đã đối chiếu hồ sơ",
-                    })
-                  }
-                >
-                  Duyệt sản phẩm
-                </button>
-                <button
-                  className="cta"
-                  disabled={!reason.trim()}
-                  onClick={() =>
-                    action(`/submissions/${item.id}/decision`, {
-                      revision: item.draft_revision,
-                      action: "rejected",
-                      reason,
-                    })
-                  }
-                >
-                  Từ chối sản phẩm
-                </button>
-                <button
-                  className="cta"
-                  disabled={!reason.trim()}
-                  onClick={() =>
-                    action("/submissions/" + item.id + "/decision", {
-                      action: "needs_info",
-                      revision: item.draft_revision,
-                      reason,
-                    })
-                  }
-                >
-                  Yêu cầu sửa sản phẩm
-                </button>
-              </div>
-            )}
-        </article>
-      ))}
-      {role === "seller" && hasShop && (
-        <>
-          <h2 id="review-drafts" tabIndex={-1}>
-            Bản nháp đã lưu trên máy chủ
-          </h2>
-          <button className="cta" onClick={() => void createServerDraft()}>
-            Tạo bản nháp sản phẩm trên máy chủ
-          </button>
-          {drafts.length === 0 && <p>Chưa có bản nháp trên máy chủ.</p>}
-          <label>
-            Tìm theo tên hoặc SKU
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
-          <label>
-            Trạng thái sản phẩm
-            <select
-              aria-label="Trạng thái sản phẩm"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            >
-              <option value="">Tất cả</option>
-              {Object.entries(stages).map(([key, text]) => (
-                <option key={key} value={key}>
-                  {text}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div data-inventory="">
-            {drafts.map((item) => {
-              const published = sellerProducts.find(
-                (p) => p.draft_id === item.id,
-              );
-              const state = stage(item, submissions, sellerProducts);
-              const matches = (data: Pick<ProductData, "name" | "sku">) =>
-                [data.name, data.sku].some((v) =>
-                  v.toLowerCase().includes(query.trim().toLowerCase()),
-                );
-              const inEditor =
-                (!filter || filter === state) && matches(item.data);
-              const liveState = published?.active ? "live" : "off";
-              const inStore =
-                published &&
-                (!filter || filter === liveState) &&
-                matches(published.product);
-              if (!inEditor && !inStore) return null;
-              const row = inStore && !inEditor ? published.product : item.data;
-              return (
-                <article className="surface review-card" key={item.id}>
-                  <h3>{row.name || "Bản nháp"}</h3>
-                  <p>
-                    {row.sku} · {stages[inEditor ? state : liveState]}
-                  </p>
-                  {published && inEditor && state !== liveState && (
-                    <p>
-                      {stages[liveState]} · {published.product.name} ·{" "}
-                      {published.product.sku} ·{" "}
-                      {published.product.price.toLocaleString("vi-VN")} ₫
-                    </p>
+                      <button
+                        className="cta"
+                        disabled={!reason.trim()}
+                        onClick={() =>
+                          action(`/seller-applications/${item.id}/decision`, {
+                            revision: item.revision,
+                            action: "rejected",
+                            reason,
+                          })
+                        }
+                      >
+                        Từ chối
+                      </button>
+                    </div>
                   )}
-                  <div className="review-actions">
-                    <button
-                      className="cta"
-                      onClick={() => openServerDraft(item)}
-                    >
-                      Chỉnh sửa bản nháp
-                    </button>
-                    {published && (
+              </article>
+            ))}
+        </>
+      )}
+      {(view === "all" || view === "products") && (
+        <>
+          <SubmissionHistory
+            collapsed={role === "seller" && view === "products"}
+            count={submissions.length}
+          >
+            <h2>Sản phẩm đã gửi</h2>
+            {submissions.length === 0 && <p>Chưa có sản phẩm gửi duyệt.</p>}
+            {submissions.map((item) => (
+              <article
+                id={"review-submission-" + item.id}
+                tabIndex={-1}
+                className="surface review-card"
+                key={item.id}
+              >
+                <h3>{item.snapshot.name || "Sản phẩm"}</h3>
+                <p>Trạng thái: {statusLabel[item.status] || item.status}</p>
+                <p>
+                  Danh mục: {item.snapshot.category || "Chưa lưu"} · SKU:{" "}
+                  {item.snapshot.sku || "Chưa lưu"} · Giá:{" "}
+                  {item.snapshot.price === undefined
+                    ? "Chưa lưu"
+                    : item.snapshot.price.toLocaleString("vi-VN") + " ₫"}{" "}
+                  · Tồn kho: {item.snapshot.stock ?? "Chưa lưu"}
+                </p>
+                <p>{item.snapshot.description}</p>
+                {item.snapshot.origin && (
+                  <p>Nguồn gốc · {item.snapshot.origin}</p>
+                )}
+                {item.snapshot.categoryRule && (
+                  <p>
+                    Quy tắc danh mục phiên bản{" "}
+                    {item.snapshot.categoryRule.revision} ·{" "}
+                    {item.snapshot.categoryRule.origin_evidence_required
+                      ? "Cần tài liệu nguồn gốc"
+                      : "Không bắt buộc tài liệu nguồn gốc"}
+                  </p>
+                )}
+                {item.snapshot.attributes &&
+                  Object.entries(item.snapshot.attributes)
+                    .filter(([key]) =>
+                      item.snapshot.categoryRule?.attributes?.some(
+                        (field) => field.key === key,
+                      ),
+                    )
+                    .map(([key, value]) => (
+                      <p key={key}>
+                        {item.snapshot.categoryRule?.attributes?.find(
+                          (field) => field.key === key,
+                        )?.label || key}
+                        : {value}
+                      </p>
+                    ))}
+                {role === "reviewer" &&
+                  Boolean(item.snapshot.originEvidenceIds?.length) && (
+                    <OriginReviewFiles submissionId={item.id} />
+                  )}
+                {role === "reviewer" &&
+                  item.status === "pending" &&
+                  item.snapshot.image && (
+                    <ReviewImage
+                      image={item.snapshot.image}
+                      alt={item.snapshot.alt || "Ảnh sản phẩm chờ duyệt"}
+                    />
+                  )}
+                {item.decision_reason && <p>Lý do: {item.decision_reason}</p>}
+                {role === "reviewer" &&
+                  caps.listingReview &&
+                  item.status === "pending" && (
+                    <div className="review-actions">
                       <button
                         className="cta"
                         onClick={() =>
-                          void setAvailability(item.id, !published.active)
+                          action(`/submissions/${item.id}/decision`, {
+                            revision: item.draft_revision,
+                            action: "approved",
+                            reason: "Đã đối chiếu hồ sơ",
+                          })
                         }
                       >
-                        {published.active ? "Ngừng bán" : "Mở bán lại"}
+                        Duyệt sản phẩm
                       </button>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-          {editor && (
-            <section
-              id="edit-product"
-              tabIndex={-1}
-              className="surface review-card"
-            >
-              <h3>Chỉnh sửa {editor.data.name}</h3>
+                      <button
+                        className="cta"
+                        disabled={!reason.trim()}
+                        onClick={() =>
+                          action(`/submissions/${item.id}/decision`, {
+                            revision: item.draft_revision,
+                            action: "rejected",
+                            reason,
+                          })
+                        }
+                      >
+                        Từ chối sản phẩm
+                      </button>
+                      <button
+                        className="cta"
+                        disabled={!reason.trim()}
+                        onClick={() =>
+                          action("/submissions/" + item.id + "/decision", {
+                            action: "needs_info",
+                            revision: item.draft_revision,
+                            reason,
+                          })
+                        }
+                      >
+                        Yêu cầu sửa sản phẩm
+                      </button>
+                    </div>
+                  )}
+              </article>
+            ))}
+          </SubmissionHistory>
+          {role === "seller" && hasShop && (
+            <>
+              <h2 id="review-drafts" tabIndex={-1}>
+                Bản nháp đã lưu trên máy chủ
+              </h2>
+              <button className="cta" onClick={() => void createServerDraft()}>
+                Tạo bản nháp sản phẩm trên máy chủ
+              </button>
+              {drafts.length === 0 && <p>Chưa có bản nháp trên máy chủ.</p>}
               <label>
+                Tìm theo tên hoặc SKU
                 <input
-                  type="checkbox"
-                  checked={simple}
-                  disabled={simpleSaving}
-                  onChange={(e) =>
-                    void setSimple(e.target.checked).catch((e) =>
-                      setNotice(e.message),
-                    )
-                  }
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
                 />
-                Chế độ đơn giản · chỉ hiển thị bước đang làm
               </label>
-              <nav className="review-actions" aria-label="Các bước nháp">
-                {draftSteps.map((label, i) => (
-                  <button
-                    key={label}
-                    type="button"
-                    aria-current={currentStep === i + 1 ? "step" : undefined}
-                    onClick={() => activateStep(i + 1)}
-                  >
-                    {i + 1}. {label}
-                  </button>
-                ))}
-              </nav>
-              <a href="/seller?section=helper">Mời và quản lý người hỗ trợ</a>
-              <p>
-                Bước {currentStep} · {draftSteps[currentStep - 1]}
-              </p>
-              <p role="status">
-                {saving
-                  ? "Đang lưu…"
-                  : saveFailed || conflict
-                    ? "Chưa lưu"
-                    : !unsavedStep && editData === editor.saved
-                      ? "Đã lưu trên máy chủ"
-                      : "Có thay đổi chưa lưu"}
-              </p>
-              {saveFailed && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    saveNow.current = true;
-                    setSaveFailed(false);
-                  }}
+              <label>
+                Trạng thái sản phẩm
+                <select
+                  aria-label="Trạng thái sản phẩm"
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
                 >
-                  Thử lưu lại
-                </button>
-              )}
-              {conflict && (
-                <div role="alert">
-                  <p>
-                    Bản lưu trên máy chủ khác với thay đổi của bạn. Đối chiếu
-                    hai bản trước khi chọn nội dung cần giữ.
-                  </p>
-                  <h4>Thay đổi của bạn</h4>
-                  <pre>{JSON.stringify(editor.data, null, 2)}</pre>
-                  <h4>Bản trên máy chủ</h4>
-                  <pre>{JSON.stringify(conflict.data, null, 2)}</pre>
-                  <button
-                    onClick={() => {
-                      setEditor({
-                        ...conflict,
-                        saved: JSON.stringify(conflict.data),
-                      });
-                      setConflict(null);
-                      setNotice("");
-                    }}
-                  >
-                    Dùng bản trên máy chủ
-                  </button>
-                  <button
-                    onClick={() => {
-                      setEditor({
-                        ...editor,
-                        revision: conflict.revision,
-                        editor_step: conflict.editor_step,
-                        saved: JSON.stringify(conflict.data),
-                      });
-                      setConflict(null);
-                      setSaveFailed(
-                        editData !== JSON.stringify(conflict.data) ||
-                          currentStep !== conflict.editor_step,
-                      );
-                      setNotice("Bấm Lưu bản nháp để xác nhận thay đổi.");
-                    }}
-                  >
-                    Giữ bản của tôi để lưu lại
-                  </button>
-                </div>
-              )}
-
-              <fieldset
-                className="review-card"
-                id="draft-step-1"
-                hidden={simple && currentStep !== 1}
-                onFocus={() => activateStep(1)}
-                tabIndex={-1}
-                style={{ minWidth: 0 }}
-              >
-                <legend>1. Thông tin sản phẩm</legend>
-                {(
-                  [
-                    ["name", "Tên sản phẩm"],
-                    ["description", "Mô tả"],
-                  ] as const
-                ).map(([field, label]) => (
-                  <label key={field}>
-                    {label}
+                  <option value="">Tất cả</option>
+                  {Object.entries(stages).map(([key, text]) => (
+                    <option key={key} value={key}>
+                      {text}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div data-inventory="">
+                {drafts.map((item) => {
+                  const published = sellerProducts.find(
+                    (p) => p.draft_id === item.id,
+                  );
+                  const state = stage(item, submissions, sellerProducts);
+                  const matches = (data: Pick<ProductData, "name" | "sku">) =>
+                    [data.name, data.sku].some((v) =>
+                      v.toLowerCase().includes(query.trim().toLowerCase()),
+                    );
+                  const inEditor =
+                    (!filter || filter === state) && matches(item.data);
+                  const liveState = published?.active ? "live" : "off";
+                  const inStore =
+                    published &&
+                    (!filter || filter === liveState) &&
+                    matches(published.product);
+                  if (!inEditor && !inStore) return null;
+                  const row =
+                    inStore && !inEditor ? published.product : item.data;
+                  return (
+                    <article className="surface review-card" key={item.id}>
+                      <h3>{row.name || "Bản nháp"}</h3>
+                      <p>
+                        {row.sku} · {stages[inEditor ? state : liveState]}
+                      </p>
+                      {published && inEditor && state !== liveState && (
+                        <p>
+                          {stages[liveState]} · {published.product.name} ·{" "}
+                          {published.product.sku} ·{" "}
+                          {published.product.price.toLocaleString("vi-VN")} ₫
+                        </p>
+                      )}
+                      <div className="review-actions">
+                        <button
+                          className="cta"
+                          onClick={() => openServerDraft(item)}
+                        >
+                          Chỉnh sửa bản nháp
+                        </button>
+                        {published && (
+                          <button
+                            className="cta"
+                            onClick={() =>
+                              void setAvailability(item.id, !published.active)
+                            }
+                          >
+                            {published.active ? "Ngừng bán" : "Mở bán lại"}
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+              {editor && (
+                <section
+                  id="edit-product"
+                  tabIndex={-1}
+                  className="surface review-card"
+                >
+                  <h3>Chỉnh sửa {editor.data.name}</h3>
+                  <label>
                     <input
-                      value={editor.data[field]}
-                      onChange={(event) =>
-                        setEditor({
-                          ...editor,
-                          data: { ...editor.data, [field]: event.target.value },
-                        })
+                      type="checkbox"
+                      checked={simple}
+                      disabled={simpleSaving}
+                      onChange={(e) =>
+                        void setSimple(e.target.checked).catch((e) =>
+                          setNotice(e.message),
+                        )
                       }
                     />
+                    Chế độ đơn giản · chỉ hiển thị bước đang làm
                   </label>
-                ))}
-                <label>
-                  Nguồn gốc sản phẩm
-                  <input
-                    value={editor.data.origin || ""}
-                    onChange={(e) =>
-                      setEditor({
-                        ...editor,
-                        data: { ...editor.data, origin: e.target.value },
-                      })
-                    }
-                  />
-                </label>
-                <label>
-                  Danh mục
-                  <select
-                    aria-label="Danh mục"
-                    value={editor.data.category}
-                    onChange={(event) =>
-                      setEditor({
-                        ...editor,
-                        data: {
-                          ...editor.data,
-                          category: event.target.value,
-                          attributes: {},
-                        },
-                      })
+                  <nav className="review-actions" aria-label="Các bước nháp">
+                    {draftSteps.map((label, i) => (
+                      <button
+                        key={label}
+                        type="button"
+                        aria-current={
+                          currentStep === i + 1 ? "step" : undefined
+                        }
+                        onClick={() => activateStep(i + 1)}
+                      >
+                        {i + 1}. {label}
+                      </button>
+                    ))}
+                  </nav>
+                  <a
+                    href={
+                      "/seller?" +
+                      new URLSearchParams({
+                        section: "helper",
+                        ...(shopId ? { shopId } : {}),
+                      }).toString()
                     }
                   >
-                    <option value="">Chọn danh mục </option>
-                    {categories.map((rule) => (
-                      <option key={rule.name} value={rule.name}>
-                        {rule.name}
-                      </option>
+                    Mời và quản lý người hỗ trợ
+                  </a>
+                  <p>
+                    Bước {currentStep} · {draftSteps[currentStep - 1]}
+                  </p>
+                  <p role="status">
+                    {saving
+                      ? "Đang lưu…"
+                      : saveFailed || conflict
+                        ? "Chưa lưu"
+                        : !unsavedStep && editData === editor.saved
+                          ? "Đã lưu trên máy chủ"
+                          : "Có thay đổi chưa lưu"}
+                  </p>
+                  {saveFailed && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        saveNow.current = true;
+                        setSaveFailed(false);
+                      }}
+                    >
+                      Thử lưu lại
+                    </button>
+                  )}
+                  {conflict && (
+                    <div role="alert">
+                      <p>
+                        Bản lưu trên máy chủ khác với thay đổi của bạn. Đối
+                        chiếu hai bản trước khi chọn nội dung cần giữ.
+                      </p>
+                      <h4>Thay đổi của bạn</h4>
+                      <pre>{JSON.stringify(editor.data, null, 2)}</pre>
+                      <h4>Bản trên máy chủ</h4>
+                      <pre>{JSON.stringify(conflict.data, null, 2)}</pre>
+                      <button
+                        onClick={() => {
+                          setEditor({
+                            ...conflict,
+                            saved: JSON.stringify(conflict.data),
+                          });
+                          setConflict(null);
+                          setNotice("");
+                        }}
+                      >
+                        Dùng bản trên máy chủ
+                      </button>
+                      <button
+                        onClick={() => {
+                          setEditor({
+                            ...editor,
+                            revision: conflict.revision,
+                            editor_step: conflict.editor_step,
+                            saved: JSON.stringify(conflict.data),
+                          });
+                          setConflict(null);
+                          setSaveFailed(
+                            editData !== JSON.stringify(conflict.data) ||
+                              currentStep !== conflict.editor_step,
+                          );
+                          setNotice("Bấm Lưu bản nháp để xác nhận thay đổi.");
+                        }}
+                      >
+                        Giữ bản của tôi để lưu lại
+                      </button>
+                    </div>
+                  )}
+
+                  <fieldset
+                    className="review-card"
+                    id="draft-step-1"
+                    hidden={simple && currentStep !== 1}
+                    onFocus={() => activateStep(1)}
+                    tabIndex={-1}
+                    style={{ minWidth: 0 }}
+                  >
+                    <legend>1. Thông tin sản phẩm</legend>
+                    {(
+                      [
+                        ["name", "Tên sản phẩm"],
+                        ["description", "Mô tả"],
+                      ] as const
+                    ).map(([field, label]) => (
+                      <label key={field}>
+                        {label}
+                        <input
+                          value={editor.data[field]}
+                          onChange={(event) =>
+                            setEditor({
+                              ...editor,
+                              data: {
+                                ...editor.data,
+                                [field]: event.target.value,
+                              },
+                            })
+                          }
+                        />
+                      </label>
                     ))}
-                  </select>
-                </label>
-                {categories
-                  .find((rule) => rule.name === editor.data.category)
-                  ?.attributes.map((field) => (
-                    <label key={field.key}>
-                      {field.label}
-                      {field.required ? " *" : ""}
+                    <label>
+                      Nguồn gốc sản phẩm
                       <input
-                        value={editor.data.attributes?.[field.key] || ""}
+                        value={editor.data.origin || ""}
+                        onChange={(e) =>
+                          setEditor({
+                            ...editor,
+                            data: { ...editor.data, origin: e.target.value },
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      Danh mục
+                      <select
+                        aria-label="Danh mục"
+                        value={editor.data.category}
                         onChange={(event) =>
                           setEditor({
                             ...editor,
                             data: {
                               ...editor.data,
-                              attributes: {
-                                ...(editor.data.attributes || {}),
-                                [field.key]: event.target.value,
-                              },
+                              category: event.target.value,
+                              attributes: {},
                             },
+                          })
+                        }
+                      >
+                        <option value="">Chọn danh mục </option>
+                        {categories.map((rule) => (
+                          <option key={rule.name} value={rule.name}>
+                            {rule.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {categories
+                      .find((rule) => rule.name === editor.data.category)
+                      ?.attributes.map((field) => (
+                        <label key={field.key}>
+                          {field.label}
+                          {field.required ? " *" : ""}
+                          <input
+                            value={editor.data.attributes?.[field.key] || ""}
+                            onChange={(event) =>
+                              setEditor({
+                                ...editor,
+                                data: {
+                                  ...editor.data,
+                                  attributes: {
+                                    ...(editor.data.attributes || {}),
+                                    [field.key]: event.target.value,
+                                  },
+                                },
+                              })
+                            }
+                          />
+                        </label>
+                      ))}
+                    {Object.entries(editor.data.attributes || {})
+                      .filter(
+                        ([key]) =>
+                          !categories
+                            .find((rule) => rule.name === editor.data.category)
+                            ?.attributes.some((field) => field.key === key),
+                      )
+                      .map(([key, value]) => (
+                        <p key={key}>
+                          Thuộc tính cũ {key}: {value}{" "}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const attributes = {
+                                ...(editor.data.attributes || {}),
+                              };
+                              delete attributes[key];
+                              setEditor({
+                                ...editor,
+                                data: { ...editor.data, attributes },
+                              });
+                            }}
+                          >
+                            Xóa thuộc tính cũ
+                          </button>
+                        </p>
+                      ))}
+                    {categories.find(
+                      (rule) => rule.name === editor.data.category,
+                    )?.origin_evidence_required && (
+                      <p>Cần tài liệu nguồn gốc theo quy tắc để gửi duyệt.</p>
+                    )}
+                    <label>
+                      Tài liệu nguồn gốc (ảnh hoặc PDF, tối đa 2 MB)
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,application/pdf"
+                        disabled={uploading}
+                        onChange={(event) => {
+                          void uploadOrigin(event.target.files?.[0]);
+                          event.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {originFiles.map((file) => (
+                      <label key={file.id}>
+                        <input
+                          type="checkbox"
+                          checked={(
+                            editor.data.originEvidenceIds || []
+                          ).includes(file.id)}
+                          onChange={(event) =>
+                            setEditor({
+                              ...editor,
+                              data: {
+                                ...editor.data,
+                                originEvidenceIds: event.target.checked
+                                  ? [
+                                      ...(editor.data.originEvidenceIds || []),
+                                      file.id,
+                                    ]
+                                  : (
+                                      editor.data.originEvidenceIds || []
+                                    ).filter((id) => id !== file.id),
+                              },
+                            })
+                          }
+                        />{" "}
+                        Đính kèm {file.filename}
+                      </label>
+                    ))}
+                    <button
+                      type="button"
+                      className="cta outline"
+                      onClick={() => goStep(2)}
+                    >
+                      Tiếp theo · Ảnh sản phẩm
+                    </button>
+                  </fieldset>
+                  <fieldset
+                    style={{ minWidth: 0 }}
+                    className="review-card"
+                    id="draft-step-2"
+                    hidden={simple && currentStep !== 2}
+                    onFocus={() => activateStep(2)}
+                    tabIndex={-1}
+                  >
+                    <legend>2. Ảnh sản phẩm</legend>
+                    <label>
+                      Ảnh chính (JPG, PNG hoặc WebP, tối đa 2 MB)
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={uploading}
+                        onChange={(event) => {
+                          void uploadDraftImage(event.target.files?.[0]);
+                          event.target.value = "";
+                        }}
+                      />
+                    </label>
+                    <label>
+                      Mô tả ảnh
+                      <input
+                        value={editor.data.alt || ""}
+                        onChange={(e) =>
+                          setEditor({
+                            ...editor,
+                            data: { ...editor.data, alt: e.target.value },
                           })
                         }
                       />
                     </label>
-                  ))}
-                {Object.entries(editor.data.attributes || {})
-                  .filter(
-                    ([key]) =>
-                      !categories
-                        .find((rule) => rule.name === editor.data.category)
-                        ?.attributes.some((field) => field.key === key),
-                  )
-                  .map(([key, value]) => (
-                    <p key={key}>
-                      Thuộc tính cũ {key}: {value}{" "}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const attributes = {
-                            ...(editor.data.attributes || {}),
-                          };
-                          delete attributes[key];
+                    {editor.data.image && (
+                      <ReviewImage
+                        image={editor.data.image}
+                        alt={editor.data.alt || "Ảnh bản nháp"}
+                        mode="draft"
+                      />
+                    )}
+                    <p>Ảnh sản phẩm được lưu riêng tư trong bản nháp.</p>
+                    <button
+                      type="button"
+                      className="cta outline"
+                      onClick={() => goStep(3)}
+                    >
+                      Tiếp theo · Giá và tồn kho
+                    </button>
+                  </fieldset>
+                  <fieldset
+                    style={{ minWidth: 0 }}
+                    className="review-card"
+                    id="draft-step-3"
+                    hidden={simple && currentStep !== 3}
+                    onFocus={() => activateStep(3)}
+                    tabIndex={-1}
+                  >
+                    <legend>3. Giá và tồn kho</legend>
+                    <label>
+                      SKU
+                      <input
+                        value={editor.data.sku || ""}
+                        onChange={(e) =>
                           setEditor({
                             ...editor,
-                            data: { ...editor.data, attributes },
+                            data: { ...editor.data, sku: e.target.value },
+                          })
+                        }
+                      />
+                    </label>
+                    {(
+                      [
+                        ["price", "Giá bán"],
+                        ["stock", "Tồn kho"],
+                        ["madeToOrderCapacity", "Khả năng làm theo đơn"],
+                      ] as const
+                    ).map(([field, label]) => (
+                      <label key={field}>
+                        {label}
+                        <input
+                          type="number"
+                          min={field === "price" ? 1000 : 0}
+                          step={1}
+                          value={editor.data[field]}
+                          onChange={(event) =>
+                            setEditor({
+                              ...editor,
+                              data: {
+                                ...editor.data,
+                                [field]: Number(event.target.value),
+                              },
+                            })
+                          }
+                        />
+                      </label>
+                    ))}
+                    <button
+                      type="button"
+                      className="cta outline"
+                      onClick={() => goStep(4)}
+                    >
+                      Tiếp theo · Rà soát
+                    </button>
+                  </fieldset>
+                  <fieldset
+                    style={{ minWidth: 0 }}
+                    className="review-card"
+                    id="draft-step-4"
+                    hidden={simple && currentStep !== 4}
+                    onFocus={() => activateStep(4)}
+                    tabIndex={-1}
+                  >
+                    <legend>4. Rà soát</legend>
+                    {editor.assistance_pending && (
+                      <div>
+                        <p>
+                          Nháp đã có thay đổi từ người hỗ trợ. Đọc toàn bộ nội
+                          dung trước khi xác nhận.
+                        </p>
+                        <button
+                          disabled={
+                            saving ||
+                            !!conflict ||
+                            saveFailed ||
+                            editData !== editor.saved ||
+                            !!unsavedStep
+                          }
+                          onClick={() =>
+                            void sellerToolsRequest(
+                              "/drafts/" + editor.id + "/owner-review",
+                              {
+                                method: "POST",
+                                body: JSON.stringify({
+                                  revision: editor.revision,
+                                }),
+                              },
+                            )
+                              .then(async () => {
+                                const rows =
+                                  await workspaceRequest<ServerDraft[]>(
+                                    "/drafts",
+                                  );
+                                setDrafts(rows);
+                                const fresh = rows.find(
+                                  (d) => d.id === editor.id,
+                                );
+                                if (fresh)
+                                  setEditor({
+                                    ...fresh,
+                                    step: 4,
+                                    saved: JSON.stringify(fresh.data),
+                                  });
+                                setNotice("Đã rà soát đúng phiên bản hỗ trợ.");
+                              })
+                              .catch((e) => setNotice(e.message))
+                          }
+                        >
+                          Tôi đã rà soát thay đổi của người hỗ trợ
+                        </button>
+                      </div>
+                    )}
+                    {Object.entries(editor.data.attributes || {}).map(
+                      ([key, value]) => (
+                        <p key={key}>
+                          {categories
+                            .find((c) => c.name === editor.data.category)
+                            ?.attributes.find((a) => a.key === key)?.label ||
+                            key}{" "}
+                          · {value}
+                        </p>
+                      ),
+                    )}
+                    <p>
+                      Chứng từ riêng tư ·{" "}
+                      {editor.data.originEvidenceIds?.length || 0}
+                    </p>
+                    <p>
+                      {editor.data.name} · {editor.data.category} ·{" "}
+                      {editor.data.description}
+                    </p>
+                    <p>
+                      {editor.data.origin} · {editor.data.alt} · SKU{" "}
+                      {editor.data.sku}
+                    </p>
+                    <p>
+                      {editor.data.price.toLocaleString("vi-VN")} đ · Có sẵn{" "}
+                      {editor.data.stock} · Làm theo đơn{" "}
+                      {editor.data.madeToOrderCapacity}
+                    </p>
+                  </fieldset>
+                  <dialog
+                    ref={preview}
+                    aria-labelledby="preview-title"
+                    className="draft-preview"
+                  >
+                    <h2 id="preview-title">Xem trước bản gửi duyệt</h2>
+                    <h3>{editor.data.name}</h3>
+                    {editor.data.image && (
+                      <ReviewImage
+                        image={editor.data.image}
+                        alt={editor.data.alt}
+                        mode="draft"
+                      />
+                    )}
+                    <p>Mô tả ảnh · {editor.data.alt}</p>
+                    <p>{editor.data.description}</p>
+                    <p>
+                      {editor.data.category} · SKU {editor.data.sku}
+                    </p>
+                    <p>
+                      {editor.data.price.toLocaleString("vi-VN")} ₫ · Có sẵn{" "}
+                      {editor.data.stock} · Làm theo đơn{" "}
+                      {editor.data.madeToOrderCapacity}
+                    </p>
+                    {Object.entries(editor.data.attributes || {}).map(
+                      ([key, value]) => (
+                        <p key={key}>
+                          {categories
+                            .find((c) => c.name === editor.data.category)
+                            ?.attributes.find((a) => a.key === key)?.label ||
+                            key}{" "}
+                          · {value}
+                        </p>
+                      ),
+                    )}
+                    <p>Nguồn gốc · {editor.data.origin || "Chưa khai"}</p>
+                    <p>
+                      Chứng từ riêng tư ·{" "}
+                      {originFiles
+                        .filter((f) =>
+                          editor.data.originEvidenceIds?.includes(f.id),
+                        )
+                        .map((f) => f.filename)
+                        .join(", ") || "Không có"}
+                    </p>
+                    <div className="review-actions">
+                      <button
+                        className="cta outline"
+                        onClick={() => preview.current?.close()}
+                      >
+                        Quay lại chỉnh sửa
+                      </button>
+                      <button
+                        className="cta"
+                        disabled={
+                          saving ||
+                          !!unsavedStep ||
+                          !!conflict ||
+                          saveFailed ||
+                          !!editor.assistance_pending ||
+                          editData !== editor.saved
+                        }
+                        onClick={() => {
+                          preview.current?.close();
+                          void action("/drafts/" + editor.id + "/submit", {
+                            revision: editor.revision,
                           });
                         }}
                       >
-                        Xóa thuộc tính cũ
+                        Xác nhận gửi duyệt
                       </button>
-                    </p>
-                  ))}
-                {categories.find((rule) => rule.name === editor.data.category)
-                  ?.origin_evidence_required && (
-                  <p>Cần tài liệu nguồn gốc theo quy tắc để gửi duyệt.</p>
-                )}
-                <label>
-                  Tài liệu nguồn gốc (ảnh hoặc PDF, tối đa 2 MB)
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,application/pdf"
-                    disabled={uploading}
-                    onChange={(event) => {
-                      void uploadOrigin(event.target.files?.[0]);
-                      event.target.value = "";
-                    }}
-                  />
-                </label>
-                {originFiles.map((file) => (
-                  <label key={file.id}>
-                    <input
-                      type="checkbox"
-                      checked={(editor.data.originEvidenceIds || []).includes(
-                        file.id,
-                      )}
-                      onChange={(event) =>
-                        setEditor({
-                          ...editor,
-                          data: {
-                            ...editor.data,
-                            originEvidenceIds: event.target.checked
-                              ? [
-                                  ...(editor.data.originEvidenceIds || []),
-                                  file.id,
-                                ]
-                              : (editor.data.originEvidenceIds || []).filter(
-                                  (id) => id !== file.id,
-                                ),
-                          },
-                        })
-                      }
-                    />{" "}
-                    Đính kèm {file.filename}
-                  </label>
-                ))}
-                <button
-                  type="button"
-                  className="cta outline"
-                  onClick={() => goStep(2)}
-                >
-                  Tiếp theo · Ảnh sản phẩm
-                </button>
-              </fieldset>
-              <fieldset
-                style={{ minWidth: 0 }}
-                className="review-card"
-                id="draft-step-2"
-                hidden={simple && currentStep !== 2}
-                onFocus={() => activateStep(2)}
-                tabIndex={-1}
-              >
-                <legend>2. Ảnh sản phẩm</legend>
-                <label>
-                  Ảnh chính (JPG, PNG hoặc WebP, tối đa 2 MB)
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    disabled={uploading}
-                    onChange={(event) => {
-                      void uploadDraftImage(event.target.files?.[0]);
-                      event.target.value = "";
-                    }}
-                  />
-                </label>
-                <label>
-                  Mô tả ảnh
-                  <input
-                    value={editor.data.alt || ""}
-                    onChange={(e) =>
-                      setEditor({
-                        ...editor,
-                        data: { ...editor.data, alt: e.target.value },
-                      })
-                    }
-                  />
-                </label>
-                {editor.data.image && (
-                  <ReviewImage
-                    image={editor.data.image}
-                    alt={editor.data.alt || "Ảnh bản nháp"}
-                    mode="draft"
-                  />
-                )}
-                <p>Ảnh sản phẩm được lưu riêng tư trong bản nháp.</p>
-                <button
-                  type="button"
-                  className="cta outline"
-                  onClick={() => goStep(3)}
-                >
-                  Tiếp theo · Giá và tồn kho
-                </button>
-              </fieldset>
-              <fieldset
-                style={{ minWidth: 0 }}
-                className="review-card"
-                id="draft-step-3"
-                hidden={simple && currentStep !== 3}
-                onFocus={() => activateStep(3)}
-                tabIndex={-1}
-              >
-                <legend>3. Giá và tồn kho</legend>
-                <label>
-                  SKU
-                  <input
-                    value={editor.data.sku || ""}
-                    onChange={(e) =>
-                      setEditor({
-                        ...editor,
-                        data: { ...editor.data, sku: e.target.value },
-                      })
-                    }
-                  />
-                </label>
-                {(
-                  [
-                    ["price", "Giá bán"],
-                    ["stock", "Tồn kho"],
-                    ["madeToOrderCapacity", "Khả năng làm theo đơn"],
-                  ] as const
-                ).map(([field, label]) => (
-                  <label key={field}>
-                    {label}
-                    <input
-                      type="number"
-                      min={field === "price" ? 1000 : 0}
-                      step={1}
-                      value={editor.data[field]}
-                      onChange={(event) =>
-                        setEditor({
-                          ...editor,
-                          data: {
-                            ...editor.data,
-                            [field]: Number(event.target.value),
-                          },
-                        })
-                      }
-                    />
-                  </label>
-                ))}
-                <button
-                  type="button"
-                  className="cta outline"
-                  onClick={() => goStep(4)}
-                >
-                  Tiếp theo · Rà soát
-                </button>
-              </fieldset>
-              <fieldset
-                style={{ minWidth: 0 }}
-                className="review-card"
-                id="draft-step-4"
-                hidden={simple && currentStep !== 4}
-                onFocus={() => activateStep(4)}
-                tabIndex={-1}
-              >
-                <legend>4. Rà soát</legend>
-                {editor.assistance_pending && (
-                  <div>
-                    <p>
-                      Nháp đã có thay đổi từ người hỗ trợ. Đọc toàn bộ nội dung
-                      trước khi xác nhận.
-                    </p>
+                    </div>
+                  </dialog>
+                  <a
+                    href={`/support?draft=${encodeURIComponent(editor.id)}&step=${encodeURIComponent(draftSteps[currentStep - 1])}`}
+                  >
+                    Yêu cầu hỗ trợ bản nháp này
+                  </a>
+                  <div className="review-actions">
                     <button
+                      className="cta"
+                      type="button"
                       disabled={
                         saving ||
-                        !!conflict ||
-                        saveFailed ||
-                        editData !== editor.saved ||
-                        !!unsavedStep
+                        Boolean(conflict) ||
+                        (!unsavedStep && editData === editor.saved)
                       }
+                      onClick={() => {
+                        setSaveFailed(false);
+                        saveNow.current = true;
+                        setSaveNonce((value) => value + 1);
+                      }}
+                    >
+                      Lưu bản nháp
+                    </button>
+                    <button
+                      className="cta"
+                      disabled={
+                        saving ||
+                        uploading ||
+                        Boolean(conflict) ||
+                        Boolean(unsavedStep) ||
+                        editData !== editor.saved
+                      }
+                      onClick={() => void submitEditor()}
+                    >
+                      Gửi phiên bản đã lưu để duyệt
+                    </button>
+                    <button
+                      className="cta"
                       onClick={() =>
-                        void sellerToolsRequest(
-                          "/drafts/" + editor.id + "/owner-review",
-                          {
-                            method: "POST",
-                            body: JSON.stringify({ revision: editor.revision }),
-                          },
-                        )
-                          .then(async () => {
-                            const rows =
-                              await workspaceRequest<ServerDraft[]>("/drafts");
-                            setDrafts(rows);
-                            const fresh = rows.find((d) => d.id === editor.id);
-                            if (fresh)
-                              setEditor({
-                                ...fresh,
-                                step: 4,
-                                saved: JSON.stringify(fresh.data),
-                              });
-                            setNotice("Đã rà soát đúng phiên bản hỗ trợ.");
-                          })
-                          .catch((e) => setNotice(e.message))
+                        void workspaceRequest(`/products/${editor.id}/stock`, {
+                          method: "PATCH",
+                          body: JSON.stringify({ stock: editor.data.stock }),
+                        })
+                          .then(() =>
+                            setNotice("Đã cập nhật tồn kho đang bán."),
+                          )
+                          .catch(() =>
+                            setNotice(
+                              "Chưa có sản phẩm đang bán để cập nhật tồn kho.",
+                            ),
+                          )
                       }
                     >
-                      Tôi đã rà soát thay đổi của người hỗ trợ
+                      Cập nhật tồn kho đang bán
                     </button>
                   </div>
-                )}
-                {Object.entries(editor.data.attributes || {}).map(
-                  ([key, value]) => (
-                    <p key={key}>
-                      {categories
-                        .find((c) => c.name === editor.data.category)
-                        ?.attributes.find((a) => a.key === key)?.label ||
-                        key}{" "}
-                      · {value}
-                    </p>
-                  ),
-                )}
-                <p>
-                  Chứng từ riêng tư ·{" "}
-                  {editor.data.originEvidenceIds?.length || 0}
-                </p>
-                <p>
-                  {editor.data.name} · {editor.data.category} ·{" "}
-                  {editor.data.description}
-                </p>
-                <p>
-                  {editor.data.origin} · {editor.data.alt} · SKU{" "}
-                  {editor.data.sku}
-                </p>
-                <p>
-                  {editor.data.price.toLocaleString("vi-VN")} đ · Có sẵn{" "}
-                  {editor.data.stock} · Làm theo đơn{" "}
-                  {editor.data.madeToOrderCapacity}
-                </p>
-              </fieldset>
-              <dialog
-                ref={preview}
-                aria-labelledby="preview-title"
-                className="draft-preview"
-              >
-                <h2 id="preview-title">Xem trước bản gửi duyệt</h2>
-                <h3>{editor.data.name}</h3>
-                {editor.data.image && (
-                  <ReviewImage
-                    image={editor.data.image}
-                    alt={editor.data.alt}
-                    mode="draft"
-                  />
-                )}
-                <p>Mô tả ảnh · {editor.data.alt}</p>
-                <p>{editor.data.description}</p>
-                <p>
-                  {editor.data.category} · SKU {editor.data.sku}
-                </p>
-                <p>
-                  {editor.data.price.toLocaleString("vi-VN")} ₫ · Có sẵn{" "}
-                  {editor.data.stock} · Làm theo đơn{" "}
-                  {editor.data.madeToOrderCapacity}
-                </p>
-                {Object.entries(editor.data.attributes || {}).map(
-                  ([key, value]) => (
-                    <p key={key}>
-                      {categories
-                        .find((c) => c.name === editor.data.category)
-                        ?.attributes.find((a) => a.key === key)?.label ||
-                        key}{" "}
-                      · {value}
-                    </p>
-                  ),
-                )}
-                <p>Nguồn gốc · {editor.data.origin || "Chưa khai"}</p>
-                <p>
-                  Chứng từ riêng tư ·{" "}
-                  {originFiles
-                    .filter((f) =>
-                      editor.data.originEvidenceIds?.includes(f.id),
-                    )
-                    .map((f) => f.filename)
-                    .join(", ") || "Không có"}
-                </p>
-                <div className="review-actions">
-                  <button
-                    className="cta outline"
-                    onClick={() => preview.current?.close()}
-                  >
-                    Quay lại chỉnh sửa
-                  </button>
-                  <button
-                    className="cta"
-                    disabled={
-                      saving ||
-                      !!unsavedStep ||
-                      !!conflict ||
-                      saveFailed ||
-                      !!editor.assistance_pending ||
-                      editData !== editor.saved
-                    }
-                    onClick={() => {
-                      preview.current?.close();
-                      void action("/drafts/" + editor.id + "/submit", {
-                        revision: editor.revision,
-                      });
-                    }}
-                  >
-                    Xác nhận gửi duyệt
-                  </button>
-                </div>
-              </dialog>
-              <a
-                href={`/support?draft=${encodeURIComponent(editor.id)}&step=${encodeURIComponent(draftSteps[currentStep - 1])}`}
-              >
-                Yêu cầu hỗ trợ bản nháp này
-              </a>
-              <div className="review-actions">
-                <button
-                  className="cta"
-                  type="button"
-                  disabled={
-                    saving ||
-                    Boolean(conflict) ||
-                    (!unsavedStep && editData === editor.saved)
-                  }
-                  onClick={() => {
-                    setSaveFailed(false);
-                    saveNow.current = true;
-                    setSaveNonce((value) => value + 1);
-                  }}
-                >
-                  Lưu bản nháp
-                </button>
-                <button
-                  className="cta"
-                  disabled={
-                    saving ||
-                    uploading ||
-                    Boolean(conflict) ||
-                    Boolean(unsavedStep) ||
-                    editData !== editor.saved
-                  }
-                  onClick={() => void submitEditor()}
-                >
-                  Gửi phiên bản đã lưu để duyệt
-                </button>
-                <button
-                  className="cta"
-                  onClick={() =>
-                    void workspaceRequest(`/products/${editor.id}/stock`, {
-                      method: "PATCH",
-                      body: JSON.stringify({ stock: editor.data.stock }),
-                    })
-                      .then(() => setNotice("Đã cập nhật tồn kho đang bán."))
-                      .catch(() =>
-                        setNotice(
-                          "Chưa có sản phẩm đang bán để cập nhật tồn kho.",
-                        ),
-                      )
-                  }
-                >
-                  Cập nhật tồn kho đang bán
-                </button>
-              </div>
-            </section>
+                </section>
+              )}
+            </>
           )}
         </>
       )}

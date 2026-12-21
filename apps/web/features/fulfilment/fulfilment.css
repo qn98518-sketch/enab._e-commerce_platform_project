@@ -58,7 +58,7 @@
   opacity: 0.55;
   cursor: default;
 }
-.fl-workspace :is(button, a, input, textarea):focus-visible {
+.fl-workspace :is(button, a, input, select, textarea):focus-visible {
   outline: 3px solid #ffb82e;
   outline-offset: 3px;
 }
@@ -130,7 +130,7 @@
   gap: 8px;
   font-weight: 600;
 }
-.fl-form :is(input, textarea) {
+.fl-form :is(input, select, textarea) {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
@@ -211,4 +211,9 @@
     flex-direction: column;
     gap: 6px;
   }
+}
+
+.fl-filters {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  align-items: end;
 }

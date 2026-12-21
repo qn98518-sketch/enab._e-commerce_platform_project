@@ -105,20 +105,22 @@ export default function SellerCases({ shopId }: { shopId: string }) {
     }
   }
   return (
-    <section className="buyer-purchases">
+    <section className="buyer-purchases seller-cases">
       <h1>Xử lý hồ sơ hậu mãi</h1>
       <p>
         Chỉ hồ sơ của gian hàng có quyền “Phản hồi yêu cầu trả hàng”. Không tự
         xử lý đơn mua của chính mình.
       </p>
-      <a href="/notifications">Xem thông báo</a>
-      <button
-        className="ck-button ck-secondary"
-        disabled={loading || busy}
-        onClick={() => void load()}
-      >
-        Cập nhật hồ sơ
-      </button>
+      <div className="bp-actions">
+        <a href="/notifications">Xem thông báo</a>
+        <button
+          className="ck-button ck-secondary"
+          disabled={loading || busy}
+          onClick={() => void load()}
+        >
+          Cập nhật hồ sơ
+        </button>
+      </div>
       {error && (
         <p role="alert" className="ck-alert">
           {error}
@@ -128,34 +130,38 @@ export default function SellerCases({ shopId }: { shopId: string }) {
         <p role="status">Đang tải…</p>
       ) : (
         <>
-          <label>
-            Hồ sơ
-            <select
-              value={selected}
-              onChange={(e) => {
-                setSelected(e.target.value);
-                setMessage("");
-                key.current = "";
-                const c = items.find((c) => c.id === e.target.value);
-                setAction(
-                  c?.appealStatus === "open"
-                    ? "approved"
-                    : c?.status === "approved"
-                      ? "received"
-                      : c?.status === "received"
-                        ? "closed"
-                        : "reviewing",
-                );
-              }}
-            >
-              <option value="">Chọn hồ sơ</option>
-              {items.map((c) => (
-                <option value={c.id} key={c.id}>
-                  EN-{c.orderNumber} · {c.name} · {names[c.status] ?? c.status}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="bp-filters">
+            <label>
+              Hồ sơ
+              <select
+                value={selected}
+                disabled={!items.length}
+                onChange={(e) => {
+                  setSelected(e.target.value);
+                  setMessage("");
+                  key.current = "";
+                  const c = items.find((c) => c.id === e.target.value);
+                  setAction(
+                    c?.appealStatus === "open"
+                      ? "approved"
+                      : c?.status === "approved"
+                        ? "received"
+                        : c?.status === "received"
+                          ? "closed"
+                          : "reviewing",
+                  );
+                }}
+              >
+                <option value="">Chọn hồ sơ</option>
+                {items.map((c) => (
+                  <option value={c.id} key={c.id}>
+                    EN-{c.orderNumber} · {c.name} ·{" "}
+                    {names[c.status] ?? c.status}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           <nav className="bp-actions">
             <span>{meta.total} hồ sơ</span>
             {offset > 0 && (
@@ -167,7 +173,15 @@ export default function SellerCases({ shopId }: { shopId: string }) {
               <button onClick={() => setOffset(offset + 25)}>Trang tiếp</button>
             )}
           </nav>
-          {!items.length && <p>Chưa có hồ sơ được phân quyền xử lý.</p>}
+          {!items.length && (
+            <section className="ck-panel seller-cases-empty">
+              <h2>Chưa có hồ sơ cần xử lý</h2>
+              <p>
+                Các yêu cầu hậu mãi bạn được phân quyền xử lý sẽ xuất hiện tại
+                đây.
+              </p>
+            </section>
+          )}
           {c && (
             <article className="ck-panel">
               <h2>

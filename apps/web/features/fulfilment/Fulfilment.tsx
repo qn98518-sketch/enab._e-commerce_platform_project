@@ -160,8 +160,10 @@ function SellerOrdersBody({
   const fullOrder = usePage<SellerOrder>(
     selected ? "/orders/" + encodeURIComponent(selected) : "",
   );
-  const order =
+  const candidate =
     fullOrder.data ?? page.data?.items.find((o) => o.id === selected);
+  const wrongShop = Boolean(candidate && candidate.shopId !== shopId);
+  const order = wrongShop ? undefined : candidate;
   return (
     <section className="fl-workspace">
       <div className="fl-heading">
@@ -179,7 +181,7 @@ function SellerOrdersBody({
         </div>
       </div>
       <form
-        className="fl-form"
+        className="fl-form fl-filters"
         onSubmit={(e) => {
           e.preventDefault();
           setFilters({ ...filters, q: search });
@@ -259,8 +261,22 @@ function SellerOrdersBody({
         </label>
         <button>Tìm đơn</button>
       </form>
-      {fullOrder.error && <p role="alert">{fullOrder.error}</p>}
-      {selected && !order && !fullOrder.error && (
+      {fullOrder.error && (
+        <p role="alert">
+          {fullOrder.status === 404
+            ? "Không tìm thấy đơn hàng trong phạm vi được phép xem. Hãy chọn đơn từ danh sách của gian hàng."
+            : fullOrder.status === 403
+              ? "Bạn không có quyền xem đơn hàng này."
+              : fullOrder.error}
+        </p>
+      )}
+      {wrongShop && (
+        <p className="fl-alert" role="alert">
+          Đơn hàng không thuộc gian hàng đang chọn. Về danh sách hoặc chọn đúng
+          gian hàng để tiếp tục.
+        </p>
+      )}
+      {selected && !order && !fullOrder.error && !wrongShop && (
         <p role="status">Đang tải chi tiết đơn…</p>
       )}
       {page.error ? (

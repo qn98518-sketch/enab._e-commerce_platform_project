@@ -395,7 +395,7 @@ export class WorkspaceProducts {
       const review = await this.ctx.permission(c, actor, "listing.review");
       return (
         await c.query(
-          "SELECT s.owner_id,l.created_by,l.id,l.product_id AS draft_id,p.workspace_revision AS draft_revision,l.status,(l.draft_data||jsonb_build_object('categoryRule',l.category_snapshot)) AS snapshot,l.reason AS decision_reason FROM enab.listing l JOIN enab.product p ON p.id=l.product_id JOIN enab.shop s ON s.id=p.shop_id WHERE l.status<>'draft' AND (enab.has_permission($1,'catalog.edit',p.shop_id) OR ($2 AND s.owner_id<>$1 AND l.status='submitted' AND NOT EXISTS(SELECT FROM enab.draft_grant dg WHERE dg.listing_id=l.id AND dg.helper_id=$1 AND dg.accepted_at IS NOT NULL))) AND ($3::uuid IS NULL OR p.shop_id=$3) ORDER BY l.updated_at DESC,l.id LIMIT 200",
+          "SELECT s.owner_id,l.created_by,l.id,l.product_id AS draft_id,p.workspace_revision AS draft_revision,l.status,(jsonb_build_object('name',l.title,'description',l.description,'origin',l.origin,'attributes',l.attributes)||coalesce(l.draft_data,'{}'::jsonb)||jsonb_build_object('categoryRule',l.category_snapshot)) AS snapshot,l.reason AS decision_reason FROM enab.listing l JOIN enab.product p ON p.id=l.product_id JOIN enab.shop s ON s.id=p.shop_id WHERE l.status<>'draft' AND (enab.has_permission($1,'catalog.edit',p.shop_id) OR ($2 AND s.owner_id<>$1 AND l.status='submitted' AND NOT EXISTS(SELECT FROM enab.draft_grant dg WHERE dg.listing_id=l.id AND dg.helper_id=$1 AND dg.accepted_at IS NOT NULL))) AND ($3::uuid IS NULL OR p.shop_id=$3) ORDER BY l.updated_at DESC,l.id LIMIT 200",
           [actor, review, shopId ? this.ctx.id(shopId) : null],
         )
       ).rows.map((r) => ({
