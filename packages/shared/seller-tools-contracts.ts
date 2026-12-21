@@ -160,7 +160,7 @@ export const financeProofInput = z
 export const financeDecision = z
   .object({
     decision: z.enum(["approved", "rejected"]),
-    reason: sellerText(2000).min(3),
+    reason: sellerText(2000).min(3, "Nhập căn cứ quyết định ít nhất 3 ký tự."),
     observedAccount: z
       .string()
       .regex(/^[0-9]{6,30}$/)

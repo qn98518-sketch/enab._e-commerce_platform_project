@@ -1034,7 +1034,13 @@ export default function SellerFinance({
                   },
                   parsed = financeDecision.safeParse(raw);
                 if (!parsed.success) {
-                  setError(parsed.error.issues[0].message);
+                  const issue = parsed.error.issues[0];
+                  setNotice("");
+                  setError(issue.message);
+                  const field = e.currentTarget.elements.namedItem(
+                    String(issue.path[0]),
+                  );
+                  if (field instanceof HTMLElement) field.focus();
                   return;
                 }
                 void run(async () => {

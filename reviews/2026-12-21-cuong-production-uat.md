@@ -91,3 +91,14 @@ Người dùng báo đã mở ownerChrome, inventory có Chrome459242 (reviewer 
 - UAT dương về nộp/từ chối chứng từ0đ còn chờ người dùng chọn; chưa mở shop hoặc tạo hồ sơ. Kiểm tra nơi nhận/chốt kỳ/ghi nhận đã chi qua browser chưa hoàn tất do chưa có hồ sơ hợp lệ được chọn. Không suy rộng các kết quả trên thành toàn bộ chức năng Cường/SRS đã UAT hết.
 
 Vercel get_runtime_errors cửa sổ10phút sau phát hành trả No runtime errors found. Đây chỉ là quan sát trong cửa sổ được chọn, không thay cho kiểm toán bảo mật hoặc kiểm thử mọi nhánh.
+
+
+### UAT chứng từ0đ được duyệt và đang chạy
+
+Người dùng đã cho phép cụ thể UAT0đ và đóng lại shop. Đã xác nhận lại /profile: ownerEdge e51f... và reviewerChrome92cb..., đúng hai email đã chốt. Baseline trước: shopUATclosed/published_at2026-12-19T18:53:23.25151Z, settlement0/proof0/ledger0/payout0,2đơn pending, reviewer còn finance.review. Đã lưu snapshot hoàn nguyên ngoài source tại tools/cuong-production-uat/finance-zero-uat/baseline.json.
+
+Tạm active đúng shop18f016db-c5d6-4dbc-8e46-d6b618c11812/published_atNULL bằng SQL có điều kiện baseline; catalog0, không đủ điều kiện sampleGroups (không inclusion_preview). Chủ shop qua UI tạo đúng1kỳ73ea0a88-b8cc-4c48-9549-75a7db962d6c từ19/12 đến trước20/12/2026, open/tổng0đ. Qua UI nộp đúng1proof44e7f0c8-1213-4555-baa2-c23f1dd94907, kindsettlement/amount0/referenceUAT-CUONG-FINANCE-0-20261221. PDF1230bytes ghi rõ UAT ONLY/NOT A RECEIPT/NOT A BANK TRANSFER; không chứa thông tin ngân hàng. Owner thấy Chờ duyệt, không có nút quyết định. Reviewer chọn đúngshop, tải file qua UI riêng tư thành công; file tải khớp byte-for-byte với fixture. Không đọc credential hoặc gửi API giả lập danh tính.
+
+Ca reviewer nhập lý doUA bị chặn; DB vẫnsubmitted/reviewed_bynull, không ledger/payout. Phát hiện lỗi UX: Zod hiện thông báo tiếng Anh; đang sửa message hợp đồng thành tiếng Việt và focus trường đầu tiên bị lỗi, xóa notice cũ ở nhánh validation. Chưa ghi quyết định từ chối; giữ đúng1hồ sơ này để kiểm tra sau deploy, không tạo thêm chứng từ. Sau hoàn tất phải đóng/khôi phục shop.
+
+Bản sửa validation đã qua9seller-tools/BFF tests và web production build/TypeScript; scan28browserassets PASS. Đang phát hành để kiểm tra lại trên cùng proof UAT duy nhất trước quyết định từ chối. Không đổi schema/quyền/runtimeconfig.
