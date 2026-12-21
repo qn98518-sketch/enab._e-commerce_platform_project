@@ -2,7 +2,7 @@
 
 ## Kết quả hiện hành — 21/12/2026
 
-Đã UAT hai danh tính thật độc lập; ủy quyền xem/sửa, conflict phiên bản và thu hồi giữa phiên đạt. Đã sửa/deploy lỗi phục hồi bộ lọc tài chính và notice cũ, rồi sửa focus form; focus11bd881 đã được kiểm tra thật trong Edge owner. Báo cáo và giới hạn chi tiết: `reviews/2026-12-21-cuong-production-uat.md`. Bản sửa hover code316102d đã push branchtest, deploy READY và kiểm tra trực tiếp thành công; receipt ở cuối báo cáo UAT. Phần tài chính mới đạt đọc/phân quyền/input sai; nộp và từ chối chứng từ0đ chưa được duyệt, không tự mở shop hay ghi hồ sơ. Các đoạn tiếp nhận bên dưới là lịch sử.
+Đã UAT hai danh tính thật độc lập; ủy quyền xem/sửa, conflict phiên bản và thu hồi giữa phiên đạt. Đã sửa/deploy lỗi phục hồi bộ lọc tài chính và notice cũ, rồi sửa focus form; focus11bd881 đã được kiểm tra thật trong Edge owner. Báo cáo và giới hạn chi tiết: `reviews/2026-12-21-cuong-production-uat.md`. Bản sửa hover code316102d đã push branchtest, deploy READY và kiểm tra trực tiếp thành công; receipt ở cuối báo cáo UAT. Ca nộp/tải/từ chối chứng từ0đ đã được người dùng duyệt và hoàn tất bằng hai tài khoản thật; codecfc7b00 sửa message/focus đã push/deploy và UAT lại đạt. Shop UAT đã đóng/khôi phục, giữ1kỳopen và1proofrejected, ledger/payout0. Đọc mục chốtUAT0đ trong báo cáo. Không tự lặp lại ca hoặc tạo hồ sơ mới; nhánh duyệt ghi sổ/ghi nhận đã chi chưa UAT browser dương. Các đoạn tiếp nhận bên dưới là lịch sử.
 
 ## Trạng thái tiếp nhận (lịch sử)
 
