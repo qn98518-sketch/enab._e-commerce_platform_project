@@ -1,7 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { currentAccount, sessionChanged } from "@/lib/auth/session";
-import { financeProofInput, financeDecision } from "@enab/shared/seller-tools";
+import {
+  financeProofInput,
+  financeDecision,
+  sellerPeriod,
+} from "@enab/shared/seller-tools";
 import { sellerToolsRequest as api } from "./api";
 import "./workspace.css";
 type Settlement = {
@@ -243,7 +247,10 @@ export default function SellerFinance({
     ),
     [shop, setShop] = useState(shopId ?? ""),
     [allowed, setAllowed] = useState(!review),
-    [data, setData] = useState<Data>(),
+    [snapshot, setSnapshot] = useState<{ scope: string; value: Data }>(),
+    [loading, setLoading] = useState(false),
+    [shopsLoading, setShopsLoading] = useState(true),
+    [loadError, setLoadError] = useState(""),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false),
@@ -266,13 +273,17 @@ export default function SellerFinance({
     payoutKey = useRef(crypto.randomUUID()),
     proofKey = useRef(crypto.randomUUID()),
     lastProof = useRef(""),
-    formRef = useRef<HTMLFormElement>(null);
+    formRef = useRef<HTMLFormElement>(null),
+    loadVersion = useRef(0),
+    activeQuery = useRef("");
   useEffect(() => {
     let prior: string | null | undefined;
     const refresh = () => {
       const next = currentAccount()?.id ?? null;
       if (prior !== next) {
-        setData(undefined);
+        setSnapshot(undefined);
+        setLoadError("");
+        setBusy(false);
         setProof(undefined);
         setDetail(undefined);
         setShops([]);
@@ -289,6 +300,7 @@ export default function SellerFinance({
   useEffect(() => {
     if (!actor) return;
     let live = true;
+    setShopsLoading(true);
     void api<{ review: boolean; shops: typeof shops }>("/finance-shops")
       .then((v) => {
         if (!live) return;
@@ -299,40 +311,93 @@ export default function SellerFinance({
           list.some((s) => s.id === old) ? old : (list[0]?.id ?? ""),
         );
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => {
+        if (live) setError(e.message);
+      })
+      .finally(() => {
+        if (live) setShopsLoading(false);
+      });
     return () => {
       live = false;
     };
   }, [actor, review]);
   const qs =
     "?shopId=" + encodeURIComponent(shop) + (review ? "&review=1" : "");
+  const scopeKey = JSON.stringify([actor, shop, review]);
+  const queryKey = JSON.stringify([
+    scopeKey,
+    offset,
+    from,
+    to,
+    filter,
+    allowed,
+  ]);
+  const data = snapshot?.scope === scopeKey ? snapshot.value : undefined;
   async function load() {
-    if (!shop || !allowed) return;
+    if (
+      !actor ||
+      !shop ||
+      !allowed ||
+      shopsLoading ||
+      activeQuery.current !== queryKey
+    )
+      return;
+    const version = ++loadVersion.current;
+    const current = () =>
+      version === loadVersion.current &&
+      activeQuery.current === queryKey &&
+      currentAccount()?.id === actor;
+    setLoading(true);
+    setLoadError("");
+    const dates = sellerPeriod.safeParse({
+      from: from || undefined,
+      to: to || undefined,
+    });
+    if (!dates.success) {
+      setLoadError(dates.error.issues[0].message);
+      setLoading(false);
+      return;
+    }
     try {
-      setData(
-        await api<Data>(
-          "/finance" +
-            qs +
-            "&offset=" +
-            offset +
-            (from ? "&from=" + from : "") +
-            (to ? "&to=" + to : "") +
-            "&status=" +
-            filter,
-        ),
+      const value = await api<Data>(
+        "/finance" +
+          qs +
+          "&offset=" +
+          offset +
+          (from ? "&from=" + from : "") +
+          (to ? "&to=" + to : "") +
+          "&status=" +
+          filter,
       );
-      setError("");
+      if (current()) setSnapshot({ scope: scopeKey, value });
     } catch (e) {
-      setError((e as Error).message);
+      if (current()) setLoadError((e as Error).message);
+    } finally {
+      if (current()) setLoading(false);
     }
   }
   useEffect(() => {
-    setData(undefined);
+    setSnapshot(undefined);
+    setLoading(false);
+    setLoadError("");
+    setPeriod("");
+    setDetail(undefined);
+    setProof(undefined);
+    setLineOffset(0);
+    setError("");
+    setNotice("");
+  }, [scopeKey]);
+  useEffect(() => {
+    activeQuery.current = queryKey;
     setPeriod("");
     setDetail(undefined);
     setProof(undefined);
     void load();
-  }, [shop, actor, offset, from, to, allowed, filter]);
+    return () => {
+      activeQuery.current = "";
+      loadVersion.current++;
+    };
+  }, [queryKey, shopsLoading]);
   useEffect(() => {
     if (!period) return;
     let live = true;
@@ -353,6 +418,7 @@ export default function SellerFinance({
     if (busy) return;
     setBusy(true);
     setError("");
+    setNotice("");
     try {
       await work();
       setNotice(success);
@@ -379,7 +445,7 @@ export default function SellerFinance({
         </a>
       </section>
     );
-  if (!allowed)
+  if (!shopsLoading && !allowed)
     return <p role="alert">Bạn không có quyền đối soát tài chính.</p>;
   return (
     <section className="lam-workspace cuong-tools">
@@ -397,6 +463,7 @@ export default function SellerFinance({
         Gian hàng
         <select
           value={shop}
+          disabled={busy || shopsLoading}
           onChange={(e) => {
             setShop(e.target.value);
             setOffset(0);
@@ -409,44 +476,92 @@ export default function SellerFinance({
           ))}
         </select>
       </label>
-      {error && (
+      {(error || loadError) && (
         <div role="alert">
-          <p>{error}</p>
-          <button onClick={() => void load()}>Tải lại dữ liệu</button>
-          <p>Nội dung đang nhập được giữ nguyên.</p>
+          <p>{loadError || error}</p>
+          <button type="button" onClick={() => void load()} disabled={loading}>
+            Tải lại dữ liệu
+          </button>
+          <p>
+            {loadError
+              ? "Sửa bộ lọc để tải lại. Kết quả lần tải trước có thể chưa khớp bộ lọc hiện tại; các thao tác ghi tạm khóa."
+              : "Nội dung đang nhập được giữ nguyên."}
+          </p>
         </div>
       )}
       {notice && <p role="status">{notice}</p>}
-      {!shops.length ? (
+      {!!shops.length && (
+        <div className="review-actions">
+          <label>
+            Từ ngày
+            <input
+              type="date"
+              disabled={busy}
+              value={from}
+              onChange={(e) => {
+                setFrom(e.target.value);
+                setOffset(0);
+              }}
+            />
+          </label>
+          <label>
+            Đến trước ngày
+            <input
+              type="date"
+              disabled={busy}
+              value={to}
+              onChange={(e) => {
+                setTo(e.target.value);
+                setOffset(0);
+              }}
+            />
+          </label>
+          <label>
+            Trạng thái hiển thị
+            <select
+              value={filter}
+              disabled={busy}
+              onChange={(e) => {
+                setFilter(e.target.value);
+                setOffset(0);
+              }}
+            >
+              <option value="">Tất cả</option>
+              {["open", "disputed", "approved", "paid"].map((v) => (
+                <option key={v} value={v}>
+                  {names[v]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setFrom("");
+              setTo("");
+              setFilter("");
+              setOffset(0);
+            }}
+          >
+            Xóa bộ lọc
+          </button>
+        </div>
+      )}
+      {loading && <p role="status">Đang tải dữ liệu tài chính…</p>}
+      {shopsLoading ? (
+        <p role="status">Đang kiểm tra gian hàng và quyền truy cập…</p>
+      ) : !shops.length ? (
         <p>Chưa có gian hàng được phép truy cập.</p>
       ) : !data ? (
-        <p role="status">Đang tải dữ liệu tài chính…</p>
+        !loading && (
+          <p>
+            Chưa tải được dữ liệu tài chính. Bạn có thể sửa hoặc xóa bộ lọc để
+            thử lại.
+          </p>
+        )
       ) : (
         <>
-          <div className="review-actions">
-            <label>
-              Từ ngày
-              <input
-                type="date"
-                value={from}
-                onChange={(e) => {
-                  setFrom(e.target.value);
-                  setOffset(0);
-                }}
-              />
-            </label>
-            <label>
-              Đến trước ngày
-              <input
-                type="date"
-                value={to}
-                onChange={(e) => {
-                  setTo(e.target.value);
-                  setOffset(0);
-                }}
-              />
-            </label>
-          </div>
           <p>{data.method}</p>
           <p>
             Cập nhật: {new Date(data.serverNow).toLocaleString("vi-VN")} ·{" "}
@@ -519,28 +634,11 @@ export default function SellerFinance({
                 Đến trước ngày
                 <input name="to" type="date" required />
               </label>
-              <button disabled={busy}>Mở kỳ</button>
+              <button disabled={busy || loading || !!loadError}>Mở kỳ</button>
             </form>
           )}
           <section className="review-card">
             <h2>Lịch sử đối soát và chi trả</h2>
-            <label>
-              Trạng thái hiển thị
-              <select
-                value={filter}
-                onChange={(e) => {
-                  setFilter(e.target.value);
-                  setOffset(0);
-                }}
-              >
-                <option value="">Tất cả</option>
-                {["open", "disputed", "approved", "paid"].map((v) => (
-                  <option key={v} value={v}>
-                    {names[v]}
-                  </option>
-                ))}
-              </select>
-            </label>
             {data.settlements
               .filter((s) => !filter || s.status === filter)
               .map((s) => (
@@ -684,7 +782,9 @@ export default function SellerFinance({
                         ))}
                     </select>
                   </label>
-                  <button disabled={busy}>Ghi yêu cầu chi thủ công</button>
+                  <button disabled={busy || loading || !!loadError}>
+                    Ghi yêu cầu chi thủ công
+                  </button>
                 </form>
               )}
             </section>
@@ -866,7 +966,9 @@ export default function SellerFinance({
                   required
                 />
               </label>
-              <button disabled={busy}>Gửi để đối soát độc lập</button>
+              <button disabled={busy || loading || !!loadError}>
+                Gửi để đối soát độc lập
+              </button>
             </form>
           )}
           <section className="review-card">
@@ -969,7 +1071,9 @@ export default function SellerFinance({
                   name="reason"
                 />
               </label>
-              <button disabled={busy}>Ghi quyết định</button>
+              <button disabled={busy || loading || !!loadError}>
+                Ghi quyết định
+              </button>
               <button type="button" onClick={() => setProof(undefined)}>
                 Đóng
               </button>

@@ -131,6 +131,7 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
     if (busy) return;
     setBusy(true);
     setError("");
+    setNotice("");
     try {
       await work();
       setNotice(success);
