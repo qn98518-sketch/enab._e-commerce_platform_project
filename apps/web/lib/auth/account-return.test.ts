@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { accountReturnTo } from "./account-return";
+const id = "00000000-0000-4000-8000-000000000001";
+test("resumes only known private workspaces and preserves the exact helper invitation", () => {
+  for (const path of [
+    "/seller?section=helper&incoming=1&invite=" + id,
+    "/seller?section=finance",
+    "/admin?section=finance",
+    "/support?ticket=" + id,
+    "/review?shopId=" + id,
+    "/wallet",
+    "/cart?code=ENAB10",
+  ])
+    assert.equal(accountReturnTo(path), path);
+});
+test("rejects external, ambiguous, unknown and forged workspace return paths", () => {
+  for (const path of [
+    null,
+    "//evil.test",
+    "https://evil.test",
+    "/\\evil.test",
+    "/seller?section=helper&incoming=1&invite=wrong",
+    "/seller?section=helper&invite=" + id,
+    "/seller?section=finance&next=//evil.test",
+    "/seller?section=finance&section=helper",
+    "/admin?section=roles",
+    "/seller?section=helper#outside",
+    "/api/backend/seller-tools/finance",
+    "/support?queue=all",
+    "/review?shopId=wrong",
+  ])
+    assert.equal(accountReturnTo(path), null, String(path));
+});

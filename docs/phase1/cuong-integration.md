@@ -83,7 +83,7 @@ pnpm --filter web build
 
 Cloud tests **luôn ROLLBACK** và phải chạy tuần tự, không mở đồng thời các fixture giữ khóa. Parcel test yêu cầu đúng shop UAT đã đóng, chỉ tạm active/tồn 4 bên trong transaction; không fallback sang shop công khai. Không coi rollback test là không có khóa tạm thời. Hết test xác minh shop vẫn closed, stock 2, các bảng mới rỗng. Có thể có khoảng trống sequence mã đơn do PostgreSQL sequence không rollback; không có đơn thử được lưu.
 
-Đã qua: 123 unit/API/BFF toàn bộ; 14 test tập trung sau tách test BFF; 41 kiểm tra seller-tools trên enab_app; 41 parcel/COD/return (kể cả giao một phần rồi nhận lại đủ); 39 hồi quy workspace; 9 nhóm browser fixture, không pageerror; 15 HTTP API thật (public/guest/giả role). API và web Production build, scan 28 browser assets. Browser fixture chạy local, không tạo phiên giả trên Production và không thay UAT đăng nhập thật.
+Đã qua: 123 unit/API/BFF toàn bộ; 14 test tập trung sau tách test BFF; 41 kiểm tra seller-tools trên enab_app; 41 parcel/COD/return (kể cả giao một phần rồi nhận lại đủ); 39 hồi quy workspace; 10 nhóm browser fixture, không pageerror; 15 HTTP API thật (public/guest/giả role). API và web Production build, scan 28 browser assets. Browser fixture chạy local, không tạo phiên giả trên Production và không thay UAT đăng nhập thật.
 
 Trạng thái ứng dụng: chuẩn bị commit/push/deploy; receipt và kiểm chứng Production sẽ được cập nhật trong `reviews/2026-12-21-cuong-integration.md`. Không suy ra đã deploy chỉ từ DB đã migrate.
 
@@ -99,3 +99,5 @@ Trạng thái ứng dụng: chuẩn bị commit/push/deploy; receipt và kiểm 
 ## Rollback
 
 Giữ lịch sử/schema/grants đã duyệt; không drop bảng, xóa sổ hoặc sửa payout để rollback UI. Baseline app trước tích hợp: `ef2789cf262bbf638780778d228db6067fa52851`, deployment `dpl_8fZRaZHEGRqd3kpzCUz9nmStHdtq`. Trước rollback, kiểm tra các lời mời/nháp cần chủ shop rà soát và chứng từ pending; UI cũ không có owner-review hay tài chính mới. Giữ guard bắt buộc review, xử lý pending ở bản hiện tại hoặc chuẩn bị bản vá tương thích, không tự đánh dấu đã review để lách guard. Không replay outbox cũ.
+
+Bổ sung kiểm tra phát hành: AuthForm dùng allowlist quay lại workspace cụ thể cho lời mời helper/finance/support; không mở redirect tùy ý. Unit kiểm tra domain ngoài, path giả, ID sai và query trùng.

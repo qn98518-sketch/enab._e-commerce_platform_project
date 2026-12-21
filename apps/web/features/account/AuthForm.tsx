@@ -14,6 +14,7 @@ import {
 } from "@/lib/auth/registration";
 import { authRedirect } from "@/lib/auth/redirects";
 import { shoppingReturnTo } from "@/lib/auth/shopping-return";
+import { accountReturnTo } from "@/lib/auth/account-return";
 import {
   authClient,
   authConfigured,
@@ -50,14 +51,16 @@ export default function AuthForm({
   const next =
     typeof window === "undefined"
       ? null
-      : shoppingReturnTo(
+      : accountReturnTo(
           new URLSearchParams(window.location.search).get("next"),
         );
   const authPath = (target: string) =>
     "/account?" +
     new URLSearchParams({
       view: target,
-      ...(next ? { next, reason: "shopping" } : {}),
+      ...(next
+        ? { next, reason: shoppingReturnTo(next) ? "shopping" : "workspace" }
+        : {}),
     });
   useEffect(() => {
     let live = true;
@@ -278,8 +281,9 @@ export default function AuthForm({
       >
         {view === "signin" && next && (
           <p className="auth-status" role="status">
-            Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng hoặc tiếp tục mua
-            hàng.
+            {shoppingReturnTo(next)
+              ? "Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng hoặc tiếp tục mua hàng."
+              : "Vui lòng đăng nhập để tiếp tục công việc."}
           </p>
         )}
         {view === "signin" &&
