@@ -43,3 +43,13 @@ Nếu connector trả migration version khác CLI tạo, xác nhận history r�
 - Đã deploy ứng dụng và UAT đầu-cuối avatar trên Production bằng hai phiên thật: POST201/lưu/avatar menu/reload/mobile, tài khoản thứ hai độc lập, DELETE200/xóa/reload. Ảnh thử đã xóa; avatar_key của tài khoản trở về null, không sửa tên/email. Timestamp cập nhật và audit avatar.update/avatar.remove được giữ đúng lịch sử. Mã avatar chưa commit/push.
 
 - HTTP live9/9 đúng, health200/arn1/catalog6, guest avatar401, outsideOrigin403, invalidBearer401. Không có error/fatal runtime log trong cửa sổ10phút sau QA. Snapshot và receipt ở `tools/production-account-avatar/` (root bàn giao); bản manifest commit-able trong source/reviews.
+
+
+## Mở rộng avatar hội thoại — 22/12/2026 (local, chưa phát hành)
+
+- `Conversation.avatarUrl` optional, dùng tại danh sách hội thoại và header chat cho buyer lẫn Seller Hub.
+- Phía shop xem avatar buyer; phía buyer xem avatar tài khoản chủ shop đại diện gian hàng. Không dùng avatar của nhân viên ngẫu nhiên trong các tin trả lời chung phía shop.
+- URL được dựng trên server bằng helper avatar hiện có, kiểm canonical object + Supabase issuer. Tài khoản peer đã đóng/khóa không có avatar. Không trả raw auth_subject, avatar_key hoặc buyer_id trong DTO.
+- Ảnh 44×44, cắt cover hình tròn, no-referrer; chưa có ảnh / ảnh lỗi dùng chữ cái tên người đối thoại. Dùng chung AvatarImage để cập nhật src mới không bị mắc ở fallback cũ.
+- Không thay storage bucket/policies, auth, session hoặc protection; không cần migration. Query vẫn kiểm buyer/inbox.reply và shop active trước khi tạo DTO.
+- Đã kiểm readonly bằng enab_app trên hai phía hội thoại (1 avatar đã cấu hình), unit/proxy và component browser với ảnh có/không/lỗi. Chưa kiểm màn chat đăng nhập của bản mới bằng phiên browser local; không sao chép token/cookie từ Production để vượt bước đăng nhập.

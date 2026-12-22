@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { UserRound } from "lucide-react";
 import {
   accountUpdated,
@@ -11,9 +11,11 @@ import "./avatar.css";
 export function AvatarImage({
   src,
   className,
+  fallback,
 }: {
   src?: string | null;
   className: string;
+  fallback?: ReactNode;
 }) {
   const [failed, setFailed] = useState<string>();
   return src && failed !== src ? (
@@ -24,6 +26,10 @@ export function AvatarImage({
       onError={() => setFailed(src)}
       referrerPolicy="no-referrer"
     />
+  ) : fallback !== undefined ? (
+    <span className={className} aria-hidden="true">
+      {fallback}
+    </span>
   ) : (
     <UserRound className={className} aria-hidden="true" />
   );

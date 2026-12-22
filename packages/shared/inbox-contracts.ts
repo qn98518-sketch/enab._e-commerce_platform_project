@@ -55,6 +55,7 @@ export type Conversation = {
   id: string;
   shopId: string;
   name: string;
+  avatarUrl?: string | null;
   side: "buyer" | "shop";
   skuId: string | null;
   orderId: string | null;
@@ -82,7 +83,7 @@ export type InboxNotice = {
   conversationId: string | null;
   orderId?: string | null;
   sharedInviteId?: string;
-  workspacePath?:string;
+  workspacePath?: string;
   seller?: boolean;
 };
 export type ConversationPage = { items: Conversation[]; hasMore: boolean };

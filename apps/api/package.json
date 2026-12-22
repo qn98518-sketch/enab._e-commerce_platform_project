@@ -43,7 +43,9 @@
     "test:workspace:cloud": "tsx scripts/workspace-cloud.test.ts",
     "test:seller-tools": "tsx --test scripts/seller-tools.test.ts ../web/lib/backend/seller-tools-proxy.test.ts",
     "test:seller-tools:cloud": "tsx scripts/seller-tools-cloud.test.ts",
-    "test:parcels:cloud": "tsx scripts/parcel-tools-cloud.test.ts"
+    "test:parcels:cloud": "tsx scripts/parcel-tools-cloud.test.ts",
+    "test:business": "pnpm --filter @enab/shared build && tsx --tsconfig ../web/tsconfig.json --test ../web/features/business/businessCatalog.test.ts",
+    "test:business:readonly": "tsx scripts/business-inbox-readonly-check.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

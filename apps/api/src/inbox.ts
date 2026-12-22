@@ -29,12 +29,15 @@ import {
 } from "@enab/shared/inbox";
 import { createAuthGuard, type AuthRequest } from "./auth-context";
 import { validate } from "./account";
+import { accountAvatarUrl } from "./account-avatar";
 
 // All queries are scoped by the identity verified by createAuthGuard, never a
 // buyer/sender/recipient supplied by the browser. Shop support is checked live.
 const access = `(c.buyer_id=$1 OR enab.has_permission($1,'inbox.reply',c.shop_id))`;
 const threadSelect = `SELECT c.id,c.shop_id AS "shopId",c.buyer_id,
  CASE WHEN c.buyer_id=$1 THEN s.name ELSE b.display_name END AS name,
+ CASE WHEN peer.status='active' AND peer.closed_at IS NULL THEN peer.avatar_key END AS peer_avatar,
+ peer.updated_at AS peer_updated_at,peer.auth_subject AS peer_subject,
  CASE WHEN c.buyer_id=$1 THEN 'buyer' ELSE 'shop' END AS side,
  c.sku_id AS "skuId",c.order_id AS "orderId",k.title AS "productName",
  m.body AS "lastBody",m.sent_at AS "lastAt",
@@ -43,10 +46,24 @@ const threadSelect = `SELECT c.id,c.shop_id AS "shopId",c.buyer_id,
   AND u.sequence>CASE WHEN c.buyer_id=$1 THEN c.buyer_read_sequence ELSE c.shop_read_sequence END) AS unread
  FROM enab.conversation c JOIN enab.shop s ON s.id=c.shop_id
  JOIN enab.account b ON b.id=c.buyer_id
+ JOIN enab.account peer ON peer.id=CASE WHEN c.buyer_id=$1 THEN s.owner_id ELSE c.buyer_id END
  LEFT JOIN enab.catalog k ON k.id=c.sku_id
  LEFT JOIN LATERAL (SELECT body,sent_at FROM enab.message WHERE conversation_id=c.id ORDER BY sequence DESC LIMIT 1) m ON true
  WHERE s.status='active' AND ${access}`;
-type ThreadRow = Conversation & { buyer_id: string };
+type ThreadRow = Conversation & {
+  buyer_id: string;
+  peer_avatar?: string | null;
+  peer_updated_at?: Date | string;
+  peer_subject?: string;
+};
+// A shop is represented by its owner; staff personal avatars are never exposed as the shop.
+function peerAvatar(row: ThreadRow) {
+  const issuer = process.env.SUPABASE_URL?.replace(/\/$/, "") + "/auth/v1:";
+  const subject = row.peer_subject?.startsWith(issuer)
+    ? row.peer_subject.slice(issuer.length)
+    : "";
+  return accountAvatarUrl(row.peer_avatar, row.peer_updated_at, subject);
+}
 function thread(row: ThreadRow): Conversation {
   const {
     id,
@@ -64,6 +81,7 @@ function thread(row: ThreadRow): Conversation {
     id,
     shopId,
     name,
+    avatarUrl: peerAvatar(row),
     side,
     skuId,
     orderId,

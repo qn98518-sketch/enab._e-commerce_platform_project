@@ -14,6 +14,7 @@ import { WorkspaceFiles } from "./files";
 const defaults = {
   name: "",
   category: "",
+  businessNeeds: [],
   description: "",
   image: "",
   alt: "",

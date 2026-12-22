@@ -36,7 +36,7 @@ export const categoryHref = (id: string) =>
 
 const legacyCategoryIds: Record<string, string> = {
   "Thủ công": "C07-02",
-  "Quà tặng": "C07-03",
+  "Quà tặng": "C07-01",
   "Văn phòng phẩm": "C06",
   "Thời trang": "C01",
   "Làm đẹp": "C02",
@@ -59,9 +59,18 @@ export function hasActiveCategory(p: Product) {
 }
 
 export function belongsToCategory(p: Product, id: string) {
-  return categoryPath(productCategoryId(p)).some(([ancestor]) => ancestor === id);
+  return categoryPath(productCategoryId(p)).some(
+    ([ancestor]) => ancestor === id,
+  );
 }
 
 export function marketplaceCategoryId(name: string) {
   return legacyCategoryIds[name] ?? "";
 }
+
+// Broad industry choices use the same active taxonomy and legacy aliases as Marketplace.
+export const marketplaceIndustries = categoryNodes.filter(
+  ([id]) =>
+    categoryPath(id).length === 1 ||
+    Object.values(legacyCategoryIds).includes(id),
+);

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { businessNeedsSchema } from "./business-contracts";
 import { publicClaimSchema } from "./verification-contracts";
 export const productSchema = z.object({
   id: z.string().regex(/^[A-Za-z0-9_-]+$/),
@@ -24,6 +25,7 @@ export const productSchema = z.object({
   categoryId: z.string().optional(),
   discontinued: z.boolean().optional(),
   needTags: z.array(z.string()).optional(),
+  businessNeeds: businessNeedsSchema.optional(),
   publishedAt: z.string().optional(),
   // Inclusive reporting dates. Only confirmed, non-returned units count.
   eligibleSales: z

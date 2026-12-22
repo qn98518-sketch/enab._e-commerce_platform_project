@@ -91,3 +91,10 @@
     border-right: 0;
   }
 }
+
+.portals .pt-chat-avatar {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  overflow: hidden;
+}

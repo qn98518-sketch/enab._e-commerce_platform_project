@@ -28,7 +28,8 @@ async function main() {
     await db.query("SET LOCAL statement_timeout='20s'");
     const adapter = {
       query: async (sql: string, args?: unknown[]) => {
-        if (sql.startsWith("BEGIN")) return db.query("SAVEPOINT workspace_request");
+        if (sql.startsWith("BEGIN"))
+          return db.query("SAVEPOINT workspace_request");
         if (sql === "COMMIT")
           return db.query("RELEASE SAVEPOINT workspace_request");
         if (sql === "ROLLBACK") {
@@ -179,6 +180,7 @@ async function main() {
     step = "draft create retry / image isolation / optimistic conflict";
     const initial = productFields.parse({
       name: "WORKSPACE ROLLBACK",
+      businessNeeds: ["gift", "event"],
       category: "",
       description: "Kiểm thử rollback",
       image: "",
@@ -190,6 +192,7 @@ async function main() {
     });
     const draftInput = { requestKey: randomUUID(), data: initial };
     let draft = await products.create(owner, shop.id, draftInput);
+    assert.deepEqual(draft.data.businessNeeds, ["gift", "event"]);
     assert.equal(
       (await products.create(owner, shop.id, draftInput)).id,
       draft.id,
@@ -267,7 +270,19 @@ async function main() {
     draft = (await products.list(owner, shop.id)).find(
       (d) => d.id === draft.id,
     )!;
-    const edited = { ...draft.data, name: "NEW PRIVATE DRAFT" };
+    const publicNeeds = async () =>
+      (
+        await db.query(
+          "SELECT draft_data->'businessNeeds' AS needs FROM enab.listing WHERE product_id=$1 AND status='approved' ORDER BY version DESC LIMIT 1",
+          [draft.id],
+        )
+      ).rows[0].needs;
+    assert.deepEqual(await publicNeeds(), ["gift", "event"]);
+    const edited = {
+      ...draft.data,
+      name: "NEW PRIVATE DRAFT",
+      businessNeeds: ["office"],
+    };
     draft = await products.save(owner, draft.id, {
       revision: draft.revision,
       step: 1,
@@ -281,6 +296,7 @@ async function main() {
       ).rows[0].title,
       initial.name,
     );
+    assert.deepEqual(await publicNeeds(), ["gift", "event"]);
     await products.submit(owner, draft.id, { revision: draft.revision });
     submission = (await products.submissions(reviewer, shop.id)).find(
       (s) => s.draft_id === draft.id && s.status === "pending",
@@ -306,7 +322,8 @@ async function main() {
       ).rows[0].title,
       edited.name,
     );
-    checks += 3;
+    assert.deepEqual(await publicNeeds(), ["office"]);
+    checks += 7;
     console.log(JSON.stringify({ completed: step, checks }));
     step = "shop preview/publish independence";
     let profile = await shops.profile(owner, shop.id);

@@ -1,37 +1,24 @@
 import { remote, type Product } from "@/features/catalog/model";
 
-export const needs = [
-  {
-    key: "gift",
-    title: "Quà tặng",
-    photo: "gifts.webp",
-    categories: ["Quà tặng", "Thủ công", "Thực phẩm", "Làm đẹp"],
-  },
-  {
-    key: "office",
-    title: "Văn phòng phẩm",
-    photo: "paper.webp",
-    categories: ["Văn phòng phẩm"],
-  },
-  {
-    key: "event",
-    title: "Sự kiện & hội nghị",
-    photo: "event.webp",
-    categories: ["Văn phòng phẩm", "Thời trang", "Quà tặng"],
-  },
-  {
-    key: "equipment",
-    title: "Thiết bị & vật tư",
-    photo: "equipment.jpg",
-    categories: ["Công nghệ", "Gia dụng", "Văn phòng phẩm"],
-  },
-  {
-    key: "wholesale",
-    title: "Hàng bán lại",
-    photo: "wholesale.webp",
-    categories: ["Gia dụng", "Thủ công", "Thời trang", "Làm đẹp", "Thực phẩm"],
-  },
+import {
+  businessNeedOptions,
+  businessNeedsSchema,
+  type BusinessNeed,
+} from "@enab/shared/workspace";
+import { belongsToCategory } from "@/features/catalog/categories";
+import { hasValidClaim } from "@/features/catalog/shops";
+import { normalize } from "@/features/catalog/model";
+const photos = [
+  "gifts.webp",
+  "paper.webp",
+  "event.webp",
+  "equipment.jpg",
+  "wholesale.webp",
 ];
+export const needs = businessNeedOptions.map((need, index) => ({
+  ...need,
+  photo: photos[index],
+}));
 const samples = [
   [
     "gifts",
@@ -76,7 +63,8 @@ const samples = [
 ];
 // The reference products are available only in the local procurement demo.
 const examples: Product[] = samples.map(
-  ([photo, name, shop, category, description]) => ({
+  ([photo, name, shop, category, description, tags]) => ({
+    businessNeeds: businessNeedsSchema.parse(tags.split(" ")),
     id: "biz-" + photo,
     image: "/business/" + photo + ".webp",
     name,
@@ -91,12 +79,45 @@ const examples: Product[] = samples.map(
   }),
 );
 export function matchesNeed(product: Product, key: string) {
-  const need = needs.find((n) => n.key === key);
-  if (!need) return true;
-  const sample = samples.find(([photo]) => product.id === "biz-" + photo);
-  return sample
-    ? sample[5].split(" ").includes(key)
-    : need.categories.includes(product.category);
+  return !key || (product.businessNeeds ?? []).includes(key as BusinessNeed);
+}
+export function filterBusinessProducts(
+  products: Product[],
+  filters: {
+    need: string;
+    category: string;
+    verified: boolean;
+    query: string;
+  },
+) {
+  const verifiedShops = new Set(
+    products
+      .filter((p) => p.shopId && hasValidClaim(p, "verified"))
+      .map((p) => p.shopId),
+  );
+  const query = normalize(filters.query.trim());
+  return products.filter(
+    (p) =>
+      matchesNeed(p, filters.need) &&
+      (!filters.category || belongsToCategory(p, filters.category)) &&
+      (!filters.verified || Boolean(p.shopId && verifiedShops.has(p.shopId))) &&
+      normalize([p.name, p.shop, p.category].join(" ")).includes(query),
+  );
+}
+export const businessPageSize = 12;
+export function businessPage<T>(items: T[], requestedPage: number) {
+  const pages = Math.max(1, Math.ceil(items.length / businessPageSize));
+  const page = Number.isSafeInteger(requestedPage)
+    ? Math.min(pages, Math.max(1, requestedPage))
+    : 1;
+  const offset = (page - 1) * businessPageSize;
+  return {
+    items: items.slice(offset, offset + businessPageSize),
+    page,
+    pages,
+    from: items.length ? offset + 1 : 0,
+    to: Math.min(items.length, offset + businessPageSize),
+  };
 }
 
 export function businessProducts(products: Product[]) {

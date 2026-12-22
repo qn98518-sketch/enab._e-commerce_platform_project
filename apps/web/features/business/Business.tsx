@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   ArrowRight,
   ChevronRight,
+  ChevronLeft,
   ChevronDown,
   MessageCircle,
   ShieldCheck,
@@ -10,14 +11,27 @@ import {
   Handshake,
   PackageCheck,
 } from "lucide-react";
-import { normalize, remote, type Product } from "@/features/catalog/model";
-import { businessProducts, matchesNeed, needs } from "./businessCatalog";
+import { remote, type Product } from "@/features/catalog/model";
+import {
+  businessProducts,
+  matchesNeed,
+  needs,
+  filterBusinessProducts,
+  businessPage,
+} from "./businessCatalog";
+import {
+  marketplaceIndustries,
+  categoryNode,
+  marketplaceCategoryId,
+} from "@/features/catalog/categories";
 import BusinessGuide from "./BusinessGuide";
 import Quotes from "@/features/business/quotes/Quotes";
 import "./business.css";
-import {LabelBadge} from "@/features/verification/PublicVerification";
-import {hasValidClaim} from "@/features/catalog/shops";
-const verifiedSupplier=(items:Product[])=>new Set(items.map(p=>p.shopId)).size===1&&items.some(p=>hasValidClaim(p,"verified"));
+import { LabelBadge } from "@/features/verification/PublicVerification";
+import { hasValidClaim } from "@/features/catalog/shops";
+const verifiedSupplier = (items: Product[]) =>
+  new Set(items.map((p) => p.shopId)).size === 1 &&
+  items.some((p) => hasValidClaim(p, "verified"));
 
 type Props = {
   products: Product[];
@@ -99,7 +113,12 @@ function Suppliers({
                 unique(items.map((p) => p.category)).join(" · ")}
             </p>
             {verifiedSupplier(items) && (
-              <LabelBadge kind="verified" claim={items.flatMap(p=>p.verificationClaims??[]).find(c=>c.kind==='verified')}/>
+              <LabelBadge
+                kind="verified"
+                claim={items
+                  .flatMap((p) => p.verificationClaims ?? [])
+                  .find((c) => c.kind === "verified")}
+              />
             )}
             <p className="biz-capacity">Sản lượng và lịch giao cần xác nhận.</p>
             <div className="biz-supplier-actions">
@@ -127,79 +146,179 @@ function Discovery({
   products: Product[];
   suppliers: boolean;
 }) {
-  const q = params.get("q") || "";
-  const [need, setNeed] = useState(params.get("need") || ""),
-    [category, filter] = useState(params.get("category") || ""),
-    [verified, verify] = useState(false);
-  const verifiedShops = new Set(
-    products.filter((p) => hasValidClaim(p,"verified")).map((p) => p.shopId),
+  const [query, setQuery] = useState(params.get("q") || "");
+  const [need, setNeed] = useState(() =>
+    needs.some((n) => n.key === params.get("need")) ? params.get("need")! : "",
   );
-  const results = products.filter(
-    (p) =>
-      matchesNeed(p, need) &&
-      (!category || category === p.category) &&
-      (!verified || verifiedShops.has(p.shopId)) &&
-      normalize([p.name, p.shop, p.category].join(" ")).includes(
-        normalize(q.trim()),
-      ),
-  );
+  const [category, setCategory] = useState(() => {
+    const value = params.get("category") || "";
+    return categoryNode(value) ? value : marketplaceCategoryId(value);
+  });
+  const [verified, setVerified] = useState(false);
+  const [page, setPage] = useState(1);
+  const results = filterBusinessProducts(products, {
+    need,
+    category,
+    verified,
+    query,
+  });
   const names = unique(results.map((p) => p.shop));
+  const current = businessPage(results, page);
+  const clear = () => {
+    setNeed("");
+    setCategory("");
+    setVerified(false);
+    setQuery("");
+    setPage(1);
+    go(link(suppliers ? "suppliers" : "catalog"));
+  };
   return (
     <section className="biz-section">
       <h1>{suppliers ? "Nhà cung cấp" : "Sản phẩm cho doanh nghiệp"}</h1>
-      {!suppliers && <NeedPicker need={need} choose={setNeed} />}
+      {!suppliers && (
+        <>
+          <h2 className="biz-filter-title">Nhu cầu mua hàng</h2>
+          <NeedPicker
+            need={need}
+            choose={(value) => {
+              setNeed(value);
+              setPage(1);
+            }}
+          />
+        </>
+      )}
       <div className="biz-filters">
-        <select
-          aria-label="Ngành hàng"
-          value={category}
-          onChange={(e) => filter(e.target.value)}
-        >
-          <option value="">Tất cả ngành hàng</option>
-          {unique(products.map((p) => p.category)).map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
+        <label className="biz-industry">
+          Ngành hàng sản phẩm
+          <select
+            aria-label="Ngành hàng"
+            value={category}
+            onChange={(event) => {
+              setCategory(event.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">Tất cả ngành hàng</option>
+            {marketplaceIndustries.map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
         <label>
           <input
             type="checkbox"
             checked={verified}
-            onChange={(e) => verify(e.target.checked)}
+            onChange={(event) => {
+              setVerified(event.target.checked);
+              setPage(1);
+            }}
           />
           Gian hàng đã xác minh
         </label>
+        {(need || category || verified || query) && (
+          <button
+            type="button"
+            className="pt-button pt-outline biz-clear"
+            onClick={clear}
+          >
+            Xóa bộ lọc
+          </button>
+        )}
       </div>
-      <p role="status" className="biz-count">
-        {suppliers
-          ? names.length + " nhà cung cấp"
-          : results.length +
-            " sản phẩm · Giá và số lượng tối thiểu cần xác nhận"}
+      <p
+        role="status"
+        className="biz-count"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        <strong>
+          {suppliers
+            ? names.length + " nhà cung cấp"
+            : results.length + " sản phẩm"}
+        </strong>
+        {!suppliers && <span> · Giá và số lượng tối thiểu cần xác nhận</span>}
       </p>
       {!results.length ? (
-        <div className="pt-card pt-panel">
-          <h2>Chưa tìm thấy kết quả phù hợp</h2>
-          <p>Thử từ khóa khác hoặc chọn thêm ngành hàng.</p>
-          <button
-            className="pt-button pt-primary"
-            onClick={() => {
-              setNeed("");
-              filter("");
-              go(link(suppliers ? "suppliers" : "catalog"));
-              verify(false);
-            }}
-          >
+        <div className="pt-card pt-panel biz-no-results">
+          <PackageCheck size={36} aria-hidden="true" />
+          <h2>
+            {suppliers
+              ? "Không tìm thấy nhà cung cấp phù hợp"
+              : "Không tìm thấy sản phẩm phù hợp"}
+          </h2>
+          <p>
+            Thử nhu cầu mua hàng hoặc ngành hàng khác để khám phá thêm sản phẩm.
+          </p>
+          <button className="pt-button pt-primary" onClick={clear}>
             Xóa bộ lọc
           </button>
         </div>
       ) : suppliers ? (
         <Suppliers products={products} names={names} />
       ) : (
-        <Products items={results} />
+        <>
+          <Products items={current.items} />
+          <nav className="biz-pagination" aria-label="Phân trang sản phẩm">
+            <p>
+              Hiển thị {current.from}–{current.to} trên {results.length} sản
+              phẩm
+            </p>
+            {current.pages > 1 && (
+              <div>
+                <button
+                  type="button"
+                  aria-label="Trang trước"
+                  disabled={current.page === 1}
+                  onClick={() => setPage(current.page - 1)}
+                >
+                  <ChevronLeft size={20} />
+                </button>
+                {Array.from({ length: current.pages }, (_, index) => index + 1)
+                  .filter(
+                    (value) =>
+                      value === 1 ||
+                      value === current.pages ||
+                      Math.abs(value - current.page) <= 1,
+                  )
+                  .map((value, index, visible) => (
+                    <span key={value}>
+                      {index > 0 && visible[index - 1] !== value - 1 && (
+                        <span className="biz-page-gap" aria-hidden="true">
+                          …
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        aria-label={"Trang " + value}
+                        aria-current={
+                          value === current.page ? "page" : undefined
+                        }
+                        onClick={() => setPage(value)}
+                      >
+                        {value}
+                      </button>
+                    </span>
+                  ))}
+                <button
+                  type="button"
+                  aria-label="Trang sau"
+                  disabled={current.page === current.pages}
+                  onClick={() => setPage(current.page + 1)}
+                >
+                  <ChevronRight size={20} />
+                </button>
+              </div>
+            )}
+          </nav>
+        </>
       )}
     </section>
   );
 }
 function Profile({ items, name }: { items: Product[]; name: string }) {
-  const verified = items.some((p) => p.verified);
+  const verified = verifiedSupplier(items);
   return (
     <section className="biz-section">
       <a className="biz-link" href={link("suppliers")}>
@@ -213,7 +332,12 @@ function Profile({ items, name }: { items: Product[]; name: string }) {
             <div>
               <h1>{name}</h1>
               {verified && (
-                <LabelBadge kind="verified" claim={items.flatMap(p=>p.verificationClaims??[]).find(c=>c.kind==='verified')}/>
+                <LabelBadge
+                  kind="verified"
+                  claim={items
+                    .flatMap((p) => p.verificationClaims ?? [])
+                    .find((c) => c.kind === "verified")}
+                />
               )}
               <p>
                 {(!remote && Object.hasOwn(skills, name) && skills[name]) ||
@@ -423,7 +547,7 @@ function NeedPicker({
           key={n.key}
           type="button"
           aria-pressed={need === n.key}
-          onClick={() => choose(need === n.key ? "" : n.key)}
+          onClick={() => choose(n.key)}
         >
           {n.title}
         </button>
@@ -482,6 +606,7 @@ export default function Business(props: Props) {
             view,
             params.get("need"),
             params.get("category"),
+            params.get("q"),
           ])}
           go={props.go}
           params={params}

@@ -22,7 +22,11 @@ import {
   downloadWorkspaceAttachment,
   readWorkspaceBlob,
 } from "./api";
-import type { WorkspaceCapabilities } from "@enab/shared/workspace";
+import {
+  businessNeedOptions,
+  type BusinessNeed,
+  type WorkspaceCapabilities,
+} from "@enab/shared/workspace";
 import { currentAccount } from "@/lib/auth/session";
 import "./workspace.css";
 type WorkspaceRole = "seller" | "reviewer";
@@ -160,6 +164,7 @@ type Submission = {
     madeToOrderCapacity?: number;
     attributes?: Record<string, string>;
     originEvidenceIds?: string[];
+    businessNeeds?: BusinessNeed[];
     categoryRule?: {
       revision: number;
       origin_evidence_required: boolean;
@@ -169,6 +174,7 @@ type Submission = {
   decision_reason?: string;
 };
 type ProductData = {
+  businessNeeds?: BusinessNeed[];
   origin?: string;
   name: string;
   category: string;
@@ -1644,6 +1650,15 @@ export default function SellerManagement({
                   · Tồn kho: {item.snapshot.stock ?? "Chưa lưu"}
                 </p>
                 <p>{item.snapshot.description}</p>
+                <p>
+                  Nhu cầu B2B ·{" "}
+                  {businessNeedOptions
+                    .filter((need) =>
+                      item.snapshot.businessNeeds?.includes(need.key),
+                    )
+                    .map((need) => need.title)
+                    .join(", ") || "Chưa phân nhóm"}
+                </p>
                 {item.snapshot.origin && (
                   <p>Nguồn gốc · {item.snapshot.origin}</p>
                 )}
@@ -1996,6 +2011,41 @@ export default function SellerManagement({
                         ))}
                       </select>
                     </label>
+                    <fieldset className="ws-business-needs">
+                      <legend>Nhu cầu mua hàng B2B</legend>
+                      <p>
+                        Chọn các nhu cầu phù hợp. Một sản phẩm có thể thuộc
+                        nhiều nhóm; thông tin được công bố cùng phiên bản đã
+                        duyệt.
+                      </p>
+                      {businessNeedOptions.map((need) => (
+                        <label key={need.key}>
+                          <input
+                            type="checkbox"
+                            checked={(editor.data.businessNeeds ?? []).includes(
+                              need.key,
+                            )}
+                            onChange={(event) =>
+                              setEditor({
+                                ...editor,
+                                data: {
+                                  ...editor.data,
+                                  businessNeeds: event.target.checked
+                                    ? [
+                                        ...(editor.data.businessNeeds ?? []),
+                                        need.key,
+                                      ]
+                                    : (editor.data.businessNeeds ?? []).filter(
+                                        (key) => key !== need.key,
+                                      ),
+                                },
+                              })
+                            }
+                          />
+                          {need.title}
+                        </label>
+                      ))}
+                    </fieldset>
                     {categories
                       .find((rule) => rule.name === editor.data.category)
                       ?.attributes.map((field) => (
@@ -2271,6 +2321,15 @@ export default function SellerManagement({
                       ),
                     )}
                     <p>
+                      Nhu cầu B2B ·{" "}
+                      {businessNeedOptions
+                        .filter((need) =>
+                          editor.data.businessNeeds?.includes(need.key),
+                        )
+                        .map((need) => need.title)
+                        .join(", ") || "Chưa phân nhóm"}
+                    </p>
+                    <p>
                       Chứng từ riêng tư ·{" "}
                       {editor.data.originEvidenceIds?.length || 0}
                     </p>
@@ -2324,6 +2383,15 @@ export default function SellerManagement({
                       ),
                     )}
                     <p>Nguồn gốc · {editor.data.origin || "Chưa khai"}</p>
+                    <p>
+                      Nhu cầu B2B ·{" "}
+                      {businessNeedOptions
+                        .filter((need) =>
+                          editor.data.businessNeeds?.includes(need.key),
+                        )
+                        .map((need) => need.title)
+                        .join(", ") || "Chưa phân nhóm"}
+                    </p>
                     <p>
                       Chứng từ riêng tư ·{" "}
                       {originFiles

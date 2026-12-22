@@ -1,4 +1,10 @@
 import { z } from "zod";
+export {
+  businessNeedOptions,
+  businessNeedsSchema,
+  type BusinessNeed,
+} from "./business-contracts";
+import { businessNeedsSchema } from "./business-contracts";
 export const workspaceId = z.uuid();
 const text = (n: number) =>
   z
@@ -42,6 +48,7 @@ export const productFields = z
   .object({
     name: z.string().trim().max(200),
     category: z.string().trim().max(120),
+    businessNeeds: businessNeedsSchema.optional(),
     description: z.string().trim().max(10000),
     image: z.string().max(1000),
     alt: z.string().trim().max(500),

@@ -28,6 +28,7 @@ import { Heading, type Go } from "./PortalUI";
 import { InboxError, inboxRequest } from "./inbox-api";
 import { sellerToolsRequest } from "@/features/workspace/api";
 import { inboxCache } from "./inbox-cache";
+import { AvatarImage } from "@/features/account/AccountAvatar";
 import "./inbox.css";
 
 const replies = [
@@ -799,9 +800,11 @@ function CloudInbox({
                     aria-current={active === t.id ? "true" : undefined}
                     onClick={() => select(t.id)}
                   >
-                    <span className="pt-avatar pt-mint" aria-hidden="true">
-                      {t.name.charAt(0).toUpperCase()}
-                    </span>
+                    <AvatarImage
+                      src={t.avatarUrl}
+                      className="pt-avatar pt-mint pt-chat-avatar"
+                      fallback={t.name.charAt(0).toUpperCase()}
+                    />
                     <span className="pt-thread-copy">
                       <strong>{t.name}</strong>
                       <small>{t.lastBody ?? "Bắt đầu cuộc trò chuyện"}</small>
@@ -849,10 +852,14 @@ function CloudInbox({
                   >
                     <ArrowLeft size={20} />
                   </button>
-                  <span className="pt-avatar pt-mint" aria-hidden="true">
-                    {(chat ?? selectedThread)?.name.charAt(0).toUpperCase() ??
-                      ""}
-                  </span>
+                  <AvatarImage
+                    src={(chat ?? selectedThread)?.avatarUrl}
+                    className="pt-avatar pt-mint pt-chat-avatar"
+                    fallback={
+                      (chat ?? selectedThread)?.name.charAt(0).toUpperCase() ??
+                      ""
+                    }
+                  />
                   <div>
                     <h2>
                       {chat?.name ??

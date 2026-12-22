@@ -257,3 +257,28 @@
   display: grid;
   gap: 16px;
 }
+
+.lam-workspace .ws-business-needs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px 16px;
+  padding: 16px;
+  border: 1px solid #cbdedb;
+  border-radius: 12px;
+  min-width: 0;
+}
+.lam-workspace .ws-business-needs p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.lam-workspace .ws-business-needs label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+}
+.lam-workspace .ws-business-needs input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}

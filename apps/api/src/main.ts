@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { businessNeedsSchema } from "@enab/shared/workspace";
 import { workspaceControllers } from "./workspace";
 import {
   Controller,
@@ -55,6 +56,9 @@ async function main() {
     async products(@Query("made") made?: string) {
       const result = await db.execute(sql`
         SELECT c.*, g.name AS category_name,sh.description AS shop_bio,
+          (SELECT l.draft_data->'businessNeeds' FROM enab.listing l
+            WHERE l.product_id=c.product_id AND l.status='approved'
+            ORDER BY l.version DESC LIMIT 1) AS business_needs,
           coalesce((SELECT jsonb_agg(jsonb_build_object('id',v.id,'shopId',v.shop_id,'skuId',v.sku_id,'kind',v.kind,'summary',vc.public_summary,'validFrom',vc.valid_from,'validUntil',vc.valid_until)) FROM enab.visible_claim v JOIN enab.claim vc ON vc.id=v.id WHERE v.shop_id=c.shop_id AND (v.sku_id IS NULL OR v.sku_id=c.id)),'[]'::jsonb) AS claims,
           coalesce(r.rating, 0) AS rating, coalesce(s.sold, 0) AS sold
         FROM enab.catalog c JOIN enab.category g ON g.id=c.category_id
@@ -113,6 +117,8 @@ async function main() {
           alt: String(r.alt ?? r.title),
           shop: String(r.shop_name),
           category: String(r.category_name),
+          businessNeeds:
+            businessNeedsSchema.safeParse(r.business_needs).data ?? [],
           made: Boolean(r.made),
         };
       });

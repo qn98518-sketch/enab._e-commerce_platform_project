@@ -36,6 +36,7 @@ type Call = { sql: string; args: unknown[] };
 function fixture(
   options: {
     denied?: boolean;
+    peer?: Record<string, unknown>;
     existing?: typeof saved;
     notificationFails?: boolean;
     rate?: number;
@@ -60,7 +61,7 @@ function fixture(
       else if (sql.startsWith("SELECT id FROM enab.conversation"))
         rows = [{ id: roomId }];
       else if (sql.startsWith("SELECT c.id,c.shop_id"))
-        rows = options.denied ? [] : [thread];
+        rows = options.denied ? [] : [{ ...thread, ...options.peer }];
       else if (sql.includes("WHERE sender_id=$1 AND client_key=$2"))
         rows = options.existing ? [options.existing] : [];
       else if (sql.includes("count(*)::int AS n FROM enab.message"))
@@ -367,4 +368,50 @@ test("B07: messageInput rejects NUL/control characters while preserving newlines
     messageInput.safeParse({ clientKey: key, body: "Dòng 1\nDòng 2" }).success,
     true,
   );
+});
+
+test("conversation avatars expose only the canonical public URL, never raw identity fields", async () => {
+  const previous = process.env.SUPABASE_URL;
+  process.env.SUPABASE_URL = "https://abcdefghijklmnopqrst.supabase.co";
+  try {
+    const peer = {
+      peer_subject: process.env.SUPABASE_URL + "/auth/v1:" + key,
+      peer_avatar: key + "/avatar.webp",
+      peer_updated_at: "2026-01-01T00:00:00Z",
+    };
+    const f = fixture({ peer });
+    const listed = (await f.service.list(actor, {})).items[0];
+    assert.equal(
+      listed.avatarUrl,
+      process.env.SUPABASE_URL +
+        "/storage/v1/object/public/account-avatars/" +
+        key +
+        "/avatar.webp?v=1767225600000",
+    );
+    assert.equal(JSON.stringify(listed).includes("peer_subject"), false);
+    assert.equal(JSON.stringify(listed).includes("buyer_id"), false);
+    assert.equal(
+      f.calls.some((c) =>
+        c.sql.includes(
+          "peer.id=CASE WHEN c.buyer_id=$1 THEN s.owner_id ELSE c.buyer_id END",
+        ),
+      ),
+      true,
+    );
+    for (const patch of [
+      { peer_avatar: actor + "/avatar.webp" },
+      { peer_subject: "other-issuer:" + key },
+      { peer_avatar: null },
+      { peer_updated_at: "invalid" },
+    ]) {
+      assert.equal(
+        (await fixture({ peer: { ...peer, ...patch } }).service.list(actor, {}))
+          .items[0].avatarUrl,
+        null,
+      );
+    }
+  } finally {
+    if (previous === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = previous;
+  }
 });

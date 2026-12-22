@@ -13,8 +13,8 @@ Start in the folder for the feature you are changing. The URL structure is indep
 | [features/checkout](features/checkout) | Prototype checkout, server-clock voucher checks and fresh account/address/payment preflight |
 | [features/seller](features/seller) | Seller Hub shell, server-backed shop chooser, real-data overview, entry/access state and legacy workspace |
 | [features/workspace](features/workspace) | Selectively adapted vu-lam screens: seller registration/drafts/shop profile, support tickets, library, managed help/policies; uses real enab workspace API and scoped styles; Cuog selective seller-tools workflows add draft delegation, parcel evidence, manual finance, expenses, shop vouchers and review replies |
-| [features/business](features/business) | Business catalog and guide. Quotation requests and follow-up live in [quotes](features/business/quotes). |
-| [features/portals](features/portals) | Portal routing, shared portal UI, authenticated Supabase inbox/notifications via API, and extensions |
+| [features/business](features/business) | Business catalog with explicit multi-valued B2B needs, Marketplace industry + verified-shop filters, 12-item pagination and guide. Quotation requests and follow-up live in [quotes](features/business/quotes). |
+| [features/portals](features/portals) | Portal routing, shared portal UI, authenticated Supabase inbox/notifications via API (public peer avatars with initials fallback), and extensions |
 | [features/information](features/information) | Information and policy pages |
 | [lib/auth](lib/auth) | Supabase session lifecycle, expiry and recovery form state |
 | [lib/api-origin.mjs](lib/api-origin.mjs) | Validate HTTPS backend URLs or the exact same-origin /api/backend route |

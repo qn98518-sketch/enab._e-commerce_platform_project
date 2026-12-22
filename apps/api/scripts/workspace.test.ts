@@ -59,12 +59,20 @@ test("strict workspace contracts reject role/owner injection and invalid values"
     stock: 1,
     madeToOrderCapacity: 0,
   };
+  assert.deepEqual(
+    productFields.parse({ ...p, businessNeeds: ["gift", "event"] })
+      .businessNeeds,
+    ["gift", "event"],
+  );
+  assert.equal(productFields.parse(p).businessNeeds, undefined);
   for (const patch of [
     { price: 1.5 },
     { stock: -1 },
     { stock: 1.1 },
     { actorId: other },
     { originEvidenceIds: ["bad"] },
+    { businessNeeds: ["gift", "gift"] },
+    { businessNeeds: ["unknown"] },
   ])
     assert.equal(productFields.safeParse({ ...p, ...patch }).success, false);
 });
