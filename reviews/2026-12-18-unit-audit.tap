@@ -1,0 +1,93 @@
+✔ signup reports field errors for blank name, bad email, weak password and mismatch (64.7276ms)
+✔ login permits existing short passwords while signup and reset enforce the new minimum (0.9509ms)
+✔ recovery needs a valid email; reset cannot ask for a new password before code verification (0.7002ms)
+✔ checkout rechecks current account, address and supported payment before saving (1.3901ms)
+node:internal/modules/cjs/loader:1500
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module '@/lib/auth/session'
+Require stack:
+- C:\Users\Admin\OneDrive\Tài liệu\ChatGPT\enab\source\apps\web\features\verification\api.ts
+- C:\Users\Admin\OneDrive\Tài liệu\ChatGPT\enab\source\apps\web\features\verification\api.test.ts
+    at node:internal/modules/cjs/loader:1500:15
+    at nextResolveSimple (C:\Users\Admin\OneDrive\Tài liệu\ChatGPT\enab\source\node_modules\.pnpm\tsx@4.23.16\node_modules\tsx\dist\register-DMa41sX9.cjs:23:1046)
+    at C:\Users\Admin\OneDrive\Tài liệu\ChatGPT\enab\source\node_modules\.pnpm\tsx@4.23.16\node_modules\tsx\dist\register-DMa41sX9.cjs:22:4616
+    at C:\Users\Admin\OneDrive\Tài liệu\ChatGPT\enab\source\node_modules\.pnpm\tsx@4.23.16\node_modules\tsx\dist\register-DMa41sX9.cjs:22:2934
+    at resolveTsPaths (C:\Users\Admin\OneDrive\Tài liệu\ChatGPT\enab\source\node_modules\.pnpm\tsx@4.23.16\node_modules\tsx\dist\register-DMa41sX9.cjs:23:798)
+    at C:\Users\Admin\OneDrive\Tài liệu\ChatGPT\enab\source\node_modules\.pnpm\tsx@4.23.16\node_modules\tsx\dist\register-DMa41sX9.cjs:23:1287
+    at L._resolveFilename (file:///C:/Users/Admin/OneDrive/T%C3%A0i%20li%E1%BB%87u/ChatGPT/enab/source/node_modules/.pnpm/tsx@4.23.16/node_modules/tsx/dist/register-BhlKhLvV.mjs:2:19343)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1071:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1095:10)
+    at defaultResolve (node:internal/modules/cjs/loader:1146:20) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    'C:\\Users\\Admin\\OneDrive\\Tài liệu\\ChatGPT\\enab\\source\\apps\\web\\features\\verification\\api.ts',
+    'C:\\Users\\Admin\\OneDrive\\Tài liệu\\ChatGPT\\enab\\source\\apps\\web\\features\\verification\\api.test.ts'
+  ]
+}
+
+Node.js v24.16.0
+✖ ..\web\features\verification\api.test.ts (1573.7338ms)
+✔ recovery state survives reads and rejects another user, corrupt data and expiry (3.1708ms)
+✔ email links use the configured stable site instead of a protected ephemeral preview (1.4532ms)
+✔ invalid callback origins fail closed instead of silently redirecting elsewhere (0.6322ms)
+✔ obfuscated existing account cannot be reported as a new signup (2.2804ms)
+✔ a pending signup does not promise that the address is new or mail was delivered (0.424ms)
+✔ rate limits and mailer failures are visible, never treated as signup success or leaked provider data (0.3708ms)
+✔ a temporary API outage retains the same buyer's draft, while account switches and forbidden access clear it (85.9066ms)
+✔ shopping continuation preserves product, quantity and cart routes (2.0628ms)
+✔ shopping continuation rejects external and unrelated destinations (0.5464ms)
+✔ BFF rejects guest access to every inbox route before contacting upstream (119.401ms)
+✔ private routes require a bearer token before calling OIDC or the backend (93.353ms)
+✔ only configured origin and allowlisted routes receive server OIDC; browser cookies and spoofed headers are dropped (3.0467ms)
+✔ blocks arbitrary proxy paths, encoded traversal, unexpected methods and cross-site writes (6.4436ms)
+✔ redirects and Vercel HTML auth errors become retryable 503, not logout or leaked login links (3.5245ms)
+✔ fails closed for missing OIDC and unsafe upstream configuration (1.6195ms)
+✔ rejects oversized streamed JSON even without a declared content length (10.909ms)
+✔ preserves real backend 401 and evidence attachment headers without caching (1.493ms)
+✔ successful provider authentication must complete session check and business-account loading (4.6648ms)
+✔ unverified identity, expired/revoked session and locked account fail closed (5.9538ms)
+✔ missing session SQL and provider outages return controlled 503 (7.3243ms)
+✔ JWT subject cannot be switched independently of the verified provider user (1.5577ms)
+✔ malformed and local tokens are rejected without contacting Supabase or the database (4.6302ms)
+✔ message validation rejects forged identity, invalid context, blank/oversized body and read cursors (7.2125ms)
+✔ an inaccessible conversation cannot be read, acknowledged or sent to (3.7256ms)
+✔ retry of the same send returns the committed message without another notification (0.6744ms)
+✔ an idempotency key cannot be repurposed for different content or another conversation (0.9792ms)
+✔ message and notifications are one transaction; notification failure rolls back send (0.6794ms)
+✔ per-account send rate limit is enforced before any insert (0.9719ms)
+✔ missing messaging migration fails with safe retryable 503 (0.7502ms)
+✔ plain legacy notification text stays readable; arbitrary links are never accepted (0.8311ms)
+✔ notification preferences retain the old four pairs and support in-app message opt-out (4.6447ms)
+✔ HTTP validation and permission errors retain their status and field errors (2.9806ms)
+✔ database DNS, connection and pool failures return safe retryable 503 (0.6977ms)
+✔ unexpected failures never expose SQL, parameters or credentials (0.2814ms)
+✔ startup fails closed when Auth database functions are missing or inaccessible (5.0502ms)
+✔ business readiness rejects missing account/verification extensions after Auth is ready (0.535ms)
+✔ sample groups expose only own public products and never create claims (13.2838ms)
+✔ non-sample shops and malformed or unofficial kinds fail closed (1.457ms)
+✔ session ID must belong to the already verified user (5.6563ms)
+✔ fixed seven-day deadline rejects exactly at expiry and ignores token refresh time (5.4709ms)
+✔ startup diagnostics identify missing configuration without printing any values (1.5707ms)
+✔ unknown errors and malformed diagnostic codes stay redacted (0.3835ms)
+✔ database always targets the Auth project with verified TLS (5.4114ms)
+✔ all local/private/unrelated hosts are rejected before constructing a pool (2.7504ms)
+✔ promise and callback acquisition retry a temporary DNS failure before any SQL executes (3.5905ms)
+✔ connection retry is bounded and never retries authentication/certificate failures (1.5561ms)
+✔ claims require exact made-SKU scope, evidence, policy and strict fields (9.6546ms)
+✔ reports, assignments and account inputs reject forged or incomplete payloads (11.9994ms)
+ℹ tests 53
+ℹ suites 0
+ℹ pass 52
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5364.8656
+
+✖ failing tests:
+
+test at ..\web\features\verification\api.test.ts:1:1
+✖ ..\web\features\verification\api.test.ts (1573.7338ms)
+  'test failed'

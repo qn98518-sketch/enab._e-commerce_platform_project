@@ -26,8 +26,15 @@ export function accountReturnTo(value: string | null): string | null {
     if (u.pathname === "/seller") {
       const section = q.get("section");
       if (
-        !section ||
-        !["helper", "finance", "orders", "products", "shop"].includes(section)
+        section !== null &&
+        ![
+          "overview",
+          "helper",
+          "finance",
+          "orders",
+          "products",
+          "shop",
+        ].includes(section)
       )
         return null;
       allowed = ["section", "shopId"];

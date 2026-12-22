@@ -1192,6 +1192,7 @@ export default function Marketplace({
                 <BuyerPurchases
                   params={params}
                   view={params.get("view") ?? "orders"}
+                  onFiltersChange={replaceFilters}
                 />
               ) : remote || path === "/shared" || params.has("shared") ? (
                 <CloudCheckout

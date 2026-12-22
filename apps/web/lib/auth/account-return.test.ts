@@ -4,6 +4,10 @@ import { accountReturnTo } from "./account-return";
 const id = "00000000-0000-4000-8000-000000000001";
 test("resumes only known private workspaces and preserves the exact helper invitation", () => {
   for (const path of [
+    "/seller",
+    "/seller?section=overview",
+    "/seller?shopId=" + id,
+    "/seller?section=overview&shopId=" + id,
     "/seller?section=helper&incoming=1&invite=" + id,
     "/seller?section=finance",
     "/admin?section=finance",
@@ -23,6 +27,11 @@ test("rejects external, ambiguous, unknown and forged workspace return paths", (
     "/seller?section=helper&incoming=1&invite=wrong",
     "/seller?section=helper&invite=" + id,
     "/seller?section=finance&next=//evil.test",
+    "/seller?next=//evil.test",
+    "/seller?section=",
+    "/seller?section=admin",
+    "/seller?shopId=wrong",
+    "/seller?shopId=" + id + "&shopId=" + id,
     "/seller?section=finance&section=helper",
     "/admin?section=roles",
     "/seller?section=helper#outside",

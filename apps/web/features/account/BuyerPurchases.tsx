@@ -42,6 +42,68 @@ const names: Record<string, string> = {
   return: "Trả hàng",
   exchange: "Đổi hàng",
 };
+export function BuyerOrderFilters({
+  query,
+  status,
+  onQueryChange,
+  onStatusChange,
+  onApply,
+}: {
+  query: string;
+  status: string;
+  onQueryChange: (value: string) => void;
+  onStatusChange: (value: string) => void;
+  onApply: (filters: { q: string; status: string }) => void;
+}) {
+  return (
+    <form
+      className="bp-filters"
+      aria-label="Lọc đơn mua"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onApply({ q: query, status });
+      }}
+    >
+      <label>
+        Mã đơn
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => onQueryChange(event.target.value)}
+          maxLength={80}
+          placeholder="EN-18, nhấn Enter"
+        />
+      </label>
+      <label>
+        Trạng thái
+        <select
+          value={status}
+          onChange={(event) => {
+            const next = event.target.value;
+            onStatusChange(next);
+            onApply({ q: query, status: next });
+          }}
+        >
+          {[
+            "all",
+            "pending",
+            "confirmed",
+            "processing",
+            "shipping",
+            "delivered",
+            "completed",
+            "cancelled",
+            "failed_delivery",
+          ].map((value) => (
+            <option key={value} value={value}>
+              {value === "all" ? "Tất cả" : names[value]}
+            </option>
+          ))}
+        </select>
+      </label>
+    </form>
+  );
+}
 const date = (v: string | null) =>
   v ? new Date(v).toLocaleString("vi-VN") : "Chưa có";
 const orderUrl = (id: string, view = "detail", item?: string) =>
@@ -128,10 +190,12 @@ export default function BuyerPurchases({
   params,
   view = "orders",
   embedded = false,
+  onFiltersChange,
 }: {
   params: URLSearchParams;
   view?: string;
   embedded?: boolean;
+  onFiltersChange?: (url: string) => void;
 }) {
   const mode =
     (
@@ -474,49 +538,17 @@ export default function BuyerPurchases({
         <>
           {mode === "orders" && page && (
             <>
-              <form
-                className="bp-filters"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  location.assign(
-                    "/orders?" + new URLSearchParams({ q, status }),
-                  );
+              <BuyerOrderFilters
+                query={q}
+                status={status}
+                onQueryChange={setQ}
+                onStatusChange={setStatus}
+                onApply={(filters) => {
+                  const url = "/orders?" + new URLSearchParams(filters);
+                  if (onFiltersChange) onFiltersChange(url);
+                  else location.assign(url);
                 }}
-              >
-                <label>
-                  Mã đơn
-                  <input
-                    value={q}
-                    onChange={(e) => setQ(e.target.value)}
-                    maxLength={80}
-                    placeholder="Ví dụ EN-18"
-                  />
-                </label>
-                <label>
-                  Trạng thái
-                  <select
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value)}
-                  >
-                    {[
-                      "all",
-                      "pending",
-                      "confirmed",
-                      "processing",
-                      "shipping",
-                      "delivered",
-                      "completed",
-                      "cancelled",
-                      "failed_delivery",
-                    ].map((s) => (
-                      <option key={s} value={s}>
-                        {s === "all" ? "Tất cả" : names[s]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button className="ck-button">Tìm đơn</button>
-              </form>
+              />
               <p role="status">{page.total} đơn phù hợp</p>
               {page.items.map((o) => (
                 <OrderLink key={o.id} order={o} />
@@ -641,7 +673,19 @@ export default function BuyerPurchases({
                   {detail.order.recipient.address},{" "}
                   {detail.order.recipient.city}
                 </p>
-                {!!detail.order.policies?.length&&<details><summary>Chính sách tại lúc đặt đơn</summary>{detail.order.policies.map(p=><article key={p.id}><h3>{p.title} · v{p.version}</h3><p style={{whiteSpace:"pre-wrap"}}>{p.body}</p></article>)}</details>}
+                {!!detail.order.policies?.length && (
+                  <details>
+                    <summary>Chính sách tại lúc đặt đơn</summary>
+                    {detail.order.policies.map((p) => (
+                      <article key={p.id}>
+                        <h3>
+                          {p.title} · v{p.version}
+                        </h3>
+                        <p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
+                      </article>
+                    ))}
+                  </details>
+                )}
                 {detail.order.invoice && (
                   <p>
                     Hóa đơn: {detail.order.invoice.name} ·{" "}

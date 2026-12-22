@@ -163,7 +163,10 @@ function Discovery({
     query,
   });
   const names = unique(results.map((p) => p.shop));
-  const current = businessPage(results, page);
+  const productPage = businessPage(results, page);
+  const supplierPage = businessPage(names, page);
+  const current = suppliers ? supplierPage : productPage;
+  const total = suppliers ? names.length : results.length;
   const clear = () => {
     setNeed("");
     setCategory("");
@@ -255,15 +258,22 @@ function Discovery({
             Xóa bộ lọc
           </button>
         </div>
-      ) : suppliers ? (
-        <Suppliers products={products} names={names} />
       ) : (
         <>
-          <Products items={current.items} />
-          <nav className="biz-pagination" aria-label="Phân trang sản phẩm">
+          {suppliers ? (
+            <Suppliers products={products} names={supplierPage.items} />
+          ) : (
+            <Products items={productPage.items} />
+          )}
+          <nav
+            className="biz-pagination"
+            aria-label={
+              suppliers ? "Phân trang nhà cung cấp" : "Phân trang sản phẩm"
+            }
+          >
             <p>
-              Hiển thị {current.from}–{current.to} trên {results.length} sản
-              phẩm
+              Hiển thị {current.from}–{current.to} trên {total}{" "}
+              {suppliers ? "nhà cung cấp" : "sản phẩm"}
             </p>
             {current.pages > 1 && (
               <div>

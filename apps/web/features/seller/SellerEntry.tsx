@@ -4,6 +4,7 @@ import type { Product } from "@/features/catalog/model";
 import {
   currentAccount,
   sessionChanged,
+  syncAccount,
   type Account,
 } from "@/lib/auth/session";
 import type { WorkspaceCapabilities } from "@enab/shared/workspace";
@@ -13,6 +14,53 @@ import { workspaceRequest } from "@/features/workspace/api";
 import SellerHub from "./SellerHub";
 import { sellerSection, sellerShop } from "./sellerHubModel";
 import styles from "./seller-hub.module.css";
+import { accountReturnTo } from "@/lib/auth/account-return";
+
+// Resolve a restored session before deciding to send a visitor to sign-in.
+// Cached/current users keep the existing scoped capability checks in SellerEntry.
+function SellerSignIn({ destination }: { destination: string }) {
+  const [error, setError] = useState("");
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setError("");
+    void syncAccount()
+      .then((account) => {
+        if (!live || account) return;
+        window.location.replace(
+          "/account?" +
+            new URLSearchParams({
+              view: "signin",
+              reason: "workspace",
+              next: destination,
+            }),
+        );
+      })
+      .catch((e) => {
+        if (live)
+          setError(
+            e instanceof Error ? e.message : "Chưa thể kiểm tra tài khoản.",
+          );
+      });
+    return () => {
+      live = false;
+    };
+  }, [destination, attempt]);
+  return error ? (
+    <section className={styles.gateCard} role="alert">
+      <h1>Chưa thể kiểm tra đăng nhập</h1>
+      <p>{error}</p>
+      <button
+        className={styles.primary}
+        onClick={() => retry((value) => value + 1)}
+      >
+        Thử lại
+      </button>
+    </section>
+  ) : (
+    <p role="status">Đang kiểm tra tài khoản…</p>
+  );
+}
 
 type Capabilities = WorkspaceCapabilities & { payoutConfigured: boolean };
 export default function SellerEntry({
@@ -97,22 +145,13 @@ export default function SellerEntry({
     return gate(<p role="status">Đang kiểm tra tài khoản…</p>);
   if (!user)
     return gate(
-      <section className={styles.gateCard}>
-        <h1>Quản lý gian hàng trên enab.</h1>
-        <p>Đăng nhập để tiếp tục công việc của bạn tại Seller Hub.</p>
-        <a
-          className={styles.primary}
-          href={
-            "/account?view=signin&next=" +
-            encodeURIComponent(
-              "/seller" + (params.size ? "?" + params.toString() : ""),
-            )
-          }
-        >
-          Đăng nhập
-        </a>
-        <a href="/account?view=register">Đăng ký tài khoản</a>
-      </section>,
+      <SellerSignIn
+        destination={
+          accountReturnTo(
+            "/seller" + (params.size ? "?" + params.toString() : ""),
+          ) ?? "/seller"
+        }
+      />,
     );
   if (error)
     return gate(
