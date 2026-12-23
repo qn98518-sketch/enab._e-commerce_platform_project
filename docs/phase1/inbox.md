@@ -1,5 +1,7 @@
 > **Cập nhật20/12/2026:** Production5c đã có Seller/COD thủ công và outbox in-app cho event mới. Xem manual-fulfilment.md và báo cáo release20/12; các dòng “chưa nối Seller/outbox” bên dưới là trạng thái lịch sử. Source mới đã UAT đọc bằng hai account thật; tài chính manual kiểm rollback, không commit tiền mẫu.
 
+**Cập nhật hiện hành 22/12/2026:** inbox API/Supabase thật tiếp tục dùng; list/header chat có peer avatar từ bf9c070, hiện nằm trong release c252e9b. Không khôi phục hội thoại dummy/local. Xem [snapshot](../handover/CURRENT_STATE.md) và [receipt](../handover/releases/2026-12-22-bf9c070/verification.md).
+
 # Tin nhắn và thông báo lưu Supabase
 
 Phạm vi: hai màn `/messages` và `/messages?tab=notifications`. Không còn dùng `chatInitial`, `notices`, `enab-inbox-v1` hoặc localStorage để lưu nội dung/trạng thái đọc. Không import các hội thoại cũ trên thiết bị vì chúng là dữ liệu giả.

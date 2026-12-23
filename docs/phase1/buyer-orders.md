@@ -1,5 +1,7 @@
 # BUY-08 / DH01 — Đơn mua, hậu mãi và đánh giá
 
+**Cập nhật hiện hành 22/12/2026:** c252e9b đã phát hành bộ lọc đơn mua không nút Tìm đơn: chọn status tự áp dụng, giữ mã, Enter tìm mã, offset về0. Production session thật đã kiểm lọc/search/reload/clear. Xem [receipt](../handover/releases/2026-12-22-c252e9b/verification.md); các giới hạn UAT cũ bên dưới cần đọc theo ngày.
+
 ## Trạng thái phát hành
 
 **Đã commit/push và deploy Production:** mã ứng dụng `9150f71c62f736f2784350787d3224f79663f4ed`, deployment `dpl_7Bh2yPBSysMANRDK9aArjWrA2SKZ` READY (arn1), https://enab-e-commerce-platform.vercel.app/orders. Cả2alias đã đối chiếu đúng deployment. Branch `codex/test-merge-minh-quan`. Snapshot425file SHA256 `93f24f340395ffcfa374279dad8055238bfa1eee324eccdaf3321f750b6448ae`; mã nguồn lấy từ Git đã push, không env/protection thay đổi.

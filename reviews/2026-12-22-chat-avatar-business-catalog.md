@@ -1,5 +1,7 @@
 # Chat avatar + Business catalog — 22/12/2026
 
+**Update bàn giao:** phần avatar/catalog đã phát hành bf9c070; app hiện hành c252e9b bổ sung suppliers paging và các sửa khác. [Snapshot](../docs/handover/CURRENT_STATE.md), [receipt avatar/catalog](../docs/handover/releases/2026-12-22-bf9c070/verification.md). Giữ đúng giới hạn ảnh peer Production ở receipt; nội dung local/chưa deploy dưới đây là lịch sử.
+
 > Phát hành theo yêu cầu tiếp theo: commit chứa cập nhật này được dùng để push branch test và deploy Production. Trạng thái phát hành thực tế được ghi tại `C:/Users/Admin/Downloads/enab/tools/chat-avatar-business/release/verification.md`; các ghi chú local/chưa phát hành bên dưới mô tả lượt phát triển trước đó.
 
 Base: `1e716018f33b01f8e931bc2612571a917b24a705`, branch `codex/test-merge-minh-quan`. Đây là bản sửa local, chưa commit/push/deploy trong tác vụ này. Production vẫn là release Seller Hub trước đó.

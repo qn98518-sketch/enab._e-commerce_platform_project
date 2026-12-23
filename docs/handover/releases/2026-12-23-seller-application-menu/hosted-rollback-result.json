@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "checks": 47,
+  "evidence": "Observed pnpm --filter @enab/api test:seller-registration:cloud output",
+  "writes": "outer_transaction_rollback",
+  "recordsAfter": 6,
+  "uniqueCodesAfter": 6,
+  "counterAfter": {
+    "period": "202612",
+    "last_value": 6
+  },
+  "unchangedHistoryAndTimestamps": true
+}

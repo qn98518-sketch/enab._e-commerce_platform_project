@@ -1,0 +1,154 @@
+{
+  "deployment": "dpl_JAHyx9oLwwSLypNF5cT9dtfwm26M",
+  "commit": "c252e9b176746b5edd651a893ab86836e9b470a5",
+  "origin": "https://enab-e-commerce-platform.vercel.app",
+  "at": "2026-12-22T07:57:26.181Z",
+  "checks": [
+    {
+      "name": "supplier directory",
+      "path": "/business?view=suppliers",
+      "status": 200,
+      "expected": 200,
+      "pass": true,
+      "cache": "private, no-cache, no-store, max-age=0, must-revalidate",
+      "nosniff": "nosniff"
+    },
+    {
+      "name": "buyer orders shell",
+      "path": "/orders",
+      "status": 200,
+      "expected": 200,
+      "pass": true,
+      "cache": "private, no-cache, no-store, max-age=0, must-revalidate",
+      "nosniff": "nosniff"
+    },
+    {
+      "name": "guest buyer order filter",
+      "path": "/api/backend/commerce/buyer/orders?status=shipping",
+      "status": 401,
+      "expected": 401,
+      "pass": true,
+      "cache": "no-store",
+      "nosniff": "nosniff"
+    },
+    {
+      "name": "health",
+      "path": "/api/backend/health",
+      "status": 200,
+      "expected": 200,
+      "pass": true,
+      "cache": "no-store",
+      "nosniff": "nosniff"
+    },
+    {
+      "name": "home",
+      "path": "/",
+      "status": 200,
+      "expected": 200,
+      "pass": true,
+      "cache": "private, no-cache, no-store, max-age=0, must-revalidate",
+      "nosniff": "nosniff"
+    },
+    {
+      "name": "Business catalog",
+      "path": "/business?view=catalog",
+      "status": 200,
+      "expected": 200,
+      "pass": true,
+      "cache": "private, no-cache, no-store, max-age=0, must-revalidate",
+      "nosniff": "nosniff"
+    },
+    {
+      "name": "messages shell",
+      "path": "/messages",
+      "status": 200,
+      "expected": 200,
+      "pass": true,
+      "cache": "private, no-cache, no-store, max-age=0, must-revalidate",
+      "nosniff": "nosniff"
+    },
+    {
+      "name": "sign-in",
+      "path": "/account?view=signin",
+      "status": 200,
+      "expected": 200,
+      "pass": true,
+      "cache": "private, no-cache, no-store, max-age=0, must-revalidate",
+      "nosniff": "nosniff"
+    },
+    {
+      "name": "seller shell",
+      "path": "/seller",
+      "status": 200,
+      "expected": 200,
+      "pass": true,
+      "cache": "private, no-cache, no-store, max-age=0, must-revalidate",
+      "nosniff": "nosniff"
+    },
+    {
+      "name": "catalog businessNeeds",
+      "path": "/api/backend/products",
+      "status": 200,
+      "expected": 200,
+      "pass": true,
+      "products": 6,
+      "cache": "no-store",
+      "nosniff": "nosniff"
+    },
+    {
+      "name": "guest inbox",
+      "path": "/api/backend/inbox/conversations",
+      "status": 401,
+      "expected": 401,
+      "pass": true,
+      "cache": "no-store",
+      "nosniff": "nosniff"
+    },
+    {
+      "name": "guest notices",
+      "path": "/api/backend/inbox/notifications",
+      "status": 401,
+      "expected": 401,
+      "pass": true,
+      "cache": "no-store",
+      "nosniff": "nosniff"
+    },
+    {
+      "name": "guest workspace",
+      "path": "/api/backend/workspace/capabilities",
+      "status": 401,
+      "expected": 401,
+      "pass": true,
+      "cache": "no-store",
+      "nosniff": "nosniff"
+    },
+    {
+      "name": "invalid bearer inbox",
+      "path": "/api/backend/inbox/conversations",
+      "status": 401,
+      "expected": 401,
+      "pass": true,
+      "cache": "no-store",
+      "nosniff": "nosniff"
+    },
+    {
+      "name": "cross-origin inbox write",
+      "path": "/api/backend/inbox/conversations",
+      "status": 403,
+      "expected": 403,
+      "pass": true,
+      "cache": "no-store",
+      "nosniff": "nosniff"
+    },
+    {
+      "name": "same-origin invalid bearer write",
+      "path": "/api/backend/inbox/conversations",
+      "status": 401,
+      "expected": 401,
+      "pass": true,
+      "cache": "no-store",
+      "nosniff": "nosniff"
+    }
+  ],
+  "passed": true
+}

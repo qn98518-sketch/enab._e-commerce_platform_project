@@ -1,5 +1,7 @@
 # Seller Hub entry sign-in — 22/12/2026 (local)
 
+**Update bàn giao:** đã phát hành c252e9b; Production logged-in homepage→Seller Hub đã kiểm. Guest signin/next/Back đã kiểm local; chưa nhập mật khẩu mới hoặc đăng xuất Production để kiểm guest trong release. [Receipt](../docs/handover/releases/2026-12-22-c252e9b/verification.md). Các note chưa deploy dưới đây là lịch sử.
+
 > Phát hành toàn bộ thay đổi theo yêu cầu mới: commit chứa bản sửa phân trang Nhà cung cấp, tự lọc đơn mua và đăng nhập Seller Hub được push branch test và dùng để deploy Production. Trạng thái thực tế ghi tại `C:/Users/Admin/Downloads/enab/tools/business-suppliers-buyer-seller/release/verification.md`. Các dòng local/chưa commit/deploy bên dưới là lịch sử kiểm thử trước phát hành.
 
 Yêu cầu: click Kênh người bán ở homepage mở màn đăng nhập cho khách chưa đăng nhập.

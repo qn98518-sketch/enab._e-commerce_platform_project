@@ -1,0 +1,23 @@
+{
+  "status": "passed",
+  "checks": [
+    "Guest sees eligibility, checklist and policies before login; validated return; no automatic write",
+    "Existing seller entry still requires sign-in",
+    "Account prefill; partial draft allowed; incomplete contact blocks continuation",
+    "Draft reload restores saved step, subject and business answers without creating duplicate",
+    "Conditional sales channels persist; network error retains input and same draft",
+    "Concurrent revision conflict preserves input with explicit reload action",
+    "A has only applicable evidence; review/submit once; pending goes to tracking",
+    "Pending owner subject is blocked before write; a genuinely different subject stays available",
+    "B and C have distinct fields; changing subject edits same draft and removes irrelevant private answers",
+    "390px/320px layouts and 200% text have no horizontal overflow",
+    "No questionnaire DOB persisted in browser storage",
+    "Needs-info resumes stored private fields and reviewer reason",
+    "Approved CTA points to its exact shop",
+    "Create response that resumes existing subject opens canonical draft",
+    "Application list shows stable business code, subject and timestamps without UUID or revision",
+    "Six application statuses have distinct readable badges; list metadata passes targeted axe and mobile layout"
+  ],
+  "errors": [],
+  "unexpected": []
+}

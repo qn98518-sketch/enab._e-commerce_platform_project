@@ -1,5 +1,7 @@
 # Ảnh đại diện tài khoản
 
+**Trạng thái hiện hành 22/12/2026:** storage/avatar account tiếp tục theo migration đã applied; avatar chat đã phát hành bf9c070 và đang nằm trong application release c252e9b. Không chạy lại migration. Xem [snapshot](../handover/CURRENT_STATE.md) và [receipt chat](../handover/releases/2026-12-22-bf9c070/verification.md). Các trạng thái local/chưa push/deployment bên dưới là lịch sử từng lượt.
+
 > **Đồng bộ Git sau phát hành:** Theo yêu cầu người dùng, commit chứa cập nhật này lưu mã avatar đang chạy trên Production `dpl_C4F8Mx47DBD5LuSzokBJVgbuTGWG` vào branch `codex/test-merge-minh-quan`. Đã đối chiếu toàn bộ 394 file với snapshot phát hành và Git index, chỉ cho phép chuẩn hóa xuống dòng của Git. Không sửa mã ứng dụng, chạy lại migration hoặc deploy lại khi đồng bộ. Manifest giữ nguyên base8a379f8/dirty của thời điểm deploy; các ghi chú “chưa commit/push” phía dưới là lịch sử trước bước đồng bộ này.
 
 ## Trạng thái

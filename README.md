@@ -1,52 +1,64 @@
 # enab. Marketplace và Seller Hub — Giai đoạn 1
 
-Next.js/React, NestJS, PostgreSQL schema `enab` 2.1 và Supabase Auth. Branch test chỉ kết nối database Supabase cùng project Auth. Hướng dẫn cấu trúc: [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md), [web](apps/web/README.md).
+**Tiếp nhận agent:** [START_HERE](docs/handover/START_HERE.md) → [CURRENT_STATE](docs/handover/CURRENT_STATE.md) → [MIGRATION](docs/handover/MIGRATION.md). Branch `codex/test-merge-minh-quan`; Production https://enab-e-commerce-platform.vercel.app. Application commit/deployment và giới hạn kiểm thử nằm trong receipt mới nhất.
 
-## Cấu hình và chạy
+## Kiến trúc và cấu trúc
 
-Dùng Node.js 24 và pnpm. Điền file môi trường ignored theo ví dụ, không commit credentials:
+Next.js16.5.1/React19, NestJS11, PostgreSQL schema enab2.1 trên Supabase, Supabase Auth/Storage. Browser gọi Next BFF `/api/backend`; Vercel Services binding/OIDC nối private Nest API. API dùng role enab_app với TLS xác minh. Không có fallback DB local.
 
-- `apps/api/.env`: Supabase URL, publishable key, DATABASE_URL của runtime role riêng cùng project và CA nếu cần. Lấy Direct/Session pooler từ Connect; TLS kiểm tra chứng chỉ luôn bật. Không dùng postgres/schema owner cho runtime.
-- `apps/web/.env.local`: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_API_BASE. API cần URL tuyệt đối, HTTPS khi triển khai; HTTP chỉ cho loopback chạy ứng dụng trên máy.
-- Không đặt mật khẩu DB/service_role trong NEXT_PUBLIC. Không đặt localhost làm API production. Đổi NEXT_PUBLIC cần build lại web.
+[Cấu trúc dự án](PROJECT_STRUCTURE.md), [web guide](apps/web/README.md), [quy tắc giao diện](BIS-Frontend-Rules.md), [bản đồ admin](docs/phase1/admin-operations.md).
+
+## Chạy local
+
+Node24 (đã đọc24.16.0), pnpm12.25.1. Env điền trực tiếp vào file ignored theo ví dụ, không commit hoặc ghi giá trị credentials vào tài liệu:
+
+- `apps/api/.env`: SUPABASE_URL/SUPABASE_PUBLISHABLE_KEY, DATABASE_URL của runtime role cùng project Auth, DATABASE_CA khi cần và WEB_ORIGIN.
+- `apps/web/.env.local`: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_API_BASE. Browser API dùng `/api/backend` khi qua BFF; xem file ví dụ/cấu hình trước khi thay.
+- BFF local có thể dùng API_UPSTREAM_URL=http://127.0.0.1:4000. Production dùng API_SERVICE_URL từ private service binding, không gán lại host API test cũ.
+- Không đặt DB password/service-role hoặc khóa mã hóa vào NEXT_PUBLIC. NEXT_PUBLIC thay đổi cần build lại.
 
 ```powershell
 pnpm install --frozen-lockfile
-pnpm db:check
 pnpm dev:api
-# Terminal khác
+# Terminal khác, trong cùng source repo
 pnpm dev
 ```
 
-Backend mặc định 4000, web 3000. Worktree test hiện dùng API 4100/web 3300 để tách checkout gốc. API kiểm tra schema 2.1, hàm liên kết Auth, phiên và cột nghiệp vụ khi khởi động/tại `/health`; thiếu extension thì không báo khỏe.
+Mặc định API4000/web3000. Chỉ chạy app trên localhost; database vẫn hosted Supabase project `qkafgpdhtqqwduoyojcx`. Connector từ chối DB local/private host, sai project, query override và tắt TLS. Các cổng3300/4100 trong báo cáo cũ chỉ là lịch sử QA tách phiên.
 
-URL DB local, private IP, sai project, query override host/user/database hoặc tắt TLS bị từ chối trước khi tạo pool; không có fallback database local. Hai connector legacy cũng bị chặn. Xem [Auth setup](apps/web/features/account/AUTH_SETUP.md), [Supabase](enab_GD1_v2.1/SUPABASE_CONNECTION.md), [báo cáo rà soát](reviews/2026-12-18-supabase-only-audit.md).
+## Các luồng đã nối thật
 
-## Database
+- Tài khoản Supabase, phiên tối đa168giờ, hồ sơ/avatar/địa chỉ/preferences và dữ liệu chính chủ.
+- Catalog, claim theo chủ thể/SKU, consent, bằng chứng riêng và xét duyệt theo nhiệm vụ/quyền.
+- Giỏ/checkout COD nhiều shop, ENAB10 theo server, snapshot giá/tồn/voucher, idempotency và giữ tồn.
+- Giỏ chia sẻ; inbox/thông báo qua API/Supabase; avatar trong danh sách/header chat.
+- Đơn mua, tracking, hủy/hậu mãi/đánh giá; hạn đổi trả7/khiếu nại7/đánh giá30ngày.
+- Seller Hub/đăng ký bán/nháp/gian hàng, ủy quyền nháp, vận hành/chứng từ giao hàng-COD và tài chính thủ công theo quyền, reviewer độc lập.
+- Business catalog: nhu cầu đa nhóm độc lập ngành hàng, AND verified filters, sản phẩm12/trang4×3; nhà cung cấp12/trang3×4.
+- Các màn support/content/policy/review/finance/fulfilment quản trị thật riêng lẻ; `/admin` gốc chưa là dashboard tổng hợp.
 
-SQL hiện hành trong `enab_GD1_v2.1`: schema/runtime, Auth, giới hạn phiên, account_features.sql, verification_features.sql, verification_assignment.sql. Chỉ chạy migration đã rà soát, bằng quyền quản trị tách riêng; không chạy lại install trên dữ liệu đang dùng. Ứng dụng không tự migrate/seed cloud.
+Đừng hiểu danh sách này là fullSRS đã nghiệm thu. **RFQ/báo giá** ở `features/business/quotes` vẫn demoStore/enab-rfqs-v1; không coi nó là giao dịch Supabase. Online payment/payout tự động, tích hợp đối tác, nội dung chính sách chính thức và các phạm vi khác cần đọc docs riêng; không tạo kết quả thành công giả. 6 SKU public hiện chưa được gắn businessNeeds, nên nhóm B2B riêng có thể trống.
 
-Gói database/phase1 và module backend legacy giữ để đối chiếu bàn giao, không phải database thứ hai cần cài. Entrypoint local, compose, bootstrap và fixture/integration tests kết nối local đã chuyển thành văn bản trong [archive](archive/local-database/README.md). Các lệnh legacy/seed/access local đã bỏ. db:test/test:db chỉ còn alias readiness chỉ đọc trên Supabase, không tạo dữ liệu mẫu.
+## Database và migrations
 
-## Phạm vi đã nối backend
+Nền trong enab_GD1_v2.1, migration bổ sung ở supabase/migrations. API readiness kiểm schema/hàm/cột cần thiết. App không tự migrate/seed cloud. Không chạy lại install/reset/seed/provisioning hoặc áp migration đã applied để tiếp nhận dự án. database/phase1 và các module legacy là đối chiếu lịch sử, không phải DB thứ hai cần cài.
 
-- Supabase Auth, phiên tối đa 168 giờ; hồ sơ, địa chỉ, preferences, đồng thuận và lựa chọn thanh toán chính chủ.
-- Catalog, nhãn theo chủ thể/SKU, bằng chứng riêng, báo cáo, consent và công khai có điều kiện.
-- Admin phân công; officer chỉ xem/xử lý nhiệm vụ được giao. [Phân quyền](apps/api/PHASE1_VERIFICATION.md).
-- Email/role trình duyệt và danh tính demo không tạo quyền backend.
-
-Checkout/giỏ chia sẻ, chat, báo giá và một số workflow Seller/Admin vẫn có phần prototype lưu trên thiết bị, chưa là giao dịch được lưu trên Supabase. Kiểm tra voucher theo giờ máy chủ chưa thay thế dịch vụ đơn hàng/thanh toán thật. Xem các mục chưa nghiệm thu trong báo cáo; build/test đạt chưa có nghĩa toàn SRS hoàn tất.
-
-## Kiểm thử không dùng database local
+## Kiểm tra theo thay đổi
 
 ```powershell
-pnpm check
-pnpm build
-pnpm --filter @enab/api lint
-pnpm --filter @enab/api test
-pnpm --filter @enab/api test:account
-pnpm --filter @enab/api test:verification
-pnpm --filter @enab/api test:cloud
+pnpm --filter web build
+pnpm --filter @enab/api build
+pnpm --filter @enab/api test:business
+pnpm --filter @enab/api test:buyer
+pnpm --filter @enab/api test:inbox
+pnpm --filter @enab/api test:avatar
+pnpm --filter @enab/api test:workspace
 ```
 
-Unit tests dùng mock, không mở database. test:cloud chỉ đọc Supabase và kiểm tra quyền/readiness. HTTP tests cần API test đang chạy; xem biến môi trường/lệnh trong báo cáo. Build web kiểm tra credential marker trong browser assets. Không dùng script browser cũ giả lập email thay Supabase Auth thật.
+Chọn test theo phạm vi, không chạy tất cả chỉ để đọc docs. Web build có TypeScript và quét credential markers trong browser assets. Test cloud phải đọc script và xác định side effects/rollback trước; tên cloud không mặc nhiên chỉ đọc. `test:business:readonly` là check runtime chỉ đọc hiện có. Không giả lập email/localStorage role thay Auth thật.
+
+## Release và bàn giao
+
+Vercel chưa nối Git tự động: push không tự deploy. [Release hồ sơ bán hàng + menu23/12](docs/handover/releases/2026-12-23-seller-application-menu/verification.md) đã kiểm cảweb/API,37 HTTP và16 browser guest. Giữ protection/private binding/OIDC. Commit bàn giao có thể mới hơn application commit và chỉ thay docs; kiểm diff runtime, không deploy chỉ để đổi SHA tài liệu.
+
+Parent docs/tools nằm ngoài Git repo source. Bản bàn giao canonical trong docs/handover được chuyển cùng Git; tools/env ở parent không theo clone. Không chuyển secrets, browser sessions hoặc toàn bộ .codex giữa tài khoản.

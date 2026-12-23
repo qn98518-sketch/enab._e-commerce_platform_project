@@ -1,0 +1,316 @@
+{
+  "deployment": "dpl_HGWmfcU5LJTdaPa4WH2jse2afBAr",
+  "commit": "b275c1ba4cfd4fb9ff41b779cffa500e18446ace",
+  "origin": "https://enab-e-commerce-platform.vercel.app",
+  "at": "2026-12-23T19:17:01.546Z",
+  "checks": [
+    {
+      "name": "seller admission shell",
+      "path": "/sell",
+      "status": 200,
+      "expected": 200,
+      "cache": "private, no-cache, no-store, max-age=0, must-revalidate",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "published policies",
+      "path": "/api/backend/workspace/policies",
+      "status": 200,
+      "expected": 200,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "guest onboarding bootstrap",
+      "path": "/api/backend/workspace/bootstrap?mode=onboarding",
+      "status": 401,
+      "expected": 401,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "guest applications",
+      "path": "/api/backend/workspace/seller-applications",
+      "status": 401,
+      "expected": 401,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "guest application evidence",
+      "path": "/api/backend/workspace/seller-applications/00000000-0000-4000-8000-000000000099/evidence",
+      "status": 401,
+      "expected": 401,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "invalid seller create",
+      "path": "/api/backend/workspace/seller-applications",
+      "status": 401,
+      "expected": 401,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "cross-origin seller create",
+      "path": "/api/backend/workspace/seller-applications",
+      "status": 403,
+      "expected": 403,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "home",
+      "path": "/",
+      "status": 200,
+      "expected": 200,
+      "cache": "private, no-cache, no-store, max-age=0, must-revalidate",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "checkout shell",
+      "path": "/checkout",
+      "status": 200,
+      "expected": 200,
+      "cache": "private, no-cache, no-store, max-age=0, must-revalidate",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "address book shell",
+      "path": "/account?view=addresses",
+      "status": 200,
+      "expected": 200,
+      "cache": "private, no-cache, no-store, max-age=0, must-revalidate",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "sign-in",
+      "path": "/account?view=signin",
+      "status": 200,
+      "expected": 200,
+      "cache": "private, no-cache, no-store, max-age=0, must-revalidate",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "register",
+      "path": "/account?view=register",
+      "status": 200,
+      "expected": 200,
+      "cache": "private, no-cache, no-store, max-age=0, must-revalidate",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "orders shell",
+      "path": "/orders",
+      "status": 200,
+      "expected": 200,
+      "cache": "private, no-cache, no-store, max-age=0, must-revalidate",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "seller shell",
+      "path": "/seller",
+      "status": 200,
+      "expected": 200,
+      "cache": "private, no-cache, no-store, max-age=0, must-revalidate",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "messages shell",
+      "path": "/messages",
+      "status": 200,
+      "expected": 200,
+      "cache": "private, no-cache, no-store, max-age=0, must-revalidate",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "health",
+      "path": "/api/backend/health",
+      "status": 200,
+      "expected": 200,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "catalog",
+      "path": "/api/backend/products",
+      "status": 200,
+      "expected": 200,
+      "products": 6,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "guest account",
+      "path": "/api/backend/account",
+      "status": 401,
+      "expected": 401,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "invalid bearer account",
+      "path": "/api/backend/account",
+      "status": 401,
+      "expected": 401,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "guest cart",
+      "path": "/api/backend/commerce/cart",
+      "status": 401,
+      "expected": 401,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "guest orders",
+      "path": "/api/backend/commerce/orders",
+      "status": 401,
+      "expected": 401,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "guest buyer filter",
+      "path": "/api/backend/commerce/buyer/orders?status=shipping",
+      "status": 401,
+      "expected": 401,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "guest inbox",
+      "path": "/api/backend/inbox/conversations",
+      "status": 401,
+      "expected": 401,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "guest notices",
+      "path": "/api/backend/inbox/notifications",
+      "status": 401,
+      "expected": 401,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "guest workspace",
+      "path": "/api/backend/workspace/capabilities",
+      "status": 401,
+      "expected": 401,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "invalid quote write",
+      "path": "/api/backend/commerce/quotes",
+      "status": 401,
+      "expected": 401,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "invalid order write",
+      "path": "/api/backend/commerce/checkouts",
+      "status": 401,
+      "expected": 401,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "invalid address create",
+      "path": "/api/backend/account/addresses",
+      "status": 401,
+      "expected": 401,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "invalid address update",
+      "path": "/api/backend/account/addresses/00000000-0000-4000-8000-000000000099",
+      "status": 401,
+      "expected": 401,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "cross-origin address write",
+      "path": "/api/backend/account/addresses",
+      "status": 403,
+      "expected": 403,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "cross-origin quote write",
+      "path": "/api/backend/commerce/quotes",
+      "status": 403,
+      "expected": 403,
+      "cache": "no-store",
+      "nosniff": "nosniff",
+      "pass": true
+    },
+    {
+      "name": "public detail metadata available",
+      "pass": true
+    },
+    {
+      "name": "import metadata excluded from specifications",
+      "pass": true
+    },
+    {
+      "name": "private source objects omitted",
+      "pass": true
+    },
+    {
+      "name": "reference URLs are HTTPS without credentials",
+      "pass": true
+    },
+    {
+      "name": "product detail shell",
+      "pass": true,
+      "status": 200
+    },
+    {
+      "name": "public product reviews",
+      "pass": true,
+      "status": 200,
+      "count": 0
+    }
+  ],
+  "passed": true
+}

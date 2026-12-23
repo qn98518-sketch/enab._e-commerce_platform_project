@@ -1,0 +1,54 @@
+{
+  "base": "https://enab-e-commerce-platform.vercel.app",
+  "startedAt": "2026-12-23T03:43:51.012Z",
+  "mode": "isolated mocked Auth; zero live account/email writes",
+  "cases": [
+    {
+      "name": "invalid inputs stay on form without request",
+      "passed": true,
+      "interceptedSignupRequests": 0
+    },
+    {
+      "name": "new email waits for confirmation, not signed in",
+      "passed": true,
+      "interceptedSignupRequests": 1
+    },
+    {
+      "name": "repeated unconfirmed email still waits for confirmation",
+      "passed": true,
+      "interceptedSignupRequests": 1
+    },
+    {
+      "name": "obfuscated duplicate is not signup success",
+      "passed": true,
+      "interceptedSignupRequests": 1
+    },
+    {
+      "name": "explicit duplicate is an error",
+      "passed": true,
+      "interceptedSignupRequests": 1
+    },
+    {
+      "name": "rate limit is visible",
+      "passed": true,
+      "interceptedSignupRequests": 1
+    },
+    {
+      "name": "mailer failure is not success",
+      "passed": true,
+      "interceptedSignupRequests": 1
+    },
+    {
+      "name": "empty 200 response is not success",
+      "passed": true,
+      "interceptedSignupRequests": 1
+    },
+    {
+      "name": "network failure is not success",
+      "passed": true,
+      "interceptedSignupRequests": 1
+    }
+  ],
+  "finishedAt": "2026-12-23T03:44:03.797Z",
+  "passed": true
+}
