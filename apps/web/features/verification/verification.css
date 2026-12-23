@@ -433,3 +433,13 @@
 .verification-directory .inclusive-products .info .trust {
   color: #fff;
 }
+
+.verification-badge.inclusive-label {
+  background: #ffb82e;
+  color: #202124;
+}
+
+/* Keep badge text readable inside product-card links as well as shop profiles. */
+.trust.verification-badge:not(.inclusive-label) {
+  color: #fff;
+}

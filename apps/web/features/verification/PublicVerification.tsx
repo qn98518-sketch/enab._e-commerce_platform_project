@@ -74,7 +74,12 @@ export function LabelBadge({
   return (
     <a
       className={
-        "trust verification-badge " + (kind === "made" ? "purple" : "")
+        "trust verification-badge " +
+        (["made", "owned", "benefit"].includes(kind)
+          ? "purple"
+          : kind === "inclusive"
+            ? "inclusive-label"
+            : "")
       }
       href={
         "/trust?" +

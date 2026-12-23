@@ -12,6 +12,21 @@ export const productSchema = z.object({
   price: z.number().int().nonnegative(),
   alt: z.string().optional(),
   image: z.string().min(1),
+  images: z
+    .array(z.object({ src: z.string().min(1), alt: z.string() }))
+    .max(12)
+    .optional(),
+  code: z.string().optional(),
+  specifications: z.record(z.string(), z.string()).optional(),
+  origin: z.string().optional(),
+  shopLogo: z.string().optional(),
+  shippingPolicy: z.string().optional(),
+  returnPolicy: z.string().optional(),
+  isSample: z.boolean().optional(),
+  reviewCount: z.number().int().nonnegative().optional(),
+  referenceSource: z
+    .object({ name: z.string(), url: z.string().url() })
+    .optional(),
   shop: z.string(),
   shopId: z
     .string()

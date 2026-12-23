@@ -1622,3 +1622,21 @@ html:not([style*="100%"])[style*="%"] .site {
   margin: 0 0 1rem;
   font-size: 0.9375rem;
 }
+
+/* Keep shared product cards aligned while allowing long/200% text to grow. */
+.tile .pLink span {
+  min-height: 3em;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.tile .info {
+  min-width: 0;
+}
+.tile .info a {
+  overflow-wrap: anywhere;
+}
+.tile .cta {
+  min-height: 48px;
+  line-height: 1.5;
+  white-space: normal;
+}

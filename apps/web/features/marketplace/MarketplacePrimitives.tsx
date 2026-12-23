@@ -23,7 +23,7 @@ import {
   Palette,
 } from "lucide-react";
 import { money, type Product } from "@/features/catalog/model";
-import { storeUrl } from "@/features/catalog/shops";
+import { storeUrl, hasValidClaim } from "@/features/catalog/shops";
 import EmptyState from "./EmptyState";
 import {
   categoryHref,
@@ -118,13 +118,15 @@ export function Cards({
               <span className="inclusion-sample-tag">Sản phẩm mẫu</span>
             )}
             <strong>{money(p.price)}</strong>
-            {p.made && <Badge made p={p} />}
+            {hasValidClaim(p, "made") && <Badge made p={p} />}
             <a href={storeUrl(p.shopId!)}>{p.shop}</a>
-            {p.verified && <Badge p={p} />}
+            {hasValidClaim(p, "verified") && <Badge p={p} />}
           </div>
           <button
             className="cta"
-            disabled={!p.stock}
+            disabled={
+              !p.stock || p.shopStatus === "suspended" || p.discontinued
+            }
             onClick={() => add(p, 1, true)}
           >
             {p.shopStatus === "suspended"
@@ -248,8 +250,16 @@ export function Sheet({
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = ref.current!;
+    const opener =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     el.showModal();
-    return () => el.close();
+    return () => {
+      el.close();
+      // React can remove the dialog before the native close action restores focus.
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
   }, []);
   return (
     <dialog

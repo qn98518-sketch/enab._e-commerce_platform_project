@@ -33,3 +33,7 @@ Start in the folder for the feature you are changing. The URL structure is indep
 ### Đăng ký người bán theo chủ thể
 
 `features/workspace/SellerRegistration.tsx` giữ wizard bốn bước, câu trả lời riêng tư, lưu/mở lại bản nháp và CTA theo trạng thái. `SellerRegistrationInfo.tsx` giữ điều kiện/checklist/chính sách công bố; khi đang khai hồ sơ, thông tin này thu gọn để form không bị đẩy xuống sâu trên mobile. Dùng contract chung `packages/shared/seller-registration.ts`, không tạo bộ schema/form demo khác. Đọc [quy tắc nghiệp vụ](../../docs/phase1/seller-registration.md) và [QA](../../reviews/2026-12-23-seller-registration.md). `scripts/seller-registration-ui.mjs` ở root repo là harness browser cô lập, chặn cloud writes; kiểm thử thật DB dùng script API rollback riêng.
+
+### Chi tiết sản phẩm
+
+`features/marketplace/ProductDetail.tsx`, `product-detail.module.css` và `product-detail-model.ts` giữ bố cục45/55, gallery/zoom, tabs, quantity và public-claim scope. Giữ `MarketplaceViews` re-export để URL/import hiện có không đổi. Gallery/thông số/logo chính sách dùng optional public DTO từ `apps/api/src/catalog-presentation.ts`; không lấy draft hay private evidence để hiển thị. `features/account/PublicBuyerReviews.tsx` dùng chung review thật, lọc sao và xem thêm. Đọc [nghiệp vụ](../../docs/phase1/product-detail.md) và [QA](../../reviews/2026-12-23-product-detail.md).

@@ -47,7 +47,8 @@
     "test:business": "pnpm --filter @enab/shared build && tsx --tsconfig ../web/tsconfig.json --test ../web/features/business/businessCatalog.test.ts",
     "test:business:readonly": "tsx scripts/business-inbox-readonly-check.ts",
     "test:checkout-address:cloud": "tsx scripts/checkout-address-cloud.test.ts",
-    "test:seller-registration:cloud": "tsx scripts/seller-registration-cloud.test.ts"
+    "test:seller-registration:cloud": "tsx scripts/seller-registration-cloud.test.ts",
+    "test:product-detail": "pnpm --filter @enab/shared build && tsx --test scripts/catalog-presentation.test.ts && tsx --tsconfig ../web/tsconfig.json --test ../web/features/marketplace/product-detail-model.test.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
