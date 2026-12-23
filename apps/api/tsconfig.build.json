@@ -3,6 +3,9 @@
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
+      "@enab/shared": [
+        "../../packages/shared/dist/index.d.ts"
+      ],
       "@enab/shared/*": [
         "../../packages/shared/dist/*-contracts.d.ts"
       ]

@@ -47,3 +47,7 @@ Browser QA dùng Auth/API synthetic và chặn Supabase browser; không chứng 
 Catalog hiện mỗi sản phẩm chỉ có một ảnh, shop chưa có logo công khai; UI hiển thị đúng dữ liệu và fallback thay vì tạo ảnh/nhãn/đánh giá giả. Có thể đọc ảnh phụ và logo khi dữ liệu đã được công bố. Không tự mở rộng Seller upload nhiều ảnh trong lượt này.
 
 Phát hành đúng các file tính năng/test/docs, giữ docs/harness cũ ngoài phạm vi; deploy cả web/API cùng snapshot vì public DTO/query mới nằm ở API. Không cần apply migration/grant/seed. Nếu chỉ deploy web, giao diện fallback vẫn dùng được nhưng metadata mới sẽ chưa đủ.
+
+## Hiệu chỉnh build Vercel
+
+Lần phát hành đầu `dc86c45 / dpl_6qPNqvQPtmVXaXgixm5fx1cacicd` bị chặn ở TypeScript của script read-only: API resolve root `@enab/shared` từ bản copy cũ trong dependency cache; web đã build được, Production cũ vẫn phục vụ. Shared build nay xuất cả root index declaration và API tsconfig ánh xạ root package tới declaration vừa build trong workspace, tương tự các subpath contract hiện có. Không nới type/loại kiểm tra hoặc sửa môi trường/bảo vệ. Receipt phát hành ghi commit sửa và kết quả cuối.
