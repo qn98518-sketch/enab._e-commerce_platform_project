@@ -40,3 +40,22 @@ Rollback vận hành hiện tại: web và private API ở một project Vercel 
 ## Cập nhật Production UX 19/12/2026
 
 Runtime Vercel dùng Supabase Transaction Pooler 6543 (enab_app/TLS verify, max2/min0), region arn1. Không rerun migrations/provision/uat-multi-shop.sql. Phê duyệt EN-6/7 đã thực hiện xong; không dùng để đặt đơn mới. Seller/COD/outbox xem `seller-cod-next.md`.
+
+
+## Địa chỉ nhận hàng trong checkout — 23/12/2026
+
+- Người mua nhập họ tên, số điện thoại, tỉnh/thành phố, phường/xã và địa chỉ chi tiết. Phường/xã bắt buộc cho địa chỉ mới và báo giá mới, kiểm bằng Zod trên cả UI/API. Không thêm danh mục hành chính hoặc dịch vụ vận chuyển giả.
+- Checkout tải sổ địa chỉ của đúng tài khoản và chọn mặc định nếu có. Chọn một địa chỉ khác giữ đúng dữ liệu của địa chỉ đó; chọn “Nhập địa chỉ mới” xóa bản nháp người nhận để tránh nhầm với địa chỉ trước.
+- Nhập mới có tùy chọn “Lưu địa chỉ cho lần mua hàng tiếp theo”; sửa địa chỉ đang chọn có tùy chọn “Cập nhật thay đổi vào sổ địa chỉ”. Nếu không chọn lưu/cập nhật, thay đổi chỉ dùng cho snapshot của đơn này và không PATCH sổ địa chỉ. Khi khác địa chỉ gốc, checkout không gửi addressId cũ kèm dữ liệu mới.
+- Chọn lưu mới/cập nhật thì có thêm tùy chọn mặc định. Lựa chọn bỏ mặc định được tôn trọng kể cả địa chỉ đầu tiên; UI gợi ý chọn mặc định cho địa chỉ đầu tiên nhưng người mua có thể bỏ chọn. Khi cập nhật địa chỉ cũ, nhãn và ghi chú giao hàng hiện có được giữ.
+- Dữ liệu toàn form phải hợp lệ trước khi lưu địa chỉ. Địa chỉ được lưu khi bấm “Rà soát đơn hàng”, sau đó API tạo báo giá mới. Lỗi lưu giữ form và không tạo báo giá; khi lưu xong nhưng quote thất bại, UI đã giữ ID vừa lưu để lần thử lại không tạo lại địa chỉ do cùng lần rà soát.
+- Mỗi lần sửa thông tin nhận hàng/đổi địa chỉ/đổi hình thức giao phải lấy báo giá mới trước khi xác nhận. Phí vẫn theo chính sách đã chốt: tiêu chuẩn 25.000đ/shop, nhanh 40.000đ/shop; thay đổi địa chỉ có thể cho ra cùng mức phí. Chưa có bảng giá theo khoảng cách/tỉnh hoặc tích hợp hãng vận chuyển.
+- API đối chiếu cả phường/xã khi quote tham chiếu một địa chỉ đã lưu. Địa chỉ bị sửa/xóa ở tab khác làm quote cũ không đặt được. Quote cũ thiếu phường/xã yêu cầu bổ sung và rà soát lại; retry quote đã đặt vẫn đọc kết quả lịch sử.
+- Tài khoản → Sổ địa chỉ có thêm phường/xã trong xem/thêm/sửa/mặc định. Địa chỉ cũ thiếu phường/xã được yêu cầu bổ sung khi muốn đặt mặc định, đồng thời giữ ý định chọn mặc định trong form sửa. Xóa mặc định không tự gán địa chỉ khác một cách ngầm định.
+- Đơn hàng lưu snapshot recipient riêng, gồm phường/xã; UI đơn mua, kết quả COD và màn đối soát/giao hàng hiển thị đầy đủ. Không cập nhật đơn cũ theo địa chỉ trong tài khoản; snapshot cũ thiếu phường/xã vẫn xem được.
+
+Storage dùng cột **enab.address.ward_name có sẵn**, API trả dưới tên ward; quote/order dùng JSON recipient. Không có migration, bảng, quyền hoặc dependency mới. Đã kiểm tra runtime enab_app có SELECT/INSERT/UPDATE cột ward_name.
+
+Điểm mã: CloudCheckout.tsx, checkout-address.ts, AccountSettings.tsx, API account.ts/commerce.ts, shared account-contracts.ts/checkout-contracts.ts. Không nối prototype Checkout.tsx vào Production.
+
+Kiểm thử: pnpm --filter @enab/api test:commerce; bộ shared-cart/verification contracts; node scripts/checkout-ui.mjs trên web production build localhost:3020. Integration có thể chạy bằng pnpm --filter @enab/api test:checkout-address:cloud sau khi đọc script: tạo/sửa/xóa địa chỉ và một COD trong transaction ngoài luôn ROLLBACK, không dispatch outbox/gửi mail/commit đơn hoặc tồn. Sequence PostgreSQL có thể có khoảng trống sau rollback; không reset sequence. Xem báo cáo checkout-address ngày 23/12 trong reviews để biết kết quả/giới hạn phát hành.

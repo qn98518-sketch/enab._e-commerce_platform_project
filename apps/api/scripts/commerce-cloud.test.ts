@@ -95,6 +95,7 @@ async function main() {
         name: "Kiểm thử rollback",
         phone: "0900000000",
         city: "Hà Nội",
+        ward: "Phường kiểm thử",
         address: "Địa chỉ fixture không lưu sau kiểm thử",
       },
       delivery: "standard",

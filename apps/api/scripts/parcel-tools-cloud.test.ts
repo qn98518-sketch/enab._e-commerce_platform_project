@@ -131,6 +131,7 @@ async function main() {
           name: "ROLLBACK ONLY",
           phone: "0000000000",
           city: "Hà Nội",
+          ward: "Phường kiểm thử",
           address: "KHÔNG GIAO HÀNG",
         },
         delivery: "standard",

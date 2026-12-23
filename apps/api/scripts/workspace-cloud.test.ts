@@ -370,6 +370,7 @@ async function main() {
         name: "ROLLBACK",
         phone: "0000000000",
         city: "Hà Nội",
+        ward: "Phường kiểm thử",
         address: "KHÔNG GIAO HÀNG",
       },
       delivery: "standard",

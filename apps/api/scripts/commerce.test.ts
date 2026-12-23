@@ -23,6 +23,7 @@ const input = {
     name: "Người mua",
     phone: "0900000000",
     city: "Hà Nội",
+    ward: "Phường kiểm thử",
     address: "Địa chỉ kiểm thử",
   },
   delivery: "standard",
@@ -180,6 +181,7 @@ function serviceFixture(
     placed?: boolean;
     keyForOtherQuote?: boolean;
     active?: boolean;
+    legacyAddress?: boolean;
   } = {},
 ) {
   const calls: { sql: string; args: unknown[] }[] = [];
@@ -194,11 +196,20 @@ function serviceFixture(
           ? []
           : [
               {
-                snapshot: quote(),
+                snapshot: options.legacyAddress
+                  ? {
+                      ...quote(),
+                      input: {
+                        ...quote().input,
+                        recipient: { ...input.recipient, ward: undefined },
+                      },
+                    }
+                  : quote(),
                 placed_at: options.placed ? new Date() : null,
                 request_key: options.placed ? a : null,
               },
             ];
+      if (sql.includes("enab.has_permission")) rows = [{ allowed: true }];
       if (sql.startsWith("SELECT id FROM enab.checkout_quote WHERE buyer_id"))
         rows = options.keyForOtherQuote ? [{ id: sku }] : [];
       return { rows, rowCount: rows.length };
@@ -331,7 +342,9 @@ test("B05: buyer order cancel relies on DB trigger without inserting a duplicate
   const res = await service.cancel(a, qId, { reason: "Đổi ý" });
   assert.deepEqual(res, { ok: true });
   assert.equal(
-    calls.some((sql) => sql.includes("UPDATE enab.sales_order SET status='cancelled'")),
+    calls.some((sql) =>
+      sql.includes("UPDATE enab.sales_order SET status='cancelled'"),
+    ),
     true,
   );
   assert.equal(
@@ -352,5 +365,25 @@ test("B07: invoice address rejects NUL control characters", () => {
       },
     }).success,
     false,
+  );
+});
+
+test("legacy pending quote without a ward requires new address review; consumed quote still returns its historical result", async () => {
+  const pending = serviceFixture({ legacyAddress: true });
+  await assert.rejects(
+    pending.service.place(a, { quoteId: qId, requestKey: a }),
+    (e: unknown) =>
+      e instanceof HttpException &&
+      e.getStatus() === 409 &&
+      JSON.stringify(e.getResponse()).includes("ADDRESS_INCOMPLETE"),
+  );
+  assert.equal(
+    pending.calls.some((c) => /^(INSERT|UPDATE|DELETE)/.test(c.sql)),
+    false,
+  );
+  const consumed = serviceFixture({ legacyAddress: true, placed: true });
+  assert.equal(
+    (await consumed.service.place(a, { quoteId: qId, requestKey: a })).status,
+    "placed",
   );
 });

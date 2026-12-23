@@ -1,4 +1,5 @@
 "use client";
+import { recipientAddress } from "@enab/shared/checkout";
 import {
   useEffect,
   useRef,
@@ -458,9 +459,7 @@ function OrderDetail({
       <p>
         {o.recipient.name} · {o.recipient.phone}
       </p>
-      <p>
-        {o.recipient.address}, {o.recipient.city}
-      </p>
+      <p>{recipientAddress(o.recipient)}</p>
       {o.confirmBy && <p>Hạn xác nhận: {date(o.confirmBy)}</p>}
       {o.handoverBy && <p>Hạn bàn giao: {date(o.handoverBy)}</p>}
       {o.cancelReason && <p>Lý do hủy: {o.cancelReason}</p>}

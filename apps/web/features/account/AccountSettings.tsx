@@ -18,6 +18,7 @@ type Address = {
   recipient: string;
   phone: string;
   city: string;
+  ward?: string;
   detail: string;
   label: string | null;
   deliveryNote: string | null;
@@ -395,9 +396,7 @@ export default function AccountSettings({
             <article className="ck-panel ck-section buyer-row" key={a.id}>
               <div>
                 <h2>{a.recipient}</h2>
-                <p>
-                  {a.detail}, {a.city}
-                </p>
+                <p>{[a.detail, a.ward, a.city].filter(Boolean).join(", ")}</p>
                 <p>{a.phone}</p>
                 {a.isDefault && <strong>Địa chỉ mặc định</strong>}
               </div>
@@ -419,10 +418,18 @@ export default function AccountSettings({
                     disabled={busy}
                     onClick={() =>
                       void run(async () => {
+                        if (!a.ward) {
+                          setEditing({ ...a, isDefault: true });
+                          setNotice(
+                            "Bổ sung phường/xã trước khi đặt địa chỉ này làm mặc định.",
+                          );
+                          return;
+                        }
                         await accountRequest("/addresses/" + a.id, "PATCH", {
                           recipient: a.recipient,
                           phone: a.phone,
                           city: a.city,
+                          ward: a.ward,
                           detail: a.detail,
                           label: a.label ?? "",
                           deliveryNote: a.deliveryNote ?? "",
@@ -459,6 +466,7 @@ export default function AccountSettings({
                 recipient: value(f, "recipient"),
                 phone: value(f, "phone"),
                 city: value(f, "city"),
+                ward: value(f, "ward"),
                 detail: value(f, "detail"),
                 label: value(f, "label"),
                 deliveryNote: value(f, "deliveryNote"),
@@ -480,6 +488,7 @@ export default function AccountSettings({
                 "recipient",
                 "phone",
                 "city",
+                "ward",
                 "detail",
                 "label",
                 "deliveryNote",
@@ -491,6 +500,7 @@ export default function AccountSettings({
                     recipient: "Người nhận",
                     phone: "Số điện thoại",
                     city: "Tỉnh / thành phố",
+                    ward: "Phường/xã",
                     detail: "Địa chỉ chi tiết",
                     label: "Nhãn địa chỉ",
                     deliveryNote: "Ghi chú giao hàng",
@@ -518,6 +528,7 @@ export default function AccountSettings({
                         recipient: "name",
                         phone: "tel",
                         city: "address-level1",
+                        ward: "address-level2",
                         detail: "street-address",
                       } as Record<string, string>
                     )[k] ?? "off"
@@ -531,7 +542,9 @@ export default function AccountSettings({
               <input
                 name="isDefault"
                 type="checkbox"
-                defaultChecked={editing?.isDefault ?? false}
+                defaultChecked={
+                  editing?.isDefault ?? data.addresses.length === 0
+                }
               />
               Đặt làm địa chỉ mặc định
             </label>

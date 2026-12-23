@@ -868,3 +868,14 @@ html:is([style*="150%"], [style*="200%"])
   max-width: none;
   justify-content: flex-start;
 }
+
+.ck-cloud .ck-address-options {
+  border-top: 1px solid var(--ck-border, #cfe0dd);
+  padding-top: 16px;
+  display: grid;
+  gap: 8px;
+}
+.ck-cloud .ck-address-options a {
+  color: var(--ck-teal);
+  text-underline-offset: 3px;
+}

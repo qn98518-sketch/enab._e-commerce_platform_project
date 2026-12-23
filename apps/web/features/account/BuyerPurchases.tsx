@@ -1,4 +1,5 @@
 "use client";
+import { recipientAddress } from "@enab/shared/checkout";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type {
   BuyerCase,
@@ -669,10 +670,7 @@ export default function BuyerPurchases({
                   Người nhận: {detail.order.recipient.name} ·{" "}
                   {detail.order.recipient.phone}
                 </p>
-                <p>
-                  {detail.order.recipient.address},{" "}
-                  {detail.order.recipient.city}
-                </p>
+                <p>{recipientAddress(detail.order.recipient)}</p>
                 {!!detail.order.policies?.length && (
                   <details>
                     <summary>Chính sách tại lúc đặt đơn</summary>

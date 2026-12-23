@@ -340,8 +340,9 @@ export class CommerceService {
           phone: string;
           city: string;
           detail: string;
+          ward: string;
         }>(
-          "SELECT recipient,phone,city,detail FROM enab.address WHERE id=$1 AND account_id=$2",
+          "SELECT recipient,phone,city,detail,coalesce(ward_name,'') AS ward FROM enab.address WHERE id=$1 AND account_id=$2",
           [v.addressId, actor],
         )
       ).rows[0];
@@ -351,6 +352,7 @@ export class CommerceService {
         a.recipient !== v.recipient.name ||
         a.phone !== v.recipient.phone ||
         a.city !== v.recipient.city ||
+        a.ward !== (v.recipient.ward ?? "") ||
         a.detail !== v.recipient.address
       )
         throw fail(
@@ -719,6 +721,12 @@ export class CommerceService {
         ).rows[0].allowed
       )
         throw new ForbiddenException("Tài khoản không có quyền đặt hàng.");
+      if (!q.snapshot.input.recipient.ward?.trim())
+        throw fail(
+          "ADDRESS_INCOMPLETE",
+          "Bổ sung phường/xã và rà soát lại thông tin nhận hàng.",
+          [{ field: "recipient.ward", message: "Nhập phường/xã nhận hàng." }],
+        );
       const fresh = await this.build(c, actor, q.snapshot.input, true, true),
         changes = quoteChanges(q.snapshot, fresh);
       if (Date.parse(fresh.createdAt) >= Date.parse(q.snapshot.expiresAt))

@@ -150,7 +150,7 @@ export function accountController(pool: Pool) {
       const [addresses, methods, notifications, consents, account] =
         await Promise.all([
           pool.query(
-            'SELECT id,recipient,phone,city,detail,label,delivery_note AS "deliveryNote",is_default AS "isDefault" FROM enab.address WHERE account_id=$1 ORDER BY is_default DESC,updated_at DESC,id',
+            'SELECT id,recipient,phone,city,coalesce(ward_name,\'\') AS ward,detail,label,delivery_note AS "deliveryNote",is_default AS "isDefault" FROM enab.address WHERE account_id=$1 ORDER BY is_default DESC,updated_at DESC,id',
             [id],
           ),
           pool.query(
@@ -309,7 +309,7 @@ export function accountController(pool: Pool) {
             [r.auth.id],
           );
         const row = await c.query(
-          "INSERT INTO enab.address(account_id,recipient,phone,city,detail,label,delivery_note,is_default) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id",
+          "INSERT INTO enab.address(account_id,recipient,phone,city,detail,label,delivery_note,is_default,ward_name) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id",
           [
             r.auth.id,
             v.recipient,
@@ -318,7 +318,8 @@ export function accountController(pool: Pool) {
             v.detail,
             v.label,
             v.deliveryNote,
-            v.isDefault || count === 0,
+            v.isDefault,
+            v.ward,
           ],
         );
         await audit(c, r.auth.id, "address.create");
@@ -348,7 +349,7 @@ export function accountController(pool: Pool) {
             [r.auth.id],
           );
         await c.query(
-          "UPDATE enab.address SET recipient=$3,phone=$4,city=$5,detail=$6,label=$7,delivery_note=$8,is_default=$9,updated_at=now() WHERE id=$1 AND account_id=$2",
+          "UPDATE enab.address SET recipient=$3,phone=$4,city=$5,detail=$6,label=$7,delivery_note=$8,is_default=$9,ward_name=$10,updated_at=now() WHERE id=$1 AND account_id=$2",
           [
             id,
             r.auth.id,
@@ -359,6 +360,7 @@ export function accountController(pool: Pool) {
             v.label,
             v.deliveryNote,
             v.isDefault,
+            v.ward,
           ],
         );
         await audit(c, r.auth.id, "address.update");

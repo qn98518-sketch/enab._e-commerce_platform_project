@@ -238,6 +238,7 @@ async function main() {
         name: "ROLLBACK shared cart QA",
         phone: "0000000000",
         city: "Không giao hàng",
+        ward: "Phường kiểm thử",
         address: "Fixture trong transaction luôn rollback",
       },
       delivery: "standard",

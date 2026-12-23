@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import {
   checkoutInput,
+  recipientAddress,
   quantitySchema,
   type BuyerOrder,
   type CartPrice,
@@ -29,9 +30,10 @@ import {
 } from "@enab/shared/checkout";
 import type { Product } from "@/features/catalog/model";
 import { currentAccount } from "@/lib/auth/session";
-import { accountRequest } from "@/features/account/account-api";
+import { accountRequest, AccountError } from "@/features/account/account-api";
 import type { AccountSnapshot } from "@/features/account/AccountSettings";
 import { announceCart, CommerceError, commerceRequest } from "./commerce-api";
+import { checkoutAddressPlan, recipientFromAddress } from "./checkout-address";
 import "./checkout.css";
 import SharedCart from "./SharedCart";
 import type { SharedCartSnapshot } from "@enab/shared/shared-cart";
@@ -40,7 +42,7 @@ const money = (v: number) =>
   new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(
     v,
   );
-const emptyRecipient = { name: "", phone: "", city: "", address: "" };
+const emptyRecipient = { name: "", phone: "", city: "", ward: "", address: "" };
 const statusName: Record<string, string> = {
   pending: "Chờ gian hàng xác nhận",
   confirmed: "Đã xác nhận",
@@ -194,9 +196,7 @@ function OrderCards({
           <p>
             Người nhận: {o.recipient.name} · {o.recipient.phone}
           </p>
-          <p>
-            {o.recipient.address}, {o.recipient.city}
-          </p>
+          <p>{recipientAddress(o.recipient)}</p>
           {o.invoice && (
             <p>
               Yêu cầu hóa đơn: {o.invoice.name} · {o.invoice.email}
@@ -274,7 +274,7 @@ function CloudPurchase({
   const [cart, setCart] = useState<CartSnapshot>(),
     [price, setPrice] = useState<CartPrice>(),
     [quote, setQuote] = useState<CheckoutQuote>();
-  const [acceptedQuote,setAcceptedQuote]=useState("");
+  const [acceptedQuote, setAcceptedQuote] = useState("");
   const [orders, setOrders] = useState<BuyerOrder[]>([]),
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),
@@ -288,6 +288,8 @@ function CloudPurchase({
     [qtyEpoch, setQtyEpoch] = useState(0);
   const [recipient, setRecipient] = useState(emptyRecipient),
     [addressId, setAddressId] = useState("");
+  const [saveAddress, setSaveAddress] = useState(false),
+    [makeDefault, setMakeDefault] = useState(false);
   const [addresses, setAddresses] = useState<AccountSnapshot["addresses"]>([]),
     [delivery, setDelivery] = useState<"standard" | "express">("standard");
   const [invoiceEnabled, setInvoiceEnabled] = useState(false),
@@ -297,9 +299,10 @@ function CloudPurchase({
       taxCode: "",
       address: "",
     });
-  const pending = useRef<{ quoteId: string; requestKey: string;policyVersionIds?:string[] } | undefined>(
-      undefined,
-    ),
+  const pending = useRef<
+      | { quoteId: string; requestKey: string; policyVersionIds?: string[] }
+      | undefined
+    >(undefined),
     working = useRef(false);
   const checkoutId = params.get("checkout");
   const button = (url: string, label: string) => (
@@ -310,6 +313,20 @@ function CloudPurchase({
   );
   function report(e: unknown) {
     setError(e instanceof Error ? e.message : "Chưa thể tải dữ liệu.");
+    if (e instanceof AccountError) {
+      const names: Record<string, string> = {
+        recipient: "name",
+        detail: "address",
+      };
+      setFields(
+        Object.fromEntries(
+          e.fields.map((f) => [
+            "recipient." + (names[f.field] ?? f.field),
+            f.message,
+          ]),
+        ),
+      );
+    }
     if (e instanceof CommerceError) {
       setFields(Object.fromEntries(e.fields.map((f) => [f.field, f.message])));
       if (e.quote) {
@@ -318,6 +335,10 @@ function CloudPurchase({
         setApplied(e.quote.input.code);
         setChanges(e.changes);
         setReview(true);
+      } else if (e.code === "ADDRESS_INCOMPLETE") {
+        setReview(false);
+        setQuote(undefined);
+        setAcceptedQuote("");
       } else if (e.code.startsWith("SHARED_")) {
         setReview(false);
         setQuote(undefined);
@@ -421,16 +442,13 @@ function CloudPurchase({
   async function refreshAddresses(applyDefault = false) {
     const a = await accountRequest<AccountSnapshot>();
     setAddresses(a.addresses);
+    if (applyDefault && !a.addresses.length) setMakeDefault(true);
     if (applyDefault) {
       const d = a.addresses.find((item) => item.isDefault);
       if (d) {
         setAddressId(d.id);
-        setRecipient({
-          name: d.recipient,
-          phone: d.phone,
-          city: d.city,
-          address: d.detail,
-        });
+        setRecipient(recipientFromAddress(d));
+        setMakeDefault(d.isDefault);
       }
     }
   }
@@ -472,7 +490,7 @@ function CloudPurchase({
           "SHARED_CHANGED",
         );
       setQuote(result.quote);
-      setRecipient(result.quote.input.recipient);
+      setRecipient({ ...emptyRecipient, ...result.quote.input.recipient });
       setAddressId(result.quote.input.addressId ?? "");
       setDelivery(result.quote.input.delivery);
       setCode(result.quote.input.code);
@@ -618,7 +636,7 @@ function CloudPurchase({
           ? { items: [{ skuId: item!.skuId, quantity: purchase.quantity }] }
           : {}),
         recipient,
-        ...(addressId ? { addressId } : {}),
+
         delivery,
         method: "cod",
         code,
@@ -639,11 +657,35 @@ function CloudPurchase({
         );
         return;
       }
-      const q = await commerceRequest<CheckoutQuote>(
-        "/quotes",
-        "POST",
-        valid.data,
+      const plan = checkoutAddressPlan(
+        addresses,
+        addressId,
+        valid.data.recipient,
+        saveAddress,
+        makeDefault,
       );
+      let boundAddressId = plan.addressId;
+      if (plan.mutation) {
+        const { id } = await accountRequest<{ id: string }>(
+          plan.mutation.path,
+          plan.mutation.method,
+          plan.mutation.input,
+        );
+        const saved = { ...plan.mutation.input, id };
+        setAddresses((all) => [
+          ...all
+            .filter((a) => a.id !== id)
+            .map((a) => (saved.isDefault ? { ...a, isDefault: false } : a)),
+          saved,
+        ]);
+        setAddressId(id);
+        setSaveAddress(false);
+        boundAddressId = id;
+      }
+      const q = await commerceRequest<CheckoutQuote>("/quotes", "POST", {
+        ...valid.data,
+        ...(boundAddressId ? { addressId: boundAddressId } : {}),
+      });
       setQuote(q);
       setReview(true);
       setApplied(q.input.code);
@@ -654,12 +696,24 @@ function CloudPurchase({
   }
   async function place() {
     if (!quote || !quote.canConfirm) return;
-    if((quote.policies??[]).some(p=>p.key!=="accessibility")&&acceptedQuote!==quote.id){setError("Cần xem và đồng ý chính sách của báo giá.");return;}
+    if (
+      (quote.policies ?? []).some((p) => p.key !== "accessibility") &&
+      acceptedQuote !== quote.id
+    ) {
+      setError("Cần xem và đồng ý chính sách của báo giá.");
+      return;
+    }
     await run(async () => {
       const intent =
         pending.current?.quoteId === quote.id
           ? pending.current
-          : { quoteId: quote.id, requestKey: crypto.randomUUID(),policyVersionIds:(quote.policies??[]).filter(p=>p.key!=="accessibility").map(p=>p.id) };
+          : {
+              quoteId: quote.id,
+              requestKey: crypto.randomUUID(),
+              policyVersionIds: (quote.policies ?? [])
+                .filter((p) => p.key !== "accessibility")
+                .map((p) => p.id),
+            };
       pending.current = intent;
       sessionStorage.setItem(pendingKey, JSON.stringify(intent));
       try {
@@ -706,6 +760,7 @@ function CloudPurchase({
         {label}
         <input
           type={type}
+          disabled={busy}
           required={required}
           maxLength={key.includes("address") ? 500 : 254}
           value={value}
@@ -721,9 +776,16 @@ function CloudPurchase({
       )}
     </div>
   );
+  function invalidateQuote() {
+    setQuote(undefined);
+    setReview(false);
+    setAcceptedQuote("");
+    setChanges([]);
+  }
   const formInput = (key: keyof typeof emptyRecipient, v: string) => {
     setRecipient((r) => ({ ...r, [key]: v }));
-    setAddressId("");
+    invalidateQuote();
+    setFields((old) => ({ ...old, ["recipient." + key]: "" }));
   };
   return (
     <main className="checkout ck-container ck-cloud">
@@ -1140,10 +1202,7 @@ function CloudPurchase({
                   <p>
                     {quote.input.recipient.name} · {quote.input.recipient.phone}
                   </p>
-                  <p>
-                    {quote.input.recipient.address},{" "}
-                    {quote.input.recipient.city}
-                  </p>
+                  <p>{recipientAddress(quote.input.recipient)}</p>
                   <p>
                     {quote.input.delivery === "express"
                       ? "Giao nhanh"
@@ -1160,7 +1219,7 @@ function CloudPurchase({
                     className="ck-text-action"
                     disabled={busy}
                     onClick={() => {
-                      setReview(false);
+                      invalidateQuote();
                       setError("");
                     }}
                   >
@@ -1169,7 +1228,38 @@ function CloudPurchase({
                 </section>
               </div>
               <Totals value={quote}>
-                {!!quote.policies?.length&&<section><h3>Chính sách áp dụng</h3>{quote.policies.map(p=><details key={p.id}><summary>{p.title} · v{p.version}</summary><p style={{whiteSpace:"pre-wrap"}}>{p.body}</p><a href={"/policy?version="+p.id} target="_blank" rel="noopener noreferrer">Xem phiên bản</a></details>)}{quote.policies.some(p=>p.key!=="accessibility")&&<label><input type="checkbox" checked={acceptedQuote===quote.id} onChange={e=>setAcceptedQuote(e.target.checked?quote.id:"")}/>Tôi đã đọc và đồng ý các chính sách nêu trên.</label>}</section>}
+                {!!quote.policies?.length && (
+                  <section>
+                    <h3>Chính sách áp dụng</h3>
+                    {quote.policies.map((p) => (
+                      <details key={p.id}>
+                        <summary>
+                          {p.title} · v{p.version}
+                        </summary>
+                        <p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
+                        <a
+                          href={"/policy?version=" + p.id}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Xem phiên bản
+                        </a>
+                      </details>
+                    ))}
+                    {quote.policies.some((p) => p.key !== "accessibility") && (
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={acceptedQuote === quote.id}
+                          onChange={(e) =>
+                            setAcceptedQuote(e.target.checked ? quote.id : "")
+                          }
+                        />
+                        Tôi đã đọc và đồng ý các chính sách nêu trên.
+                      </label>
+                    )}
+                  </section>
+                )}
 
                 <button
                   className="ck-button"
@@ -1197,24 +1287,29 @@ function CloudPurchase({
                     <select
                       id="ck-saved-address"
                       value={addressId}
+                      disabled={busy}
                       onChange={(e) => {
                         const a = addresses.find(
                           (a) => a.id === e.target.value,
                         );
                         setAddressId(a?.id ?? "");
-                        if (a)
-                          setRecipient({
-                            name: a.recipient,
-                            phone: a.phone,
-                            city: a.city,
-                            address: a.detail,
-                          });
+                        setRecipient(
+                          a ? recipientFromAddress(a) : emptyRecipient,
+                        );
+                        setSaveAddress(false);
+                        setMakeDefault(a?.isDefault ?? addresses.length === 0);
+                        setFields({});
+                        setError("");
+                        invalidateQuote();
                       }}
                     >
                       <option value="">Nhập địa chỉ mới</option>
                       {addresses.map((a) => (
                         <option value={a.id} key={a.id}>
-                          {a.label || a.recipient} · {a.detail}
+                          {a.label || a.recipient} ·{" "}
+                          {[a.detail, a.ward, a.city]
+                            .filter(Boolean)
+                            .join(", ")}
                           {a.isDefault ? " (Mặc định)" : ""}
                         </option>
                       ))}
@@ -1239,12 +1334,47 @@ function CloudPurchase({
                     recipient.city,
                     (v) => formInput("city", v),
                   )}
+                  {field("recipient.ward", "Phường/xã", recipient.ward, (v) =>
+                    formInput("ward", v),
+                  )}
                   {field(
                     "recipient.address",
                     "Địa chỉ chi tiết",
                     recipient.address,
                     (v) => formInput("address", v),
                   )}
+                  <div className="ck-address-options">
+                    <label className="ck-check-label">
+                      <input
+                        type="checkbox"
+                        disabled={busy}
+                        checked={saveAddress}
+                        onChange={(e) => setSaveAddress(e.target.checked)}
+                      />
+                      {addressId
+                        ? "Cập nhật thay đổi vào sổ địa chỉ"
+                        : "Lưu địa chỉ cho lần mua hàng tiếp theo"}
+                    </label>
+                    <p className="ck-muted">
+                      {saveAddress
+                        ? "Địa chỉ được lưu khi bạn rà soát đơn hàng."
+                        : "Thông tin này chỉ áp dụng cho đơn hàng hiện tại; sổ địa chỉ được giữ nguyên."}
+                    </p>
+                    {saveAddress && (
+                      <label className="ck-check-label">
+                        <input
+                          type="checkbox"
+                          disabled={busy}
+                          checked={makeDefault}
+                          onChange={(e) => setMakeDefault(e.target.checked)}
+                        />
+                        Đặt làm địa chỉ mặc định
+                      </label>
+                    )}
+                    <a href="/account?view=addresses">
+                      Quản lý sổ địa chỉ trong Tài khoản
+                    </a>
+                  </div>
                 </section>
                 <section className="ck-panel ck-section ck-cloud-form">
                   <h2>Giao hàng và thanh toán</h2>
@@ -1252,10 +1382,14 @@ function CloudPurchase({
                     <label htmlFor="ck-delivery">Hình thức giao hàng</label>
                     <select
                       id="ck-delivery"
+                      disabled={busy}
                       value={delivery}
-                      onChange={(e) =>
-                        setDelivery(e.target.value as CheckoutInput["delivery"])
-                      }
+                      onChange={(e) => {
+                        setDelivery(
+                          e.target.value as CheckoutInput["delivery"],
+                        );
+                        invalidateQuote();
+                      }}
                     >
                       <option value="standard">
                         Tiêu chuẩn — 25.000 ₫/gian hàng
@@ -1273,7 +1407,11 @@ function CloudPurchase({
                     Mã giảm giá
                     <input
                       value={code}
-                      onChange={(e) => setCode(e.target.value)}
+                      disabled={busy}
+                      onChange={(e) => {
+                        setCode(e.target.value);
+                        invalidateQuote();
+                      }}
                       maxLength={40}
                       aria-invalid={!!fields.code}
                     />
@@ -1287,7 +1425,11 @@ function CloudPurchase({
                     <input
                       type="checkbox"
                       checked={invoiceEnabled}
-                      onChange={(e) => setInvoiceEnabled(e.target.checked)}
+                      disabled={busy}
+                      onChange={(e) => {
+                        setInvoiceEnabled(e.target.checked);
+                        invalidateQuote();
+                      }}
                     />
                     Yêu cầu hóa đơn
                   </label>
@@ -1330,8 +1472,9 @@ function CloudPurchase({
                 <h2>Xác nhận theo báo giá máy chủ</h2>
                 <p>
                   Tiền hàng, voucher, tồn và phí của từng gian hàng được tính
-                  lại khi rà soát. Đổi hình thức giao hàng cần rà soát lại tổng
-                  tiền.
+                  lại khi rà soát. Đổi địa chỉ hoặc hình thức giao hàng phải lấy
+                  báo giá mới trước khi xác nhận. Phí hiện tại cố định theo từng
+                  gian hàng và hình thức giao hàng.
                 </p>
                 <button
                   className="ck-button"

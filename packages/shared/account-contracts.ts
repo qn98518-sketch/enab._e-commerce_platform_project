@@ -70,6 +70,7 @@ export const addressSchema = z
         return n >= 8 && n <= 15;
       }, "Số điện thoại cần từ 8 đến 15 chữ số."),
     city: text(100),
+    ward: text(100),
     detail: text(500),
     label: optionalText(50),
     deliveryNote: optionalText(300),

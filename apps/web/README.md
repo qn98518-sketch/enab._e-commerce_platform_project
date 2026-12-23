@@ -10,7 +10,7 @@ Start in the folder for the feature you are changing. The URL structure is indep
 | [features/discovery](features/discovery) | Stories, collections and shopping needs. Story records live in [data](features/discovery/data). |
 | [features/verification](features/verification) | Public labels, directories, reports, seller claims, scoped review/assignment and accessible field errors |
 | [features/account](features/account) | Account entry screens, accessible auth forms and validation, buyer profile/avatar editor, shared account menu avatar, history and account settings |
-| [features/checkout](features/checkout) | Prototype checkout, server-clock voucher checks and fresh account/address/payment preflight |
+| [features/checkout](features/checkout) | Server-quoted COD checkout, saved/default delivery addresses with order-only or address-book edits, shared cart and legacy checkout reference |
 | [features/seller](features/seller) | Seller Hub shell, server-backed shop chooser, real-data overview, entry/access state and legacy workspace |
 | [features/workspace](features/workspace) | Selectively adapted vu-lam screens: seller registration/drafts/shop profile, support tickets, library, managed help/policies; uses real enab workspace API and scoped styles; Cuog selective seller-tools workflows add draft delegation, parcel evidence, manual finance, expenses, shop vouchers and review replies |
 | [features/business](features/business) | Business catalog with explicit multi-valued B2B needs, Marketplace industry + verified-shop filters, 12-item pagination and guide. Quotation requests and follow-up live in [quotes](features/business/quotes). |

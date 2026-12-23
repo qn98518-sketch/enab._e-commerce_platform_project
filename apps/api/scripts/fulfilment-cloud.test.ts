@@ -75,6 +75,7 @@ async function main() {
         name: "UAT ROLLBACK ONLY",
         phone: "0000000000",
         city: "Hà Nội",
+        ward: "Phường kiểm thử",
         address: "KHÔNG GIAO HÀNG, không commit",
       },
       delivery: "standard",

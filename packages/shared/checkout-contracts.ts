@@ -28,6 +28,16 @@ export const recipientSchema = z
         return n >= 8 && n <= 15;
       }, "Số điện thoại cần từ 8 đến 15 chữ số."),
     city: text(100),
+    // Optional on historical order snapshots; every new quote requires it below.
+    ward: z
+      .string()
+      .trim()
+      .max(100)
+      .refine(
+        (s) => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(s),
+        "Nội dung có ký tự không hợp lệ.",
+      )
+      .optional(),
     address: text(500),
   })
   .strict();
@@ -90,6 +100,12 @@ export const checkoutInput = z
   })
   .strict()
   .superRefine((v, ctx) => {
+    if (!v.recipient.ward?.trim())
+      ctx.addIssue({
+        code: "custom",
+        path: ["recipient", "ward"],
+        message: "Nhập phường/xã nhận hàng.",
+      });
     if (
       (v.source === "shared" &&
         (!v.sharedInviteId || v.sharedRevision === undefined)) ||
@@ -111,7 +127,11 @@ export const checkoutInput = z
       });
   });
 export const placeCheckoutInput = z
-  .object({ quoteId: commerceId, requestKey: commerceId, policyVersionIds:z.array(commerceId).max(7).default([]) })
+  .object({
+    quoteId: commerceId,
+    requestKey: commerceId,
+    policyVersionIds: z.array(commerceId).max(7).default([]),
+  })
   .strict();
 export const cartPriceInput = z
   .object({
@@ -160,9 +180,17 @@ export type QuoteGroup = {
   extraFees: number;
   total: number;
 };
-export type PolicySnapshot = {id:string; key:string; title:string; body:string; version:number;owner:string;effectiveAt:string};
+export type PolicySnapshot = {
+  id: string;
+  key: string;
+  title: string;
+  body: string;
+  version: number;
+  owner: string;
+  effectiveAt: string;
+};
 export type CheckoutQuote = {
- policies?:PolicySnapshot[];
+  policies?: PolicySnapshot[];
   id: string;
   createdAt: string;
   expiresAt: string;
@@ -181,7 +209,7 @@ export type CheckoutQuote = {
   issues: string[];
 };
 export type BuyerOrder = {
- policies?:PolicySnapshot[];
+  policies?: PolicySnapshot[];
   id: string;
   number: string;
   checkoutId: string | null;
@@ -248,4 +276,12 @@ export function allocateDiscount(bases: number[], discount: number): number[] {
     previous = next;
     return Number(part);
   });
+}
+
+export function recipientAddress(value: {
+  address: string;
+  city: string;
+  ward?: string | null;
+}) {
+  return [value.address, value.ward, value.city].filter(Boolean).join(", ");
 }
