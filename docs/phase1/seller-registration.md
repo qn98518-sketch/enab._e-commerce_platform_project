@@ -19,14 +19,14 @@ Trạng thái mã: hoàn thiện và kiểm thử trên `codex/test-merge-minh-q
 2. Tổ chức/doanh nghiệp đối chiếu mã đăng ký/mã số thuế, bỏ dấu phân cách và không phân biệt hoa/thường.
 3. Đại diện đối chiếu loại chủ thể cùng email hoặc mã đăng ký của bên được đại diện. Tổ chức đăng trực tiếp và đại diện cùng tổ chức dùng chung khóa định danh.
 4. Cùng tài khoản: mở lại hồ sơ phù hợp thay vì tạo trùng, kể cả request key khác. Có thể đăng chủ thể thực sự khác. Với bản nháp cũ trùng nhau, chọn hồ sơ chuẩn theo trạng thái rồi thời điểm tạo; không xóa lịch sử và không để nó tự chặn cập nhật chính nó.
-5. Khác tài khoản: chỉ chặn khi chủ thể đã có hồ sơ được duyệt; trả thông báo liên hệ hỗ trợ, không trả ID/thông tin riêng của tài khoản kia.
+5. Khác tài khoản: chặn khi chủ thể đã có hồ sơ `submitted`, `appealed` hoặc `approved`; trả thông báo chung theo dõi/liên hệ hỗ trợ, không trả UUID, mã hồ sơ hoặc thông tin riêng của tài khoản kia. Nháp của tài khoản khác không ngăn lập nháp cho chủ thể chưa gửi.
 6. Khóa transaction theo người nộp và chủ thể, kiểm lại lúc cập nhật/gửi/duyệt. Cùng request key gửi lại cùng nội dung trả hồ sơ cũ; đổi nội dung báo xung đột. Lock timeout trả 409 có hướng dẫn thử lại. Revision lỗi giữ form và có thao tác tải mới rõ ràng.
 
 Đây là chống trùng theo định danh đã chốt, không phải xác minh danh tính tự động trên toàn bộ dân cư. Việc duyệt bằng chứng và cấp quyền quản lý vẫn độc lập, không tự cấp quyền cho người khai cùng mã.
 
 ## Dữ liệu, quyền và tương thích
 
-Không thêm bảng/migration/grant. Tận dụng JSON `enab.application.details` cho `contact`, `business`, `representedType`, `representedEmail`, `editorStep`; cột chuẩn hiện có giữ tên chủ thể, mã đăng ký, hạn ủy quyền, revision và trạng thái.
+Tận dụng JSON `enab.application.details` cho `contact`, `business`, `representedType`, `representedEmail`, `editorStep`; cột chuẩn hiện có giữ tên chủ thể, mã đăng ký, hạn ủy quyền, revision và trạng thái. Phần mã hiển thị bổ sung cột `application.code` và counter tháng riêng tư theo mục bên dưới, không cấp thêm quyền browser/API vào counter.
 
 API luôn lấy người nộp từ session; không nhận owner/role do browser gửi. Reviewer không đọc nháp của người khác, không tự duyệt. Chỉ đưa tên/mô tả công khai sang shop sau duyệt; ngày sinh và liên hệ không sao chép sang shop. Nhãn xác minh được xét riêng. Bằng chứng vẫn lưu riêng tư; API chặn mục bằng chứng không áp dụng cho loại chủ thể. Đổi thông tin định danh làm bằng chứng cũ không còn khớp; đổi kinh nghiệm/sản phẩm không bắt tải lại danh tính.
 
@@ -47,3 +47,16 @@ Biểu mẫu giữ dữ liệu chưa lưu trong bộ nhớ React; URL chỉ ghi 
 ## Phát hành tiếp theo
 
 Đọc diff và tách riêng thay đổi seller khỏi docs/harness cũ đang local. Đã có yêu cầu commit/push/deploy ngày 23/12. Khi phát hành, chạy checks liên quan và build, commit lên branch test, deploy service web/API cùng mã; kiểm tra domain thật và bảo vệ API hiện hành. Không cần apply migration hoặc chạy lại provision/seed. UAT có ghi dữ liệu thật chỉ thực hiện trong phạm vi được người dùng cho phép; không tự gửi hồ sơ/tệp danh tính thật chỉ để kiểm tra UI.
+
+## Mã và thông tin hồ sơ — cập nhật23/12/2026
+
+UI/API đã hoàn tất kiểm thử trước phát hành; baseline trước phát hành `6fc6588`. Commit/deployment cuối xem [release receipt](../handover/releases/2026-12-23-seller-application-menu/verification.md). Migration `20261223165137_seller_application_identity.sql` đã áp dụng lên hosted Supabase `qkafgpdhtqqwduoyojcx`; bản API cũ tiếp tục hoạt động vì chỉ thêm cấu trúc.
+
+- Mã `SEL-YYYYMM-XXXXXX`, ví dụ `SEL-202612-000001`; YYYYMM theo `created_at` giờ Việt Nam, XXXXXX là số thứ tự sáu chữ số theo tháng, từ000001. Trigger cấp trong cùng transaction, unique constraint chặn trùng; rollback không lưu mã/counter thử, xóa hồ sơ thật không giảm counter. Giới hạn999999 hồ sơ/tháng được CHECK bảo vệ, không cắt/tràn số âm thầm.
+- Mã, UUID và ngày tạo không được đổi. Sửa/bổ sung/từ chối/gửi lại/duyệt cùng bản ghi giữ nguyên mã; UUID vẫn là khóa API, FK và phân quyền. Mã hiển thị không phải thông tin xác thực và không dùng thay kiểm tra quyền.
+- API trả `code`, `created_at`, `updated_at`; summary dùng chung ở danh sách người nộp và reviewer. Hiển thị loại chủ thể, ngày tạo/cập nhật và trạng thái có chữ + màu riêng: nháp xám, chờ duyệt xanh, cần bổ sung vàng, duyệt xanh thương hiệu, từ chối đỏ, khiếu nại tím. Ẩn UUID/revision trong phần metadata hiển thị; revision vẫn ở API/audit để khóa cạnh tranh và quản lý lịch sử.
+- Nút đăng ký chủ thể khác cho phép chủ thể có định danh khác. UI báo khi chủ thể đang có hồ sơ pending/appealed của chính mình, khóa lưu/gửi trùng và đưa tới đúng hồ sơ. API kiểm lại với khóa transaction tại create/update/submit/appeal/approval; không chỉ dựa vào nút disabled.
+- Counter `enab.application_code_counter` có RLS, không policy/grant browser hoặc `enab_app`; chỉ trigger SECURITY DEFINER trong schema riêng, search_path cố định, hàm không có EXECUTE cho PUBLIC/anon/authenticated/enab_app, được cập nhật counter. Thông báo advisor RLS-no-policy cấp INFO là chủ ý deny-all cho counter; test quyền runtime xác nhận không đọc/ghi/gọi trực tiếp được.
+- Backfill6 hồ sơ cũ không đổi timestamp/revision/status/UUID. Migration chỉ tạm dừng trigger timestamp `touch_update` dưới transaction khóa bảng, giữ business guard, bật lại trước kết thúc; checksum trạng thái trước/sau và sau integration rollback khớp.
+
+Khi phát hành, deploy cả web/API từ commit đã push. Không cần thêm role/key/env/seed. Để rollback mã ứng dụng, dùng commit/deployment baseline và giữ schema additive cùng các mã đã cấp; không tự drop/reassign mã hoặc xóa hồ sơ. Xem [QA cập nhật](../../reviews/2026-12-23-seller-application-identity.md).

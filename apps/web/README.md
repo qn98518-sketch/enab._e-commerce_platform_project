@@ -30,6 +30,11 @@ Start in the folder for the feature you are changing. The URL structure is indep
 3. Keep route files small. Preserve public image URLs and avoid adding private records or credentials to browser data.
 4. When moving data, check [browser scripts](../../scripts). From the repository root run `pnpm check`, `pnpm --filter web build`. Use the [root setup guide](../../README.md) for local browser checks.
 
+
+## Tiếp nhận và trạng thái hiện hành
+
+Đọc [CURRENT_STATE](../../docs/handover/CURRENT_STATE.md) trước các note lịch sử. Admin thực là các màn theo quyền, [route map](../../docs/phase1/admin-operations.md); /admin gốc chưa có dashboard hợp nhất. Business catalog/suppliers nối thật, còn business/quotes vẫn local demoStore. Header Seller guest kiểm session rồi chuyển URL signin có next=/seller; BuyerOrderFilters tự áp status qua replaceFilters, mã dùng Enter. Không cần phục hồi prototype/local auth hoặc DB local để chạy các luồng thật.
+
 ### Đăng ký người bán theo chủ thể
 
 `features/workspace/SellerRegistration.tsx` giữ wizard bốn bước, câu trả lời riêng tư, lưu/mở lại bản nháp và CTA theo trạng thái. `SellerRegistrationInfo.tsx` giữ điều kiện/checklist/chính sách công bố; khi đang khai hồ sơ, thông tin này thu gọn để form không bị đẩy xuống sâu trên mobile. Dùng contract chung `packages/shared/seller-registration.ts`, không tạo bộ schema/form demo khác. Đọc [quy tắc nghiệp vụ](../../docs/phase1/seller-registration.md) và [QA](../../reviews/2026-12-23-seller-registration.md). `scripts/seller-registration-ui.mjs` ở root repo là harness browser cô lập, chặn cloud writes; kiểm thử thật DB dùng script API rollback riêng.
@@ -37,3 +42,9 @@ Start in the folder for the feature you are changing. The URL structure is indep
 ### Chi tiết sản phẩm
 
 `features/marketplace/ProductDetail.tsx`, `product-detail.module.css` và `product-detail-model.ts` giữ bố cục45/55, gallery/zoom, tabs, quantity và public-claim scope. Giữ `MarketplaceViews` re-export để URL/import hiện có không đổi. Gallery/thông số/logo chính sách dùng optional public DTO từ `apps/api/src/catalog-presentation.ts`; không lấy draft hay private evidence để hiển thị. `features/account/PublicBuyerReviews.tsx` dùng chung review thật, lọc sao và xem thêm. Đọc [nghiệp vụ](../../docs/phase1/product-detail.md) và [QA](../../reviews/2026-12-23-product-detail.md).
+
+### Hồ sơ bán hàng và menu hòa nhập
+
+`features/workspace/SellerApplicationSummary.tsx` là phần metadata dùng chung owner/reviewer: code SEL, loại chủ thể, created/updated và nhãn trạng thái; UUID/revision tiếp tục dùng nội bộ. API cấp mã, frontend không suy từ UUID; không thay mã khi chỉnh/gửi lại. Quy tắc pending-subject ở UI là hỗ trợ UX, server vẫn kiểm khóa chủ thể ở create/update/submit/appeal/approval. Đọc [QA](../../reviews/2026-12-23-seller-application-identity.md) và migration `20261223165137_seller_application_identity.sql` đã apply, không chạy lại.
+
+`features/marketplace/InclusiveMenu.tsx`/CSS module tách link tên `/inclusive` và button mũi tên; mouse hover mở/leave đóng, touch tap tên điều hướng và tap mũi tên toggle. Dùng ref đúng panel cho ArrowDown/Escape/focus restore. Đọc [QA menu](../../reviews/2026-12-23-inclusive-menu-navigation.md). [CURRENT_STATE](../../docs/handover/CURRENT_STATE.md) và release receipt là nguồn commit/deployment hiện hành.

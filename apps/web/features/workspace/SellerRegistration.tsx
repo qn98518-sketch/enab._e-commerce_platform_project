@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   applicationFields,
+  applicationSubjectKey,
   applicationReady,
   applicationCta,
   applicationStateLabels,
@@ -18,6 +19,7 @@ import { workspaceRequest, WorkspaceError } from "./api";
 import SellerRegistrationInfo, {
   sellerSubjectLabels,
 } from "./SellerRegistrationInfo";
+import SellerApplicationSummary from "./SellerApplicationSummary";
 const steps = [
   "Chủ thể và liên hệ",
   "Sản phẩm và kinh nghiệm",
@@ -150,6 +152,26 @@ export default function SellerRegistration({
     loaded = useRef(""),
     prefill = useRef<Partial<ApplicationFields["contact"]>>({});
   const active = own.find((a) => a.id === selectedId);
+  const subjectKey = applicationSubjectKey(form, currentAccount()?.email ?? "");
+  const pendingSubject = subjectKey.split(":")[1]
+    ? own.find((a) => {
+        if (
+          a.id === active?.id ||
+          !["pending", "submitted", "appealed"].includes(a.status)
+        )
+          return false;
+        const value = applicationFields.safeParse({
+          ...a.details,
+          sellerType: a.seller_type,
+          name: a.details.name || "Hồ sơ",
+        });
+        return (
+          value.success &&
+          applicationSubjectKey(value.data, currentAccount()?.email ?? "") ===
+            subjectKey
+        );
+      })
+    : undefined;
   useEffect(() => {
     let live = true;
     void accountRequest<AccountSnapshot>()
@@ -260,6 +282,13 @@ export default function SellerRegistration({
     }
   };
   async function save(nextStep = step) {
+    if (pendingSubject) {
+      setError(
+        "Chủ thể này đang có hồ sơ chờ xét duyệt. Mở hồ sơ hiện có để theo dõi.",
+      );
+      setOtherId(pendingSubject.id);
+      return undefined;
+    }
     if (working.current) return undefined;
     working.current = true;
     setBusy(true);
@@ -459,10 +488,7 @@ export default function SellerRegistration({
             <article className="seller-registration-status" key={a.id}>
               <div>
                 <h3>{a.details.name || "Hồ sơ người bán"}</h3>
-                <p>
-                  {applicationStateLabels[a.status] ?? a.status} · Mã hồ sơ{" "}
-                  {a.id} · Bản {a.revision}
-                </p>
+                <SellerApplicationSummary application={a} />
                 {a.decision_reason && <p>Phản hồi: {a.decision_reason}</p>}
               </div>
               {a.status === "approved" ? (
@@ -517,14 +543,7 @@ export default function SellerRegistration({
               ? "Tiếp tục hồ sơ bán hàng"
               : "Chọn chủ thể và khai báo hồ sơ"}
           </h2>
-          {active && (
-            <p>
-              Mã hồ sơ {active.id} · Bản {active.revision}
-              {active.decision_reason
-                ? " · Cần xử lý: " + active.decision_reason
-                : ""}
-            </p>
-          )}
+          {active && <SellerApplicationSummary application={active} />}
           <nav aria-label="Các bước đăng ký">
             <ol className="seller-registration-steps">
               {steps.map((s, i) => (
@@ -574,6 +593,23 @@ export default function SellerRegistration({
             </div>
           )}
           {notice && <p role="status">{notice}</p>}
+          {pendingSubject && (
+            <div className="seller-application-duplicate" role="alert">
+              <p>
+                Chủ thể này đang có hồ sơ {pendingSubject.code || "đã gửi"} chờ
+                xét duyệt. Theo dõi hồ sơ hiện có; chỉ đăng ký mới cho chủ thể
+                khác.
+              </p>
+              <button
+                type="button"
+                className="cta outline"
+                disabled={busy}
+                onClick={() => choose(pendingSubject)}
+              >
+                Theo dõi hồ sơ đang chờ
+              </button>
+            </div>
+          )}
           <h3 ref={heading} tabIndex={-1}>
             {steps[step - 1]}
           </h3>
@@ -951,18 +987,24 @@ export default function SellerRegistration({
                   className="cta outline"
                   type="button"
                   disabled={busy || step === 1}
-                  onClick={() => void save(step - 1)}
+                  onClick={() =>
+                    pendingSubject ? setStep(step - 1) : void save(step - 1)
+                  }
                 >
                   Quay lại bước trước
                 </button>
-                <button className="cta outline" type="submit" disabled={busy}>
+                <button
+                  className="cta outline"
+                  type="submit"
+                  disabled={busy || !!pendingSubject}
+                >
                   {busy ? "Đang lưu…" : "Lưu bản nháp"}
                 </button>
                 {step < 4 ? (
                   <button
                     className="cta"
                     type="button"
-                    disabled={busy}
+                    disabled={busy || !!pendingSubject}
                     onClick={() => void next()}
                   >
                     Lưu và tiếp tục
@@ -971,7 +1013,7 @@ export default function SellerRegistration({
                   <button
                     className="cta"
                     type="button"
-                    disabled={busy || !complete.success}
+                    disabled={busy || !!pendingSubject || !complete.success}
                     onClick={() => void sendApplication()}
                   >
                     Gửi hồ sơ để duyệt
@@ -985,7 +1027,7 @@ export default function SellerRegistration({
       {open && active && !editable(active.status) && (
         <section className="surface review-card">
           <h2>{applicationCta(active.status)}</h2>
-          <p>{applicationStateLabels[active.status] ?? active.status}</p>
+          <SellerApplicationSummary application={active} />
           {active.decision_reason && <p>{active.decision_reason}</p>}
           <ApplicationPrivateDetails application={active} />
           {renderEvidence(active)}

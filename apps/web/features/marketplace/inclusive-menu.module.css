@@ -4,11 +4,14 @@
   flex: none;
   min-width: 0;
 }
+.control {
+  display: flex;
+  align-items: stretch;
+}
+.root .destination,
 .root .trigger {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
   min-height: 48px;
   margin: 0;
   padding: 0;
@@ -17,10 +20,22 @@
   font-weight: 500;
   line-height: 1.5;
   white-space: nowrap;
+  text-decoration: none;
 }
-.trigger[data-active="true"],
-.trigger[aria-expanded="true"] {
+.root .trigger {
+  justify-content: center;
+  flex: none;
+  width: 48px;
+  border-radius: 8px;
+}
+.control[data-active="true"],
+.control[data-open="true"] {
   box-shadow: inset 0 -2px 0 var(--teal);
+}
+@media (hover: hover) {
+  .root .trigger:hover {
+    background: var(--aqua);
+  }
 }
 .trigger[aria-expanded="true"] svg {
   transform: rotate(180deg);
@@ -70,10 +85,12 @@
 .compact {
   width: 100%;
 }
-.compact .trigger {
-  justify-content: space-between;
+.compact .control {
   width: 100%;
-  min-height: 48px;
+}
+.compact .destination {
+  flex: 1;
+  min-width: 0;
   font-weight: 600;
   white-space: normal;
   text-align: left;

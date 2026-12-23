@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import AxeBuilder from "@axe-core/playwright";
 const require = createRequire(
     new URL("../apps/api/package.json", import.meta.url),
   ),
@@ -49,7 +50,10 @@ const session = {
 };
 
 import { mkdirSync, writeFileSync } from "node:fs";
-const out = new URL("../../tools/seller-registration/", import.meta.url);
+const out = new URL(
+  process.env.SELLER_REGISTRATION_UI_OUT ?? "../../tools/seller-registration/",
+  import.meta.url,
+);
 mkdirSync(out, { recursive: true });
 const caps = {
   shops: [],
@@ -80,6 +84,11 @@ let apps = [],
 const categories = [{ name: "Thủ công" }, { name: "Thời trang" }];
 const fixture = (type = "individual", status = "draft", appId = id(31)) => ({
   id: appId,
+  code:
+    "SEL-202612-" +
+    String(parseInt(appId.split("-").at(-1), 10)).padStart(6, "0"),
+  created_at: "2026-12-01T01:00:00.000Z",
+  updated_at: "2026-12-02T02:00:00.000Z",
   seller_id: actor,
   seller_type: type,
   status,
@@ -224,6 +233,7 @@ async function context(auth = true) {
         a.details = details;
         a.seller_type = details.sellerType;
         a.revision++;
+        a.updated_at = new Date().toISOString();
         return json(a);
       }
       if (m[2] === "evidence") {
@@ -243,11 +253,13 @@ async function context(auth = true) {
         submits++;
         a.status = "pending";
         a.revision++;
+        a.updated_at = new Date().toISOString();
         return json(a);
       }
       if (m[2] === "appeal") {
         a.status = "appealed";
         a.revision++;
+        a.updated_at = new Date().toISOString();
         return json(a);
       }
     }
@@ -429,19 +441,31 @@ try {
   await visible(
     page.getByLabel("Email cá nhân được đại diện", { exact: true }),
   );
+  await page.getByLabel("A. Cá nhân NKT", { exact: true }).check();
+  await visible(page.getByText(/Chủ thể này đang có hồ sơ SEL-/));
+  assert.equal(await btn(page, "Lưu bản nháp").isDisabled(), true);
+  assert.equal(await btn(page, "Lưu và tiếp tục").isDisabled(), true);
+  assert.equal(posts, 1);
+  await page.getByLabel("B. Người đại diện hợp pháp", { exact: true }).check();
+  assert.equal(await btn(page, "Lưu bản nháp").isEnabled(), true);
+  ok(
+    "Pending owner subject is blocked before write; a genuinely different subject stays available",
+  );
   assert.equal(await page.getByLabel(/^Ngày sinh/).count(), 0);
   await page
     .getByLabel("Email cá nhân được đại diện", { exact: true })
     .fill("principal@example.invalid");
   await save(page);
   assert.equal(posts, 2);
-  const second = apps[1].id;
+  const second = apps[1].id,
+    secondCode = apps[1].code;
   await page.getByLabel("C. Tổ chức/doanh nghiệp", { exact: true }).check();
   await page
     .getByLabel("Mã đăng ký/mã số thuế tổ chức", { exact: true })
     .fill("QA-010-22");
   await save(page);
   assert.equal(apps[1].id, second);
+  assert.equal(apps[1].code, secondCode);
   assert.equal(apps[1].details.representedEmail, "");
   assert.equal(apps[1].details.contact.birthDate, "");
   ok(
@@ -519,7 +543,65 @@ try {
   );
   assert.equal(apps.length, 1);
   ok("Create response that resumes existing subject opens canonical draft");
+  const cards = page.locator(".seller-registration-status");
+  assert.ok(await cards.count());
+  const cardText = await cards.first().innerText();
+  assert.match(cardText, /SEL-[0-9]{6}-[0-9]{6}/);
+  assert.ok(!cardText.includes(apps[0].id) && !cardText.includes("Bản 1"));
+  for (const label of ["Loại chủ thể", "Ngày tạo", "Cập nhật gần nhất"])
+    assert.ok(cardText.includes(label));
+  ok(
+    "Application list shows stable business code, subject and timestamps without UUID or revision",
+  );
   await ctx.close();
+  apps = [
+    "draft",
+    "pending",
+    "needs_info",
+    "approved",
+    "rejected",
+    "appealed",
+  ].map((status, i) => ({
+    ...fixture("organization", status, id(80 + i)),
+    shop_id: status === "approved" ? id(71) : null,
+  }));
+  resume = null;
+  ({ ctx, page } = await context());
+  await page.goto(base + "/sell");
+  await page.waitForFunction(
+    () => document.querySelectorAll(".seller-registration-status").length === 6,
+  );
+  const colors = await page
+    .locator(".seller-application-badge")
+    .evaluateAll((elements) =>
+      elements.map((e) => getComputedStyle(e).backgroundColor),
+    );
+  assert.equal(new Set(colors).size, 6);
+  const audit = await new AxeBuilder({ page })
+    .include(".seller-registration-status")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  assert.deepEqual(
+    audit.violations.map((x) => ({ id: x.id, impact: x.impact })),
+    [],
+  );
+  await page.screenshot({
+    path: fileURLToPath(new URL("application-list-desktop.png", out)),
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+  );
+  await page.screenshot({
+    path: fileURLToPath(new URL("application-list-mobile.png", out)),
+    fullPage: true,
+  });
+  ok(
+    "Six application statuses have distinct readable badges; list metadata passes targeted axe and mobile layout",
+  );
   console.log(JSON.stringify({ errors, unexpected }));
   assert.deepEqual(errors, []);
   assert.deepEqual(unexpected, []);

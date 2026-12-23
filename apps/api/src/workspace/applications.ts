@@ -20,6 +20,11 @@ import { WorkspaceContext, type Client } from "./context";
 import { WorkspaceFiles, applicationBinding, dateOnly } from "./files";
 const view = (r: Record<string, any>) => ({
   id: r.id,
+  code: r.code,
+  created_at:
+    r.created_at instanceof Date ? r.created_at.toISOString() : r.created_at,
+  updated_at:
+    r.updated_at instanceof Date ? r.updated_at.toISOString() : r.updated_at,
   seller_id: r.applicant_id,
   seller_type: r.subject_type,
   status: r.status === "submitted" ? "pending" : r.status,
@@ -72,7 +77,7 @@ export class WorkspaceApplications {
         `SELECT a.*,a.id=$3::uuid AS is_current,
       (SELECT s.id FROM enab.shop s WHERE s.application_id=a.id ORDER BY CASE WHEN s.status='active' THEN 0 ELSE 1 END,s.id LIMIT 1) AS shop_id
       FROM enab.application a JOIN enab.account owner ON owner.id=a.applicant_id
-      WHERE (a.applicant_id=$1 OR (a.status='approved' AND $4)) AND
+      WHERE (a.applicant_id=$1 OR (a.status IN ('approved','submitted','appealed') AND $4)) AND
       CASE WHEN a.subject_type='individual' THEN 'person:'||lower(owner.email)
         WHEN a.subject_type='organization' OR (a.subject_type='representative' AND a.details->>'representedType'='organization')
           THEN 'organization:'||upper(regexp_replace(coalesce(a.registration_ref,''),'[^A-Za-z0-9]','','g'))
@@ -83,7 +88,7 @@ export class WorkspaceApplications {
     ).rows[0];
     if (row && row.applicant_id !== actor)
       throw new ConflictException(
-        "Chủ thể này đã có hồ sơ được duyệt. Liên hệ hỗ trợ nếu bạn cần quyền quản lý; không tạo hồ sơ thay thế.",
+        "Chủ thể này đã có hồ sơ chờ xét duyệt hoặc đã được duyệt. Vui lòng theo dõi hồ sơ đã gửi hoặc liên hệ hỗ trợ; không tạo hồ sơ thay thế.",
       );
     // A canonical existing draft can continue even if older code left other
     // duplicate drafts behind. Never delete history or let the chosen row block itself.
@@ -323,11 +328,21 @@ export class WorkspaceApplications {
       raw,
     );
     return this.ctx.tx(actor, async (c) => {
+      await this.lockApplicant(c, actor);
       const row = await this.accessible(c, actor, id, true);
       if (row.revision !== d.revision || row.status !== "rejected")
         throw new ConflictException(
           "Chỉ kháng nghị bản đã bị từ chối và chưa chỉnh sửa.",
         );
+      const fields = validate(applicationFields, {
+        ...row.details,
+        sellerType: row.subject_type,
+        name: row.legal_name,
+        registration: row.registration_ref ?? "",
+        expires: dateOnly(row.authority_until),
+      });
+      const duplicate = await this.duplicate(c, actor, fields, row.id);
+      if (duplicate) throw this.duplicateError(duplicate);
       await c.query(
         "UPDATE enab.application SET status='appealed',revision=revision+1 WHERE id=$1",
         [row.id],

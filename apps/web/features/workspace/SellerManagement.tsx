@@ -1,4 +1,5 @@
 "use client";
+import SellerApplicationSummary from "./SellerApplicationSummary";
 
 import {
   Overview,
@@ -1275,11 +1276,7 @@ export default function SellerManagement({
                 key={item.id}
               >
                 <h3>{item.details.name || "Hồ sơ "}</h3>
-                <p>Trạng thái: {statusLabel[item.status] || item.status}</p>
-                <p>
-                  Mã hồ sơ {item.id} · Bản {item.revision} · Người nộp{" "}
-                  {item.seller_id}
-                </p>
+                <SellerApplicationSummary application={item} />
                 <p>
                   {item.seller_type === "organization"
                     ? "Tổ chức " + (item.details.registration || "")

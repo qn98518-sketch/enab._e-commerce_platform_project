@@ -371,3 +371,83 @@ test("API rejects authority and priority files that do not apply to this subject
     );
   }
 });
+
+test("application display metadata survives draft updates and UUID/revision remain internal", async () => {
+  const row = {
+    id,
+    code: "SEL-202612-000042",
+    created_at: new Date("2026-12-01T01:00:00Z"),
+    updated_at: new Date("2026-12-02T02:00:00Z"),
+    applicant_id: actor,
+    subject_type: "individual",
+    legal_name: "Draft",
+    status: "draft",
+    revision: 3,
+    details: full(),
+  };
+  const f = fixture(row, row);
+  const saved = await f.api.update(actor, id, { ...full(), revision: 3 });
+  assert.equal(saved.id, id);
+  assert.equal(saved.code, row.code);
+  assert.equal(saved.created_at, "2026-12-01T01:00:00.000Z");
+  assert.equal(saved.updated_at, "2026-12-02T02:00:00.000Z");
+  assert.equal(saved.revision, 4);
+  assert.equal(
+    applicationFields.safeParse({ ...full(), code: "SEL-202612-999999" })
+      .success,
+    false,
+  );
+});
+test("pending or appealed subjects in another account cannot create a replacement or leak identifiers", async () => {
+  for (const status of ["submitted", "appealed"]) {
+    const f = fixture({
+      id: other,
+      code: "SEL-202612-000009",
+      applicant_id: other,
+      status,
+      details: { contact: { email: "private@example.invalid" } },
+    });
+    await assert.rejects(
+      f.api.create(actor, { ...full(), requestKey: id }),
+      (e: unknown) =>
+        e instanceof HttpException &&
+        e.getStatus() === 409 &&
+        !JSON.stringify(e.getResponse()).includes(other) &&
+        !JSON.stringify(e.getResponse()).includes("SEL-") &&
+        !JSON.stringify(e.getResponse()).includes("private@"),
+    );
+    assert.equal(
+      f.calls.some((c) => c.sql.startsWith("INSERT")),
+      false,
+    );
+    assert.ok(
+      f.calls.some((c) =>
+        c.sql.includes("a.status IN ('approved','submitted','appealed')"),
+      ),
+    );
+  }
+});
+
+test("appeal cannot reopen a rejected duplicate while a canonical subject is pending", async () => {
+  const row = {
+    id,
+    applicant_id: actor,
+    subject_type: "individual",
+    legal_name: "Rejected",
+    status: "rejected",
+    revision: 2,
+    details: full(),
+  };
+  const f = fixture(
+    { id: other, applicant_id: actor, status: "submitted" },
+    row,
+  );
+  await assert.rejects(
+    f.api.appeal(actor, id, { revision: 2, reason: "Xem lại quyết định" }),
+    (e: unknown) => e instanceof HttpException && e.getStatus() === 409,
+  );
+  assert.equal(
+    f.calls.some((c) => c.sql.startsWith("UPDATE")),
+    false,
+  );
+});

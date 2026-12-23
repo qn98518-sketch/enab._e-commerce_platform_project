@@ -84,6 +84,19 @@ async function main() {
     let a = await api.create(owner, { ...base, requestKey: key });
     ids.push(a.id);
     assert.equal(a.status, "draft");
+    const stableCode = a.code,
+      createdAt = a.created_at;
+    assert.match(stableCode!, /^SEL-[0-9]{6}-[0-9]{6}$/);
+    assert.ok(createdAt && a.updated_at);
+    const month = new Intl.DateTimeFormat("sv-SE", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      year: "numeric",
+      month: "2-digit",
+    })
+      .format(new Date(createdAt!))
+      .replaceAll("-", "");
+    assert.equal(stableCode!.slice(4, 10), month);
+    checks += 3;
     assert.equal(
       (await api.create(owner, { ...base, requestKey: key })).id,
       a.id,
@@ -139,6 +152,77 @@ async function main() {
       a.id,
     );
     checks += 3;
+    assert.equal(a.code, stableCode);
+    assert.equal(a.created_at, createdAt);
+    assert.ok(Date.parse(a.updated_at!) >= Date.parse(createdAt!));
+    phase = "pending cross-account conflict and immutable display identity";
+    await assert.rejects(
+      api.create(reviewer, { ...base, requestKey: randomUUID() }),
+      (e: unknown) =>
+        e instanceof HttpException &&
+        e.getStatus() === 409 &&
+        !JSON.stringify(e.getResponse()).includes(a.id) &&
+        !JSON.stringify(e.getResponse()).includes(stableCode!),
+    );
+    await assert.rejects(
+      api.create(reviewer, {
+        ...base,
+        sellerType: "representative",
+        representedType: "organization",
+        requestKey: randomUUID(),
+      }),
+      denied(409),
+    );
+    for (const [column, value] of [
+      ["code", "SEL-202612-999999"],
+      ["created_at", "2020-01-01T00:00:00Z"],
+      ["id", randomUUID()],
+    ]) {
+      await db.query("SAVEPOINT immutable_application");
+      await assert.rejects(
+        db.query(`UPDATE enab.application SET ${column}=$2 WHERE id=$1`, [
+          a.id,
+          value,
+        ]),
+        (e: any) => e.code === "23514",
+      );
+      await db.query("ROLLBACK TO SAVEPOINT immutable_application");
+      await db.query("RELEASE SAVEPOINT immutable_application");
+    }
+    const privateCounter = (
+      await db.query(
+        "SELECT has_table_privilege(current_user,'enab.application_code_counter','SELECT') AS readable,has_table_privilege(current_user,'enab.application_code_counter','UPDATE') AS writable,has_function_privilege(current_user,'enab.assign_application_code()','EXECUTE') AS callable",
+      )
+    ).rows[0];
+    assert.deepEqual(privateCounter, {
+      readable: false,
+      writable: false,
+      callable: false,
+    });
+    checks += 9;
+    phase = "supplement and resubmit retain the same business code";
+    for (const action of ["needs_info", "rejected"]) {
+      await api.decide(reviewer, a.id, {
+        revision: a.revision,
+        action,
+        reason: "ROLLBACK: bổ sung rồi gửi lại",
+      });
+      a = (await api.list(owner, true)).find((x) => x.id === a.id)!;
+      assert.equal(a.code, stableCode);
+      assert.equal(a.created_at, createdAt);
+      a = await api.update(owner, a.id, {
+        ...a.details,
+        sellerType: a.seller_type,
+        name: a.details.name,
+        revision: a.revision,
+      });
+      assert.equal(a.code, stableCode);
+      await api.submit(owner, a.id, { revision: a.revision });
+      a = (await api.list(owner, true)).find((x) => x.id === a.id)!;
+      assert.equal(a.status, "pending");
+      assert.equal(a.code, stableCode);
+      checks += 5;
+    }
     phase = "independent review and public privacy";
     await assert.rejects(
       api.decide(owner, a.id, { revision: a.revision, action: "approved" }),
@@ -150,6 +234,9 @@ async function main() {
     });
     a = (await api.list(owner, true)).find((x) => x.id === a.id)!;
     assert.equal(a.status, "approved");
+    assert.equal(a.code, stableCode);
+    assert.equal(a.created_at, createdAt);
+    checks += 2;
     assert.ok(a.shop_id);
     const shop = (
       await db.query(
@@ -186,6 +273,16 @@ async function main() {
     });
     ids.push(different.id);
     assert.notEqual(different.id, a.id);
+    assert.notEqual(different.code, a.code);
+    checks++;
+    await assert.rejects(
+      api.update(owner, different.id, {
+        ...base,
+        revision: different.revision,
+      }),
+      denied(409),
+    );
+    checks++;
     checks += 3;
     phase = "same-account concurrent request is locked";
     const concurrent = new WorkspaceApplications(
@@ -200,6 +297,11 @@ async function main() {
       denied(409),
     );
     checks++;
+    await assert.rejects(
+      concurrent.create(reviewer, { ...base, requestKey: randomUUID() }),
+      denied(409),
+    );
+    checks++;
     console.log(
       JSON.stringify({
         sellerRegistrationCloud: "passed",
@@ -211,6 +313,8 @@ async function main() {
         privateDataExcludedFromShop: true,
         multipleOrganizations: true,
         concurrentRequestSerialized: true,
+        immutableApplicationCode: true,
+        pendingCrossAccountProtected: true,
         writes: "outer_transaction_rollback",
       }),
     );

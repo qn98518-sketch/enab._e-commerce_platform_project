@@ -25,6 +25,8 @@ export default function InclusiveMenu({
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const destination = useRef<HTMLAnchorElement>(null);
+  const panel = useRef<HTMLElement>(null);
   const current = path === "/products" && made ? "/products?made=1" : path;
   const active = links.some(([, href]) => href === current);
   useEffect(() => {
@@ -46,17 +48,17 @@ export default function InclusiveMenu({
         if (
           !compact &&
           event.pointerType === "mouse" &&
-          window.matchMedia("(hover: hover) and (pointer: fine)").matches
+          window.matchMedia("(any-hover: hover)").matches
         )
           setOpen(true);
       }}
       onPointerLeave={(event) => {
-        if (
-          !compact &&
-          event.pointerType === "mouse" &&
-          !event.currentTarget.contains(document.activeElement)
-        )
+        if (!compact && event.pointerType === "mouse") {
           setOpen(false);
+          // Do not leave keyboard focus inside a panel that is now hidden.
+          if (panel.current?.contains(document.activeElement))
+            trigger.current?.focus();
+        }
       }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
@@ -69,28 +71,45 @@ export default function InclusiveMenu({
           trigger.current?.focus();
         } else if (
           event.key === "ArrowDown" &&
-          event.target === trigger.current
+          (event.target === trigger.current ||
+            event.target === destination.current)
         ) {
           event.preventDefault();
           setOpen(true);
           requestAnimationFrame(() =>
-            root.current?.querySelector<HTMLAnchorElement>("nav a")?.focus(),
+            panel.current?.querySelector<HTMLAnchorElement>("a")?.focus(),
           );
         }
       }}
     >
-      <button
-        ref={trigger}
-        type="button"
-        className={styles.trigger}
-        aria-expanded={open}
-        aria-controls={id}
+      <div
+        className={styles.control}
         data-active={active || undefined}
-        onClick={() => setOpen((value) => !value)}
+        data-open={open || undefined}
       >
-        Mua sắm hòa nhập <ChevronDown size={14} aria-hidden="true" />
-      </button>
+        <a
+          ref={destination}
+          className={styles.destination}
+          href="/inclusive"
+          aria-current={path === "/inclusive" ? "page" : undefined}
+          onClick={() => setOpen(false)}
+        >
+          Mua sắm hòa nhập
+        </a>
+        <button
+          ref={trigger}
+          type="button"
+          className={styles.trigger}
+          aria-label="Danh mục Mua sắm hòa nhập"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <ChevronDown size={14} aria-hidden="true" />
+        </button>
+      </div>
       <nav
+        ref={panel}
         id={id}
         className={styles.panel}
         hidden={!open}

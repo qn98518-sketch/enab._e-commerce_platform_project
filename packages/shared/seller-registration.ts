@@ -85,6 +85,9 @@ export const applicationFields = z
 export type ApplicationFields = z.infer<typeof applicationFields>;
 export type SellerApplication = {
   id: string;
+  code?: string;
+  created_at?: string;
+  updated_at?: string;
   seller_id: string;
   seller_type: string;
   status: string;
