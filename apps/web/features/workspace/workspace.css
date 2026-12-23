@@ -282,3 +282,116 @@
   height: 20px;
   flex: none;
 }
+
+.lam-workspace .seller-admission-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 20px;
+}
+.lam-workspace .seller-registration-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  border-top: 1px solid #d5e5e2;
+  padding-block: 18px;
+}
+.lam-workspace .seller-registration-status > div {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lam-workspace .seller-registration-fields {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 18px;
+}
+.lam-workspace .seller-registration-fields fieldset {
+  border: 1px solid #d5e5e2;
+  border-radius: 12px;
+  min-width: 0;
+  padding: 16px;
+}
+.lam-workspace .seller-registration-fields legend {
+  font-weight: 600;
+  padding-inline: 6px;
+}
+.lam-workspace .seller-registration-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.lam-workspace .seller-registration-choice input[type="checkbox"],
+.lam-workspace .seller-registration-choice input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
+  margin: 0;
+  flex: 0 0 20px;
+  accent-color: #005a51;
+}
+.lam-workspace .seller-registration-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+}
+.lam-workspace .seller-registration-steps li {
+  border: 1px solid #d5e5e2;
+  border-radius: 8px;
+  padding: 10px;
+}
+.lam-workspace .seller-registration-steps [aria-current="step"] {
+  background: #005a51;
+  color: white;
+}
+.lam-workspace .seller-private-summary dl {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr);
+  gap: 8px 16px;
+}
+.lam-workspace .seller-private-summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.lam-workspace .seller-field-error {
+  color: #a82020;
+}
+.lam-workspace .seller-registration [aria-invalid="true"] {
+  border-color: #a82020;
+}
+.lam-workspace .seller-registration h3:focus {
+  outline: 2px solid #005a51;
+  outline-offset: 5px;
+}
+@media (max-width: 640px) {
+  .lam-workspace .seller-private-summary dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lam-workspace .seller-private-summary dt {
+    font-weight: 600;
+  }
+}
+
+.lam-workspace .seller-admission-benefits {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+.lam-workspace .seller-admission-collapsed > .seller-admission-info {
+  border: 0;
+  padding: 0;
+  margin-top: 24px;
+  box-shadow: none;
+}
+.lam-workspace .seller-admission-collapsed > summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+  font-weight: 600;
+}

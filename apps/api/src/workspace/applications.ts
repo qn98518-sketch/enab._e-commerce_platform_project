@@ -9,6 +9,9 @@ import { z } from "zod";
 import { isDeepStrictEqual } from "node:util";
 import {
   applicationFields,
+  applicationReady,
+  normalizeApplication,
+  applicationSubjectKey,
   revision,
   workspaceDecision,
 } from "@enab/shared/workspace";
@@ -23,6 +26,7 @@ const view = (r: Record<string, any>) => ({
   revision: r.revision,
   priority_status: r.priority_status,
   priority_reason: r.priority_reason,
+  shop_id: r.shop_id ?? null,
   details: {
     ...r.details,
     name: r.legal_name,
@@ -35,6 +39,63 @@ export class WorkspaceApplications {
   private files: WorkspaceFiles;
   constructor(private ctx: WorkspaceContext) {
     this.files = new WorkspaceFiles(ctx);
+  }
+  private async admissionLock(c: Client, key: string) {
+    try {
+      await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [
+        key,
+      ]);
+    } catch (e) {
+      if ((e as { code?: string }).code === "55P03")
+        throw new ConflictException(
+          "Hồ sơ đang được xử lý ở phiên khác. Giữ nội dung và thử lại để mở đúng hồ sơ hiện có.",
+        );
+      throw e;
+    }
+  }
+  private async lockApplicant(c: Client, actor: string) {
+    await this.admissionLock(c, "seller-admission:" + actor);
+  }
+  private async duplicate(
+    c: Client,
+    actor: string,
+    fields: ReturnType<typeof applicationFields.parse>,
+    exclude?: string,
+  ) {
+    const owner = (
+      await c.query("SELECT email FROM enab.account WHERE id=$1", [actor])
+    ).rows[0];
+    const key = applicationSubjectKey(fields, String(owner?.email ?? ""));
+    await this.admissionLock(c, "seller-subject:" + key);
+    const row = (
+      await c.query(
+        `SELECT a.*,a.id=$3::uuid AS is_current,
+      (SELECT s.id FROM enab.shop s WHERE s.application_id=a.id ORDER BY CASE WHEN s.status='active' THEN 0 ELSE 1 END,s.id LIMIT 1) AS shop_id
+      FROM enab.application a JOIN enab.account owner ON owner.id=a.applicant_id
+      WHERE (a.applicant_id=$1 OR (a.status='approved' AND $4)) AND
+      CASE WHEN a.subject_type='individual' THEN 'person:'||lower(owner.email)
+        WHEN a.subject_type='organization' OR (a.subject_type='representative' AND a.details->>'representedType'='organization')
+          THEN 'organization:'||upper(regexp_replace(coalesce(a.registration_ref,''),'[^A-Za-z0-9]','','g'))
+        ELSE 'person:'||lower(coalesce(a.details->>'representedEmail','')) END=$2
+      ORDER BY CASE WHEN a.status='approved' AND EXISTS(SELECT 1 FROM enab.shop s WHERE s.application_id=a.id AND s.status='active') THEN 0 WHEN a.status='approved' THEN 1 WHEN a.status IN ('submitted','appealed') THEN 2 WHEN a.status='needs_info' THEN 3 WHEN a.status='draft' THEN 4 ELSE 5 END,(a.applicant_id=$1) DESC,a.created_at,a.id LIMIT 1`,
+        [actor, key, exclude ?? null, !!key.split(":")[1]],
+      )
+    ).rows[0];
+    if (row && row.applicant_id !== actor)
+      throw new ConflictException(
+        "Chủ thể này đã có hồ sơ được duyệt. Liên hệ hỗ trợ nếu bạn cần quyền quản lý; không tạo hồ sơ thay thế.",
+      );
+    // A canonical existing draft can continue even if older code left other
+    // duplicate drafts behind. Never delete history or let the chosen row block itself.
+    return row?.id === exclude ? undefined : row;
+  }
+  private duplicateError(row: Record<string, any>) {
+    return new ConflictException({
+      message:
+        "Chủ thể này đã có hồ sơ. Mở lại hồ sơ hiện có để tiếp tục hoặc theo dõi.",
+      code: "APPLICATION_EXISTS",
+      applicationId: row.id,
+    });
   }
   async accessible(c: Client, actor: string, id: unknown, write = false) {
     const row = (
@@ -64,6 +125,25 @@ export class WorkspaceApplications {
       );
   }
   async check(c: Client, r: Record<string, any>) {
+    const ready = validate(applicationReady, {
+      ...r.details,
+      sellerType: r.subject_type,
+      name: r.legal_name,
+      registration: r.registration_ref ?? "",
+      expires: dateOnly(r.authority_until),
+    });
+    const categories = (
+      await c.query(
+        "SELECT name FROM enab.category WHERE active=true AND name=ANY($1::text[])",
+        [ready.business.categories],
+      )
+    ).rows;
+    if (categories.length !== ready.business.categories.length)
+      throw new ConflictException(
+        "Ngành hàng đã thay đổi. Chọn lại ngành hàng đang hoạt động.",
+      );
+    const duplicate = await this.duplicate(c, r.applicant_id, ready, r.id);
+    if (duplicate) throw this.duplicateError(duplicate);
     const rows = (
       await c.query(
         "SELECT id,purpose_detail FROM enab.workspace_file WHERE target_id=$1 AND purpose='application' AND owner_id=$2 AND binding=$3",
@@ -98,23 +178,32 @@ export class WorkspaceApplications {
       );
     return rows.map((x) => x.id);
   }
-  list(actor: string) {
+  list(actor: string, ownOnly = false) {
     return this.ctx.tx(actor, async (c) => {
-      const review = await this.ctx.permission(c, actor, "application.review");
+      const review =
+        !ownOnly && (await this.ctx.permission(c, actor, "application.review"));
       return (
         await c.query(
-          "SELECT * FROM enab.application WHERE applicant_id=$1 OR ($2 AND status<>'draft' AND applicant_id<>$1) ORDER BY updated_at DESC,id LIMIT 100",
+          `SELECT a.*,(SELECT s.id FROM enab.shop s WHERE s.application_id=a.id ORDER BY CASE WHEN s.status='active' THEN 0 ELSE 1 END,s.id LIMIT 1) AS shop_id FROM enab.application a WHERE a.applicant_id=$1 OR ($2 AND a.status<>'draft' AND a.applicant_id<>$1) ORDER BY a.updated_at DESC,a.id LIMIT 100`,
           [actor, review],
         )
       ).rows.map(view);
     });
   }
-  create(actor: string, raw: unknown) {
-    const d = validate(applicationFields.extend({ requestKey: z.uuid() }), raw);
+  create(
+    actor: string,
+    raw: unknown,
+  ): Promise<ReturnType<typeof view> & { resumed?: boolean }> {
+    const parsed = validate(
+      applicationFields.extend({ requestKey: z.uuid() }),
+      raw,
+    );
+    const d = {
+      ...normalizeApplication(parsed),
+      requestKey: parsed.requestKey,
+    };
     return this.ctx.tx(actor, async (c) => {
-      await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [
-        actor + ":application:" + d.requestKey,
-      ]);
+      await this.lockApplicant(c, actor);
       const old = (
         await c.query(
           "SELECT * FROM enab.application WHERE applicant_id=$1 AND request_key=$2",
@@ -124,7 +213,7 @@ export class WorkspaceApplications {
       if (old) {
         if (
           !isDeepStrictEqual(
-            old.details,
+            normalizeApplication(applicationFields.parse(old.details)),
             (({ requestKey, ...data }) => data)(d),
           )
         )
@@ -133,6 +222,8 @@ export class WorkspaceApplications {
           );
         return view(old);
       }
+      const duplicate = await this.duplicate(c, actor, d);
+      if (duplicate) return { ...view(duplicate), resumed: true };
       const { requestKey, ...details } = d;
       const row = (
         await c.query(
@@ -162,10 +253,14 @@ export class WorkspaceApplications {
     });
   }
   update(actor: string, id: unknown, raw: unknown) {
-    const d = validate(applicationFields.extend({ revision }), raw);
+    const parsed = validate(applicationFields.extend({ revision }), raw);
+    const d = { ...normalizeApplication(parsed), revision: parsed.revision };
     return this.ctx.tx(actor, async (c) => {
+      await this.lockApplicant(c, actor);
       const old = await this.accessible(c, actor, id, true);
       await this.canEdit(old, d.revision);
+      const duplicate = await this.duplicate(c, actor, d, old.id);
+      if (duplicate) throw this.duplicateError(duplicate);
       const { revision: rev, ...details } = d;
       const row = (
         await c.query(
@@ -200,6 +295,7 @@ export class WorkspaceApplications {
   submit(actor: string, id: unknown, raw: unknown) {
     const d = validate(z.object({ revision }).strict(), raw);
     return this.ctx.tx(actor, async (c) => {
+      await this.lockApplicant(c, actor);
       const row = await this.accessible(c, actor, id, true);
       await this.canEdit(row, d.revision);
       const evidence = await this.check(c, row);
@@ -360,6 +456,14 @@ export class WorkspaceApplications {
     return this.ctx.tx(actor, async (c) => {
       const row = await this.accessible(c, actor, id, true);
       await this.canEdit(row, d.revision);
+      if (
+        (d.purpose === "authority" && row.subject_type === "individual") ||
+        (d.purpose === "priority" &&
+          (row.subject_type !== "organization" || !row.details.priority))
+      )
+        throw new ConflictException(
+          "Loại tài liệu không phù hợp với chủ thể hoặc đề nghị hiện tại.",
+        );
       const file = await this.files.insert(
         c,
         actor,

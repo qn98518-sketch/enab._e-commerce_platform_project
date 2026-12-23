@@ -41,3 +41,17 @@ test("rejects external, ambiguous, unknown and forged workspace return paths", (
   ])
     assert.equal(accountReturnTo(path), null, String(path));
 });
+
+test("seller admission return keeps only a validated application and step", () => {
+  const id = "00000000-0000-4000-8000-000000000001";
+  assert.equal(
+    accountReturnTo("/seller?section=onboarding&application=" + id + "&step=3"),
+    "/seller?section=onboarding&application=" + id + "&step=3",
+  );
+  for (const p of [
+    "/seller?section=onboarding&application=other",
+    "/seller?section=onboarding&step=9",
+    "/seller?section=onboarding&role=admin",
+  ])
+    assert.equal(accountReturnTo(p), null);
+});

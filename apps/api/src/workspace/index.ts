@@ -140,6 +140,27 @@ export function workspaceControllers(pool: Pool) {
     ) {
       const actor = r.auth.id,
         review = mode === "review";
+      if (mode === "onboarding") {
+        const [apps, categories] = await Promise.all([
+          applications.list(actor, true),
+          pool
+            .query(
+              "SELECT name,(rules->>'revision')::int AS revision,(rules->>'origin_evidence_required')::boolean AS origin_evidence_required,rules->'attributes' AS attributes FROM enab.category WHERE active=true ORDER BY name,id",
+            )
+            .then((r) => r.rows),
+        ]);
+        return {
+          applications: apps,
+          submissions: [],
+          categories,
+          drafts: [],
+          published: [],
+          profile: null,
+          status: { status: "pending" },
+          payout: null,
+          ops: null,
+        };
+      }
       // Seller requests are authorized by the scoped services below. Review
       // permissions are only needed for the separate review workspace.
       const [canReview, canListing] = review

@@ -145,8 +145,29 @@ async function main() {
     step = "application evidence binding/revisions/independent review";
     const appInput = {
       requestKey: randomUUID(),
-      sellerType: "individual",
+      sellerType: "organization",
       name: "WORKSPACE ROLLBACK ONLY",
+      registration: "WORKSPACE-" + randomUUID(),
+      representative: "Đại diện rollback",
+      scope: "sell",
+      expires: "2099-01-01",
+      contact: {
+        fullName: "Liên hệ rollback",
+        phone: "0900000000",
+        email: "workspace@example.invalid",
+        address: "Địa chỉ rollback",
+      },
+      business: {
+        productTypes: "Sản phẩm rollback",
+        categories: [
+          (
+            await db.query(
+              "SELECT name FROM enab.category WHERE active=true ORDER BY id LIMIT 1",
+            )
+          ).rows[0].name,
+        ],
+        hasSoldBefore: false,
+      },
     };
     let app = await apps.create(owner, appInput);
     assert.equal((await apps.create(owner, appInput)).id, app.id);
@@ -158,6 +179,12 @@ async function main() {
       revision: app.revision,
       purpose: "identity",
       filename: "identity.pdf",
+      content: ticketInput.attachment.content,
+    });
+    await apps.upload(owner, app.id, {
+      revision: app.revision,
+      purpose: "authority",
+      filename: "authority.pdf",
       content: ticketInput.attachment.content,
     });
     await apps.submit(owner, app.id, { revision: app.revision });

@@ -29,3 +29,7 @@ Start in the folder for the feature you are changing. The URL structure is indep
 2. Use same-folder imports such as `./SellerEntry` and cross-folder imports such as `@/features/catalog/model`. The alias starts at apps/web. Keep shared contracts in [packages/shared](../../packages/shared).
 3. Keep route files small. Preserve public image URLs and avoid adding private records or credentials to browser data.
 4. When moving data, check [browser scripts](../../scripts). From the repository root run `pnpm check`, `pnpm --filter web build`. Use the [root setup guide](../../README.md) for local browser checks.
+
+### Đăng ký người bán theo chủ thể
+
+`features/workspace/SellerRegistration.tsx` giữ wizard bốn bước, câu trả lời riêng tư, lưu/mở lại bản nháp và CTA theo trạng thái. `SellerRegistrationInfo.tsx` giữ điều kiện/checklist/chính sách công bố; khi đang khai hồ sơ, thông tin này thu gọn để form không bị đẩy xuống sâu trên mobile. Dùng contract chung `packages/shared/seller-registration.ts`, không tạo bộ schema/form demo khác. Đọc [quy tắc nghiệp vụ](../../docs/phase1/seller-registration.md) và [QA](../../reviews/2026-12-23-seller-registration.md). `scripts/seller-registration-ui.mjs` ở root repo là harness browser cô lập, chặn cloud writes; kiểm thử thật DB dùng script API rollback riêng.

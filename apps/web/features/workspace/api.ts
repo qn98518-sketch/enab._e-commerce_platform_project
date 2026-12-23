@@ -8,6 +8,8 @@ export class WorkspaceError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly fields: { field: string; message: string }[] = [],
+    readonly applicationId?: string,
   ) {
     super(message);
   }
@@ -97,6 +99,18 @@ export async function workspaceRequest<T>(
         ? value.message
         : "Chưa thể xử lý yêu cầu.",
       r.status,
+      Array.isArray(value.fields)
+        ? value.fields.filter(
+            (f: unknown) =>
+              !!f &&
+              typeof f === "object" &&
+              "field" in f &&
+              typeof f.field === "string" &&
+              "message" in f &&
+              typeof f.message === "string",
+          )
+        : [],
+      typeof value.applicationId === "string" ? value.applicationId : undefined,
     );
   }
   return value as T;

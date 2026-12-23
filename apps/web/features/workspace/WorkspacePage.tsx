@@ -153,6 +153,7 @@ export default function WorkspacePage({
           <SellerManagement
             key={params.get("shopId") ?? "own"}
             role={review ? "reviewer" : "seller"}
+            view={review ? "all" : "onboarding"}
             caps={caps}
           />
         </>

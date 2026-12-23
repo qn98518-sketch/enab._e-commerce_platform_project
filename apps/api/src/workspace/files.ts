@@ -25,6 +25,17 @@ export const applicationBinding = (r: Record<string, any>) =>
         r.registration_ref,
         r.details?.scope,
         dateOnly(r.authority_until),
+        ...(r.details?.contact?.fullName ||
+        r.details?.contact?.birthDate ||
+        r.details?.representedEmail ||
+        r.details?.representedType === "organization"
+          ? [
+              r.details.contact?.fullName ?? "",
+              r.details.contact?.birthDate ?? "",
+              r.details.representedType ?? "individual",
+              r.details.representedEmail ?? "",
+            ]
+          : []),
       ]),
     )
     .digest("hex");

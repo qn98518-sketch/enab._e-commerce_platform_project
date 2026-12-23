@@ -19,18 +19,18 @@ const text = (n: number) =>
 export const evidenceFile = z
   .object({ filename: text(200), content: z.string().max(2800000) })
   .strict();
-export const applicationFields = z
-  .object({
-    sellerType: z.enum(["individual", "representative", "organization"]),
-    name: text(200),
-    description: z.string().trim().max(2000).default(""),
-    representative: z.string().trim().max(150).default(""),
-    registration: z.string().trim().max(100).default(""),
-    scope: z.enum(["", "sell", "view"]).default(""),
-    expires: z.union([z.literal(""), z.iso.date()]).default(""),
-    priority: z.boolean().default(false),
-  })
-  .strict();
+export {
+  applicationFields,
+  applicationReady,
+  normalizeApplication,
+  applicationSubjectKey,
+  canonicalRegistration,
+  applicationStateLabels,
+  applicationCta,
+  salesChannelOptions,
+  type ApplicationFields,
+  type SellerApplication,
+} from "./seller-registration";
 export const categoryRule = z
   .object({
     revision: z.number().int().nonnegative(),

@@ -22,3 +22,11 @@ The workspace uses the existing pnpm monorepo. The Phase 1 database contract is 
 | [docs](docs) | Feature notes and review guides. |
 
 See the [current database guide](enab_GD1_v2.1/LOCAL_DATABASE.md) before connecting a host. The database/phase1 contract is historical handoff material. Do not use demo migrations to create or upgrade the agreed schema.
+
+### Đăng ký người bán
+
+- `packages/shared/seller-registration.ts`: draft/submit contract, câu hỏi A/B/C, chuẩn hóa và khóa định danh chủ thể.
+- `apps/web/features/workspace/SellerRegistration.tsx`, `SellerRegistrationInfo.tsx`: wizard, checklist, CTA theo trạng thái; tích hợp Seller Hub hiện hành.
+- `apps/api/scripts/seller-registration.test.ts`, `seller-registration-cloud.test.ts`: hồi quy và integration luôn rollback.
+- `scripts/seller-registration-ui.mjs`: browser QA cô lập; ảnh/kết quả ngoài Git ở `../tools/seller-registration/`.
+- `docs/phase1/seller-registration.md`: quy tắc đã chốt và phạm vi phát hành. Không cần migration mới; xem release receipt để biết ID triển khai.

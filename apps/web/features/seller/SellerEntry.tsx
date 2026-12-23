@@ -12,6 +12,8 @@ import WorkspacePage from "@/features/workspace/WorkspacePage";
 import SellerDelegations from "@/features/workspace/SellerDelegations";
 import { workspaceRequest } from "@/features/workspace/api";
 import SellerHub from "./SellerHub";
+import SellerRegistrationInfo from "@/features/workspace/SellerRegistrationInfo";
+import "@/features/workspace/workspace.css";
 import { sellerSection, sellerShop } from "./sellerHubModel";
 import styles from "./seller-hub.module.css";
 import { accountReturnTo } from "@/lib/auth/account-return";
@@ -143,6 +145,37 @@ export default function SellerEntry({
   if (incoming) return gate(<SellerDelegations />);
   if (user === undefined)
     return gate(<p role="status">Đang kiểm tra tài khoản…</p>);
+  if (!user && start === "onboarding")
+    return gate(
+      <div className="lam-workspace">
+        <h1>Đăng ký bán hàng trên enab.</h1>
+        <SellerRegistrationInfo />
+        <section className={styles.gateCard}>
+          <h2>Bắt đầu hoặc tiếp tục hồ sơ</h2>
+          <p>Đăng nhập để mở hồ sơ đã lưu theo đúng tài khoản.</p>
+          <a
+            className={styles.primary}
+            href={
+              "/account?" +
+              new URLSearchParams({
+                view: "signin",
+                reason: "workspace",
+                next:
+                  accountReturnTo(
+                    "/seller?" +
+                      new URLSearchParams({
+                        ...Object.fromEntries(params),
+                        section: "onboarding",
+                      }),
+                  ) ?? "/seller?section=onboarding",
+              })
+            }
+          >
+            Đăng nhập để tiếp tục đăng ký bán
+          </a>
+        </section>
+      </div>,
+    );
   if (!user)
     return gate(
       <SellerSignIn

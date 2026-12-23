@@ -29,6 +29,7 @@ export function accountReturnTo(value: string | null): string | null {
         section !== null &&
         ![
           "overview",
+          "onboarding",
           "helper",
           "finance",
           "orders",
@@ -39,6 +40,12 @@ export function accountReturnTo(value: string | null): string | null {
         return null;
       allowed = ["section", "shopId"];
       if (q.has("shopId") && !uuid.test(q.get("shopId")!)) return null;
+      if (section === "onboarding") {
+        allowed.push("application", "step");
+        if (q.has("application") && !uuid.test(q.get("application")!))
+          return null;
+        if (q.has("step") && !/^[1-4]$/.test(q.get("step")!)) return null;
+      }
       if (section === "helper") {
         allowed.push("incoming", "invite");
         if (q.has("incoming") && q.get("incoming") !== "1") return null;

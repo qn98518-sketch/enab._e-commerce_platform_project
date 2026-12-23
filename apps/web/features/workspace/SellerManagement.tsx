@@ -26,8 +26,12 @@ import {
   businessNeedOptions,
   type BusinessNeed,
   type WorkspaceCapabilities,
+  type SellerApplication,
 } from "@enab/shared/workspace";
 import { currentAccount } from "@/lib/auth/session";
+import SellerRegistration, {
+  ApplicationPrivateDetails,
+} from "./SellerRegistration";
 import "./workspace.css";
 type WorkspaceRole = "seller" | "reviewer";
 import {
@@ -47,75 +51,6 @@ type CategoryRule = {
   attributes: { key: string; label: string; required: boolean }[];
 };
 
-type RegistrationFields = {
-  representative?: string;
-  registration?: string;
-  scope?: string;
-  expires?: string;
-  priority?: boolean;
-};
-function SubjectFields({
-  type,
-  value,
-  set,
-}: {
-  type: string;
-  value: RegistrationFields;
-  set: (value: RegistrationFields) => void;
-}) {
-  return type === "individual" ? (
-    <p>Cá nhân cần tài liệu danh tính và quyền bán.</p>
-  ) : (
-    <>
-      {" "}
-      {type === "organization" && (
-        <>
-          <label>
-            Mã tổ chức
-            <input
-              value={value.registration || ""}
-              onChange={(e) => set({ ...value, registration: e.target.value })}
-            />
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={!!value.priority}
-              onChange={(e) => set({ ...value, priority: e.target.checked })}
-            />
-            Đề nghị xét ưu tiên riêng
-          </label>
-        </>
-      )}
-      <label>
-        Người đại diện
-        <input
-          value={value.representative || ""}
-          onChange={(e) => set({ ...value, representative: e.target.value })}
-        />
-      </label>
-      <label>
-        Phạm vi đại diện
-        <select
-          value={value.scope || ""}
-          onChange={(e) => set({ ...value, scope: e.target.value })}
-        >
-          <option value="">Chọn phạm vi</option>
-          <option value="sell">Được bán hàng</option>
-          <option value="view">Chỉ xem</option>
-        </select>
-      </label>
-      <label>
-        Ủy quyền đến ngày
-        <input
-          type="date"
-          value={value.expires || ""}
-          onChange={(e) => set({ ...value, expires: e.target.value })}
-        />
-      </label>
-    </>
-  );
-}
 function SubmissionHistory({
   collapsed,
   count,
@@ -135,17 +70,7 @@ function SubmissionHistory({
   );
 }
 
-type Application = {
-  seller_id: string;
-  id: string;
-  seller_type: string;
-  status: string;
-  revision: number;
-  priority_status?: string;
-  priority_reason?: string;
-  details: RegistrationFields & { name?: string; description?: string };
-  decision_reason?: string;
-};
+type Application = SellerApplication;
 type Submission = {
   draft_id: string;
   draft_revision: number;
@@ -277,84 +202,6 @@ const statusLabel: Record<string, string> = {
   suspended: "Tạm ngừng",
   revoked: "Đã thu hồi",
 };
-
-function ApplicationEditor({
-  application,
-  onSaved,
-}: {
-  application: Application;
-  onSaved: () => Promise<void>;
-}) {
-  const [fields, setFields] = useState<RegistrationFields>(application.details);
-  const [name, setName] = useState(application.details.name || "");
-  const [description, setDescription] = useState(
-    application.details.description || "",
-  );
-  const [sellerType, setSellerType] = useState(application.seller_type);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    setName(application.details.name || "");
-    setDescription(application.details.description || "");
-    setSellerType(application.seller_type);
-  }, [application.id, application.revision]);
-  async function save(event: FormEvent) {
-    event.preventDefault();
-    try {
-      await workspaceRequest(`/seller-applications/${application.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          ...fields,
-          sellerType,
-          name,
-          description,
-          revision: application.revision,
-        }),
-      });
-      setError("");
-      await onSaved();
-    } catch {
-      setError(
-        "Chưa lưu được hồ sơ. Tải lại nếu hồ sơ đã thay đổi ở nơi khác.",
-      );
-    }
-  }
-  return (
-    <form onSubmit={save} className="review-card">
-      <h4>Chỉnh sửa hồ sơ</h4>
-      <label>
-        Tên người bán
-        <input
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          required
-          maxLength={200}
-        />
-      </label>
-      <label>
-        Loại người bán
-        <select
-          value={sellerType}
-          onChange={(event) => setSellerType(event.target.value)}
-        >
-          <option value="individual">Cá nhân</option>
-          <option value="representative">Người đại diện</option>
-          <option value="organization">Tổ chức</option>
-        </select>
-      </label>
-      <SubjectFields type={sellerType} value={fields} set={setFields} />
-      <label>
-        Thông tin bổ sung
-        <textarea
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          maxLength={2000}
-        />
-      </label>
-      {error && <p role="alert">{error}</p>}
-      <button className="cta">Lưu thay đổi hồ sơ</button>
-    </form>
-  );
-}
 
 function ApplicationHistory({
   id,
@@ -516,8 +363,13 @@ function ApplicationEvidence({
                 onChange={(e) => setPurpose(e.target.value)}
               >
                 <option value="identity">Danh tính và quyền bán</option>
-                <option value="authority">Giấy ủy quyền</option>
-                <option value="priority">Tài liệu ưu tiên</option>
+                {application.seller_type !== "individual" && (
+                  <option value="authority">Giấy ủy quyền</option>
+                )}
+                {application.seller_type === "organization" &&
+                  application.details.priority && (
+                    <option value="priority">Tài liệu ưu tiên</option>
+                  )}
               </select>
             </label>
             <label>
@@ -582,7 +434,6 @@ export default function SellerManagement({
     busy: simpleSaving,
   } = useSellerSimple(role === "seller");
   const workspaceRoot = useRef<HTMLElement>(null);
-  const applicationKey = useRef(crypto.randomUUID());
   const draftKey = useRef(crypto.randomUUID());
   const hasShop = caps.shops.length > 0;
   const [initialized, setInitialized] = useState(false);
@@ -630,9 +481,6 @@ export default function SellerManagement({
   const saveNow = useRef(false);
   const [uploading, setUploading] = useState(false);
   const [conflict, setConflict] = useState<ServerDraft | null>(null);
-  const [name, setName] = useState("");
-  const [fields, setFields] = useState<RegistrationFields>({});
-  const [sellerType, setSellerType] = useState("individual");
   const [reason, setReason] = useState("");
   const [notice, setNotice] = useState("");
   const [shopStatus, setShopStatus] = useState("active");
@@ -660,7 +508,14 @@ export default function SellerManagement({
         categories: CategoryRule[];
         payout: Payout | null;
         ops: Parameters<typeof Overview>[0]["ops"];
-      }>("/bootstrap?mode=" + (role === "reviewer" ? "review" : "seller"));
+      }>(
+        "/bootstrap?mode=" +
+          (role === "reviewer"
+            ? "review"
+            : view === "onboarding"
+              ? "onboarding"
+              : "seller"),
+      );
       setApplications(data.applications);
       setSubmissions(data.submissions);
       setDrafts(data.drafts);
@@ -834,27 +689,6 @@ export default function SellerManagement({
           ? error.message
           : "Không thể thực hiện. Vui lòng thử lại.",
       );
-    }
-  }
-  async function create(event: FormEvent) {
-    event.preventDefault();
-    try {
-      await workspaceRequest("/seller-applications", {
-        method: "POST",
-        body: JSON.stringify({
-          requestKey: applicationKey.current,
-          ...fields,
-          name,
-          sellerType,
-          description: "",
-        }),
-      });
-      applicationKey.current = crypto.randomUUID();
-      setName("");
-      setFields({});
-      await load();
-    } catch {
-      setNotice("Không thể tạo hồ sơ. Vui lòng thử lại.");
     }
   }
   async function submitApplication(item: Application) {
@@ -1213,59 +1047,24 @@ export default function SellerManagement({
       )}
 
       {role === "seller" && (view === "all" || view === "onboarding") && (
-        <>
-          <section className="surface review-card">
-            <h2>Trước khi đăng ký bán</h2>
-            <p>
-              Đăng nhập, xem điều kiện và cung cấp hồ sơ theo đúng chủ thể. Sau
-              khi được duyệt và kích hoạt, bạn có thể quản lý gian hàng, đăng
-              sản phẩm và nhận tin nhắn.
-            </p>
-            <ul>
-              <li>Cá nhân cung cấp danh tính và quyền bán.</li>
-              <li>
-                Người đại diện bổ sung giấy ủy quyền bán còn hạn, ghi đúng người
-                và chủ thể.
-              </li>
-              <li>
-                Tổ chức khai thêm mã tổ chức. Nếu đề nghị ưu tiên, nộp tài liệu
-                riêng để xét độc lập.
-              </li>
-            </ul>
-            <a href="/support">Hỗ trợ đăng ký bán</a>
-          </section>
-          <form className="surface review-card" onSubmit={create}>
-            <h2>Tạo hồ sơ người bán</h2>
-            <p>
-              Tài liệu được giữ riêng tư, chỉ người nộp và người xét duyệt có
-              thẩm quyền được xem.
-            </p>
-            <label>
-              Tên người bán{" "}
-              <input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                required
-                maxLength={200}
-              />
-            </label>
-            <label>
-              Loại người bán{" "}
-              <select
-                value={sellerType}
-                onChange={(event) => setSellerType(event.target.value)}
-              >
-                <option value="individual">Cá nhân</option>
-                <option value="representative">Người đại diện</option>
-                <option value="organization">Tổ chức</option>
-              </select>
-            </label>
-            <SubjectFields type={sellerType} value={fields} set={setFields} />
-            <button className="cta" type="submit">
-              Tạo bản nháp hồ sơ
-            </button>
-          </form>
-        </>
+        <SellerRegistration
+          applications={applications}
+          caps={caps}
+          categories={categories}
+          onSaved={load}
+          onSubmit={submitApplication}
+          initialApplicationId={applicationId}
+          renderEvidence={(a) => (
+            <ApplicationEvidence
+              key={a.id + ":" + a.revision}
+              application={a}
+              role="seller"
+            />
+          )}
+          renderHistory={(a) => (
+            <ApplicationHistory id={a.id} revision={a.revision} />
+          )}
+        />
       )}
       {role === "reviewer" && (
         <label className="review-reason">
@@ -1459,7 +1258,7 @@ export default function SellerManagement({
             </button>
           </form>
         )}
-      {(view === "all" || view === "onboarding") && (
+      {role === "reviewer" && (view === "all" || view === "onboarding") && (
         <>
           <h2>Hồ sơ người bán</h2>
           {applications.length === 0 && <p>Chưa có hồ sơ.</p>}
@@ -1530,6 +1329,7 @@ export default function SellerManagement({
                       )}
                   </div>
                 )}
+                <ApplicationPrivateDetails application={item} />
                 {item.details.description && <p>{item.details.description}</p>}
                 {item.decision_reason && <p>Lý do: {item.decision_reason}</p>}
                 <ApplicationHistory
@@ -1542,42 +1342,6 @@ export default function SellerManagement({
                   application={item}
                   role={role}
                 />
-                {role === "seller" &&
-                  ["draft", "needs_info", "rejected"].includes(item.status) && (
-                    <ApplicationEditor application={item} onSaved={load} />
-                  )}
-                {role === "seller" &&
-                  ["draft", "needs_info", "rejected"].includes(item.status) && (
-                    <button
-                      className="cta"
-                      onClick={() => void submitApplication(item)}
-                    >
-                      Gửi hồ sơ để duyệt
-                    </button>
-                  )}
-                {role === "seller" && item.status === "rejected" && (
-                  <>
-                    <label>
-                      Lý do khiếu nại{" "}
-                      <textarea
-                        value={reason}
-                        onChange={(event) => setReason(event.target.value)}
-                      />
-                    </label>
-                    <button
-                      className="cta"
-                      disabled={!reason.trim()}
-                      onClick={() =>
-                        action(`/seller-applications/${item.id}/appeal`, {
-                          revision: item.revision,
-                          reason,
-                        })
-                      }
-                    >
-                      Gửi khiếu nại
-                    </button>
-                  </>
-                )}
                 {role === "reviewer" &&
                   ["pending", "appealed"].includes(item.status) && (
                     <div className="review-actions">
