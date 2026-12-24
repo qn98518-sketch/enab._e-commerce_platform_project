@@ -60,16 +60,22 @@ export default function WorkspacePage({
   if (!actor)
     return (
       <section className="shell lam-workspace">
-        <h1>Đăng nhập để tiếp tục</h1>
-        <a
-          className="cta"
-          href={
-            "/account?view=signin&next=" +
-            encodeURIComponent(location.pathname + location.search)
-          }
-        >
-          Đăng nhập
-        </a>
+        <div className="surface review-card ws-guest-card">
+          <h1>Đăng nhập để tiếp tục</h1>
+          <p>
+            Đăng nhập tài khoản enab. để gửi yêu cầu hỗ trợ và theo dõi tiến độ
+            xử lý.
+          </p>
+          <a
+            className="cta"
+            href={
+              "/account?view=signin&next=" +
+              encodeURIComponent(location.pathname + location.search)
+            }
+          >
+            Đăng nhập
+          </a>
+        </div>
       </section>
     );
   if (error)

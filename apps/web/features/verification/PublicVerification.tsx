@@ -66,9 +66,11 @@ export function usePublicVerification(enabled = true) {
 export function LabelBadge({
   kind,
   claim,
+  active = false,
 }: {
   kind: ClaimKind;
   claim?: PublicClaim;
+  active?: boolean;
 }) {
   const d = labelDefinitions[kind];
   return (
@@ -88,6 +90,7 @@ export function LabelBadge({
           ...(claim ? { claimId: claim.id } : {}),
         })
       }
+      aria-current={active ? "page" : undefined}
       aria-label={d.name + " · " + d.scope + " · Xem ý nghĩa và giới hạn"}
       title={d.meaning}
     >
@@ -415,7 +418,7 @@ export function VerificationCenter({ params }: { params: URLSearchParams }) {
       </p>
       <nav className="verification-actions" aria-label="Ý nghĩa các nhãn">
         {kinds.map((k) => (
-          <LabelBadge key={k} kind={k} />
+          <LabelBadge key={k} kind={k} active={selected === k} />
         ))}
       </nav>
       {params.get("claimId") && (

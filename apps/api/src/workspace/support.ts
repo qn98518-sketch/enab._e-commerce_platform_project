@@ -194,7 +194,7 @@ export class WorkspaceSupport {
       const t = await this.ticket(c, actor, id, true);
       const prev = (
         await c.query(
-          "SELECT id,body FROM enab.ticket_reply WHERE ticket_id=$1 AND author_id=$2 AND request_key=$3",
+          "SELECT id,author_id AS sender_id,body,created_at FROM enab.ticket_reply WHERE ticket_id=$1 AND author_id=$2 AND request_key=$3",
           [t.id, actor, d.requestKey],
         )
       ).rows[0];
@@ -256,6 +256,12 @@ export class WorkspaceSupport {
     return this.ctx.tx(actor, async (c) => {
       await this.ctx.require(c, actor, "support.manage");
       const t = await this.ticket(c, actor, id, true);
+      if (t.requester_id === actor)
+        throw new ForbiddenException(
+          "Không được tự xử lý trạng thái phiếu hỗ trợ của chính mình.",
+        );
+      if (t.assigned_to && t.assigned_to !== actor)
+        throw new ForbiddenException("Phiếu đã được phân công cho người khác.");
       if (t.revision !== d.revision)
         throw new ConflictException(
           "Phiếu đã thay đổi. Tải lại trước khi cập nhật.",

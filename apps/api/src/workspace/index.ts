@@ -125,7 +125,10 @@ export function workspaceControllers(pool: Pool) {
           reviewShops: applicationReview
             ? (
                 await c.query(
-                  "SELECT id,name,status FROM enab.shop WHERE owner_id<>$1 ORDER BY name,id LIMIT 100",
+                  `SELECT id,name,status FROM enab.shop s
+                   WHERE s.owner_id<>$1
+                     AND NOT EXISTS(SELECT 1 FROM enab.shop_role sr WHERE sr.shop_id=s.id AND sr.user_id=$1 AND sr.revoked_at IS NULL AND (sr.expires_at IS NULL OR sr.expires_at>clock_timestamp()))
+                   ORDER BY name,id LIMIT 100`,
                   [actor],
                 )
               ).rows
@@ -223,7 +226,10 @@ export function workspaceControllers(pool: Pool) {
         applications: review ? apps.filter((a) => a.seller_id !== actor) : apps,
         submissions: review
           ? submissions.filter(
-              (s) => s.owner_id !== actor && s.created_by !== actor,
+              (s) =>
+                s.owner_id !== actor &&
+                s.created_by !== actor &&
+                s.updated_by !== actor,
             )
           : submissions,
         categories,
@@ -407,14 +413,14 @@ export function workspaceControllers(pool: Pool) {
       @Res() res: Response,
     ) {
       if (!["draft", "review"].includes(mode)) throw new NotFoundException();
-      send(res, await files.read(r.auth.id, id));
+      send(res, await files.read(r.auth.id, id, "product_image"));
     }
     @Get("origin-evidence/:id") async originRead(
       @Req() r: AuthRequest,
       @Param("id") id: string,
       @Res() res: Response,
     ) {
-      send(res, await files.read(r.auth.id, id));
+      send(res, await files.read(r.auth.id, id, "origin"));
     }
     @Get("files/:id") async fileRead(
       @Req() r: AuthRequest,
@@ -445,7 +451,36 @@ export function workspaceControllers(pool: Pool) {
           await c.query("SELECT * FROM enab.listing WHERE id=$1", [ctx.id(id)])
         ).rows[0];
         if (!l) throw new NotFoundException();
-        await products.locked(c, r.auth.id, l.product_id, true);
+        const p = await products.locked(c, r.auth.id, l.product_id, true);
+        const canEdit = await ctx.permission(
+          c,
+          r.auth.id,
+          "catalog.edit",
+          p.shop_id,
+        );
+        if (!canEdit) {
+          if (
+            !["submitted", "approved"].includes(l.status) ||
+            p.owner_id === r.auth.id ||
+            l.created_by === r.auth.id ||
+            l.updated_by === r.auth.id ||
+            (
+              await c.query(
+                "SELECT 1 FROM enab.shop_role WHERE shop_id=$1 AND user_id=$2 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>clock_timestamp()) LIMIT 1",
+                [p.shop_id, r.auth.id],
+              )
+            ).rowCount ||
+            (
+              await c.query(
+                "SELECT dg.id FROM enab.draft_grant dg JOIN enab.listing dl ON dl.id=dg.listing_id WHERE dl.product_id=$1 AND dg.helper_id=$2 AND dg.accepted_at IS NOT NULL LIMIT 1",
+                [p.id, r.auth.id],
+              )
+            ).rowCount
+          )
+            throw new NotFoundException(
+              "Không tìm thấy chứng từ được phép xem.",
+            );
+        }
         return (
           await c.query(
             "SELECT id,file_name AS filename FROM enab.workspace_file WHERE purpose='origin' AND target_id=$1 AND id=ANY($2::uuid[]) ORDER BY created_at,id",

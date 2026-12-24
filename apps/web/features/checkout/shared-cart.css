@@ -1,6 +1,7 @@
 .sc-page {
   display: grid;
   gap: 20px;
+  font-variant-numeric: tabular-nums;
 }
 .sc-page .sc-heading {
   display: flex;
@@ -21,21 +22,21 @@
   width: 68px;
   height: 68px;
   border-radius: 20px;
-  background: #e3f3f1;
-  color: #005951;
+  background: var(--aqua, #e5f5f3);
+  color: var(--teal, #00574f);
 }
 .sc-eyebrow {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #006860;
+  color: var(--teal, #00574f);
 }
 .sc-privacy {
   display: flex;
   gap: 12px;
   padding: 18px 20px;
   border-radius: 14px;
-  background: #e3f3f1;
+  background: var(--aqua, #e5f5f3);
   line-height: 1.7;
 }
 .sc-privacy svg {
@@ -78,7 +79,7 @@
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
-  min-height: 46px;
+  min-height: 48px;
   border: 1px solid #6d8580;
   border-radius: 8px;
   padding: 10px 12px;
@@ -130,7 +131,7 @@
 }
 .sc-meta dt {
   font-size: 0.875rem;
-  color: #536e69;
+  color: var(--muted, #536864);
 }
 .sc-meta dd {
   margin: 7px 0 0;
@@ -190,7 +191,7 @@
 }
 .sc-line-name span {
   font-size: 0.875rem;
-  color: #536e69;
+  color: var(--muted, #536864);
 }
 .sc-line-controls {
   display: flex;
@@ -234,7 +235,8 @@
 }
 .sc-total {
   font-size: 1.7rem;
-  color: #005951;
+  font-weight: 700;
+  color: var(--teal, #00574f);
 }
 .sc-summary .ck-button {
   width: 100%;
@@ -254,7 +256,7 @@
   padding: 24px;
 }
 .sc-empty > svg {
-  color: #006860;
+  color: var(--teal, #00574f);
 }
 .sc-skeleton {
   padding: 36px;

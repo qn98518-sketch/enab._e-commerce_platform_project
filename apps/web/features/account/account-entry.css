@@ -187,7 +187,7 @@
   margin-top: 8px;
 }
 .auth-page .auth-primary:hover {
-  background: #00453f;
+  background: #004840;
   box-shadow: 0 4px 12px rgba(0, 87, 79, 0.14);
 }
 .auth-page .auth-primary:disabled {
@@ -218,9 +218,9 @@
 }
 .auth-page .auth-error-summary {
   padding: 12px 14px;
-  border: 1px solid #f1c0bb;
+  border: 1px solid #f0b4ae;
   border-radius: 8px;
-  background: #fff1f0;
+  background: #feeceb;
   margin-top: 16px;
 }
 .auth-page .auth-hint {

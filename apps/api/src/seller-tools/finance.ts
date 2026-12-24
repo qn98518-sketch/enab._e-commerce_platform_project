@@ -31,7 +31,9 @@ export class SellerFinance {
     await this.ctx.require(c, actor, "finance.review");
     const s = (
       await c.query(
-        "SELECT id,name,owner_id FROM enab.shop WHERE id=$1 AND owner_id<>$2",
+        `SELECT id,name,owner_id FROM enab.shop s
+         WHERE s.id=$1 AND s.owner_id<>$2
+           AND NOT EXISTS(SELECT 1 FROM enab.shop_role sr WHERE sr.shop_id=s.id AND sr.user_id=$2 AND sr.revoked_at IS NULL AND (sr.expires_at IS NULL OR sr.expires_at>clock_timestamp()))`,
         [this.ctx.id(id), actor],
       )
     ).rows[0];
@@ -45,7 +47,11 @@ export class SellerFinance {
         review,
         shops: (
           await c.query(
-            "SELECT id,name,owner_id=$1 AS own FROM enab.shop WHERE (owner_id=$1 AND status='active') OR ($2 AND owner_id<>$1) ORDER BY name,id LIMIT 100",
+            `SELECT s.id,s.name,(s.owner_id=$1 OR enab.has_permission($1,'finance.read',s.id)) AS own
+             FROM enab.shop s
+             WHERE (s.status='active' AND enab.has_permission($1,'finance.read',s.id))
+                OR ($2 AND s.owner_id<>$1 AND NOT EXISTS(SELECT 1 FROM enab.shop_role sr WHERE sr.shop_id=s.id AND sr.user_id=$1 AND sr.revoked_at IS NULL AND (sr.expires_at IS NULL OR sr.expires_at>clock_timestamp())))
+             ORDER BY s.name,s.id LIMIT 100`,
             [actor, review],
           )
         ).rows,
@@ -382,11 +388,37 @@ export class SellerFinance {
     return this.ctx.tx(actor, async (c) => {
       await this.ctx.require(c, actor, "finance.review");
       const f = (
-        await c.query("SELECT * FROM enab.manual_finance_proof WHERE id=$1", [
-          this.ctx.id(id),
-        ])
+        await c.query(
+          "SELECT * FROM enab.manual_finance_proof WHERE id=$1 FOR UPDATE",
+          [this.ctx.id(id)],
+        )
       ).rows[0];
       if (!f) throw new NotFoundException();
+      const shop = (
+        await c.query<{ owner_id: string }>(
+          "SELECT owner_id FROM enab.shop WHERE id=$1",
+          [f.shop_id],
+        )
+      ).rows[0];
+      const activeRole = (
+        await c.query(
+          "SELECT 1 FROM enab.shop_role WHERE shop_id=$1 AND user_id=$2 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>clock_timestamp()) LIMIT 1",
+          [f.shop_id, actor],
+        )
+      ).rowCount;
+      if (f.submitted_by === actor || shop?.owner_id === actor || activeRole)
+        throw new ForbiddenException(
+          "Cần người đối soát tài chính độc lập với gian hàng.",
+        );
+      if (f.status !== "submitted") {
+        if (
+          f.status === d.decision &&
+          f.reviewed_by === actor &&
+          f.decision_reason === d.reason
+        )
+          return { id: f.id };
+        throw new ConflictException("Chứng từ đã được quyết định.");
+      }
       let expected: string | null = null;
       if (d.decision === "approved" && f.kind === "destination") {
         const row = (
@@ -448,16 +480,34 @@ export class SellerFinance {
     return this.ctx.tx(actor, async (c) => {
       const f = (
         await c.query(
-          "SELECT shop_id,body,mime_type AS mime FROM enab.manual_finance_proof WHERE id=$1",
+          "SELECT shop_id,submitted_by,body,mime_type AS mime FROM enab.manual_finance_proof WHERE id=$1",
           [this.ctx.id(id)],
         )
       ).rows[0];
       if (!f) throw new NotFoundException();
-      if (
-        !(await this.ctx.permission(c, actor, "finance.read", f.shop_id)) &&
-        !(await this.ctx.permission(c, actor, "finance.review"))
-      )
-        throw new NotFoundException();
+      const canReadShop = await this.ctx.permission(
+        c,
+        actor,
+        "finance.read",
+        f.shop_id,
+      );
+      if (!canReadShop) {
+        const canReview = await this.ctx.permission(c, actor, "finance.review");
+        const conflict =
+          f.submitted_by === actor ||
+          Boolean(
+            (
+              await c.query(
+                `SELECT 1 FROM enab.shop WHERE id=$1 AND owner_id=$2
+                 UNION ALL
+                 SELECT 1 FROM enab.shop_role WHERE shop_id=$1 AND user_id=$2 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>clock_timestamp())
+                 LIMIT 1`,
+                [f.shop_id, actor],
+              )
+            ).rowCount,
+          );
+        if (!canReview || conflict) throw new NotFoundException();
+      }
       return { body: f.body as Buffer, mime: f.mime as string };
     });
   }

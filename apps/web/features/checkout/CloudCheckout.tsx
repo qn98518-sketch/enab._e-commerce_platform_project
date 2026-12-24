@@ -1133,7 +1133,7 @@ function CloudPurchase({
               </button>
               <button
                 type="button"
-                className="ck-button ck-outline"
+                className="ck-button ck-secondary"
                 disabled={busy}
                 onClick={() => {
                   sessionStorage.removeItem(pendingKey);

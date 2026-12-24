@@ -172,36 +172,46 @@ export function SupportTickets({
   }
   async function sendReply(event: FormEvent) {
     event.preventDefault();
+    if (busy || !selected) return;
+    const ticketId = selected;
+    setBusy(true);
     try {
       await workspaceRequest(
-        `/tickets/${encodeURIComponent(selected)}/messages`,
+        `/tickets/${encodeURIComponent(ticketId)}/messages`,
         {
           method: "POST",
           body: JSON.stringify({ requestKey: replyKey.current, body: reply }),
         },
       );
       replyKey.current = crypto.randomUUID();
-      setReply("");
-      await loadMessages(selected);
+      if (selected === ticketId) setReply("");
+      await loadMessages(ticketId);
       await load();
       setError("");
     } catch {
       setError("Chưa gửi được phản hồi. Vui lòng thử lại.");
+    } finally {
+      setBusy(false);
     }
   }
   async function changeStatus(status: string) {
+    if (busy || !selected) return;
+    const ticketId = selected;
+    setBusy(true);
     try {
-      await workspaceRequest(`/tickets/${encodeURIComponent(selected)}`, {
+      await workspaceRequest(`/tickets/${encodeURIComponent(ticketId)}`, {
         method: "PATCH",
         body: JSON.stringify({
           status,
-          revision: tickets.find((t) => t.id === selected)?.revision,
+          revision: tickets.find((t) => t.id === ticketId)?.revision,
         }),
       });
       await load();
-      await loadMessages(selected);
+      await loadMessages(ticketId);
     } catch {
       setError("Chưa cập nhật được trạng thái.");
+    } finally {
+      setBusy(false);
     }
   }
   return (
@@ -373,20 +383,22 @@ export function SupportTickets({
             {attachments.length > 0 && (
               <div>
                 <h3>Tệp đính kèm</h3>
-                {attachments.map((attachment) => (
-                  <button
-                    key={attachment.id}
-                    type="button"
-                    onClick={() =>
-                      void downloadWorkspaceAttachment(
-                        `/tickets/${encodeURIComponent(selected)}/attachments/${encodeURIComponent(attachment.id)}`,
-                        attachment.filename,
-                      ).catch(() => setError("Không tải được tệp đính kèm."))
-                    }
-                  >
-                    {attachment.filename}
-                  </button>
-                ))}
+                <div className="review-actions">
+                  {attachments.map((attachment) => (
+                    <button
+                      key={attachment.id}
+                      type="button"
+                      onClick={() =>
+                        void downloadWorkspaceAttachment(
+                          `/tickets/${encodeURIComponent(selected)}/attachments/${encodeURIComponent(attachment.id)}`,
+                          attachment.filename,
+                        ).catch(() => setError("Không tải được tệp đính kèm."))
+                      }
+                    >
+                      {attachment.filename}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
             <form className="communication-compose" onSubmit={sendReply}>
@@ -398,7 +410,7 @@ export function SupportTickets({
                 required
                 maxLength={5000}
               />
-              <button disabled={!reply.trim()} className="cta">
+              <button disabled={busy || !reply.trim()} className="cta">
                 Gửi phản hồi
               </button>
             </form>

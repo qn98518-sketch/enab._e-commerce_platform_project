@@ -11,6 +11,10 @@ import {
 } from "@enab/shared/seller-tools";
 import { productFields } from "@enab/shared/workspace";
 import { notice } from "../src/inbox";
+import { SellerFinance } from "../src/seller-tools/finance";
+import { SellerGrowth } from "../src/seller-tools/growth";
+import { WorkspaceContext } from "../src/workspace/context";
+import { HttpException } from "@nestjs/common";
 const id = "00000000-0000-4000-8000-000000000001",
   other = "00000000-0000-4000-8000-000000000002";
 const inv = {
@@ -182,4 +186,82 @@ test("seller notification paths are built from bounded kind and valid UUID only"
     read_at: null,
   } as never);
   assert.equal(invalid.workspacePath, undefined);
+});
+test("finance review rejects active shop_role staff and already-decided proofs before decrypting destination", async () => {
+  let queriedPayoutAccount = false;
+  const makeCtx = (proofStatus: string, hasShopRole: boolean) =>
+    ({
+      id: (v: unknown) => String(v),
+      require: async () => {},
+      tx: async (_actor: string, fn: Function) =>
+        fn({
+          query: async (sql: string) => {
+            if (sql.includes("FROM enab.manual_finance_proof"))
+              return {
+                rows: [
+                  {
+                    id,
+                    shop_id: other,
+                    submitted_by: other,
+                    status: proofStatus,
+                    kind: "destination",
+                    destination_id: id,
+                    reviewed_by: other,
+                    decision_reason: "old",
+                  },
+                ],
+                rowCount: 1,
+              };
+            if (sql.includes("FROM enab.shop WHERE id=$1"))
+              return { rows: [{ owner_id: other }], rowCount: 1 };
+            if (sql.includes("FROM enab.shop_role"))
+              return { rows: hasShopRole ? [{}] : [], rowCount: hasShopRole ? 1 : 0 };
+            if (sql.includes("FROM enab.payout_account")) {
+              queriedPayoutAccount = true;
+              return { rows: [], rowCount: 0 };
+            }
+            return { rows: [], rowCount: 0 };
+          },
+        }),
+    }) as unknown as WorkspaceContext;
+  await assert.rejects(
+    new SellerFinance(makeCtx("submitted", true)).decide(id, id, {
+      decision: "approved",
+      reason: "Staff self review",
+      observedAccount: "1234567890",
+    }),
+    (e: unknown) => e instanceof HttpException && e.getStatus() === 403,
+  );
+  await assert.rejects(
+    new SellerFinance(makeCtx("approved", false)).decide(id, id, {
+      decision: "approved",
+      reason: "Probe decided proof",
+      observedAccount: "1234567890",
+    }),
+    (e: unknown) => e instanceof HttpException && e.getStatus() === 409,
+  );
+  assert.equal(queriedPayoutAccount, false);
+});
+test("seller analytics quotes returnedUnits alias so PostgreSQL preserves camelCase", async () => {
+  const queries: string[] = [];
+  const ctx = {
+    id: (v: unknown) => String(v),
+    shop: async () => ({ id: other }),
+    tx: async (_actor: string, fn: Function) =>
+      fn({
+        query: async (sql: string) => {
+          queries.push(sql);
+          if (sql.includes("FROM matched"))
+            return {
+              rows: [{ refunds: 1, refunded: "10000", returnedUnits: "2" }],
+            };
+          if (sql.includes("FROM enab.sales_order"))
+            return { rows: [{ orders: 1, units: "3", revenue: "50000" }] };
+          return { rows: [{ total: "5000" }] };
+        },
+      }),
+  } as unknown as WorkspaceContext;
+  const stats = await new SellerGrowth(ctx).analytics(id, {});
+  assert.equal(stats.returnedUnits, "2");
+  assert.ok(queries.some((sql) => sql.includes('AS "returnedUnits"')));
 });

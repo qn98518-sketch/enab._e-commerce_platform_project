@@ -33,7 +33,7 @@ export class WorkspaceContent {
     if (id) {
       const r = (
         await db.query(
-          "SELECT id,slug,version,title,body,owner_label,published_at,effective_at,workspace_status FROM enab.content WHERE id=$1 AND kind='policy' AND slug=ANY($2::text[]) AND workspace_status='approved' AND published_at<=clock_timestamp()",
+          "SELECT id,slug,version,title,body,owner_label,published_at,effective_at,workspace_status FROM enab.content WHERE id=$1 AND kind='policy' AND slug=ANY($2::text[]) AND workspace_status='approved' AND NOT workspace_sample AND published_at<=clock_timestamp()",
           [this.ctx.id(id), keys],
         )
       ).rows[0];
@@ -43,7 +43,7 @@ export class WorkspaceContent {
     }
     return (
       await db.query(
-        "SELECT DISTINCT ON(slug) id,slug,version,title,body,owner_label,published_at,effective_at,workspace_status FROM enab.content WHERE kind='policy' AND slug=ANY($1::text[]) AND workspace_status='approved' AND published_at<=clock_timestamp() AND (ends_at IS NULL OR ends_at>clock_timestamp()) ORDER BY slug,version DESC",
+        "SELECT DISTINCT ON(slug) id,slug,version,title,body,owner_label,published_at,effective_at,workspace_status FROM enab.content WHERE kind='policy' AND slug=ANY($1::text[]) AND workspace_status='approved' AND NOT workspace_sample AND published_at<=clock_timestamp() AND (ends_at IS NULL OR ends_at>clock_timestamp()) ORDER BY slug,version DESC",
         [keys],
       )
     ).rows.map(policyRow);
@@ -51,7 +51,7 @@ export class WorkspaceContent {
   async publicHelp() {
     return (
       await this.ctx.pool.query(
-        "SELECT id,help_kind AS kind,help_category AS category,title,body,updated_at,links FROM enab.content WHERE kind='help' AND workspace_status='approved' AND published_at<=clock_timestamp() AND (ends_at IS NULL OR ends_at>clock_timestamp()) ORDER BY updated_at DESC,id LIMIT 200",
+        "SELECT id,help_kind AS kind,help_category AS category,title,body,updated_at,links FROM enab.content WHERE kind='help' AND workspace_status='approved' AND NOT workspace_sample AND published_at<=clock_timestamp() AND (ends_at IS NULL OR ends_at>clock_timestamp()) ORDER BY updated_at DESC,id LIMIT 200",
       )
     ).rows;
   }

@@ -83,49 +83,73 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
     return () => window.removeEventListener(sessionChanged, refresh);
   }, []);
   const qs = shopId ? "?shopId=" + shopId : "";
+  const loadSeq = useRef(0),
+    openSeq = useRef(0);
   async function load() {
+    const seq = ++loadSeq.current;
     setLoading(true);
     try {
       const received = incoming || !shopId;
-      setItems(
-        await api<Grant[]>("/delegations" + (received ? "?incoming=1" : qs)),
+      const nextItems = await api<Grant[]>(
+        "/delegations" + (received ? "?incoming=1" : qs),
       );
-      if (shopId && !received)
-        setDrafts(await workspaceRequest("/drafts" + qs));
+      if (seq !== loadSeq.current) return;
+      setItems(nextItems);
+      if (shopId && !received) {
+        const nextDrafts = await workspaceRequest<
+          { id: string; status: string; data: { name: string } }[]
+        >("/drafts" + qs);
+        if (seq !== loadSeq.current) return;
+        setDrafts(nextDrafts);
+      }
       setError("");
     } catch (e) {
+      if (seq !== loadSeq.current) return;
       setError((e as Error).message);
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }
   async function open(g: Grant) {
+    const seq = ++openSeq.current;
     setSelected(g);
     setDraft(undefined);
     setEvents([]);
     setError("");
     try {
-      if (g.ownerId === actor)
-        setEvents(await api<Event[]>(`/delegations/${g.id}/events`));
-      else if (g.status === "active") {
+      if (g.ownerId === actor) {
+        const nextEvents = await api<Event[]>(`/delegations/${g.id}/events`);
+        if (seq !== openSeq.current) return;
+        setEvents(nextEvents);
+      } else if (g.status === "active") {
         const v = await api<{ draft: Draft; categories: typeof categories }>(
           `/delegations/${g.id}/draft`,
         );
+        if (seq !== openSeq.current) return;
         setDraft(v.draft);
         setCategories(v.categories);
       }
     } catch (e) {
+      if (seq !== openSeq.current) return;
       setError((e as Error).message);
     }
   }
   useEffect(() => {
     if (!actor) return;
+    let activeEffect = true;
     void load();
     const id = new URLSearchParams(location.search).get("invite");
     if (id)
       void api<Grant>("/delegations/" + encodeURIComponent(id))
-        .then(open)
-        .catch((e) => setError(e.message));
+        .then((g) => {
+          if (activeEffect) void open(g);
+        })
+        .catch((e) => {
+          if (activeEffect) setError(e.message);
+        });
+    return () => {
+      activeEffect = false;
+    };
   }, [actor, incoming, shopId]);
   async function run(work: () => Promise<unknown>, success: string) {
     if (busy) return;

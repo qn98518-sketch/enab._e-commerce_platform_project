@@ -396,7 +396,7 @@ export class WorkspaceProducts {
       const review = await this.ctx.permission(c, actor, "listing.review");
       return (
         await c.query(
-          "SELECT s.owner_id,l.created_by,l.id,l.product_id AS draft_id,p.workspace_revision AS draft_revision,l.status,(jsonb_build_object('name',l.title,'description',l.description,'origin',l.origin,'attributes',l.attributes)||coalesce(l.draft_data,'{}'::jsonb)||jsonb_build_object('categoryRule',l.category_snapshot)) AS snapshot,l.reason AS decision_reason FROM enab.listing l JOIN enab.product p ON p.id=l.product_id JOIN enab.shop s ON s.id=p.shop_id WHERE l.status<>'draft' AND (enab.has_permission($1,'catalog.edit',p.shop_id) OR ($2 AND s.owner_id<>$1 AND l.status='submitted' AND NOT EXISTS(SELECT FROM enab.draft_grant dg WHERE dg.listing_id=l.id AND dg.helper_id=$1 AND dg.accepted_at IS NOT NULL))) AND ($3::uuid IS NULL OR p.shop_id=$3) ORDER BY l.updated_at DESC,l.id LIMIT 200",
+          "SELECT s.owner_id,l.created_by,l.updated_by,l.id,l.product_id AS draft_id,p.workspace_revision AS draft_revision,l.status,(jsonb_build_object('name',l.title,'description',l.description,'origin',l.origin,'attributes',l.attributes)||coalesce(l.draft_data,'{}'::jsonb)||jsonb_build_object('categoryRule',l.category_snapshot)) AS snapshot,l.reason AS decision_reason FROM enab.listing l JOIN enab.product p ON p.id=l.product_id JOIN enab.shop s ON s.id=p.shop_id WHERE l.status<>'draft' AND (enab.has_permission($1,'catalog.edit',p.shop_id) OR ($2 AND s.owner_id<>$1 AND l.created_by IS DISTINCT FROM $1 AND l.updated_by IS DISTINCT FROM $1 AND l.status='submitted' AND NOT EXISTS(SELECT FROM enab.shop_role sr WHERE sr.shop_id=p.shop_id AND sr.user_id=$1 AND sr.revoked_at IS NULL AND (sr.expires_at IS NULL OR sr.expires_at>clock_timestamp())) AND NOT EXISTS(SELECT FROM enab.draft_grant dg JOIN enab.listing dl ON dl.id=dg.listing_id WHERE dl.product_id=p.id AND dg.helper_id=$1 AND dg.accepted_at IS NOT NULL))) AND ($3::uuid IS NULL OR p.shop_id=$3) ORDER BY l.updated_at DESC,l.id LIMIT 200",
           [actor, review, shopId ? this.ctx.id(shopId) : null],
         )
       ).rows.map((r) => ({
@@ -436,10 +436,17 @@ export class WorkspaceProducts {
       if (
         p.owner_id === actor ||
         l.created_by === actor ||
+        l.updated_by === actor ||
         (
           await c.query(
-            "SELECT id FROM enab.draft_grant WHERE listing_id=$1 AND helper_id=$2 AND accepted_at IS NOT NULL",
-            [l.id, actor],
+            "SELECT 1 FROM enab.shop_role WHERE shop_id=$1 AND user_id=$2 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>clock_timestamp()) LIMIT 1",
+            [p.shop_id, actor],
+          )
+        ).rowCount ||
+        (
+          await c.query(
+            "SELECT dg.id FROM enab.draft_grant dg JOIN enab.listing dl ON dl.id=dg.listing_id WHERE dl.product_id=$1 AND dg.helper_id=$2 AND dg.accepted_at IS NOT NULL LIMIT 1",
+            [p.id, actor],
           )
         ).rowCount
       )
@@ -475,49 +482,40 @@ export class WorkspaceProducts {
             [p.id],
           )
         ).rows[0];
-        if (k && v.data.stock < k.held)
-          throw new ConflictException(
-            "Tồn mới nhỏ hơn phần đã giữ; cần người bán cập nhật lại.",
-          );
         if (k)
           await c.query(
-            "UPDATE enab.sku SET code=$2,price=$3,stock=$4,capacity=$5,image_key=$6,image_alt=$7 WHERE id=$1",
+            "UPDATE enab.sku SET code=$2,price=$3,capacity=$4,image_key=$5,image_alt=$6 WHERE id=$1",
             [
               k.id,
               v.data.sku,
               v.data.price,
-              v.data.stock,
               v.data.madeToOrderCapacity,
               v.image,
               v.data.alt,
             ],
           );
-        else
-          await c.query(
-            "INSERT INTO enab.sku(product_id,shop_id,code,price,stock,capacity,image_key,image_alt) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",
-            [
-              p.id,
-              p.shop_id,
-              v.data.sku,
-              v.data.price,
-              v.data.stock,
-              v.data.madeToOrderCapacity,
-              v.image,
-              v.data.alt,
-            ],
-          );
-        const savedSku = (
-          await c.query(
-            "SELECT id FROM enab.sku WHERE product_id=$1 ORDER BY id LIMIT 1",
-            [p.id],
-          )
-        ).rows[0];
-        const stockDelta = v.data.stock - Number(k?.stock ?? 0);
-        if (stockDelta)
-          await c.query(
-            "INSERT INTO enab.inventory_event(sku_id,actor_id,event_key,action,stock_delta,held_delta,reason) VALUES($1,$2,gen_random_uuid()::text,'adjust',$3,0,'Duyệt phiên bản sản phẩm')",
-            [savedSku.id, actor, stockDelta],
-          );
+        else {
+          const inserted = (
+            await c.query(
+              "INSERT INTO enab.sku(product_id,shop_id,code,price,stock,capacity,image_key,image_alt) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id",
+              [
+                p.id,
+                p.shop_id,
+                v.data.sku,
+                v.data.price,
+                v.data.stock,
+                v.data.madeToOrderCapacity,
+                v.image,
+                v.data.alt,
+              ],
+            )
+          ).rows[0];
+          if (v.data.stock)
+            await c.query(
+              "INSERT INTO enab.inventory_event(sku_id,actor_id,event_key,action,stock_delta,held_delta,reason) VALUES($1,$2,gen_random_uuid()::text,'adjust',$3,0,'Duyệt phiên bản sản phẩm')",
+              [inserted.id, actor, v.data.stock],
+            );
+        }
         await c.query(
           "UPDATE enab.product SET category_id=$2,status='live',published_at=coalesce(published_at,clock_timestamp()) WHERE id=$1",
           [p.id, v.category],

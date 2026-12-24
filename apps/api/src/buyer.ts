@@ -91,8 +91,12 @@ export class BuyerService {
     const v = validate(buyerPage, raw);
     return this.tx(actor, async (c) => {
       const filter =
-          "buyer_id=$1 AND ($2='all' OR status=$2) AND ($3='' OR order_no::text ILIKE '%'||$3||'%')",
-        args = [actor, v.status, v.q.replace(/^EN-/i, "")];
+          "buyer_id=$1 AND ($2='all' OR status=$2) AND ($3='' OR order_no::text ILIKE '%'||$3||'%' ESCAPE '\\')",
+        args = [
+          actor,
+          v.status,
+          v.q.replace(/^EN-/i, "").replace(/[\\%_]/g, "\\$&"),
+        ];
       const rows = (
         await c.query(
           `SELECT id FROM enab.sales_order WHERE ${filter} ORDER BY created_at DESC,id DESC LIMIT 26 OFFSET $4`,
@@ -175,7 +179,10 @@ export class BuyerService {
       decisionAt: iso(r.decision_at),
       decisionReason: r.decision_reason,
       appealStatus: r.appeal_status,
-      appealUntil: deadline(r.decision_at, r.after_sales_policy.appealDays),
+      appealUntil:
+        r.status === "rejected"
+          ? deadline(r.decision_at, r.after_sales_policy.appealDays)
+          : null,
       events: events
         .filter((e) => e.case_id === r.id)
         .map((e) => ({
@@ -391,7 +398,7 @@ export class BuyerService {
         throw new BadRequestException("Ảnh không hợp lệ.");
       try {
         const input = Buffer.from(file.data, "base64");
-        if (input.length > 1048576) throw Error();
+        if (!input.length || input.length > 1048576) throw Error();
         const image = sharp(input, { limitInputPixels: 16000000 });
         const meta = await image.metadata();
         if (!["jpeg", "png", "webp"].includes(meta.format ?? "")) throw Error();
@@ -406,7 +413,9 @@ export class BuyerService {
           .webp({ quality: 80 })
           .toBuffer();
         if (bytes.length > 524288) throw Error();
-        name = file.name.replace(/[\r\n\\/]/g, "_").slice(0, 100) + ".webp";
+        name =
+          file.name.replace(/[\u0000-\u001f\u007f\\/]/g, "_").slice(0, 100) +
+          ".webp";
       } catch {
         throw new BadRequestException(
           "Dùng ảnh JPG, PNG hoặc WebP tối đa 1 MB, tối đa 16 megapixel.",
@@ -421,14 +430,95 @@ export class BuyerService {
             .digest("hex")
         : null,
     };
-    return this.tx(actor, async (c) => ({
-      id: (
-        await c.query(
-          "SELECT enab.buyer_case_command($1,$2,$3,$4,$5,$6) AS id",
-          [action, target, key, safe, name, bytes],
-        )
-      ).rows[0].id,
-    }));
+    return this.tx(actor, async (c) => {
+      if (action === "appeal" || action === "seller") {
+        const priorEvent = await c.query(
+          "SELECT 1 FROM enab.after_sale_event WHERE case_id=$1 AND request_key=$2 LIMIT 1",
+          [target, key],
+        );
+        if (!priorEvent.rowCount) {
+          if (action === "appeal") {
+            const existing = (
+              await c.query<{ status: string }>(
+                "SELECT status FROM enab.return_case WHERE id=$1 AND buyer_id=$2 FOR UPDATE",
+                [target, actor],
+              )
+            ).rows[0];
+            if (existing && existing.status !== "rejected")
+              throw new ConflictException({
+                code: "STATE_CHANGED",
+                message: "Chỉ có thể khiếu nại hồ sơ đã bị từ chối.",
+              });
+          } else {
+            const existing = (
+              await c.query<{
+                status: string;
+                item_id: string;
+                quantity: number;
+                appeal_status: string | null;
+                item_qty: number;
+              }>(
+                `SELECT r.status,r.item_id,r.quantity,r.appeal_status,i.quantity AS item_qty
+                 FROM enab.return_case r JOIN enab.sales_order o ON o.id=r.order_id JOIN enab.order_item i ON i.id=r.item_id
+                 WHERE r.id=$1 AND o.buyer_id<>$2 AND enab.has_permission($2,'return.respond',o.shop_id) FOR UPDATE OF r`,
+                [target, actor],
+              )
+            ).rows[0];
+            if (existing) {
+              if (existing.status === "closed")
+                throw new ConflictException({
+                  code: "STATE_CHANGED",
+                  message: "Hồ sơ đã đóng, không thể mở lại.",
+                });
+              if (
+                existing.appeal_status === "open" &&
+                existing.status !== "rejected" &&
+                ["approved", "rejected"].includes(String(payload.action))
+              )
+                throw new ConflictException({
+                  code: "STATE_CHANGED",
+                  message: "Chỉ xử lý khiếu nại cho hồ sơ đã bị từ chối.",
+                });
+              if (
+                existing.status === "rejected" &&
+                String(payload.action) === "approved"
+              ) {
+                const activeOther = await c.query(
+                  "SELECT 1 FROM enab.return_case WHERE item_id=$1 AND id<>$2 AND status NOT IN('closed','rejected') LIMIT 1",
+                  [existing.item_id, target],
+                );
+                if (activeOther.rowCount)
+                  throw new ConflictException({
+                    code: "STATE_CHANGED",
+                    message: "Dòng hàng đã có hồ sơ hậu mãi khác đang xử lý.",
+                  });
+                const used = Number(
+                  (
+                    await c.query<{ used: string }>(
+                      "SELECT coalesce(sum(quantity),0) AS used FROM enab.return_case WHERE item_id=$1 AND id<>$2 AND status<>'rejected'",
+                      [existing.item_id, target],
+                    )
+                  ).rows[0].used,
+                );
+                if (used + Number(existing.quantity) > Number(existing.item_qty))
+                  throw new ConflictException({
+                    code: "STATE_CHANGED",
+                    message: "Số lượng yêu cầu vượt quá số lượng đã mua.",
+                  });
+              }
+            }
+          }
+        }
+      }
+      return {
+        id: (
+          await c.query(
+            "SELECT enab.buyer_case_command($1,$2,$3,$4,$5,$6) AS id",
+            [action, target, key, safe, name, bytes],
+          )
+        ).rows[0].id,
+      };
+    });
   }
   open(actor: string, raw: unknown) {
     const v = validate(buyerReturn, raw),
@@ -537,13 +627,15 @@ export function buyerController(pool: Pool) {
       @Param("id") id: string,
       @Res() res: Response,
     ) {
+      const body = await service.evidence(r.auth.id, id);
       res.setHeader("Content-Type", "image/webp");
+      res.setHeader("Cache-Control", "no-store");
       res.setHeader(
         "Content-Disposition",
         'attachment; filename="evidence.webp"',
       );
       res.setHeader("X-Content-Type-Options", "nosniff");
-      res.send(await service.evidence(r.auth.id, id));
+      res.send(body);
     }
   }
   return BuyerController;

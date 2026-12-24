@@ -3,21 +3,73 @@
   padding-block: 32px 64px;
   color: var(--ink);
   min-width: 0;
+  line-height: 1.55;
+}
+.lam-workspace > h1,
+.lam-workspace > h2 {
+  margin: 0 0 12px;
+  line-height: 1.3;
+}
+.lam-workspace > * + h2 {
+  margin-top: 24px;
+}
+.lam-workspace > p {
+  margin: 8px 0 14px;
+  line-height: 1.6;
+}
+.lam-workspace > nav.review-actions {
+  margin: 0 0 20px;
+}
+.lam-workspace > .review-actions {
+  margin-block: 14px;
+}
+.lam-workspace > label {
+  margin-block: 14px;
+  max-width: 480px;
 }
 .lam-workspace .review-card {
   padding: 24px;
   margin-block: 16px;
   display: grid;
-  gap: 12px;
+  gap: 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: white;
+}
+.lam-workspace form.review-card {
+  max-width: 840px;
+}
+.lam-workspace .ws-guest-card {
+  max-width: 560px;
+  margin: 24px auto;
+  padding: 32px 24px;
+  text-align: center;
+  justify-items: center;
+}
+.lam-workspace .ws-guest-card > a {
+  justify-self: center;
+}
+.lam-workspace .review-card fieldset.review-card {
+  background: var(--canvas, #f5f8f7);
+  border-color: var(--line, #d8e5e1);
+  padding: 20px;
+  margin-block: 8px;
+}
+.lam-workspace .review-card fieldset.review-card > legend {
+  font-weight: 700;
+  color: var(--ink, #102c2a);
+  padding-inline: 6px;
 }
 .lam-workspace .review-card,
 .lam-workspace .review-card > *,
 .lam-workspace label {
   min-width: 0;
   max-width: 100%;
+}
+.lam-workspace .review-card > button,
+.lam-workspace .review-card > a,
+.lam-workspace form > button {
+  justify-self: start;
 }
 .lam-workspace :is(p, button, a, summary, pre) {
   overflow-wrap: anywhere;
@@ -26,12 +78,23 @@
 .lam-workspace .review-reason {
   display: grid;
   gap: 8px;
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+.lam-workspace label:has(> input:is([type="checkbox"], [type="radio"])) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 500;
 }
 .lam-workspace :is(input, select, textarea) {
   box-sizing: border-box;
   min-width: 0;
   width: 100%;
   font: inherit;
+  font-weight: 400;
   color: inherit;
   border: 1px solid var(--control);
   border-radius: 8px;
@@ -40,19 +103,153 @@
   min-height: 48px;
   background: white;
 }
-.lam-workspace input[type="checkbox"] {
-  width: auto;
-  min-height: auto;
+.lam-workspace input:is([type="checkbox"], [type="radio"]) {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
+  margin: 0;
+  flex: 0 0 20px;
   align-self: center;
+  accent-color: var(--teal, #00574f);
 }
 .lam-workspace textarea {
-  min-height: 100px;
+  min-height: 108px;
   resize: vertical;
+}
+.lam-workspace button:not(.cta) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid var(--control, #6d8580);
+  border-radius: 8px;
+  background: white;
+  color: var(--teal, #00574f);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.lam-workspace button:not(.cta):hover:not(:disabled) {
+  background: var(--aqua, #e5f5f3);
+  border-color: var(--teal, #00574f);
+}
+.lam-workspace button:not(.cta):disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.lam-workspace
+  button:is(
+    [aria-pressed="true"],
+    [aria-current="step"],
+    [aria-current="true"]
+  ),
+.lam-workspace button.cta.outline[aria-pressed="true"] {
+  background: var(--teal, #00574f);
+  color: white;
+  border-color: var(--teal, #00574f);
+}
+.lam-workspace
+  button:is(
+    [aria-pressed="true"],
+    [aria-current="step"],
+    [aria-current="true"]
+  ):hover:not(:disabled),
+.lam-workspace button.cta.outline[aria-pressed="true"]:hover:not(:disabled) {
+  background: #004840;
+  color: white;
+}
+.lam-workspace a:not(.cta) {
+  color: var(--teal, #00574f);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.lam-workspace a:not(.cta):hover {
+  color: #003b35;
+}
+.lam-workspace nav.review-actions > a:not(.cta) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--line, #d8e5e1);
+  border-radius: 8px;
+  background: white;
+}
+.lam-workspace nav.review-actions > a:not(.cta):hover {
+  background: var(--aqua, #e5f5f3);
+  border-color: var(--control, #6d8580);
+}
+.lam-workspace [role="alert"]:not(.seller-application-duplicate) {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin-block: 14px;
+  padding: 14px 16px;
+  border: 1px solid #f0b4ae;
+  border-radius: 10px;
+  background: #feeceb;
+  color: #b42318;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+.lam-workspace [role="alert"] p {
+  margin: 0;
+}
+.lam-workspace [role="status"] {
+  margin-block: 12px;
+  padding: 12px 16px;
+  border: 1px solid #bfe3dd;
+  border-radius: 10px;
+  background: var(--aqua, #e5f5f3);
+  color: var(--teal, #00574f);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.55;
+}
+.lam-workspace .ws-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-block: 16px;
+  padding: 16px 20px;
+  background: white;
+  border: 1px solid var(--line, #d8e5e1);
+  border-radius: 12px;
+}
+.lam-workspace .ws-toolbar > label {
+  flex: 1 1 220px;
+  margin: 0;
+}
+.lam-workspace .ws-toolbar > .cta {
+  flex: 0 0 auto;
+}
+.lam-workspace .ws-upload-row {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.lam-workspace .ws-date-filters {
+  align-items: flex-end;
+  gap: 16px;
+  margin-block: 16px;
+}
+.lam-workspace .ws-date-filters > label {
+  flex: 0 1 220px;
+  margin: 0;
 }
 .lam-workspace .review-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
 }
 .lam-workspace .finance-filters {
   align-items: flex-end;
@@ -117,9 +314,11 @@
   gap: 16px;
 }
 .lam-workspace .communication-layout nav button {
+  display: block;
   text-align: left;
-  padding: 10px;
+  padding: 12px 14px;
   width: 100%;
+  justify-self: stretch;
 }
 .lam-workspace .communication-messages {
   min-height: 8rem;
@@ -194,8 +393,11 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.cuong-tools {
+  font-variant-numeric: tabular-nums;
+}
 .cuong-tools :focus-visible {
-  outline: 3px solid #00574f;
+  outline: 3px solid #175cd3;
   outline-offset: 3px;
 }
 
@@ -203,12 +405,59 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 16px;
+  margin-block: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.cuong-metrics .review-card {
+  margin-block: 0;
+  padding: 18px 20px;
+  gap: 8px;
+  align-content: space-between;
 }
 .cuong-metrics h2 {
-  font-size: 1rem;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted, #536864);
+  line-height: 1.4;
+}
+.cuong-metrics strong {
+  font-size: clamp(1.25rem, 1.8vw, 1.625rem);
+  line-height: 1.3;
+  color: var(--ink, #102c2a);
+  font-variant-numeric: tabular-nums;
+}
+.cuong-metrics .review-card[data-metric="net"] strong,
+.cuong-metrics .review-card[data-metric="payout"] strong {
+  color: var(--teal, #00574f);
+}
+.cuong-metrics .review-card[data-metric="payout"] {
+  background: var(--aqua, #e5f5f3);
+  border-color: #bfe3dd;
 }
 .cuong-tools article {
   overflow-wrap: anywhere;
+}
+.cuong-tools .review-card > article {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 16px;
+  border: 1px solid var(--line, #d8e5e1);
+  border-radius: 10px;
+  background: var(--canvas, #f5f8f7);
+}
+.cuong-tools .review-card > article > div {
+  width: 100%;
+  padding: 12px 14px;
+  border-left: 3px solid var(--teal, #00574f);
+  border-radius: 0 8px 8px 0;
+  background: white;
+  display: grid;
+  gap: 6px;
+}
+.cuong-tools .review-card > article :is(h3, p) {
+  margin: 0;
 }
 .lam-workspace [hidden] {
   display: none !important;
@@ -246,7 +495,7 @@
 .cuong-tools form button:not([type="button"]):hover:not(:disabled),
 .cuong-tools button[aria-pressed="true"]:hover:not(:disabled),
 .cuong-tools dialog button:last-child:hover:not(:disabled) {
-  background: #00473f;
+  background: #004840;
   color: white;
 }
 .cuong-tools button:disabled {
@@ -334,7 +583,7 @@
   padding: 0;
   margin: 0;
   flex: 0 0 20px;
-  accent-color: #005a51;
+  accent-color: var(--teal, #00574f);
 }
 .lam-workspace .seller-registration-steps {
   display: flex;
@@ -346,30 +595,36 @@
 .lam-workspace .seller-registration-steps li {
   border: 1px solid #d5e5e2;
   border-radius: 8px;
-  padding: 10px;
+  padding: 10px 14px;
 }
 .lam-workspace .seller-registration-steps [aria-current="step"] {
-  background: #005a51;
+  background: var(--teal, #00574f);
+  border-color: var(--teal, #00574f);
   color: white;
+  font-weight: 700;
 }
 .lam-workspace .seller-private-summary dl {
   display: grid;
   grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr);
   gap: 8px 16px;
 }
+.lam-workspace .seller-private-summary dt {
+  font-weight: 600;
+  color: var(--muted, #536864);
+}
 .lam-workspace .seller-private-summary dd {
   margin: 0;
   overflow-wrap: anywhere;
 }
 .lam-workspace .seller-field-error {
-  color: #a82020;
+  color: #b42318;
 }
 .lam-workspace .seller-registration [aria-invalid="true"] {
-  border-color: #a82020;
+  border-color: #b42318;
 }
 .lam-workspace .seller-registration h3:focus {
-  outline: 2px solid #005a51;
-  outline-offset: 5px;
+  outline: 3px solid #175cd3;
+  outline-offset: 4px;
 }
 @media (max-width: 640px) {
   .lam-workspace .seller-private-summary dl {
@@ -423,19 +678,19 @@
     [data-status="submitted"]
   ) {
   color: #175cd3;
-  background: #eff8ff;
+  background: #eaf1ff;
 }
 .lam-workspace .seller-application-badge[data-status="needs_info"] {
-  color: #854d0e;
-  background: #fff7d6;
+  color: #9a5800;
+  background: #fff2d7;
 }
 .lam-workspace .seller-application-badge[data-status="approved"] {
-  color: #005c53;
-  background: #e3f5f2;
+  color: #17613d;
+  background: #e5f5eb;
 }
 .lam-workspace .seller-application-badge[data-status="rejected"] {
   color: #b42318;
-  background: #fef3f2;
+  background: #feeceb;
 }
 .lam-workspace .seller-application-badge[data-status="appealed"] {
   color: #6941c6;

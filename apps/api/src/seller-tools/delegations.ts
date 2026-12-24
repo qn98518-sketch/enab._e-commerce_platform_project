@@ -120,7 +120,7 @@ export class SellerDelegations {
       return (
         await c.query(
           join +
-            ` WHERE ${incoming ? "lower(g.invite_email)=(SELECT lower(email) FROM enab.account WHERE id=$1 AND email_verified_at IS NOT NULL)" : "g.invited_by=$1 AND enab.has_permission($1,'draft.delegate',s.id)"} AND ($2::uuid IS NULL OR s.id=$2) ORDER BY g.invited_at DESC,g.id LIMIT 100`,
+            ` WHERE ${incoming ? "(g.helper_id=$1 OR (g.helper_id IS NULL AND g.accepted_at IS NULL AND lower(g.invite_email)=(SELECT lower(email) FROM enab.account WHERE id=$1 AND email_verified_at IS NOT NULL)))" : "g.invited_by=$1 AND enab.has_permission($1,'draft.delegate',s.id)"} AND ($2::uuid IS NULL OR s.id=$2) ORDER BY g.invited_at DESC,g.id LIMIT 100`,
           [actor, shop],
         )
       ).rows.map((g) => this.dto(g));
@@ -309,7 +309,9 @@ export class SellerDelegations {
   detail(actor: string, id: unknown) {
     return this.ctx.tx(actor, async (c) => {
       const g = await this.get(c, id);
-      if (g.invited_by !== actor) {
+      if (g.invited_by !== actor && g.helper_id !== actor) {
+        if (g.helper_id !== null || g.accepted_at !== null)
+          throw new NotFoundException();
         const a = (
           await c.query(
             "SELECT lower(email) AS email,email_verified_at FROM enab.account WHERE id=$1",

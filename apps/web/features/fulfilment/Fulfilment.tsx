@@ -338,7 +338,9 @@ function SellerOrdersBody({
                         <p>
                           {o.recipient.name} · {date(o.createdAt)}
                         </p>
-                        <span>{orderNames[o.status] ?? o.status}</span>
+                        <span className="fl-status-badge">
+                          {orderNames[o.status] ?? o.status}
+                        </span>
                         <p>
                           {o.paymentStatus === "succeeded"
                             ? "Đã đối soát đủ tiền"
@@ -447,14 +449,16 @@ function OrderDetail({
   }
   return (
     <article className="fl-panel">
-      <button className="fl-secondary" onClick={back}>
+      <button className="fl-secondary fl-back" onClick={back}>
         Về danh sách
       </button>
       <div className="fl-heading">
         <h2 ref={detailHeading} tabIndex={-1}>
           Đơn EN-{o.number}
         </h2>
-        <strong>{orderNames[o.status] ?? o.status}</strong>
+        <strong className="fl-status-badge">
+          {orderNames[o.status] ?? o.status}
+        </strong>
       </div>
       <p>
         {o.recipient.name} · {o.recipient.phone}

@@ -98,7 +98,11 @@ export class WorkspaceFiles {
     ]);
     const usage = (
       await c.query(
-        "SELECT coalesce(sum(octet_length(body)),0) AS bytes FROM enab.workspace_file WHERE owner_id=$1",
+        `SELECT coalesce(sum(bytes),0)::text AS bytes FROM (
+           SELECT octet_length(body) AS bytes FROM enab.workspace_file WHERE owner_id=$1
+           UNION ALL SELECT octet_length(body) FROM enab.manual_finance_proof WHERE submitted_by=$1
+           UNION ALL SELECT octet_length(body) FROM enab.manual_shipment_proof WHERE submitted_by=$1
+         ) q`,
         [actor],
       )
     ).rows[0];
@@ -183,14 +187,25 @@ export class WorkspaceFiles {
         purpose !== "shop_image" &&
         (
           await c.query(
-            "SELECT id FROM enab.draft_grant WHERE listing_id=$1 AND helper_id=$2 AND accepted_at IS NOT NULL",
-            [row.listing_id, actor],
+            "SELECT dg.id FROM enab.draft_grant dg JOIN enab.listing dl ON dl.id=dg.listing_id WHERE dl.product_id=$1 AND dg.helper_id=$2 AND dg.accepted_at IS NOT NULL LIMIT 1",
+            [target, actor],
           )
         ).rowCount
       )
         throw new NotFoundException(
           "Tài liệu riêng tư không thuộc phạm vi hỗ trợ.",
         );
+      const activeShopRole =
+        row && row.owner_id !== actor && !write
+          ? Boolean(
+              (
+                await c.query(
+                  "SELECT 1 FROM enab.shop_role WHERE shop_id=$1 AND user_id=$2 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>clock_timestamp()) LIMIT 1",
+                  [row.shop_id, actor],
+                )
+              ).rowCount,
+            )
+          : false;
       if (
         row &&
         (!write ||
@@ -201,6 +216,7 @@ export class WorkspaceFiles {
           (await this.ctx.permission(c, actor, "shop.edit", row.shop_id)) ||
           (!write &&
             row.owner_id !== actor &&
+            !activeShopRole &&
             ["submitted", "approved"].includes(row.status) &&
             (await this.ctx.permission(
               c,
@@ -227,22 +243,47 @@ export class WorkspaceFiles {
     }
     throw new NotFoundException("Không tìm thấy tệp hoặc hồ sơ được phép xem.");
   }
-  read(actor: string, id: unknown) {
+  read(actor: string, id: unknown, expectedPurpose?: string) {
     return this.ctx.tx(actor, async (c) => {
       const f = (
         await c.query("SELECT * FROM enab.workspace_file WHERE id=$1", [
           this.ctx.id(id),
         ])
       ).rows[0];
-      if (!f) throw new NotFoundException("Không tìm thấy tệp.");
+      if (!f || (expectedPurpose && f.purpose !== expectedPurpose))
+        throw new NotFoundException("Không tìm thấy tệp.");
       await this.authorize(c, actor, f.purpose, f.target_id);
       return { body: f.body as Buffer, mime: f.mime_type as string };
     });
   }
   async media(id: unknown) {
+    const fileId = this.ctx.id(id);
+    const mediaPath = "/api/backend/workspace/media/" + fileId;
+    const visible = await this.ctx.pool.query(
+      `SELECT 1 WHERE
+        EXISTS(SELECT 1 FROM enab.catalog c WHERE c.object_key=$1)
+        OR EXISTS(
+          SELECT 1 FROM enab.listing_image i
+          JOIN enab.listing l ON l.id=i.listing_id AND l.status='approved'
+          JOIN enab.catalog c ON c.product_id=l.product_id
+          WHERE i.object_key=$1
+        )
+        OR EXISTS(
+          SELECT 1 FROM enab.shop s
+          JOIN enab.application a ON a.id=s.application_id
+          JOIN enab.account u ON u.id=s.owner_id
+          WHERE s.status='active' AND s.published_at<=clock_timestamp()
+            AND a.status='approved' AND u.status='active' AND u.closed_at IS NULL
+            AND (a.subject_type='individual' OR (a.authority_until>=current_date AND a.details->>'scope'='sell'))
+            AND (s.logo_key=$1 OR s.cover_key=$1)
+        )`,
+      [mediaPath],
+    );
+    if (!visible.rowCount)
+      throw new NotFoundException("Ảnh không còn công khai.");
     const r = await this.ctx.pool.query(
       "SELECT * FROM enab.workspace_public_media($1)",
-      [this.ctx.id(id)],
+      [fileId],
     );
     if (!r.rowCount) throw new NotFoundException("Ảnh không còn công khai.");
     return r.rows[0];

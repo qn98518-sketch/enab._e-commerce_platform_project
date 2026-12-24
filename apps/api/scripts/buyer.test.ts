@@ -168,9 +168,14 @@ test("handover race returns current status without cancellation update", async (
       query: async (sql: string, args?: unknown[]) => {
         if (sql.startsWith("SELECT id FROM enab.account"))
           return { rowCount: 1, rows: [{ id: a }] };
-        if (sql.startsWith("SELECT status FROM enab.sales_order")) {
+        if (sql.startsWith("SELECT status")) {
           assert.deepEqual(args, [id, a]);
-          return { rowCount: 1, rows: [{ status: "shipping" }] };
+          return {
+            rowCount: 1,
+            rows: [
+              { status: "shipping", checkout_quote_id: null, voucher_id: null },
+            ],
+          };
         }
         if (sql.startsWith("UPDATE")) wrote = true;
         return { rowCount: 0, rows: [] };
@@ -214,4 +219,89 @@ test("database faults are generic and connection is released", async () => {
     return true;
   });
   assert.equal(released, true);
+});
+test("control characters and NUL bytes are rejected in buyer inputs", () => {
+  for (const x of [
+    { ...valid, reason: "Hàng bị\u0000lỗi" },
+    { ...valid, detail: "Chi tiết\u0007ẩn" },
+    {
+      ...valid,
+      file: { name: "bad\u0000name.png", mime: "image/png", data: "AAAA" },
+    },
+  ])
+    assert.equal(buyerReturn.safeParse(x).success, false);
+  assert.equal(
+    buyerReview.safeParse({ stars: 5, version: 0, body: "Tốt\u0000" }).success,
+    false,
+  );
+  assert.equal(
+    buyerCaseAction.safeParse({
+      requestKey: a,
+      action: "appeal",
+      message: "Khiếu nại\u0000",
+    }).success,
+    false,
+  );
+});
+test("buyer cannot appeal an already approved or closed return case and seller cannot reopen closed cases", async () => {
+  for (const caseStatus of ["approved", "received", "closed"]) {
+    let calledRpc = false;
+    const pool = {
+      connect: async () => ({
+        query: async (sql: string) => {
+          if (sql.startsWith("SELECT 1 FROM enab.account"))
+            return { rowCount: 1, rows: [{}] };
+          if (sql.includes("FROM enab.return_case WHERE id=$1 AND buyer_id=$2"))
+            return { rowCount: 1, rows: [{ status: caseStatus }] };
+          if (sql.includes("buyer_case_command")) calledRpc = true;
+          return { rowCount: 0, rows: [] };
+        },
+        release: () => {},
+      }),
+    } as unknown as Pool;
+    await assert.rejects(
+      new BuyerService(pool).action(a, id, {
+        requestKey: a,
+        action: "appeal",
+        message: "Khiếu nại trạng thái không hợp lệ",
+      }),
+      status(409),
+    );
+    assert.equal(calledRpc, false);
+  }
+  let calledRpc = false;
+  const closedPool = {
+    connect: async () => ({
+      query: async (sql: string) => {
+        if (sql.startsWith("SELECT 1 FROM enab.account"))
+          return { rowCount: 1, rows: [{}] };
+        if (sql.includes("SELECT r.status,r.item_id"))
+          return {
+            rowCount: 1,
+            rows: [
+              {
+                status: "closed",
+                item_id: id,
+                quantity: 1,
+                appeal_status: "open",
+                item_qty: 2,
+              },
+            ],
+          };
+        if (sql.includes("buyer_case_command")) calledRpc = true;
+        return { rowCount: 0, rows: [] };
+      },
+      release: () => {},
+    }),
+  } as unknown as Pool;
+  await assert.rejects(
+    new BuyerService(closedPool).manage(a, id, {
+      requestKey: a,
+      expectedStatus: "closed",
+      action: "rejected",
+      message: "Không được mở lại hồ sơ đã đóng",
+    }),
+    status(409),
+  );
+  assert.equal(calledRpc, false);
 });

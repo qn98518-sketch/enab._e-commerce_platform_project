@@ -94,6 +94,7 @@ export function createAuthGuard(
             user.id,
             user.email,
             String(user.user_metadata?.display_name ?? "")
+              .replace(/[\u0000-\u001f\u007f]/g, "")
               .trim()
               .slice(0, 64) || user.email.split("@")[0],
           ],

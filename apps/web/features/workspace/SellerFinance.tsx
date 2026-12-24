@@ -598,14 +598,16 @@ export default function SellerFinance({
             {data.currency}
           </p>
           <div className="cuong-metrics">
-            {[
-              ["Doanh thu hàng hóa trước mã", data.gross],
-              ["Tiền hàng sau mã", data.merchandise],
-              ["Phí vận chuyển đã thu", data.shipping],
-              ["Dự kiến chi: kỳ đã duyệt", data.expected],
-              ["Đã ghi nhận chi trong kỳ", data.paid],
-            ].map(([label, value]) => (
-              <article className="review-card" key={label}>
+            {(
+              [
+                ["Doanh thu hàng hóa trước mã", data.gross, "gross"],
+                ["Tiền hàng sau mã", data.merchandise, "net"],
+                ["Phí vận chuyển đã thu", data.shipping, "shipping"],
+                ["Dự kiến chi: kỳ đã duyệt", data.expected, "payout"],
+                ["Đã ghi nhận chi trong kỳ", data.paid, "payout"],
+              ] as const
+            ).map(([label, value, metric]) => (
+              <article className="review-card" data-metric={metric} key={label}>
                 <h2>{label}</h2>
                 <strong>{money(value)}</strong>
               </article>
@@ -1014,29 +1016,31 @@ export default function SellerFinance({
                     {money(f.amount)} · {f.reference} · {f.note}
                   </p>
                   {f.decision_reason && <p>Phản hồi: {f.decision_reason}</p>}
-                  <button
-                    onClick={() =>
-                      void api<Blob>(`/finance/proofs/${f.id}/file`)
-                        .then((blob) => {
-                          const u = URL.createObjectURL(blob),
-                            a = document.createElement("a");
-                          a.href = u;
-                          a.download = f.file_name;
-                          a.click();
-                          setTimeout(() => URL.revokeObjectURL(u), 3000);
-                        })
-                        .catch((e) => setError(e.message))
-                    }
-                  >
-                    Tải chứng từ riêng tư
-                  </button>
-                  {review &&
-                    f.status === "submitted" &&
-                    f.submitted_by !== actor && (
-                      <button onClick={() => setProof(f)}>
-                        Đối chiếu và quyết định
-                      </button>
-                    )}
+                  <div className="review-actions">
+                    <button
+                      onClick={() =>
+                        void api<Blob>(`/finance/proofs/${f.id}/file`)
+                          .then((blob) => {
+                            const u = URL.createObjectURL(blob),
+                              a = document.createElement("a");
+                            a.href = u;
+                            a.download = f.file_name;
+                            a.click();
+                            setTimeout(() => URL.revokeObjectURL(u), 3000);
+                          })
+                          .catch((e) => setError(e.message))
+                      }
+                    >
+                      Tải chứng từ riêng tư
+                    </button>
+                    {review &&
+                      f.status === "submitted" &&
+                      f.submitted_by !== actor && (
+                        <button onClick={() => setProof(f)}>
+                          Đối chiếu và quyết định
+                        </button>
+                      )}
+                  </div>
                 </article>
               ))
             )}

@@ -272,6 +272,8 @@ export class InboxService {
     const c = await this.pool.connect();
     try {
       await c.query("BEGIN");
+      await c.query("SET LOCAL lock_timeout='5s'");
+      await c.query("SET LOCAL statement_timeout='15s'");
       await c.query("SELECT set_config('enab.actor_id',$1,true)", [actor]);
       const active = await c.query(
         "SELECT id FROM enab.account WHERE id=$1 AND status='active'",
@@ -283,7 +285,7 @@ export class InboxService {
       await c.query("COMMIT");
       return result;
     } catch (e) {
-      await c.query("ROLLBACK");
+      await c.query("ROLLBACK").catch(() => undefined);
       if (e instanceof HttpException) throw e;
       const code = (e as { code?: string }).code;
       if (code === "23505")

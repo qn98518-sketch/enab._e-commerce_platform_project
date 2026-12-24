@@ -238,23 +238,33 @@ export default function BuyerPurchases({
     [file, setFile] = useState<{ name: string; mime: string; data: string }>(),
     [fileBusy, setFileBusy] = useState(false),
     [cancelling, setCancelling] = useState(false);
-  const request = useRef("");
-  const alive = useRef(true);
+  const request = useRef(""),
+    lastPayload = useRef(""),
+    loadSeq = useRef(0);
+  function nextRequestKey(payload: unknown) {
+    const serialized = JSON.stringify(payload);
+    if (!request.current || lastPayload.current !== serialized) {
+      request.current = crypto.randomUUID();
+      lastPayload.current = serialized;
+    }
+    return request.current;
+  }
   async function load() {
+    const seq = ++loadSeq.current;
     setLoading(true);
     try {
-      if (mode === "orders")
-        setPage(
-          await commerceRequest<BuyerOrderPage>(
-            "/buyer/orders?" +
-              new URLSearchParams({
-                q: params.get("q") ?? "",
-                status: params.get("status") ?? "all",
-                offset: params.get("offset") ?? "0",
-              }),
-          ),
+      if (mode === "orders") {
+        const nextPage = await commerceRequest<BuyerOrderPage>(
+          "/buyer/orders?" +
+            new URLSearchParams({
+              q: params.get("q") ?? "",
+              status: params.get("status") ?? "all",
+              offset: params.get("offset") ?? "0",
+            }),
         );
-      else if (mode === "returns") {
+        if (seq !== loadSeq.current) return;
+        setPage(nextPage);
+      } else if (mode === "returns") {
         const r = await commerceRequest<BuyerList<BuyerCase>>(
           "/buyer/cases?" +
             new URLSearchParams({
@@ -262,10 +272,12 @@ export default function BuyerPurchases({
               offset: params.get("offset") ?? "0",
             }),
         );
+        if (seq !== loadSeq.current) return;
         setCases(r.items);
         setMeta(r);
       } else if (mode === "request") {
         const c = await commerceRequest<BuyerCase>("/buyer/cases/" + caseId);
+        if (seq !== loadSeq.current) return;
         setSelected(c);
         setAction(
           ["opened", "reviewing", "needs_info", "disputed"].includes(c.status)
@@ -277,10 +289,12 @@ export default function BuyerPurchases({
           "/buyer/reviews?" +
             new URLSearchParams({ offset: params.get("offset") ?? "0" }),
         );
+        if (seq !== loadSeq.current) return;
         setReviews(r.items);
         setMeta(r);
       } else {
         const d = await commerceRequest<BuyerDetail>("/buyer/orders/" + id);
+        if (seq !== loadSeq.current) return;
         setDetail(d);
         if (!item) {
           const first =
@@ -297,17 +311,18 @@ export default function BuyerPurchases({
         }
       }
     } catch (e) {
-      if (alive.current)
+      if (seq === loadSeq.current)
         setError(e instanceof Error ? e.message : "Chưa thể tải dữ liệu.");
     } finally {
-      if (alive.current) setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }
   useEffect(() => {
-    alive.current = true;
+    setQ(params.get("q") ?? "");
+    setStatus(params.get("status") ?? "all");
     void load();
     return () => {
-      alive.current = false;
+      loadSeq.current++;
     };
   }, [mode, id, caseId, params.toString()]);
   async function fileChange(f?: File) {
@@ -354,21 +369,25 @@ export default function BuyerPurchases({
     setBusy(true);
     setError("");
     try {
-      request.current ||= crypto.randomUUID();
       if (mode === "return") {
+        const draft = {
+          itemId: item,
+          quantity,
+          reason,
+          detail: text,
+          resolution,
+          ...(file ? { file } : {}),
+        };
         const result = await commerceRequest<{ id: string }>(
           "/buyer/cases",
           "POST",
           checked(buyerReturn, {
-            requestKey: request.current,
-            itemId: item,
-            quantity,
-            reason,
-            detail: text,
-            resolution,
-            ...(file ? { file } : {}),
+            requestKey: nextRequestKey(draft),
+            ...draft,
           }),
         );
+        request.current = "";
+        lastPayload.current = "";
         location.assign(caseUrl(result.id));
       } else if (mode === "review") {
         await commerceRequest(
@@ -381,17 +400,24 @@ export default function BuyerPurchases({
         );
         await load();
       } else if (mode === "request") {
+        const draft = {
+          caseId,
+          action,
+          message: text,
+          ...(file ? { file } : {}),
+        };
         await commerceRequest(
           "/buyer/cases/" + caseId + "/action",
           "POST",
           checked(buyerCaseAction, {
-            requestKey: request.current,
+            requestKey: nextRequestKey(draft),
             action,
             message: text,
             ...(file ? { file } : {}),
           }),
         );
         request.current = "";
+        lastPayload.current = "";
         setText("");
         setFile(undefined);
         setNotice("Đã gửi nội dung vào hồ sơ gốc.");

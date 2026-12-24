@@ -176,6 +176,7 @@ export function WorkspacePolicyAdmin({ allowed }: { allowed: boolean }) {
     [version, setVersion] = useState(""),
     [owner, setOwner] = useState(""),
     [effectiveAt, setEffectiveAt] = useState(""),
+    [busy, setBusy] = useState(false),
     [error, setError] = useState("");
 
   async function load() {
@@ -189,7 +190,12 @@ export function WorkspacePolicyAdmin({ allowed }: { allowed: boolean }) {
   }, [allowed]);
   async function create(event: FormEvent) {
     event.preventDefault();
+    if (busy) return;
+    setBusy(true);
     try {
+      const parsedDate = new Date(effectiveAt);
+      if (Number.isNaN(parsedDate.getTime()))
+        throw Error("Ngày hiệu lực không hợp lệ.");
       await workspaceRequest("/policies/drafts", {
         method: "POST",
         body: JSON.stringify({
@@ -197,7 +203,7 @@ export function WorkspacePolicyAdmin({ allowed }: { allowed: boolean }) {
           title,
           body,
           owner,
-          effectiveAt: new Date(effectiveAt).toISOString(),
+          effectiveAt: parsedDate.toISOString(),
         }),
       });
       setTitle("");
@@ -211,9 +217,13 @@ export function WorkspacePolicyAdmin({ allowed }: { allowed: boolean }) {
       setError(
         "Chưa tạo được phiên bản. Kiểm tra nội dung, ngày hiệu lực và mã phiên bản.",
       );
+    } finally {
+      setBusy(false);
     }
   }
   async function approve(id: string) {
+    if (busy) return;
+    setBusy(true);
     try {
       await workspaceRequest(`/policies/${encodeURIComponent(id)}/approve`, {
         method: "POST",
@@ -222,6 +232,8 @@ export function WorkspacePolicyAdmin({ allowed }: { allowed: boolean }) {
       await load();
     } catch {
       setError("Chưa duyệt được phiên bản. Vui lòng thử lại.");
+    } finally {
+      setBusy(false);
     }
   }
   if (!allowed)
@@ -292,7 +304,9 @@ export function WorkspacePolicyAdmin({ allowed }: { allowed: boolean }) {
             required
           />
         </label>
-        <button className="cta">Tạo bản nháp</button>
+        <button className="cta" disabled={busy}>
+          Tạo bản nháp
+        </button>
       </form>
       <h2>Các phiên bản</h2>
       {items.length === 0 && <p>Chưa có phiên bản.</p>}
@@ -309,7 +323,11 @@ export function WorkspacePolicyAdmin({ allowed }: { allowed: boolean }) {
           {item.sample && <p>Nháp mẫu — không được công bố.</p>}
           <p>{item.body}</p>
           {item.status === "draft" && !item.sample && (
-            <button className="cta" onClick={() => void approve(item.id)}>
+            <button
+              className="cta"
+              disabled={busy}
+              onClick={() => void approve(item.id)}
+            >
               Công bố phiên bản
             </button>
           )}

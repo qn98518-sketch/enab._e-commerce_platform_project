@@ -90,20 +90,25 @@ export function authClient() {
     );
   return client;
 }
-export function clearAccount() {
+export function clearAccount(previousOwnerId?: string | null) {
   if (expiryTimer) clearTimeout(expiryTimer);
-  if (account && typeof sessionStorage !== "undefined") {
+  const ownerIds = new Set<string>();
+  if (account?.id) ownerIds.add(account.id);
+  if (previousOwnerId) ownerIds.add(previousOwnerId);
+  if (typeof sessionStorage !== "undefined") {
     // Preserve recovery across a page reload, but retire it on logout/account switch.
     try {
-      sessionStorage.removeItem("enab.checkout.pending." + account.id);
-    } catch {}
-  }
-  if (account) {
-    try {
-      sessionStorage.removeItem("enab.shared.invite." + account.id);
-      for (const key of Object.keys(sessionStorage))
-        if (key.startsWith("enab.checkout.pending." + account.id + ":shared:"))
+      for (const ownerId of ownerIds) {
+        sessionStorage.removeItem("enab.checkout.pending." + ownerId);
+        sessionStorage.removeItem("enab.shared.invite." + ownerId);
+      }
+      for (const key of Object.keys(sessionStorage)) {
+        if (
+          key.startsWith("enab.checkout.pending.") ||
+          key.startsWith("enab.shared.invite.")
+        )
           sessionStorage.removeItem(key);
+      }
     } catch {}
   }
   generation++;
@@ -197,7 +202,7 @@ async function loadAccount(
       : null);
   const switched = Boolean(previousId && previousId !== next.id);
   const changed = account?.id !== next.id;
-  if (switched) clearAccount();
+  if (switched) clearAccount(previousId);
   account = next;
   accountSubject = session.user.id;
   try {

@@ -80,12 +80,13 @@ export class SellerLogistics {
     });
   }
   pack(actor: string, id: unknown, raw: unknown) {
-    const d = validate(parcelInput, raw),
+    const orderId = this.ctx.id(id),
+      d = validate(parcelInput, raw),
       hash = createHash("sha256")
         .update(
           JSON.stringify({
             ...d,
-            orderId: id,
+            orderId,
             items: [...d.items].sort((a, b) =>
               a.itemId.localeCompare(b.itemId),
             ),
@@ -93,7 +94,7 @@ export class SellerLogistics {
         )
         .digest("hex");
     return this.ctx.tx(actor, async (c) => {
-      const o = await this.owner(c, actor, id);
+      const o = await this.owner(c, actor, orderId);
       const r = (
         await c.query(
           "SELECT enab.seller_pack_parcel($1,$2,$3,$4,$5,$6) AS id",
@@ -225,7 +226,7 @@ export class SellerLogistics {
       await this.ctx.require(c, actor, "fulfilment.review");
       const rows = (
         await c.query(
-          `SELECT ${proofFields},o.order_no::text,s.name AS shop_name,p.tracking_no AS tracking FROM enab.manual_shipment_proof f JOIN enab.sales_order o ON o.id=f.order_id JOIN enab.shop s ON s.id=o.shop_id LEFT JOIN enab.shipment p ON p.id=f.shipment_id WHERE f.status='submitted' AND f.event<>'handover' AND enab.can_review_manual_order($1,o.id) ORDER BY f.submitted_at,f.id LIMIT 26 OFFSET $2`,
+          `SELECT ${proofFields},o.order_no::text,s.name AS shop_name,p.tracking_no AS tracking FROM enab.manual_shipment_proof f JOIN enab.sales_order o ON o.id=f.order_id JOIN enab.shop s ON s.id=o.shop_id LEFT JOIN enab.shipment p ON p.id=f.shipment_id WHERE f.status='submitted' AND f.event<>'handover' AND f.submitted_by<>$1 AND enab.can_review_manual_order($1,o.id) ORDER BY f.submitted_at,f.id LIMIT 26 OFFSET $2`,
           [actor, q.offset],
         )
       ).rows;
@@ -274,7 +275,7 @@ export class SellerLogistics {
     return this.ctx.tx(actor, async (c) => {
       const f = (
         await c.query(
-          `SELECT f.body,f.mime_type AS mime FROM enab.manual_shipment_proof f JOIN enab.sales_order o ON o.id=f.order_id WHERE f.id=$1 AND (enab.has_permission($2,'order.fulfill',o.shop_id) OR enab.can_review_manual_order($2,o.id))`,
+          `SELECT f.body,f.mime_type AS mime FROM enab.manual_shipment_proof f JOIN enab.sales_order o ON o.id=f.order_id WHERE f.id=$1 AND (enab.has_permission($2,'order.fulfill',o.shop_id) OR (f.submitted_by<>$2 AND enab.can_review_manual_order($2,o.id)))`,
           [this.ctx.id(id), actor],
         )
       ).rows[0];

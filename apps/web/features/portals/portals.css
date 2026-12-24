@@ -81,6 +81,7 @@
 .portals .pt-heading,
 .portals .pt-section-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 }
@@ -187,12 +188,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 20px;
-  min-height: 20px;
+  min-width: 22px;
+  min-height: 22px;
   background: var(--pt-teal);
   color: var(--pt-white);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   padding: 1px 6px;
   border-radius: 12px;
 }
@@ -427,6 +429,7 @@
 }
 .portals .pt-chat-product {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 11px;
   background: var(--pt-canvas);
@@ -509,8 +512,8 @@
   color: var(--pt-teal);
   background: var(--pt-white);
   font-size: 0.8125rem;
-  min-height: 38px;
-  padding: 6px 11px;
+  min-height: 44px;
+  padding: 8px 14px;
 }
 .portals .pt-replies button:hover,
 .portals .pt-segments button:hover {
@@ -674,6 +677,7 @@
 }
 .portals .pt-segments {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .portals .pt-segments button[aria-pressed="true"] {
@@ -707,6 +711,7 @@
 .portals .pt-stat strong {
   font-size: 1.6rem;
   color: var(--pt-teal);
+  font-variant-numeric: tabular-nums;
 }
 .portals .pt-stat span {
   color: var(--pt-muted);
@@ -726,6 +731,7 @@
   width: 100%;
   text-align: left;
   font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
 }
 .portals :is(td, th) {
   padding: 12px 10px;
@@ -952,6 +958,8 @@
 .portals .pt-text-link {
   color: var(--teal);
   font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .portals .pt-checklist {
   display: grid;

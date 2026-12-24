@@ -366,6 +366,11 @@
   outline: 3px solid #175cd3;
   outline-offset: 4px;
 }
+.banner :is(a, button):focus-visible,
+.businessBuyer :is(a, button):focus-visible {
+  outline: 3px solid var(--amber, #ffb82e);
+  outline-offset: 4px;
+}
 @media (max-width: 1023px) {
   .impactCards {
     grid-template-columns: minmax(0, 1fr);

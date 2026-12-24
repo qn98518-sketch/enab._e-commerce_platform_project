@@ -229,7 +229,7 @@
   border-radius: 8px;
 }
 .quantity:focus-within {
-  outline: 2px solid #1746d1;
+  outline: 3px solid #175cd3;
   outline-offset: 3px;
 }
 .quantity input {
@@ -254,7 +254,7 @@
   color: var(--teal);
 }
 .quantityError {
-  color: #a82020;
+  color: #b42318;
   margin: 0;
   font-size: 0.875rem;
 }
@@ -270,7 +270,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 40px;
+  min-height: 44px;
   margin: 0;
   text-align: left;
 }
@@ -378,7 +378,7 @@
 }
 .tabs {
   display: flex;
-  gap: 0;
+  gap: 4px;
   flex-wrap: wrap;
   border-bottom: 1px solid var(--line);
   padding-inline: 8px;
@@ -438,7 +438,7 @@
   padding: 12px 16px;
   border-bottom: 1px solid var(--line);
   margin: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .specifications dt {
   background: #f5f8f7;
@@ -469,7 +469,7 @@
   scroll-margin-top: 24px;
 }
 .reviews:focus-visible {
-  outline: 2px solid #1746d1;
+  outline: 3px solid #175cd3;
   outline-offset: 4px;
 }
 .recommendations {
@@ -490,6 +490,7 @@
 .sectionHeading a {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   gap: 8px;
 }
 .recommendations :global(.tiles) {
@@ -621,10 +622,11 @@
     flex: 1 1 160px;
   }
   .tabs {
-    padding: 0;
+    padding: 4px;
+    gap: 4px;
   }
   .tabs button {
-    flex: 1 1 50%;
+    flex: 1 1 calc(50% - 4px);
     padding: 12px 10px;
   }
   .panel {

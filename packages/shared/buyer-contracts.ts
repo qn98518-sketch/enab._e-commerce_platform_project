@@ -20,11 +20,25 @@ export const buyerPage = z
     offset: z.coerce.number().int().min(0).max(1000000).default(0),
   })
   .strict();
+const safeControl = (s: string) =>
+  !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(s);
 const text = (max: number) =>
-  z.string().trim().min(3, "Nhập ít nhất 3 ký tự.").max(max);
+  z
+    .string()
+    .trim()
+    .min(3, "Nhập ít nhất 3 ký tự.")
+    .max(max)
+    .refine(safeControl, "Nội dung có ký tự không hợp lệ.");
 export const buyerFile = z
   .object({
-    name: z.string().min(1).max(120),
+    name: z
+      .string()
+      .min(1)
+      .max(120)
+      .refine(
+        (s) => !/[\u0000-\u001f\u007f\\/]/.test(s),
+        "Tên tệp không hợp lệ.",
+      ),
     mime: z.enum(["image/jpeg", "image/png", "image/webp"]),
     data: z.string().min(4).max(1400000),
   })
@@ -35,7 +49,12 @@ export const buyerReturn = z
     itemId: z.uuid(),
     quantity: z.number().int().min(1).max(999),
     reason: text(500),
-    detail: z.string().trim().max(2000).default(""),
+    detail: z
+      .string()
+      .trim()
+      .max(2000)
+      .refine(safeControl, "Nội dung có ký tự không hợp lệ.")
+      .default(""),
     resolution: z.enum(["return", "refund", "exchange"]),
     file: buyerFile.optional(),
   })
@@ -52,7 +71,11 @@ export const buyerReview = z
   .object({
     version: z.number().int().nonnegative(),
     stars: z.number().int().min(1).max(5),
-    body: z.string().trim().max(3000),
+    body: z
+      .string()
+      .trim()
+      .max(3000)
+      .refine(safeControl, "Nội dung có ký tự không hợp lệ."),
   })
   .strict();
 export const sellerCaseAction = z

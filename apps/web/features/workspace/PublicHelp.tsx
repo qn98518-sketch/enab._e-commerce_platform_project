@@ -36,19 +36,21 @@ export function ManagedHelp() {
   return (
     <section className="lam-workspace">
       <h2>Tra cứu hướng dẫn và hỗ trợ</h2>
-      <label>
-        Tìm câu hỏi hoặc hướng dẫn
-        <input value={query} onChange={(e) => search(e.target.value)} />
-      </label>
-      <label>
-        Chủ đề
-        <select value={category} onChange={(e) => choose(e.target.value)}>
-          <option value="">Tất cả chủ đề</option>
-          {[...new Set(rows.map((r) => r.category))].map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
-      </label>
+      <div className="ws-toolbar">
+        <label>
+          Tìm câu hỏi hoặc hướng dẫn
+          <input value={query} onChange={(e) => search(e.target.value)} />
+        </label>
+        <label>
+          Chủ đề
+          <select value={category} onChange={(e) => choose(e.target.value)}>
+            <option value="">Tất cả chủ đề</option>
+            {[...new Set(rows.map((r) => r.category))].map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </label>
+      </div>
       {error && <p role="alert">{error}</p>}
       {!shown.length && (
         <p>
@@ -64,11 +66,15 @@ export function ManagedHelp() {
           </summary>
           <p>Cập nhật {new Date(r.updated_at).toLocaleDateString("vi-VN")}</p>
           <div style={{ whiteSpace: "pre-wrap" }}>{r.body}</div>
-          {r.links.map((l) => (
-            <a key={l.href} href={l.href}>
-              {l.title}
-            </a>
-          ))}
+          {r.links.length > 0 && (
+            <div className="review-actions">
+              {r.links.map((l) => (
+                <a key={l.href} href={l.href}>
+                  {l.title}
+                </a>
+              ))}
+            </div>
+          )}
         </details>
       ))}
       <div className="review-actions">

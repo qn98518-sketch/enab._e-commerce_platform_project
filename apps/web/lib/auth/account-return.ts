@@ -35,11 +35,17 @@ export function accountReturnTo(value: string | null): string | null {
           "orders",
           "products",
           "shop",
+          "claims",
+          "service",
         ].includes(section)
       )
         return null;
       allowed = ["section", "shopId"];
       if (q.has("shopId") && !uuid.test(q.get("shopId")!)) return null;
+      if (section === "orders") {
+        allowed.push("order");
+        if (q.has("order") && !uuid.test(q.get("order")!)) return null;
+      }
       if (section === "onboarding") {
         allowed.push("application", "step");
         if (q.has("application") && !uuid.test(q.get("application")!))

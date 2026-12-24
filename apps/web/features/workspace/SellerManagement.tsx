@@ -561,12 +561,21 @@ export default function SellerManagement({
     }
   }, [focus, applications, submissions, shopProfile, payout]);
   const editData = editor ? JSON.stringify(editor.data) : "";
+  const mutating = useRef(false);
   useEffect(() => {
+    let active = true;
     if (editor)
       void workspaceRequest<Evidence[]>(`/drafts/${editor.id}/origin-evidence`)
-        .then(setOriginFiles)
-        .catch(() => setOriginFiles([]));
+        .then((rows) => {
+          if (active) setOriginFiles(rows);
+        })
+        .catch(() => {
+          if (active) setOriginFiles([]);
+        });
     else setOriginFiles([]);
+    return () => {
+      active = false;
+    };
   }, [editor?.id]);
   useEffect(() => {
     if (editor) {
@@ -676,6 +685,8 @@ export default function SellerManagement({
     return () => window.clearTimeout(timer);
   }, [editor, editData, saving, saveFailed, conflict, saveNonce]);
   async function action(path: string, body: unknown) {
+    if (mutating.current) return;
+    mutating.current = true;
     try {
       await workspaceRequest(path, {
         method: "POST",
@@ -690,6 +701,8 @@ export default function SellerManagement({
           ? error.message
           : "Không thể thực hiện. Vui lòng thử lại.",
       );
+    } finally {
+      mutating.current = false;
     }
   }
   async function submitApplication(item: Application) {
@@ -709,7 +722,8 @@ export default function SellerManagement({
   }
   async function saveShop(event: FormEvent) {
     event.preventDefault();
-    if (!shopProfile || !shopForm) return;
+    if (!shopProfile || !shopForm || mutating.current) return;
+    mutating.current = true;
     try {
       const saved = await workspaceRequest<ShopProfile>("/shops/profile", {
         method: "PATCH",
@@ -729,10 +743,14 @@ export default function SellerManagement({
           ? error.message
           : "Chưa lưu được hồ sơ gian hàng. Kiểm tra nội dung hoặc tải lại nếu đã có thay đổi ở nơi khác.",
       );
+    } finally {
+      mutating.current = false;
     }
   }
   async function savePayout(event: FormEvent) {
     event.preventDefault();
+    if (mutating.current) return;
+    mutating.current = true;
     try {
       const saved = await workspaceRequest<Payout>("/payout-settings", {
         method: "POST",
@@ -749,6 +767,8 @@ export default function SellerManagement({
       setNotice("Đã lưu thông tin nhận tiền. Chưa phát sinh chi trả.");
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Chưa lưu được thông tin.");
+    } finally {
+      mutating.current = false;
     }
   }
   function openServerDraft(item: ServerDraft) {
@@ -784,6 +804,8 @@ export default function SellerManagement({
     }
   }
   async function createServerDraft() {
+    if (mutating.current) return;
+    mutating.current = true;
     try {
       const data: ProductData = {
         name: "",
@@ -801,11 +823,16 @@ export default function SellerManagement({
         body: JSON.stringify({ requestKey: draftKey.current, data }),
       });
       draftKey.current = crypto.randomUUID();
-      setDrafts((previous) => [created, ...previous]);
+      setDrafts((previous) => [
+        created,
+        ...previous.filter((d) => d.id !== created.id),
+      ]);
       openServerDraft(created);
       setNotice("Đã tạo bản nháp trên máy chủ.");
     } catch {
       setNotice("Chưa tạo được bản nháp. Kiểm tra API và thử lại.");
+    } finally {
+      mutating.current = false;
     }
   }
   async function uploadDraftImage(file: File | undefined) {
@@ -1512,33 +1539,35 @@ export default function SellerManagement({
               <h2 id="review-drafts" tabIndex={-1}>
                 Bản nháp đã lưu trên máy chủ
               </h2>
-              <button className="cta" onClick={() => void createServerDraft()}>
-                Tạo bản nháp sản phẩm trên máy chủ
-              </button>
+              <div className="ws-toolbar">
+                <label>
+                  Tìm theo tên hoặc SKU
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Trạng thái sản phẩm
+                  <select
+                    aria-label="Trạng thái sản phẩm"
+                    value={filter}
+                    onChange={(e) => setFilter(e.target.value)}
+                  >
+                    <option value="">Tất cả</option>
+                    {Object.entries(stages).map(([key, text]) => (
+                      <option key={key} value={key}>
+                        {text}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button className="cta" onClick={() => void createServerDraft()}>
+                  Tạo bản nháp sản phẩm trên máy chủ
+                </button>
+              </div>
               {drafts.length === 0 && <p>Chưa có bản nháp trên máy chủ.</p>}
-              <label>
-                Tìm theo tên hoặc SKU
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-              </label>
-              <label>
-                Trạng thái sản phẩm
-                <select
-                  aria-label="Trạng thái sản phẩm"
-                  value={filter}
-                  onChange={(e) => setFilter(e.target.value)}
-                >
-                  <option value="">Tất cả</option>
-                  {Object.entries(stages).map(([key, text]) => (
-                    <option key={key} value={key}>
-                      {text}
-                    </option>
-                  ))}
-                </select>
-              </label>
               <div data-inventory="">
                 {drafts.map((item) => {
                   const published = sellerProducts.find(
@@ -1672,36 +1701,42 @@ export default function SellerManagement({
                       <pre>{JSON.stringify(editor.data, null, 2)}</pre>
                       <h4>Bản trên máy chủ</h4>
                       <pre>{JSON.stringify(conflict.data, null, 2)}</pre>
-                      <button
-                        onClick={() => {
-                          setEditor({
-                            ...conflict,
-                            saved: JSON.stringify(conflict.data),
-                          });
-                          setConflict(null);
-                          setNotice("");
-                        }}
-                      >
-                        Dùng bản trên máy chủ
-                      </button>
-                      <button
-                        onClick={() => {
-                          setEditor({
-                            ...editor,
-                            revision: conflict.revision,
-                            editor_step: conflict.editor_step,
-                            saved: JSON.stringify(conflict.data),
-                          });
-                          setConflict(null);
-                          setSaveFailed(
-                            editData !== JSON.stringify(conflict.data) ||
-                              currentStep !== conflict.editor_step,
-                          );
-                          setNotice("Bấm Lưu bản nháp để xác nhận thay đổi.");
-                        }}
-                      >
-                        Giữ bản của tôi để lưu lại
-                      </button>
+                      <div className="review-actions">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditor({
+                              ...conflict,
+                              saved: JSON.stringify(conflict.data),
+                            });
+                            setConflict(null);
+                            setNotice("");
+                          }}
+                        >
+                          Dùng bản trên máy chủ
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditor({
+                              ...editor,
+                              revision: conflict.revision,
+                              editor_step: conflict.editor_step,
+                              saved: JSON.stringify(conflict.data),
+                            });
+                            setConflict(null);
+                            setSaveFailed(
+                              editData !== JSON.stringify(conflict.data) ||
+                                currentStep !== conflict.editor_step,
+                            );
+                            setNotice(
+                              "Bấm Lưu bản nháp để xác nhận thay đổi.",
+                            );
+                          }}
+                        >
+                          Giữ bản của tôi để lưu lại
+                        </button>
+                      </div>
                     </div>
                   )}
 
@@ -1714,28 +1749,36 @@ export default function SellerManagement({
                     style={{ minWidth: 0 }}
                   >
                     <legend>1. Thông tin sản phẩm</legend>
-                    {(
-                      [
-                        ["name", "Tên sản phẩm"],
-                        ["description", "Mô tả"],
-                      ] as const
-                    ).map(([field, label]) => (
-                      <label key={field}>
-                        {label}
-                        <input
-                          value={editor.data[field]}
-                          onChange={(event) =>
-                            setEditor({
-                              ...editor,
-                              data: {
-                                ...editor.data,
-                                [field]: event.target.value,
-                              },
-                            })
-                          }
-                        />
-                      </label>
-                    ))}
+                    <label>
+                      Tên sản phẩm
+                      <input
+                        value={editor.data.name}
+                        onChange={(event) =>
+                          setEditor({
+                            ...editor,
+                            data: {
+                              ...editor.data,
+                              name: event.target.value,
+                            },
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      Mô tả
+                      <textarea
+                        value={editor.data.description}
+                        onChange={(event) =>
+                          setEditor({
+                            ...editor,
+                            data: {
+                              ...editor.data,
+                              description: event.target.value,
+                            },
+                          })
+                        }
+                      />
+                    </label>
                     <label>
                       Nguồn gốc sản phẩm
                       <input
@@ -2036,9 +2079,12 @@ export default function SellerManagement({
                             editData !== editor.saved ||
                             !!unsavedStep
                           }
-                          onClick={() =>
+                          onClick={() => {
+                            if (mutating.current) return;
+                            mutating.current = true;
+                            const targetId = editor.id;
                             void sellerToolsRequest(
-                              "/drafts/" + editor.id + "/owner-review",
+                              "/drafts/" + targetId + "/owner-review",
                               {
                                 method: "POST",
                                 body: JSON.stringify({
@@ -2052,8 +2098,9 @@ export default function SellerManagement({
                                     "/drafts",
                                   );
                                 setDrafts(rows);
+                                if (activeDraft.current !== targetId) return;
                                 const fresh = rows.find(
-                                  (d) => d.id === editor.id,
+                                  (d) => d.id === targetId,
                                 );
                                 if (fresh)
                                   setEditor({
@@ -2064,7 +2111,10 @@ export default function SellerManagement({
                                 setNotice("Đã rà soát đúng phiên bản hỗ trợ.");
                               })
                               .catch((e) => setNotice(e.message))
-                          }
+                              .finally(() => {
+                                mutating.current = false;
+                              });
+                          }}
                         >
                           Tôi đã rà soát thay đổi của người hỗ trợ
                         </button>

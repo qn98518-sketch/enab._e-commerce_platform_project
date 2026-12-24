@@ -163,8 +163,8 @@ export function VerificationReport({
         chọn. Danh tính người gửi và tệp đính kèm được giữ kín với công chúng.
       </p>
       {error && (
-        <p role="alert" className="verification-error">
-          {error}
+        <div role="alert" className="verification-error">
+          <p>{error}</p>
           <button
             type="button"
             className="verification-button secondary"
@@ -172,7 +172,7 @@ export function VerificationReport({
           >
             Thử tải lại dữ liệu
           </button>
-        </p>
+        </div>
       )}
       {sent && (
         <p role="status">

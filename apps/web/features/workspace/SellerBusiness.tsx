@@ -84,7 +84,8 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
     [editPromo, setEditPromo] = useState<Promotion>(),
     [editTemplate, setEditTemplate] = useState<Template>();
   const key = useRef(crypto.randomUUID()),
-    lastPayload = useRef("");
+    lastPayload = useRef(""),
+    loadSeq = useRef(0);
   const qs = "?shopId=" + shopId,
     period =
       qs +
@@ -93,40 +94,50 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
       (from ? "&from=" + from : "") +
       (to ? "&to=" + to : "");
   async function load() {
+    const seq = ++loadSeq.current;
     setError("");
     if (tab === "finance") return;
     try {
       if (tab === "analytics") {
-        setStats(
-          await api(
-            "/analytics" +
-              period +
-              (productId ? "&productId=" + productId : ""),
-          ),
+        const nextStats = await api<Stats>(
+          "/analytics" +
+            period +
+            (productId ? "&productId=" + productId : ""),
         );
+        if (seq !== loadSeq.current) return;
+        setStats(nextStats);
         const ds = await import("./api");
-        setProducts(await ds.workspaceRequest("/drafts" + qs));
+        const nextProducts = await ds.workspaceRequest<
+          { id: string; data: { name: string } }[]
+        >("/drafts" + qs);
+        if (seq !== loadSeq.current) return;
+        setProducts(nextProducts);
         setHasMore(false);
       } else if (tab === "templates") {
-        setTemplates(
-          (await api<{ items: Template[] }>("/templates" + qs)).items,
-        );
+        const res = await api<{ items: Template[] }>("/templates" + qs);
+        if (seq !== loadSeq.current) return;
+        setTemplates(res.items);
         setHasMore(false);
       } else {
         const v = await api<{ items: unknown[]; hasMore: boolean }>(
           "/" + tab + period,
         );
+        if (seq !== loadSeq.current) return;
         setHasMore(v.hasMore);
         if (tab === "expenses") setExpenses(v.items as Expense[]);
         if (tab === "promotions") {
           setPromos(v.items as Promotion[]);
-          setSkus(await api("/skus" + qs));
+          const nextSkus = await api<
+            { id: string; title: string; code: string }[]
+          >("/skus" + qs);
+          if (seq !== loadSeq.current) return;
+          setSkus(nextSkus);
         }
         if (tab === "reviews") setReviews(v.items as Review[]);
       }
-      setLoaded(true);
+      if (seq === loadSeq.current) setLoaded(true);
     } catch (e) {
-      setError((e as Error).message);
+      if (seq === loadSeq.current) setError((e as Error).message);
     }
   }
   useEffect(() => {
@@ -196,7 +207,7 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
           )}
           {notice && <p role="status">{notice}</p>}
           {!["templates"].includes(tab) && (
-            <div className="review-actions">
+            <div className="review-actions ws-date-filters">
               <label>
                 Từ ngày
                 <input
@@ -350,19 +361,30 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                     </div>
                   ) : (
                     <div className="cuong-metrics">
-                      {[
-                        ["Đơn hoàn tất", String(stats.orders)],
-                        ["Số lượng bán", stats.units],
-                        ["Doanh thu hàng hóa", money(stats.revenue)],
-                        ["Số lượng hoàn", stats.returnedUnits],
-                        ["Tiền hoàn thực tế", money(stats.refunded)],
-                        ["Chi phí riêng", money(stats.expense)],
+                      {(
                         [
-                          "Ước tính sau hoàn và chi phí riêng",
-                          money(stats.estimatedProfit),
-                        ],
-                      ].map(([k, v]) => (
-                        <article className="review-card" key={k}>
+                          ["Đơn hoàn tất", String(stats.orders), "count"],
+                          ["Số lượng bán", stats.units, "count"],
+                          [
+                            "Doanh thu hàng hóa",
+                            money(stats.revenue),
+                            "gross",
+                          ],
+                          ["Số lượng hoàn", stats.returnedUnits, "count"],
+                          ["Tiền hoàn thực tế", money(stats.refunded), "count"],
+                          ["Chi phí riêng", money(stats.expense), "count"],
+                          [
+                            "Ước tính sau hoàn và chi phí riêng",
+                            money(stats.estimatedProfit),
+                            "net",
+                          ],
+                        ] as const
+                      ).map(([k, v, metric]) => (
+                        <article
+                          className="review-card"
+                          data-metric={metric}
+                          key={k}
+                        >
                           <h2>{k}</h2>
                           <strong>{v}</strong>
                         </article>
@@ -383,14 +405,22 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                     key={editPromo?.id ?? "new"}
                     onSubmit={(e) => {
                       e.preventDefault();
-                      const f = new FormData(e.currentTarget),
-                        raw = {
+                      const f = new FormData(e.currentTarget);
+                      void run(async () => {
+                        const startDate = new Date(String(f.get("start"))),
+                          endDate = new Date(String(f.get("end")));
+                        if (
+                          Number.isNaN(startDate.getTime()) ||
+                          Number.isNaN(endDate.getTime())
+                        )
+                          throw Error(
+                            "Chọn thời gian bắt đầu và kết thúc hợp lệ.",
+                          );
+                        const raw = {
                           code: String(f.get("code")).trim().toUpperCase(),
                           title: String(f.get("title")),
-                          startsAt: new Date(
-                            String(f.get("start")),
-                          ).toISOString(),
-                          endsAt: new Date(String(f.get("end"))).toISOString(),
+                          startsAt: startDate.toISOString(),
+                          endsAt: endDate.toISOString(),
                           percent: Number(f.get("percent")),
                           minimum: Number(f.get("minimum")),
                           cap: Number(f.get("cap")),
@@ -400,7 +430,6 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                           skus: f.getAll("sku"),
                           funding: "seller",
                         };
-                      void run(async () => {
                         await api(
                           "/promotions" +
                             (editPromo ? "/" + editPromo.id : "") +
@@ -709,20 +738,22 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                   <a href="/messages">Mở hộp thư</a>
                 </>
               )}
-              <div className="review-actions">
-                <button
-                  disabled={!offset}
-                  onClick={() => setOffset(Math.max(0, offset - 25))}
-                >
-                  Trang trước
-                </button>
-                <button
-                  disabled={!hasMore}
-                  onClick={() => setOffset(offset + 25)}
-                >
-                  Trang sau
-                </button>
-              </div>
+              {!["analytics", "templates"].includes(tab) && (
+                <div className="review-actions">
+                  <button
+                    disabled={!offset}
+                    onClick={() => setOffset(Math.max(0, offset - 25))}
+                  >
+                    Trang trước
+                  </button>
+                  <button
+                    disabled={!hasMore}
+                    onClick={() => setOffset(offset + 25)}
+                  >
+                    Trang sau
+                  </button>
+                </div>
+              )}
             </>
           )}
         </>

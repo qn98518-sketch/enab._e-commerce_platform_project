@@ -27,11 +27,46 @@ const steps = [
   "Rà soát và gửi",
 ];
 const editable = (s: string) => ["draft", "needs_info", "rejected"].includes(s);
-const empty = (type: ApplicationFields["sellerType"] = "individual") =>
-  applicationFields.parse({
-    sellerType: type,
-    name: currentAccount()?.displayName ?? "",
+const empty = (
+  type: ApplicationFields["sellerType"] = "individual",
+): ApplicationFields => ({
+  sellerType: type,
+  name: (currentAccount()?.displayName ?? "").trim().slice(0, 200),
+  description: "",
+  representative: "",
+  registration: "",
+  scope: "",
+  expires: "",
+  priority: false,
+  representedType: type === "organization" ? "organization" : "individual",
+  representedEmail: "",
+  contact: {
+    fullName: "",
+    birthDate: "",
+    phone: "",
+    email: "",
+    address: "",
+  },
+  business: {
+    productTypes: "",
+    categories: [],
+    hasSoldBefore: null,
+    channels: [],
+    otherChannel: "",
+  },
+  editorStep: 1,
+});
+const parseApplicationFields = (
+  app: SellerApplication,
+  fallback: ApplicationFields,
+): ApplicationFields => {
+  const parsed = applicationFields.safeParse({
+    ...app.details,
+    sellerType: app.seller_type,
+    name: app.details.name ?? "",
   });
+  return parsed.success ? parsed.data : fallback;
+};
 export function ApplicationPrivateDetails({
   application,
 }: {
@@ -326,13 +361,7 @@ export default function SellerRegistration({
       );
       setSelectedId(saved.id);
       loaded.current = saved.id + ":" + saved.revision;
-      setForm(
-        applicationFields.parse({
-          ...saved.details,
-          sellerType: saved.seller_type,
-          name: saved.details.name,
-        }),
-      );
+      setForm(parseApplicationFields(saved, payload));
       setStep(saved.resumed ? (saved.details.editorStep ?? 1) : nextStep);
       remember(
         saved.id,
@@ -448,17 +477,17 @@ export default function SellerRegistration({
     </label>
   );
   const complete = applicationReady.safeParse(normalizeApplication(form));
+  const parsedActive = active
+    ? applicationFields.safeParse({
+        ...active.details,
+        sellerType: active.seller_type,
+        name: active.details.name ?? "",
+      })
+    : null;
   const dirty = active
-    ? JSON.stringify(normalizeApplication({ ...form, editorStep: step })) !==
-      JSON.stringify(
-        normalizeApplication(
-          applicationFields.parse({
-            ...active.details,
-            sellerType: active.seller_type,
-            name: active.details.name,
-          }),
-        ),
-      )
+    ? !parsedActive?.success ||
+      JSON.stringify(normalizeApplication({ ...form, editorStep: step })) !==
+        JSON.stringify(normalizeApplication(parsedActive.data))
     : true;
   return (
     <div

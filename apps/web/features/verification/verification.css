@@ -92,9 +92,20 @@
   line-height: 1.65;
 }
 .verification-page a {
-  color: inherit;
+  color: var(--teal, #00574f);
+  font-weight: 600;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
+}
+.verification-page > a,
+.verification-card > a:not(.verification-button):not(.verification-badge) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 12px;
+}
+.verification-page > h2 {
+  margin-top: 28px;
 }
 .verification-grid {
   display: grid;
@@ -103,9 +114,9 @@
   margin: 24px 0;
 }
 .verification-card {
-  border: 1px solid var(--line, #bfd0cc);
+  border: 1px solid var(--line, #d8e5e1);
   border-radius: 16px;
-  background: var(--canvas, #fff);
+  background: #fff;
   padding: 24px;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -114,6 +125,15 @@
   display: grid;
   gap: 16px;
   max-width: 760px;
+  margin-block: 16px 28px;
+}
+.verification-form > p {
+  margin: 0;
+  color: var(--muted, #536864);
+  font-size: 0.875rem;
+}
+.verification-form > button {
+  justify-self: start;
 }
 .verification-form label {
   display: grid;
@@ -121,12 +141,14 @@
   font-weight: 600;
 }
 .verification-form :is(input:not([type="checkbox"]), select, textarea) {
-  min-height: 46px;
+  min-height: 48px;
   width: 100%;
+  box-sizing: border-box;
   border: 1px solid #6d8580;
   border-radius: 8px;
-  padding: 10px;
+  padding: 10px 12px;
   font: inherit;
+  font-weight: 400;
   background: #fff;
   color: #102c2a;
 }
@@ -159,18 +181,26 @@
   min-height: 48px;
   min-width: 48px;
   padding: 10px 18px;
-  border: 1px solid #005a50;
+  border: 1px solid #00574f;
   border-radius: 8px;
-  background: #005a50;
+  background: #00574f;
   color: white !important;
   font: inherit;
   font-weight: 600;
   text-decoration: none !important;
   cursor: pointer;
 }
+.verification-button:hover:not(:disabled) {
+  background: #004840;
+}
 .verification-button.secondary {
-  background: transparent;
-  color: inherit !important;
+  background: #fff;
+  border-color: var(--control, #6d8580);
+  color: var(--teal, #00574f) !important;
+}
+.verification-button.secondary:hover:not(:disabled) {
+  background: var(--aqua, #e5f5f3);
+  border-color: var(--teal, #00574f);
 }
 .verification-button:disabled {
   opacity: 0.6;
@@ -178,13 +208,24 @@
 }
 .verification-page :focus-visible,
 .verification-badge:focus-visible {
-  outline: 3px solid #9b5700;
+  outline: 3px solid #175cd3;
   outline-offset: 4px;
 }
 .verification-error {
-  padding: 14px;
-  border: 1px solid #9d2828;
-  border-radius: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block: 16px;
+  padding: 14px 16px;
+  border: 1px solid #f0b4ae;
+  border-radius: 10px;
+  background: #feeceb;
+  color: #b42318;
+}
+.verification-error p {
+  margin: 0;
 }
 .verification-status {
   padding: 10px 0;
@@ -214,14 +255,21 @@
   text-decoration: none !important;
   min-height: 48px;
   min-width: 48px;
+  padding: 8px 14px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
 }
+.verification-badge[aria-current="page"] {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px var(--ink, #102c2a);
+  font-weight: 700;
+}
 .verification-field-error {
-  color: #9c2020;
+  color: #b42318;
   font-weight: 500;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 .verification-inline {
   display: flex;
@@ -423,7 +471,7 @@
   text-decoration: none;
 }
 .verification-directory .inclusive-products .inclusion-sample-tag {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   padding: 3px 6px;
 }
 .inclusive-products .verification-error {

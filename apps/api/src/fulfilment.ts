@@ -40,7 +40,7 @@ export function fulfilmentFailure(e: unknown): never {
     throw new ForbiddenException(
       "Bạn không có quyền thực hiện hoặc không độc lập với gian hàng.",
     );
-  if (code === "40001" || code === "40P01")
+  if (code === "40001" || code === "40P01" || code === "P0001")
     throw new ConflictException(
       "Dữ liệu đã thay đổi. Tải lại và kiểm tra trước khi xác nhận.",
     );
@@ -52,7 +52,7 @@ export function fulfilmentFailure(e: unknown): never {
     throw new BadRequestException(
       "Chứng từ, số tiền hoặc bước xử lý không hợp lệ. Kiểm tra trạng thái đơn và thông tin đã nhập.",
     );
-  if (["42P01", "42883", "42703"].includes(code ?? ""))
+  if (["42P01", "42883", "42703", "55P03", "57014"].includes(code ?? ""))
     throw new ServiceUnavailableException(
       "Nghiệp vụ giao hàng/đối soát chưa sẵn sàng. Vui lòng thử lại sau.",
     );
@@ -111,6 +111,8 @@ export class FulfilmentService {
     const c = await this.pool.connect();
     try {
       await c.query("BEGIN");
+      await c.query("SET LOCAL lock_timeout='5s'");
+      await c.query("SET LOCAL statement_timeout='15s'");
       await c.query("SELECT set_config('enab.actor_id',$1,true)", [actor]);
       if (
         !(
@@ -125,7 +127,7 @@ export class FulfilmentService {
       await c.query("COMMIT");
       return out;
     } catch (e) {
-      await c.query("ROLLBACK");
+      await c.query("ROLLBACK").catch(() => undefined);
       return fulfilmentFailure(e);
     } finally {
       c.release();
@@ -289,6 +291,40 @@ export class FulfilmentService {
     const id = validate(fulfilmentId, rawId),
       { v, bytes } = decodeManualProof(raw);
     return this.tx(actor, async (c) => {
+      const prior = await c.query(
+        "SELECT 1 FROM enab.manual_order_proof WHERE order_id=$1 AND request_key=$2 LIMIT 1",
+        [id, v.requestKey],
+      );
+      if (!prior.rowCount) {
+        const bounds = (
+          await c.query<{ handed_over_at: Date | null; delivered_at: Date | null }>(
+            `SELECT (SELECT max(s.handed_over_at) FROM enab.shipment s WHERE s.order_id=o.id) AS handed_over_at,
+                    enab.buyer_delivered(o.id) AS delivered_at
+             FROM enab.sales_order o
+             WHERE o.id=$1 AND enab.has_permission($2,'order.fulfill',o.shop_id)`,
+            [id, actor],
+          )
+        ).rows[0];
+        if (bounds) {
+          const occurred = Date.parse(v.occurredAt);
+          if (
+            v.kind === "delivery" &&
+            bounds.handed_over_at &&
+            occurred < new Date(bounds.handed_over_at).getTime()
+          )
+            throw new BadRequestException(
+              "Thời điểm giao hàng không được trước thời điểm bàn giao vận chuyển.",
+            );
+          if (
+            v.kind === "cod_receipt" &&
+            bounds.delivered_at &&
+            occurred < new Date(bounds.delivered_at).getTime()
+          )
+            throw new BadRequestException(
+              "Thời điểm thu COD không được trước thời điểm giao hàng.",
+            );
+        }
+      }
       const result = await c.query<{ id: string }>(
         "SELECT enab.submit_manual_order_proof($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) AS id",
         [
@@ -334,6 +370,43 @@ export class FulfilmentService {
     const id = validate(fulfilmentId, rawId),
       v = validate(manualProofDecision, raw);
     return this.tx(actor, async (c) => {
+      if (v.decision === "approved") {
+        const proof = (
+          await c.query<{
+            status: string;
+            kind: string;
+            occurred_at: Date;
+            handed_over_at: Date | null;
+            delivered_at: Date | null;
+          }>(
+            `SELECT m.status,m.kind,m.occurred_at,
+                    (SELECT max(s.handed_over_at) FROM enab.shipment s WHERE s.order_id=m.order_id) AS handed_over_at,
+                    enab.buyer_delivered(m.order_id) AS delivered_at
+             FROM enab.manual_order_proof m
+             WHERE m.id=$1 AND m.submitted_by<>$2 AND enab.can_review_manual_order($2,m.order_id)`,
+            [id, actor],
+          )
+        ).rows[0];
+        if (proof && proof.status === "submitted") {
+          const occurred = new Date(proof.occurred_at).getTime();
+          if (
+            proof.kind === "delivery" &&
+            proof.handed_over_at &&
+            occurred < new Date(proof.handed_over_at).getTime()
+          )
+            throw new BadRequestException(
+              "Thời điểm giao hàng không được trước thời điểm bàn giao vận chuyển.",
+            );
+          if (
+            proof.kind === "cod_receipt" &&
+            proof.delivered_at &&
+            occurred < new Date(proof.delivered_at).getTime()
+          )
+            throw new BadRequestException(
+              "Thời điểm thu COD không được trước thời điểm giao hàng.",
+            );
+        }
+      }
       await c.query("SELECT enab.decide_manual_order_proof($1,$2,$3)", [
         id,
         v.decision,
@@ -403,9 +476,12 @@ export function fulfilmentController(pool: Pool) {
       res.setHeader("Content-Type", f.mime);
       res.setHeader("Cache-Control", "no-store");
       res.setHeader("X-Content-Type-Options", "nosniff");
+      const safeName =
+        f.name.replace(/[\\/\r\n\u0000-\u001f\u007f]/g, "").trim() ||
+        `chung-tu-${id}`;
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename*=UTF-8''${encodeURIComponent(f.name.replace(/[\\/\r\n\u0000-\u001f]/g, ""))}`,
+        `attachment; filename*=UTF-8''${encodeURIComponent(safeName)}`,
       );
       res.send(f.body);
     }

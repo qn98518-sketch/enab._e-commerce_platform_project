@@ -69,7 +69,12 @@ export class LibraryService {
         if (
           !(
             await c.query(
-              "SELECT id FROM enab.shop WHERE id=$1 AND status='active' AND published_at IS NOT NULL",
+              `SELECT s.id FROM enab.shop s
+               JOIN enab.application a ON a.id=s.application_id
+               JOIN enab.account u ON u.id=s.owner_id
+               WHERE s.id=$1 AND s.status='active' AND s.published_at<=clock_timestamp()
+                 AND a.status='approved' AND u.status='active' AND u.closed_at IS NULL
+                 AND (a.subject_type='individual' OR (a.authority_until>=current_date AND a.details->>'scope'='sell'))`,
               [id],
             )
           ).rowCount

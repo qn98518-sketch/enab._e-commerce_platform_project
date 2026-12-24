@@ -15,7 +15,11 @@ import {
 } from "@nestjs/common";
 import type { Pool, PoolClient } from "pg";
 import { randomUUID } from "node:crypto";
-import { commerceId, moneyNumber, quantitySchema } from "@enab/shared/checkout";
+import {
+  commerceId,
+  MAX_CHECKOUT_TOTAL,
+  quantitySchema,
+} from "@enab/shared/checkout";
 import {
   sharedAddInput,
   sharedChangeInput,
@@ -66,7 +70,7 @@ export class SharedCartService {
       await c.query("COMMIT");
       return value;
     } catch (e) {
-      await c.query("ROLLBACK");
+      await c.query("ROLLBACK").catch(() => undefined);
       if (e instanceof HttpException) throw e;
       const code = (e as { code?: string }).code;
       if (["40001", "40P01", "23505", "P0001", "23514"].includes(code ?? ""))
@@ -118,6 +122,7 @@ export class SharedCartService {
             ).rows.map((r) => r.order_no),
           }
         : null;
+    const rawSubtotal = lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0);
     return {
       ...s,
       revision: row.revision,
@@ -125,9 +130,12 @@ export class SharedCartService {
       approvedRevision: row.approved_revision,
       serverNow: row.now.toISOString(),
       lines,
-      subtotal: moneyNumber(
-        lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0),
-      ),
+      subtotal:
+        Number.isSafeInteger(rawSubtotal) &&
+        rawSubtotal >= 0 &&
+        rawSubtotal <= MAX_CHECKOUT_TOTAL
+          ? rawSubtotal
+          : MAX_CHECKOUT_TOTAL,
       completion,
     };
   }
@@ -147,7 +155,7 @@ export class SharedCartService {
     row: SharedRow,
     event: "invited" | "handoff" | "revoked" | "completed",
   ) {
-    const target = event === "handoff" ? row.owner_id : null;
+    const target = event === "handoff" ? row.owner_id : row.helper_id;
     await c.query(
       `INSERT INTO enab.notification(recipient_id,event_key,body,created_at)
    SELECT a.id,$1,$2,clock_timestamp() FROM enab.account a WHERE a.status='active'

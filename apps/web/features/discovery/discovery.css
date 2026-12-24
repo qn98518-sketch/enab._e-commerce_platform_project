@@ -232,6 +232,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (max-width: 680px) {
+  .ds-ecosystem-actions {
+    justify-content: stretch;
+  }
+  .ds-ecosystem-sell {
+    width: 100%;
+  }
+}
 html:is([style*="150%"], [style*="200%"]) .ds-ecosystem-cards {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -615,28 +623,30 @@ html:is([style*="150%"], [style*="200%"])
   background: var(--aqua);
 }
 .ds-need h2 {
-  margin: 0 44px 4px;
+  margin: 0 52px 4px;
   font-size: clamp(1.35rem, 2.5vw, 1.75rem);
   line-height: 1.3;
   letter-spacing: -0.025em;
 }
 .ds-need-track {
   position: relative;
-  padding-inline: 44px;
+  padding-inline: 52px;
 }
 .ds-need-arrow {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
+  z-index: 2;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: white;
   color: var(--teal);
+  box-shadow: 0 2px 8px rgb(16 44 42 / 10%);
 }
 .ds-need-arrow[hidden] {
   display: none;

@@ -31,6 +31,7 @@ import {
   cartDeleteInput,
   checkoutInput,
   commerceId,
+  MAX_CHECKOUT_TOTAL,
   moneyNumber,
   percentDiscount,
   placeCheckoutInput,
@@ -172,7 +173,7 @@ export class CommerceService {
       await c.query("COMMIT");
       return value;
     } catch (e) {
-      await c.query("ROLLBACK");
+      await c.query("ROLLBACK").catch(() => undefined);
       if (e instanceof HttpException) throw e;
       const code = (e as { code?: string }).code;
       if (["40001", "40P01", "23505", "P0001"].includes(code ?? ""))
@@ -213,16 +214,20 @@ export class CommerceService {
       [b.id],
     );
     const lines = rows.rows.map(line);
+    const selectedTotal = lines
+      .filter((l) => l.selected)
+      .reduce((n, l) => n + l.unitPrice * l.quantity, 0);
     return {
       ownerId: actor,
       id: b.id,
       revision: b.revision,
       lines,
-      selectedSubtotal: moneyNumber(
-        lines
-          .filter((l) => l.selected)
-          .reduce((n, l) => n + l.unitPrice * l.quantity, 0),
-      ),
+      selectedSubtotal:
+        Number.isSafeInteger(selectedTotal) &&
+        selectedTotal >= 0 &&
+        selectedTotal <= MAX_CHECKOUT_TOTAL
+          ? selectedTotal
+          : MAX_CHECKOUT_TOTAL,
     };
   }
   cart(actor: string) {
@@ -429,8 +434,19 @@ export class CommerceService {
           ? [`${l.name}: yêu cầu ${l.quantity}, tồn khả dụng ${l.available}.`]
           : [],
     );
-    const subtotal = moneyNumber(
-      lines.reduce((n, l) => n + moneyNumber(l.unitPrice * l.quantity), 0),
+    const safeMoney = (value: number) => {
+      if (
+        !Number.isSafeInteger(value) ||
+        value < 0 ||
+        value > MAX_CHECKOUT_TOTAL
+      )
+        throw new BadRequestException(
+          "Giá trị đơn vượt giới hạn hỗ trợ. Vui lòng giảm số lượng hoặc tách đơn.",
+        );
+      return value;
+    };
+    const subtotal = safeMoney(
+      lines.reduce((n, l) => n + safeMoney(l.unitPrice * l.quantity), 0),
     );
     const serverNow = (
       await c.query<{ now: Date }>("SELECT clock_timestamp() AS now")
@@ -535,7 +551,7 @@ export class CommerceService {
       g.discount += portions[i];
     }
     for (const g of groups)
-      g.total = moneyNumber(g.subtotal - g.discount + g.shipping + g.extraFees);
+      g.total = safeMoney(g.subtotal - g.discount + g.shipping + g.extraFees);
     return {
       id: randomUUID(),
       createdAt: iso(serverNow),
@@ -549,7 +565,7 @@ export class CommerceService {
       shipping: groups.reduce((n, g) => n + g.shipping, 0),
       discount: reduction,
       extraFees: 0,
-      total: moneyNumber(groups.reduce((n, g) => n + g.total, 0)),
+      total: safeMoney(groups.reduce((n, g) => n + g.total, 0)),
       voucherId,
       canConfirm: !issues.length,
       issues,
@@ -848,10 +864,29 @@ export class CommerceService {
           "UPDATE enab.cart SET status='completed',completed_checkout_id=$2,completed_by=$3,completed_at=clock_timestamp() WHERE id=$1",
           [fresh.cartId, v.quoteId, actor],
         );
-        await c.query(
-          "UPDATE enab.cart_invite SET revoked_at=clock_timestamp(),revoked_by=$2,closed_reason='completed' WHERE cart_id=$1 AND revoked_at IS NULL",
-          [fresh.cartId, actor],
-        );
+        const closedInvites = (
+          await c.query<{ id: string; helper_id: string | null }>(
+            "UPDATE enab.cart_invite SET revoked_at=clock_timestamp(),revoked_by=$2,closed_reason='completed' WHERE cart_id=$1 AND revoked_at IS NULL RETURNING id,helper_id",
+            [fresh.cartId, actor],
+          )
+        ).rows;
+        for (const inv of closedInvites)
+          if (inv.helper_id)
+            await c.query(
+              `INSERT INTO enab.notification(recipient_id,event_key,body,created_at)
+               SELECT a.id,$1,$2,clock_timestamp() FROM enab.account a
+               WHERE a.id=$3 AND a.status='active' AND a.email_verified_at IS NOT NULL
+               ON CONFLICT(recipient_id,event_key) DO NOTHING`,
+              [
+                "shared:" + inv.id + ":completed:0",
+                JSON.stringify({
+                  kind: "shared_cart",
+                  inviteId: inv.id,
+                  event: "completed",
+                }),
+                inv.helper_id,
+              ],
+            );
         await c.query(
           "INSERT INTO enab.audit_event(actor_id,action,entity_type,entity_id,correlation_id,result) VALUES($1,'shared.complete','cart',$2,$3,'ok')",
           [actor, fresh.cartId, v.quoteId],
@@ -869,8 +904,12 @@ export class CommerceService {
       v = validate(cancelOrderInput, raw);
     return this.tx(actor, async (c) => {
       const row = (
-        await c.query<{ status: string }>(
-          "SELECT status FROM enab.sales_order WHERE id=$1 AND buyer_id=$2 FOR UPDATE",
+        await c.query<{
+          status: string;
+          checkout_quote_id: string | null;
+          voucher_id: string | null;
+        }>(
+          "SELECT status,checkout_quote_id,voucher_id FROM enab.sales_order WHERE id=$1 AND buyer_id=$2 FOR UPDATE",
           [id, actor],
         )
       ).rows[0];
@@ -891,12 +930,84 @@ export class CommerceService {
             message:
               "Đơn đã chuyển trạng thái hoặc đã bàn giao. Tải lại đơn để theo dõi; có thể yêu cầu hậu mãi sau khi nhận hàng.",
           });
+        const toCancel = [id];
+        if (row.checkout_quote_id) {
+          const siblings = (
+            await c.query<{
+              id: string;
+              status: string;
+              voucher_id: string | null;
+              handed_over: boolean;
+            }>(
+              `SELECT o.id,o.status,o.voucher_id,
+                EXISTS(SELECT 1 FROM enab.shipment s WHERE s.order_id=o.id AND s.handed_over_at IS NOT NULL) AS handed_over
+               FROM enab.sales_order o
+               WHERE o.checkout_quote_id=$1 AND o.buyer_id=$2 ORDER BY o.id FOR UPDATE OF o`,
+              [row.checkout_quote_id, actor],
+            )
+          ).rows;
+          const remaining = siblings.filter(
+            (s) => s.id !== id && s.status !== "cancelled",
+          );
+          const voucherId =
+            row.voucher_id ??
+            remaining.find((s) => s.voucher_id !== null)?.voucher_id ??
+            null;
+          if (voucherId && remaining.length) {
+            const voucher = (
+              await c.query<{
+                id: string;
+                shop_id: string | null;
+                min_spend: string;
+              }>(
+                "SELECT id,shop_id,min_spend FROM enab.voucher WHERE id=$1",
+                [voucherId],
+              )
+            ).rows[0];
+            if (voucher && BigInt(voucher.min_spend) > 0n) {
+              const eligible = BigInt(
+                (
+                  await c.query<{ eligible: string }>(
+                    `SELECT coalesce(sum(i.unit_price * i.quantity),0)::text AS eligible
+                     FROM enab.order_item i JOIN enab.sales_order o ON o.id=i.order_id
+                     WHERE o.id=ANY($1::uuid[])
+                       AND ($2::uuid IS NULL OR o.shop_id=$2)
+                       AND (NOT EXISTS(SELECT 1 FROM enab.voucher_sku vs WHERE vs.voucher_id=$3)
+                         OR EXISTS(SELECT 1 FROM enab.voucher_sku vs WHERE vs.voucher_id=$3 AND vs.sku_id=i.sku_id))`,
+                    [
+                      remaining.map((s) => s.id),
+                      voucher.shop_id,
+                      voucher.id,
+                    ],
+                  )
+                ).rows[0]?.eligible ?? "0",
+              );
+              if (eligible < BigInt(voucher.min_spend)) {
+                const blockedSibling = remaining.find(
+                  (s) =>
+                    !["pending", "confirmed", "processing"].includes(
+                      s.status,
+                    ) || s.handed_over,
+                );
+                if (blockedSibling)
+                  throw new ConflictException({
+                    code: "VOUCHER_MIN_SPEND",
+                    message:
+                      "Không thể hủy lẻ đơn này vì các đơn còn lại không còn đạt giá trị tối thiểu của mã giảm giá. Vui lòng liên hệ hỗ trợ.",
+                  });
+                for (const s of remaining) toCancel.push(s.id);
+              }
+            }
+          }
+        }
         // Trigger guard_order_status records the cancelled order_event and outbox atomically.
-        await c.query(
-          "UPDATE enab.sales_order SET status='cancelled',cancel_reason=$3 WHERE id=$1 AND buyer_id=$2",
-          [id, actor, v.reason],
-        );
-        await c.query("SELECT enab.tag_order_notifications($1)", [id]);
+        for (const orderId of toCancel) {
+          await c.query(
+            "UPDATE enab.sales_order SET status='cancelled',cancel_reason=$3 WHERE id=$1 AND buyer_id=$2",
+            [orderId, actor, v.reason],
+          );
+          await c.query("SELECT enab.tag_order_notifications($1)", [orderId]);
+        }
       }
       return { ok: true };
     });

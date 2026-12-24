@@ -172,9 +172,12 @@ test("denial, stale-state and schema failures roll back with safe statuses and r
   for (const [code, n] of [
     ["42501", 403],
     ["40001", 409],
+    ["P0001", 409],
     ["23505", 409],
     ["22023", 400],
     ["42883", 503],
+    ["55P03", 503],
+    ["57014", 503],
   ] as const) {
     const f = fixture(code);
     await assert.rejects(

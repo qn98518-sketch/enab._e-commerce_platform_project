@@ -29,29 +29,37 @@ export default function SellerCases({ shopId }: { shopId: string }) {
     [loading, setLoading] = useState(true),
     [message, setMessage] = useState(""),
     [action, setAction] = useState("reviewing");
-  const key = useRef("");
+  const key = useRef(""),
+    lastPayload = useRef(""),
+    loadSeq = useRef(0);
   async function load() {
+    const seq = ++loadSeq.current;
     setLoading(true);
     try {
       const r = await commerceRequest<BuyerList<BuyerCase>>(
         "/buyer/manage?" +
           new URLSearchParams({ shopId, offset: String(offset) }),
       );
+      if (seq !== loadSeq.current) return;
       setItems(r.items);
       setMeta(r);
       setError("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Chưa thể tải hồ sơ.");
+      if (seq === loadSeq.current)
+        setError(e instanceof Error ? e.message : "Chưa thể tải hồ sơ.");
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }
   useEffect(() => {
     void load();
+    return () => {
+      loadSeq.current++;
+    };
   }, [offset, shopId]);
   const c = items.find((c) => c.id === selected);
   const allowed =
-    c?.appealStatus === "open"
+    c?.status === "rejected" && c?.appealStatus === "open"
       ? ["approved", "rejected"]
       : c?.status === "approved"
         ? ["received", "closed"]
@@ -67,7 +75,17 @@ export default function SellerCases({ shopId }: { shopId: string }) {
     setBusy(true);
     setError("");
     try {
-      key.current ||= crypto.randomUUID();
+      const payload = {
+        caseId: c.id,
+        expectedStatus: c.status,
+        action: currentAction,
+        message,
+      };
+      const serialized = JSON.stringify(payload);
+      if (!key.current || lastPayload.current !== serialized) {
+        key.current = crypto.randomUUID();
+        lastPayload.current = serialized;
+      }
       const parsed = sellerCaseAction.safeParse({
         requestKey: key.current,
         expectedStatus: c.status,
@@ -78,6 +96,7 @@ export default function SellerCases({ shopId }: { shopId: string }) {
         throw Error("Chọn bước xử lý và nhập phản hồi 3–2000 ký tự.");
       await commerceRequest("/buyer/manage/" + c.id, "POST", parsed.data);
       key.current = "";
+      lastPayload.current = "";
       setMessage("");
       await load();
     } catch (e) {

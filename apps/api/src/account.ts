@@ -59,6 +59,8 @@ export function accountController(pool: Pool) {
     const c = await pool.connect();
     try {
       await c.query("BEGIN");
+      await c.query("SET LOCAL lock_timeout='5s'");
+      await c.query("SET LOCAL statement_timeout='15s'");
       const owner = await c.query(
         "SELECT id FROM enab.account WHERE id=$1 AND status='active' FOR UPDATE",
         [actor],
@@ -69,7 +71,7 @@ export function accountController(pool: Pool) {
       await c.query("COMMIT");
       return value;
     } catch (e) {
-      await c.query("ROLLBACK");
+      await c.query("ROLLBACK").catch(() => undefined);
       if ((e as { code?: string }).code === "23505")
         throw new ConflictException("Dữ liệu bị trùng. Vui lòng tải lại.");
       throw e;

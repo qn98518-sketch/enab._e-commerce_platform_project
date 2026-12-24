@@ -328,8 +328,13 @@ test("B05: buyer order cancel relies on DB trigger without inserting a duplicate
       calls.push(sql);
       if (sql.startsWith("SELECT id FROM enab.account"))
         return { rows: [{ id: a }], rowCount: 1 };
-      if (sql.startsWith("SELECT status FROM enab.sales_order"))
-        return { rows: [{ status: "pending" }], rowCount: 1 };
+      if (sql.startsWith("SELECT status"))
+        return {
+          rows: [
+            { status: "pending", checkout_quote_id: null, voucher_id: null },
+          ],
+          rowCount: 1,
+        };
       if (sql.startsWith("SELECT 1 FROM enab.shipment"))
         return { rows: [], rowCount: 0 };
       return { rows: [], rowCount: 1 };
@@ -385,5 +390,74 @@ test("legacy pending quote without a ward requires new address review; consumed 
   assert.equal(
     (await consumed.service.place(a, { quoteId: qId, requestKey: a })).status,
     "placed",
+  );
+});
+
+test("multi-shop checkout cancel cannot leave a sibling order below voucher min_spend", async () => {
+  const orderA = qId,
+    orderB = "00000000-0000-4000-8000-000000000004",
+    voucherId = "00000000-0000-4000-8000-000000000005";
+  const cancelledIds: string[] = [];
+  const makePool = (siblingStatus: string) =>
+    ({
+      connect: async () => ({
+        async query(sql: string, args: unknown[] = []) {
+          if (sql.startsWith("SELECT id FROM enab.account"))
+            return { rows: [{ id: a }], rowCount: 1 };
+          if (sql.startsWith("SELECT status,checkout_quote_id"))
+            return {
+              rows: [
+                { status: "pending", checkout_quote_id: a, voucher_id: voucherId },
+              ],
+              rowCount: 1,
+            };
+          if (sql.startsWith("SELECT 1 FROM enab.shipment"))
+            return { rows: [], rowCount: 0 };
+          if (sql.includes("FROM enab.sales_order o"))
+            return {
+              rows: [
+                {
+                  id: orderA,
+                  status: "pending",
+                  voucher_id: voucherId,
+                  handed_over: false,
+                },
+                {
+                  id: orderB,
+                  status: siblingStatus,
+                  voucher_id: voucherId,
+                  handed_over: siblingStatus === "shipping",
+                },
+              ],
+              rowCount: 2,
+            };
+          if (sql.startsWith("SELECT id,shop_id,min_spend FROM enab.voucher"))
+            return {
+              rows: [{ id: voucherId, shop_id: null, min_spend: "200000" }],
+              rowCount: 1,
+            };
+          if (sql.includes("AS eligible"))
+            return { rows: [{ eligible: "100000" }], rowCount: 1 };
+          if (sql.startsWith("UPDATE enab.sales_order SET status='cancelled'")) {
+            cancelledIds.push(String(args[0]));
+            return { rows: [], rowCount: 1 };
+          }
+          return { rows: [], rowCount: 0 };
+        },
+        release() {},
+      }),
+    }) as unknown as Pool;
+  await new CommerceService(makePool("pending")).cancel(a, orderA, {
+    reason: "Hủy cả lần mua",
+  });
+  assert.deepEqual(cancelledIds, [orderA, orderB]);
+  await assert.rejects(
+    new CommerceService(makePool("shipping")).cancel(a, orderA, {
+      reason: "Hủy lẻ khi đơn kia đã gửi",
+    }),
+    (e: unknown) =>
+      e instanceof HttpException &&
+      e.getStatus() === 409 &&
+      JSON.stringify(e.getResponse()).includes("VOUCHER_MIN_SPEND"),
   );
 });

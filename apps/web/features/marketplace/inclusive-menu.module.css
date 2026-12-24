@@ -7,6 +7,7 @@
 .control {
   display: flex;
   align-items: stretch;
+  gap: 4px;
 }
 .root .destination,
 .root .trigger {

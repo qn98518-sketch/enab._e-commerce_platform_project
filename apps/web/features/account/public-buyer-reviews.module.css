@@ -35,6 +35,7 @@
   display: block;
   font-size: 2rem;
   color: var(--teal);
+  font-variant-numeric: tabular-nums;
 }
 .average small {
   font-size: 1rem;
@@ -60,6 +61,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  font-variant-numeric: tabular-nums;
 }
 .filters button {
   min-height: 48px;

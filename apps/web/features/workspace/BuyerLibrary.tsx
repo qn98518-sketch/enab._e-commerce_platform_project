@@ -151,6 +151,7 @@ export function Following() {
   const [rows, set] = useState<
       { id: string; name: string; status: string; followers: number }[]
     >([]),
+    [busyId, setBusyId] = useState(""),
     [error, fail] = useState("");
   useEffect(() => {
     void workspaceRequest<typeof rows>("/preferences/follows")
@@ -170,12 +171,19 @@ export function Following() {
             {s.followers} người theo dõi
           </p>
           <button
+            disabled={busyId === s.id}
             onClick={() => {
+              if (busyId) return;
+              setBusyId(s.id);
               void workspaceRequest("/preferences/follows/" + s.id, {
                 method: "DELETE",
               })
-                .then(() => set((v) => v.filter((x) => x.id !== s.id)))
-                .catch(() => fail("Chưa bỏ theo dõi được."));
+                .then(() => {
+                  set((v) => v.filter((x) => x.id !== s.id));
+                  fail("");
+                })
+                .catch(() => fail("Chưa bỏ theo dõi được."))
+                .finally(() => setBusyId(""));
             }}
           >
             Bỏ theo dõi
@@ -187,7 +195,9 @@ export function Following() {
 }
 
 export function UnavailableFavorites() {
-  const [rows, set] = useState<{ sku_id: string; available: boolean }[]>([]);
+  const [rows, set] = useState<{ sku_id: string; available: boolean }[]>([]),
+    [busyId, setBusyId] = useState(""),
+    [error, setError] = useState("");
   useEffect(() => {
     void workspaceRequest<typeof rows>("/preferences/favorites")
       .then(set)
@@ -195,6 +205,7 @@ export function UnavailableFavorites() {
   }, []);
   return (
     <div className="lam-workspace">
+      {error && <p role="alert">{error}</p>}
       {rows
         .filter((r) => !r.available)
         .map((r) => (
@@ -202,12 +213,19 @@ export function UnavailableFavorites() {
             <h3>Sản phẩm đã ngừng hiển thị</h3>
             <p>Sản phẩm này vẫn được lưu trong danh sách yêu thích của bạn.</p>
             <button
+              disabled={busyId === r.sku_id}
               onClick={() => {
+                if (busyId) return;
+                setBusyId(r.sku_id);
                 void workspaceRequest("/preferences/favorites/" + r.sku_id, {
                   method: "DELETE",
-                }).then(() =>
-                  set((v) => v.filter((x) => x.sku_id !== r.sku_id)),
-                );
+                })
+                  .then(() => {
+                    set((v) => v.filter((x) => x.sku_id !== r.sku_id));
+                    setError("");
+                  })
+                  .catch(() => setError("Chưa bỏ lưu được sản phẩm."))
+                  .finally(() => setBusyId(""));
               }}
             >
               Bỏ lưu

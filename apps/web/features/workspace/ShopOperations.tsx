@@ -285,7 +285,7 @@ export function ShopFields({
         />
       </label>
       {(["logo", "banner"] as const).map((k) => (
-        <div key={k}>
+        <div key={k} className="ws-upload-row">
           <label>
             {k === "logo" ? "Logo gian hàng" : "Ảnh bìa gian hàng"}
             <input

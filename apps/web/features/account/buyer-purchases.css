@@ -1,5 +1,6 @@
 .buyer-purchases {
   color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 .buyer-purchases > h1 {
   margin: 16px 0 24px;
@@ -11,6 +12,31 @@
 .bp-overview {
   margin-bottom: 24px;
   padding: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.bp-overview [role="alert"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #f0b4ae;
+  border-radius: 10px;
+  background: #feeceb;
+  color: #b42318;
+}
+.bp-overview [role="alert"] button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--control, #6d8580);
+  border-radius: 8px;
+  background: white;
+  color: var(--teal, #00574f);
+  font-weight: 600;
+  cursor: pointer;
+}
+.bp-overview [role="alert"] button:hover {
+  background: var(--aqua, #e5f5f3);
 }
 .bp-stats,
 .bp-actions,
@@ -93,6 +119,8 @@
 }
 .buyer-purchases a:not(.bp-order-link) {
   color: var(--teal);
+  font-weight: 600;
+  text-decoration: underline;
   text-underline-offset: 4px;
 }
 .bp-lines {
@@ -176,6 +204,19 @@
   max-width: 640px;
   min-width: 0;
 }
+.seller-cases .ck-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-block: 16px;
+  padding: 14px 16px;
+  border: 1px solid #f0b4ae;
+  border-radius: 10px;
+  background: #feeceb;
+  color: #b42318;
+  font-size: 0.9375rem;
+}
 .seller-cases button {
   min-height: 48px;
   padding: 10px 18px;
@@ -187,9 +228,17 @@
   font-weight: 600;
   cursor: pointer;
 }
+.seller-cases button:hover:not(:disabled) {
+  background: #004840;
+}
 .seller-cases button.ck-secondary {
   color: var(--teal);
   background: white;
+  border-color: var(--control, #6d8580);
+}
+.seller-cases button.ck-secondary:hover:not(:disabled) {
+  background: var(--aqua, #e5f5f3);
+  border-color: var(--teal);
 }
 .seller-cases button:disabled {
   opacity: 0.55;

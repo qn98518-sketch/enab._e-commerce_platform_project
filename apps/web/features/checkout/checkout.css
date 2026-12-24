@@ -60,7 +60,7 @@
 }
 .checkout .ck-back,
 .checkout .ck-text-action {
-  min-height: 38px;
+  min-height: 44px;
   display: inline-flex;
   gap: 8px;
   align-items: center;
@@ -618,6 +618,9 @@
 .checkout .ck-shared-hero .ck-chip {
   margin-inline-start: auto;
 }
+.checkout .ck-shared-hero :focus-visible {
+  outline-color: #ffb82e;
+}
 .checkout .ck-shared-status {
   display: flex;
   flex-wrap: wrap;
@@ -877,5 +880,7 @@ html:is([style*="150%"], [style*="200%"])
 }
 .ck-cloud .ck-address-options a {
   color: var(--ck-teal);
-  text-underline-offset: 3px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }

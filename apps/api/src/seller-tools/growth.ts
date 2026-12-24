@@ -126,7 +126,19 @@ export class SellerGrowth {
       ).rows[0];
       const refunds = (
         await c.query(
-          `SELECT count(DISTINCT r.id)::int AS refunds,coalesce(sum(r.amount),0)::text AS refunded,coalesce(sum(c.quantity),0)::text AS returnedUnits FROM enab.refund r JOIN enab.return_case c ON c.id=r.case_id JOIN enab.order_item i ON i.id=c.item_id JOIN enab.sku k ON k.id=i.sku_id WHERE i.shop_id=$1 AND ${periodSql("r", "settled_at")} AND ($4::uuid IS NULL OR k.product_id=$4) AND r.status='succeeded'`,
+          `WITH matched AS (
+             SELECT r.id,r.amount,r.case_id,c.quantity AS case_qty
+             FROM enab.refund r
+             JOIN enab.sales_order o ON o.id=r.order_id
+             LEFT JOIN enab.return_case c ON c.id=r.case_id
+             LEFT JOIN enab.order_item i ON i.id=c.item_id
+             LEFT JOIN enab.sku k ON k.id=i.sku_id
+             WHERE o.shop_id=$1 AND ${periodSql("r", "settled_at")} AND ($4::uuid IS NULL OR k.product_id=$4) AND r.status='succeeded'
+           )
+           SELECT count(DISTINCT id)::int AS refunds,
+                  coalesce(sum(amount),0)::text AS refunded,
+                  coalesce((SELECT sum(case_qty) FROM (SELECT DISTINCT case_id,case_qty FROM matched WHERE case_id IS NOT NULL) u),0)::text AS "returnedUnits"
+           FROM matched`,
           [s.id, q.from ?? null, q.to ?? null, q.productId ?? null],
         )
       ).rows[0];
@@ -309,8 +321,9 @@ export class SellerGrowth {
           )
         ).rows[0];
         if (
-          BigInt(used.amount) >= BigInt(v.budget_vnd) ||
-          Number(used.uses) >= Number(v.max_uses)
+          (v.budget_vnd !== null &&
+            BigInt(used.amount) >= BigInt(v.budget_vnd)) ||
+          (v.max_uses !== null && Number(used.uses) >= Number(v.max_uses))
         )
           throw new ConflictException("Ưu đãi đã hết ngân sách hoặc lượt.");
       }
@@ -335,13 +348,14 @@ export class SellerGrowth {
     });
   }
   reply(actor: string, shopId: unknown, id: unknown, raw: unknown) {
-    const d = validate(sellerReviewReply, raw);
+    const d = validate(sellerReviewReply, raw),
+      itemId = this.ctx.id(id);
     return this.ctx.tx(actor, async (c) => {
       const s = await this.ctx.shop(c, actor, shopId, "inbox.reply"),
         r = (
           await c.query(
             "SELECT r.* FROM enab.review r JOIN enab.order_item i ON i.id=r.item_id WHERE r.item_id=$1 AND i.shop_id=$2 AND r.visibility='public' FOR UPDATE OF r",
-            [this.ctx.id(id), s.id],
+            [itemId, s.id],
           )
         ).rows[0];
       if (!r) throw new NotFoundException();
@@ -349,13 +363,13 @@ export class SellerGrowth {
         throw new ConflictException("Phản hồi đã thay đổi.");
       await c.query(
         "UPDATE enab.review SET seller_reply=$2,reply_by=$3,replied_at=clock_timestamp(),reply_revision=reply_revision+1 WHERE item_id=$1",
-        [id, d.body, actor],
+        [itemId, d.body, actor],
       );
       await this.ctx.audit(
         c,
         actor,
         "review",
-        String(id),
+        itemId,
         "workspace.seller.review-reply",
         {
           before: r.seller_reply,
@@ -364,7 +378,7 @@ export class SellerGrowth {
         },
         s.id,
       );
-      return { id, revision: r.reply_revision + 1 };
+      return { id: itemId, revision: r.reply_revision + 1 };
     });
   }
   templates(actor: string, shopId: unknown) {

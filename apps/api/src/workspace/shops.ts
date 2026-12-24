@@ -54,7 +54,16 @@ export class WorkspaceShops {
         [id],
       )
     ).rows[0];
-    if (!s || s.owner_id === actor)
+    if (
+      !s ||
+      s.owner_id === actor ||
+      (
+        await c.query(
+          "SELECT 1 FROM enab.shop_role WHERE shop_id=$1 AND user_id=$2 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>clock_timestamp()) LIMIT 1",
+          [s.id, actor],
+        )
+      ).rowCount
+    )
       throw new NotFoundException("Không tìm thấy gian hàng cần xét duyệt.");
     return s;
   }
@@ -211,8 +220,8 @@ export class WorkspaceShops {
         for (const f of ["logo", "banner"])
           if (p[f]?.startsWith("image:"))
             await c.query(
-              "UPDATE enab.workspace_file SET published_at=coalesce(published_at,clock_timestamp()) WHERE id=$1",
-              [p[f].slice(6)],
+              "UPDATE enab.workspace_file SET published_at=coalesce(published_at,clock_timestamp()) WHERE id=$1 AND target_id=$2 AND purpose='shop_image'",
+              [this.ctx.id(p[f].slice(6)), s.id],
             );
       }
       await c.query(
@@ -231,7 +240,7 @@ export class WorkspaceShops {
       await this.ctx.notify(
         c,
         s.owner_id,
-        "workspace-shop:" + s.id + ":" + s.workspace_revision,
+        "workspace-shop:" + s.id + ":" + (s.workspace_revision + 1),
         {
           kind: "workspace",
           title: "Hồ sơ gian hàng có kết quả",

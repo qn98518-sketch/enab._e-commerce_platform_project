@@ -27,6 +27,7 @@ export default function InclusiveMenu({
   const trigger = useRef<HTMLButtonElement>(null);
   const destination = useRef<HTMLAnchorElement>(null);
   const panel = useRef<HTMLElement>(null);
+  const openedByHoverAt = useRef(0);
   const current = path === "/products" && made ? "/products?made=1" : path;
   const active = links.some(([, href]) => href === current);
   useEffect(() => {
@@ -49,8 +50,10 @@ export default function InclusiveMenu({
           !compact &&
           event.pointerType === "mouse" &&
           window.matchMedia("(any-hover: hover)").matches
-        )
+        ) {
+          openedByHoverAt.current = Date.now();
           setOpen(true);
+        }
       }}
       onPointerLeave={(event) => {
         if (!compact && event.pointerType === "mouse") {
@@ -103,7 +106,14 @@ export default function InclusiveMenu({
           aria-label="Danh mục Mua sắm hòa nhập"
           aria-expanded={open}
           aria-controls={id}
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => {
+            if (open && Date.now() - openedByHoverAt.current < 400) {
+              openedByHoverAt.current = 0;
+              return;
+            }
+            openedByHoverAt.current = 0;
+            setOpen((value) => !value);
+          }}
         >
           <ChevronDown size={14} aria-hidden="true" />
         </button>
