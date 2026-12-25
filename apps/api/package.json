@@ -2,6 +2,8 @@
   "name": "@enab/api",
   "private": true,
   "scripts": {
+    "admin:local": "tsx --tsconfig admin-local/tsconfig.json admin-local/server.ts",
+    "admin:check": "tsc -p admin-local/tsconfig.json",
     "test:commerce": "tsx --test scripts/commerce.test.ts ../web/lib/backend/commerce-proxy.test.ts scripts/account-address.test.ts ../web/features/checkout/checkout-address.test.ts",
     "test:commerce:cloud": "tsx scripts/commerce-cloud.test.ts",
     "test:commerce:http": "tsx scripts/commerce-http.test.ts",
