@@ -188,6 +188,8 @@ class Operations {
             ).rows[0];
           args.push(actor.id);
         }
+        if (id === "orders")
+          await client.query("SET LOCAL enab.event_source='backend'");
         const result = await client.query(sql, args);
         if (result.rowCount !== 1) throw new ConflictException();
         if (id === "seller-app" && action === "approve") {
@@ -258,6 +260,7 @@ class Operations {
 class App {}
 async function start() {
   await db.query(`CREATE SCHEMA IF NOT EXISTS admin_ops;
+ CREATE TABLE IF NOT EXISTS admin_ops.assistance(id uuid primary key,status text not null,version int not null);
  CREATE TABLE IF NOT EXISTS admin_ops.sessions(id bigserial primary key,actor text not null,digest text unique not null,expires timestamptz not null);
  CREATE TABLE IF NOT EXISTS admin_ops.records(id uuid primary key,screen text not null,cells text[] not null,revision int not null default 1,updated timestamptz default now());
  CREATE TABLE IF NOT EXISTS admin_ops.audit(id bigserial primary key,at timestamptz default now(),actor text,target text,action text,reason text,result text,access boolean);

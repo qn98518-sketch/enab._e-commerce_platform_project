@@ -113,6 +113,30 @@ try {
           "1",
         );
       }
+      if (g.id === "support") {
+        const id = sql(
+          "with a as (insert into enab.account(auth_subject,email,display_name,status) values('test-support','test-support@example.invalid','Test','active') returning id) insert into enab.ticket(requester_id,topic,detail,status) select id,'test','test','open' from a returning id",
+        ).split("\n")[0];
+        for (const action of ["assign", "reply", "reopen", "resolve"]) {
+          const ticket = (await call("rows/tickets", token)).find(
+            (r) => r.id === id,
+          );
+          await call("rows/tickets", token, {
+            id,
+            action,
+            revision: ticket.revision,
+            reason: "support check",
+          });
+        }
+        assert.equal(
+          sql(
+            "select count(*) from enab.ticket_reply where ticket_id='" +
+              id +
+              "'",
+          ),
+          "1",
+        );
+      }
       if (g.id === "identity") {
         const id = sql(
           "insert into enab.account(auth_subject,email,display_name,status) values('ops-test','ops-test@example.invalid','Test','active') returning id",
