@@ -1093,9 +1093,11 @@ body:has(dialog[open]) {
   background: #003b35;
 }
 .contrast {
-  --line: #536864;
+  --teal: #003832;
+  --ink: #061a18;
   --muted: #102c2a;
-  --control: #102c2a;
+  --line: #284d49;
+  --control: #163a36;
   --canvas: white;
 }
 .contrast a {
@@ -1619,4 +1621,156 @@ html:not([style*="100%"])[style*="%"] .site {
   color: var(--muted);
   margin: 0 0 1rem;
   font-size: 0.9375rem;
+}
+
+/* Keep common reading preferences within reach before the first campaign. */
+.reading-tools,
+.reading-tools :is(strong, div, button) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.reading-tools {
+  padding: 8px 16px;
+  background: var(--aqua);
+  color: var(--teal);
+  border-radius: 14px;
+  margin-bottom: 16px;
+  gap: 8px 16px;
+  font-weight: 600;
+}
+.reading-tools strong {
+  margin-right: auto;
+}
+.reading-tools button {
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 14px;
+  font-size: 0.9375rem;
+  background: white;
+  border: 1px solid var(--control);
+  border-radius: 10px;
+}
+.reading-tools div button {
+  padding: 4px;
+}
+.reading-tools output {
+  min-width: 3.5em;
+  text-align: center;
+}
+.reading-tools button:disabled {
+  background: transparent;
+  border-color: var(--line);
+}
+.reading-tools button:is(:hover:not(:disabled), [aria-pressed="true"]) {
+  background: var(--teal);
+  color: white;
+}
+.reading-space
+  :is(#main, .preferences)
+  :is(p, li, label, a, button, h1, h2, h3, strong, small) {
+  line-height: 1.7;
+  letter-spacing: 0.055em;
+  word-spacing: 0.12em;
+}
+.contrast :focus-visible {
+  outline: 3px solid #132858;
+  box-shadow: 0 0 0 5px white;
+}
+.landing .arrows button {
+  width: 44px;
+  height: 44px;
+}
+.landing .pager button {
+  min-width: 32px;
+  min-height: 44px;
+  justify-content: center;
+}
+.landing > .ds-links {
+  margin-top: 20px;
+  gap: 14px;
+}
+.landing > .ds-links a {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+}
+.landing > .ds-links a:is(:hover, :focus-visible) {
+  border-color: var(--teal);
+}
+.landing > .ds-links a > svg:first-child {
+  padding: 10px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--aqua);
+}
+.landing > .ds-links a:nth-child(2) > svg:first-child {
+  background: #fff0cc;
+  color: #854700;
+}
+.landing > .ds-links a:nth-child(3) > svg:first-child {
+  background: #ebe9ff;
+  color: #51438c;
+}
+.landing > .ds-links strong {
+  margin-bottom: 4px;
+}
+@media (max-width: 760px) {
+  .reading-tools {
+    padding: 10px;
+    gap: 8px;
+    justify-content: space-between;
+  }
+  .reading-tools > button {
+    flex: 1 1 auto;
+    padding-inline: 8px;
+  }
+  .reading-tools div {
+    gap: 2px;
+  }
+  .landing > .ds-links {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .landing > .ds-links a {
+    padding: 14px;
+  }
+}
+.reading-space #main .tiles {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 1.5rem;
+}
+.reading-space .tile :is(.pLink, .info a, .cta) {
+  font-size: 1rem;
+}
+.reading-space .tile .trust {
+  font-size: 0.875rem;
+}
+.tile .heart {
+  width: 44px;
+  height: 44px;
+}
+.preferences input {
+  flex-shrink: 0;
+}
+@media (max-width: 380px) {
+  .landing .pager {
+    position: static;
+    padding: 0 14px 12px;
+  }
+  .landing .copy {
+    padding-bottom: 8px;
+  }
+  .reading-tools {
+    gap: 6px;
+    padding: 8px;
+  }
+  .reading-tools > button {
+    font-size: 0.875rem;
+    padding-inline: 6px;
+  }
 }

@@ -24,6 +24,8 @@ import {
   Store,
   CircleHelp,
   Accessibility,
+  Contrast,
+  Check,
   Search,
   House,
   LayoutGrid,
@@ -58,9 +60,16 @@ import {
   money,
   type Product,
 } from "@/features/catalog/model";
-import { usePublicCollections, collectionProducts } from "@/features/discovery/collections";
+import {
+  usePublicCollections,
+  collectionProducts,
+} from "@/features/discovery/collections";
 import { demoSessionChanged, demoSessionKey } from "@/lib/storage/demoStore";
-import { byPublication, bySales, salesPeriod } from "@/features/catalog/ranking";
+import {
+  byPublication,
+  bySales,
+  salesPeriod,
+} from "@/features/catalog/ranking";
 import { publicCatalog, resolveShop, storeUrl } from "@/features/catalog/shops";
 import {
   availableNeeds,
@@ -158,10 +167,10 @@ const availableNav = (items: Product[]) =>
   );
 const campaignSlides = [
   [
-    "Mỗi sản phẩm.",
-    "Một khả năng.",
+    "Từ đôi tay",
+    "người thợ.",
     "Khám phá những sản phẩm do người khuyết tật tham gia sản xuất.",
-    "Khám phá ngay",
+    "Xem sản phẩm",
     "/products?made=1",
     "/hero.jpg",
     "Người thợ ngồi xe lăn giới thiệu chiếc túi đan tại xưởng",
@@ -522,7 +531,9 @@ function Hero({
   const playing = canRotate && !paused && !hovered && !focused && !hidden;
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setPaused(reducedMotion || media.matches);
+    const sync = () => {
+      if (reducedMotion || media.matches) setPaused(true);
+    };
     const visibility = () => setHidden(document.hidden);
     sync();
     visibility();
@@ -691,6 +702,11 @@ function Cards({ items }: { items: Product[] }) {
           <button
             className="cta"
             disabled={!p.stock}
+            aria-label={
+              p.stock && p.shopStatus !== "suspended"
+                ? "Mua ngay " + p.name
+                : undefined
+            }
             onClick={() => add(p, 1, true)}
           >
             {p.shopStatus === "suspended"
@@ -716,7 +732,13 @@ function Heading({ title, href }: { title: string; href?: string }) {
     </div>
   );
 }
-function Home({ reducedMotion }: { reducedMotion: boolean }) {
+function Home({
+  reducedMotion,
+  tools,
+}: {
+  reducedMotion: boolean;
+  tools: ReactNode;
+}) {
   const { products } = useMarket();
   const pick = (ids: string[]) =>
     ids
@@ -743,6 +765,7 @@ function Home({ reducedMotion }: { reducedMotion: boolean }) {
   });
   return (
     <div className="shell landing">
+      {tools}
       {slides.length > 0 ? (
         <Hero
           key={slides.map((slide) => slide[4]).join(",")}
@@ -1949,6 +1972,7 @@ export default function Marketplace({
     [size, resize] = useState(100),
     [contrast, setContrast] = useState(false),
     [motion, setMotion] = useState(false),
+    [spacing, setSpacing] = useState(false),
     [loaded, ready] = useState(false),
     [error, fail] = useState(false);
   const backScroll = useRef<number | null>(null);
@@ -2006,6 +2030,7 @@ export default function Marketplace({
     resize(read("size", 100));
     setContrast(read("contrast", false));
     setMotion(read("motion", false));
+    setSpacing(read("spacing", false));
     const previousScrollRestoration = window.history.scrollRestoration;
     window.history.scrollRestoration = "manual";
     const change = (event: PopStateEvent) => {
@@ -2054,16 +2079,18 @@ export default function Marketplace({
     document.documentElement.style.fontSize = size + "%";
     document.body.classList.toggle("contrast", contrast);
     document.body.classList.toggle("still", motion);
+    document.body.classList.toggle("reading-space", spacing);
     if (loaded) {
       try {
         save("size", size);
         save("contrast", contrast);
         save("motion", motion);
+        save("spacing", spacing);
       } catch {
         notify("Không thể lưu tùy chọn trên thiết bị");
       }
     }
-  }, [size, contrast, motion, loaded]);
+  }, [size, contrast, motion, spacing, loaded]);
   useEffect(() => {
     if (!status) return;
     const timer = setTimeout(() => notify(""), 3400);
@@ -2132,7 +2159,10 @@ export default function Marketplace({
   }
   const Wrapper = checkout || path === "/seller" ? "div" : "main";
   return (
-    <Market.Provider key={sessionRevision} value={{ go, open, products, fav, add, like, notify }}>
+    <Market.Provider
+      key={sessionRevision}
+      value={{ go, open, products, fav, add, like, notify }}
+    >
       <div
         className="site"
         onClick={(e) => {
@@ -2178,7 +2208,45 @@ export default function Marketplace({
               Đang tải…
             </p>
           ) : path === "/" ? (
-            <Home reducedMotion={motion} />
+            <Home
+              reducedMotion={motion}
+              tools={
+                <section className="reading-tools" aria-label="Trợ năng nhanh">
+                  <strong>
+                    <Accessibility aria-hidden="true" />
+                    Trợ năng
+                  </strong>
+                  <div role="group" aria-label="Cỡ chữ">
+                    <button
+                      aria-label="Giảm cỡ chữ"
+                      disabled={size <= 100}
+                      onClick={() => resize(size === 200 ? 150 : size - 25)}
+                    >
+                      <Minus size={18} />
+                    </button>
+                    <output aria-label="Cỡ chữ hiện tại">{size}%</output>
+                    <button
+                      aria-label="Tăng cỡ chữ"
+                      disabled={size >= 200}
+                      onClick={() => resize(size === 150 ? 200 : size + 25)}
+                    >
+                      <Plus size={18} />
+                    </button>
+                  </div>
+                  <button
+                    aria-pressed={contrast}
+                    onClick={() => setContrast(!contrast)}
+                  >
+                    {contrast ? <Check size={19} /> : <Contrast size={19} />}{" "}
+                    Tương phản cao
+                  </button>
+                  <button aria-haspopup="dialog" onClick={() => open("access")}>
+                    <SlidersHorizontal size={18} />
+                    Tùy chỉnh
+                  </button>
+                </section>
+              }
+            />
           ) : checkout ? (
             <Checkout
               key={purchase ? route : "cart"}
@@ -2186,6 +2254,7 @@ export default function Marketplace({
             />
           ) : path === "/seller" ? (
             <SellerEntry
+              openAccess={() => open("access")}
               key={route}
               start={
                 requested === "/sell" ? "onboarding" : params.get("section")
@@ -2377,6 +2446,25 @@ export default function Marketplace({
                   />
                   Giảm chuyển động
                 </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={spacing}
+                    onChange={(e) => setSpacing(e.target.checked)}
+                  />
+                  Giãn chữ, giãn dòng và mở rộng thẻ sản phẩm
+                </label>
+                <button
+                  className="cta outline"
+                  onClick={() => {
+                    resize(100);
+                    setMotion(false);
+                    setContrast(false);
+                    setSpacing(false);
+                  }}
+                >
+                  Đặt lại mặc định
+                </button>{" "}
                 <button className="cta" onClick={() => open("")}>
                   Hoàn tất
                 </button>

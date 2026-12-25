@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Accessibility,
   ArrowDownToLine,
   ArrowLeft,
   ArrowRight,
@@ -17,6 +18,7 @@ import {
   ImagePlus,
   LayoutDashboard,
   LockKeyhole,
+  Menu,
   Mail,
   MessageCircle,
   Package,
@@ -26,6 +28,8 @@ import {
   Store,
   UserPlus,
   Users,
+  UserRound,
+  Truck,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -153,6 +157,12 @@ const nav = [
   { id: "helper", label: "Trợ năng & hỗ trợ", icon: Handshake },
 ] as const;
 
+const navGroups = [
+  { label: "Vận hành", items: ["overview", "products", "orders"] },
+  { label: "Quản lý gian hàng", items: ["shop", "finance", "service"] },
+  { label: "Hồ sơ & hỗ trợ", items: ["onboarding", "claims", "helper"] },
+] as const;
+
 const money = new Intl.NumberFormat("vi-VN", {
   style: "currency",
   currency: "VND",
@@ -233,9 +243,11 @@ function statusIcon(status: Status) {
 function OrderTable({
   orders,
   onOrder,
+  compact,
 }: {
   orders: Order[];
   onOrder: (order: Order) => void;
+  compact?: boolean;
 }) {
   return (
     <div
@@ -249,12 +261,14 @@ function OrderTable({
           <tr>
             <th scope="col">Mã đơn hàng</th>
             <th scope="col">Khách hàng</th>
-            <th scope="col">Ngày đặt</th>
+            {!compact && <th scope="col">Ngày đặt</th>}
             <th scope="col">Tổng tiền</th>
             <th scope="col">Trạng thái</th>
-            <th scope="col">
-              <span className="seller-sr">Chi tiết</span>
-            </th>
+            {!compact && (
+              <th scope="col">
+                <span className="seller-sr">Chi tiết</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -270,7 +284,7 @@ function OrderTable({
                 </button>
               </th>
               <td>{order.customer}</td>
-              <td>{order.date}</td>
+              {!compact && <td>{order.date}</td>}
               <td className="seller-numeric">{money.format(order.price)}</td>
               <td>
                 <span className="seller-status" data-status={order.status}>
@@ -278,16 +292,18 @@ function OrderTable({
                   {order.status}
                 </span>
               </td>
-              <td>
-                <button
-                  type="button"
-                  className="seller-icon-button"
-                  aria-label={`Xem đơn ${order.id}`}
-                  onClick={() => onOrder(order)}
-                >
-                  <ChevronRight size={18} />
-                </button>
-              </td>
+              {!compact && (
+                <td>
+                  <button
+                    type="button"
+                    className="seller-icon-button"
+                    aria-label={`Xem đơn ${order.id}`}
+                    onClick={() => onOrder(order)}
+                  >
+                    <ChevronRight size={18} />
+                  </button>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
@@ -306,6 +322,7 @@ export default function Seller({
   shopId,
   shopName,
   focusOnMount,
+  openAccess,
 }: {
   start?: string | null;
   publish: (product: Product) => Promise<void>;
@@ -313,6 +330,7 @@ export default function Seller({
   shopId: string;
   shopName: string;
   focusOnMount?: boolean;
+  openAccess?: () => void;
 }) {
   const [section, setSection] = useState<Section>(
     nav.find((item) => item.id === start)?.id || "overview",
@@ -330,6 +348,7 @@ export default function Seller({
   const [helperMode, setHelperMode] = useState(false);
   const [helperStep, setHelperStep] = useState(0);
   const [simple, setSimple] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [draftStatus, setDraftStatus] = useState("");
   const [error, setError] = useState("");
@@ -379,6 +398,16 @@ export default function Seller({
   const pendingCount = orders.filter(
     (order) => order.status === "Chờ xác nhận",
   ).length;
+  const preparingCount = orders.filter(
+    (order) => order.status === "Đang chuẩn bị",
+  ).length;
+  const completedOrders = orders.filter((order) => order.status === "Hoàn tất");
+  const completedValue = completedOrders.reduce(
+    (sum, order) => sum + order.price,
+    0,
+  );
+  const recentOrders = orders.slice(0, 7).reverse();
+  const recentMax = Math.max(1, ...recentOrders.map((order) => order.price));
   const activeOrder = orders.find((order) => order.id === selectedOrder);
   const helperAccess =
     grant?.status === "active" && grant.draftId === draft?.id;
@@ -392,6 +421,10 @@ export default function Seller({
 
   function open(next: Section, order = "") {
     moveFocus.current = next !== section || editing || order !== selectedOrder;
+    if (navOpen && !moveFocus.current) {
+      heading.current?.focus();
+    }
+    setNavOpen(false);
     setError("");
     setInvalid("");
     setNotice("");
@@ -402,6 +435,7 @@ export default function Seller({
 
   function openDraft() {
     moveFocus.current = true;
+    setNavOpen(false);
     setError("");
     setInvalid("");
     setNotice("");
@@ -705,59 +739,94 @@ export default function Seller({
       data-helper-preview={helperMode}
       data-simple={simple || undefined}
     >
+      <a className="seller-skip" href="#seller-main">
+        Bỏ qua điều hướng Seller Hub
+      </a>
       <div className="seller-shell">
-        <aside className="seller-sidebar">
-          <div className="seller-shop">
-            <span className="seller-shop-mark">
-              <Store size={22} />
-            </span>
-            <div>
-              <strong>Seller Hub</strong>
-              <span>{shopName}</span>
-            </div>
+        <aside className="seller-sidebar" data-nav-open={navOpen || undefined}>
+          <div className="seller-brand">
+            <img src="/logo.svg" width={94} height={31} alt="enab." />
+            <strong>
+              Seller
+              <br />
+              Hub
+            </strong>
+            <button
+              type="button"
+              className="seller-button seller-secondary seller-menu-toggle"
+              aria-controls="seller-side-content"
+              aria-expanded={navOpen}
+              onClick={() => setNavOpen(!navOpen)}
+            >
+              <Menu size={18} aria-hidden="true" /> Menu
+            </button>
           </div>
-          <nav className="seller-nav" aria-label="Điều hướng Seller Hub">
-            {nav.map((item) => (
+          <div id="seller-side-content" className="seller-side-content">
+            <div className="seller-shop">
+              <span className="seller-shop-mark">
+                <Store size={21} aria-hidden="true" />
+              </span>
+              <div>
+                <strong>{shopName}</strong>
+                <span>Gian hàng đang hoạt động</span>
+              </div>
+            </div>
+            <nav className="seller-nav" aria-label="Điều hướng Seller Hub">
+              {navGroups.map((group) => (
+                <div className="seller-nav-group" key={group.label}>
+                  <p className="seller-nav-label">{group.label}</p>
+                  {nav
+                    .filter((item) => group.items.some((id) => id === item.id))
+                    .map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        disabled={helperMode && item.id !== "helper"}
+                        aria-current={section === item.id ? "page" : undefined}
+                        onClick={() => open(item.id)}
+                      >
+                        <item.icon size={19} aria-hidden="true" />
+                        <span>{item.label}</span>
+                        {item.id === "orders" && pendingCount > 0 && (
+                          <span
+                            className="seller-nav-count"
+                            aria-label={`${pendingCount} đơn chờ xác nhận`}
+                          >
+                            {pendingCount}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                </div>
+              ))}
               <button
-                key={item.id}
                 type="button"
-                disabled={helperMode && item.id !== "helper"}
-                aria-current={section === item.id ? "page" : undefined}
-                onClick={() => open(item.id)}
+                disabled={helperMode}
+                onClick={() => go("/business?view=inbox")}
               >
-                <item.icon size={19} />
-                <span>{item.label}</span>
-                {section === item.id && (
-                  <ChevronRight size={16} className="seller-nav-arrow" />
-                )}
+                <FileText size={19} aria-hidden="true" />
+                <span>Yêu cầu báo giá</span>
               </button>
-            ))}
-            <button
-              type="button"
-              disabled={helperMode}
-              onClick={() => go("/business?view=inbox")}
-            >
-              <FileText size={19} />
-              <span>Yêu cầu báo giá</span>
-            </button>
-          </nav>
-          <div className="seller-sidebar-foot">
-            <button
-              type="button"
-              onClick={() => go("/messages")}
-              disabled={helperMode}
-            >
-              <MessageCircle size={18} /> Tin nhắn
-            </button>
-            <button type="button" disabled={helperMode} onClick={() => go("/")}>
-              <ShoppingBag size={18} /> Về Marketplace{" "}
-              <ArrowUpRight className="seller-nav-arrow" size={15} />
-            </button>
+            </nav>
+            <div className="seller-sidebar-foot">
+              <button
+                type="button"
+                disabled={helperMode}
+                onClick={() => go("/")}
+              >
+                <ShoppingBag size={18} aria-hidden="true" /> Về Marketplace
+                <ArrowUpRight
+                  className="seller-nav-arrow"
+                  size={15}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
           </div>
         </aside>
 
-        <main className="seller-main">
-          <div className="seller-breadcrumb">
+        <header className="seller-topbar">
+          <nav className="seller-breadcrumb" aria-label="Đường dẫn Seller Hub">
             <button
               type="button"
               disabled={helperMode}
@@ -765,9 +834,41 @@ export default function Seller({
             >
               Seller Hub
             </button>
-            <ChevronRight size={14} />
-            <span>{sectionName}</span>
+            <ChevronRight size={14} aria-hidden="true" />
+            <span aria-current="page">{sectionName}</span>
+          </nav>
+          <div className="seller-top-actions">
+            {openAccess && (
+              <button
+                type="button"
+                className="seller-icon-button"
+                onClick={openAccess}
+                aria-label="Trợ năng"
+              >
+                <Accessibility size={20} aria-hidden="true" />
+              </button>
+            )}
+            <button
+              type="button"
+              className="seller-icon-button"
+              onClick={() => go("/messages")}
+              disabled={helperMode}
+              aria-label="Tin nhắn"
+            >
+              <MessageCircle size={20} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="seller-icon-button seller-user-button"
+              onClick={() => go("/account")}
+              disabled={helperMode}
+              aria-label="Tài khoản"
+            >
+              <UserRound size={19} aria-hidden="true" />
+            </button>
           </div>
+        </header>
+        <main id="seller-main" className="seller-main" tabIndex={-1}>
           {helperMode && (
             <div className="seller-banner seller-helper-banner">
               <Users size={20} />
@@ -809,7 +910,7 @@ export default function Seller({
                   <h1 ref={heading} tabIndex={-1}>
                     Tổng quan gian hàng
                   </h1>
-                  <p>Theo dõi đơn hàng, sản phẩm và công việc cần xử lý.</p>
+                  <p>Theo dõi hoạt động và quản lý công việc của gian hàng.</p>
                 </div>
                 <button
                   className="seller-button seller-primary"
@@ -819,7 +920,51 @@ export default function Seller({
                   <Plus size={20} /> Đăng sản phẩm
                 </button>
               </div>
+              {!simple && (
+                <section
+                  className="seller-welcome"
+                  aria-label="Chào mừng đến Seller Hub"
+                >
+                  <h2>Xin chào, {shopName}!</h2>
+                  <p>
+                    Bạn có {pendingCount} đơn chờ xác nhận và {preparingCount}{" "}
+                    đơn đang chuẩn bị.
+                  </p>
+                  <div className="seller-buttons">
+                    <button
+                      className="seller-button seller-welcome-primary"
+                      type="button"
+                      onClick={() => {
+                        setOrderFilter("all");
+                        open("orders");
+                      }}
+                    >
+                      <ShoppingBag size={18} aria-hidden="true" /> Xử lý đơn
+                      hàng
+                    </button>
+                    <a
+                      className="seller-button seller-welcome-secondary"
+                      href={"/store?shopId=" + encodeURIComponent(shopId)}
+                    >
+                      Xem gian hàng{" "}
+                      <ArrowUpRight size={17} aria-hidden="true" />
+                    </a>
+                  </div>
+                </section>
+              )}
               <div className="seller-metrics">
+                {!simple && (
+                  <article>
+                    <span className="seller-metric-icon">
+                      <ArrowDownToLine size={21} aria-hidden="true" />
+                    </span>
+                    <span className="seller-metric-label">
+                      Giá trị đơn hoàn tất
+                    </span>
+                    <strong>{money.format(completedValue)}</strong>
+                    <span className="seller-meta">Tổng từ đơn đã hoàn tất</span>
+                  </article>
+                )}
                 <article>
                   <span className="seller-metric-icon">
                     <ClipboardList size={21} />
@@ -853,111 +998,208 @@ export default function Seller({
                 </article>
                 {!simple && (
                   <article>
-                    <span className="seller-metric-icon seller-metric-gold">
-                      <ArrowDownToLine size={21} />
+                    <span className="seller-metric-icon">
+                      <CheckCircle2 size={21} aria-hidden="true" />
                     </span>
-                    <span className="seller-metric-label">
-                      Tiền thực nhận (mẫu)
-                    </span>
-                    <strong>{money.format(850000)}</strong>
-                    <span className="seller-meta">Dữ liệu minh họa</span>
+                    <span className="seller-metric-label">Đơn đã hoàn tất</span>
+                    <strong>{completedOrders.length}</strong>
+                    <button
+                      className="seller-text-button"
+                      type="button"
+                      onClick={() => {
+                        setOrderFilter("Hoàn tất");
+                        open("orders");
+                      }}
+                    >
+                      Xem đơn hoàn tất{" "}
+                      <ArrowRight size={15} aria-hidden="true" />
+                    </button>
                   </article>
                 )}
               </div>
-              <section
-                className="seller-panel seller-tasks"
-                aria-labelledby="seller-tasks-title"
+              <div
+                className="seller-dashboard-grid"
+                data-single={simple || undefined}
               >
-                <div className="seller-panel-heading">
-                  <div>
-                    <h2 id="seller-tasks-title">Việc cần làm</h2>
-                    <p>Tiếp tục công việc đang xử lý trong gian hàng.</p>
-                  </div>
-                  <button
-                    type="button"
-                    className="seller-switch"
-                    role="switch"
-                    aria-checked={simple}
-                    onClick={toggleSimple}
+                {!simple && (
+                  <section
+                    className="seller-panel seller-activity"
+                    aria-labelledby="seller-activity-title"
                   >
-                    <span aria-hidden="true" />
-                    Chế độ đơn giản
-                  </button>
-                </div>
-                <div className="seller-task-row">
-                  <span className="seller-task-icon seller-metric-gold">
-                    <Clock3 size={20} />
-                  </span>
-                  <div>
-                    <strong>
-                      {pendingCount
-                        ? "Xác nhận đơn hàng mới"
-                        : "Đã xử lý đơn hàng mới"}
-                    </strong>
-                    <p>
-                      {pendingCount
-                        ? `${pendingCount} đơn hàng đang chờ bạn xác nhận.`
-                        : "Hiện không có đơn hàng chờ xác nhận."}
-                    </p>
+                    <div className="seller-panel-heading">
+                      <div>
+                        <h2 id="seller-activity-title">
+                          Giá trị đơn hàng gần đây
+                        </h2>
+                        <p>Tối đa 7 đơn, bao gồm tất cả trạng thái.</p>
+                      </div>
+                    </div>
+                    {recentOrders.length > 0 ? (
+                      <ul className="seller-chart">
+                        {recentOrders.map((order) => (
+                          <li key={order.id}>
+                            <span
+                              className="seller-chart-track"
+                              aria-hidden="true"
+                            >
+                              <span
+                                style={{
+                                  blockSize: `${(order.price / recentMax) * 100}%`,
+                                }}
+                              />
+                            </span>
+                            <button
+                              className="seller-text-button"
+                              type="button"
+                              onClick={() => open("orders", order.id)}
+                            >
+                              <span>#{order.id}</span>
+                              <span className="seller-chart-value">
+                                {money.format(order.price)}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="seller-empty">Chưa có đơn hàng.</p>
+                    )}
+                  </section>
+                )}
+                <section
+                  className="seller-panel seller-tasks"
+                  aria-labelledby="seller-tasks-title"
+                >
+                  <div className="seller-panel-heading">
+                    <div>
+                      <h2 id="seller-tasks-title">Việc cần làm</h2>
+                      <p>Tiếp tục công việc đang xử lý trong gian hàng.</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="seller-switch"
+                      role="switch"
+                      aria-checked={simple}
+                      onClick={toggleSimple}
+                    >
+                      <span aria-hidden="true" />
+                      Chế độ đơn giản
+                    </button>
                   </div>
-                  <button
-                    className="seller-button seller-secondary"
-                    type="button"
-                    onClick={() => {
-                      setOrderFilter("Chờ xác nhận");
-                      open("orders");
-                    }}
-                  >
-                    Mở đơn hàng <ArrowRight size={17} />
-                  </button>
-                </div>
-                {draft && (
                   <div className="seller-task-row">
-                    <span className="seller-task-icon">
-                      <FileText size={20} />
+                    <span className="seller-task-icon seller-metric-gold">
+                      <Clock3 size={20} />
                     </span>
                     <div>
-                      <strong>Tiếp tục bản nháp</strong>
+                      <strong>
+                        {pendingCount
+                          ? "Xác nhận đơn hàng mới"
+                          : "Đã xử lý đơn hàng mới"}
+                      </strong>
                       <p>
-                        {draft.name || "Sản phẩm chưa có tên"} ·{" "}
-                        {steps[draft.step]}
+                        {pendingCount
+                          ? `${pendingCount} đơn hàng đang chờ bạn xác nhận.`
+                          : "Hiện không có đơn hàng chờ xác nhận."}
                       </p>
                     </div>
                     <button
                       className="seller-button seller-secondary"
                       type="button"
-                      onClick={openDraft}
-                    >
-                      Mở bản nháp <ArrowRight size={17} />
-                    </button>
-                  </div>
-                )}
-              </section>
-              {!simple && (
-                <section
-                  className="seller-panel seller-order-panel"
-                  aria-labelledby="seller-recent-title"
-                >
-                  <div className="seller-panel-heading">
-                    <div>
-                      <h2 id="seller-recent-title">Đơn hàng gần đây</h2>
-                    </div>
-                    <button
-                      className="seller-text-button"
-                      type="button"
                       onClick={() => {
-                        setOrderFilter("all");
+                        setOrderFilter("Chờ xác nhận");
                         open("orders");
                       }}
                     >
-                      Xem tất cả <ArrowRight size={16} />
+                      Mở đơn hàng <ArrowRight size={17} />
                     </button>
                   </div>
-                  <OrderTable
-                    orders={orders.slice(0, 3)}
-                    onOrder={(order) => open("orders", order.id)}
-                  />
+                  {!simple && (
+                    <div className="seller-task-row">
+                      <span className="seller-task-icon">
+                        <Truck size={20} aria-hidden="true" />
+                      </span>
+                      <div>
+                        <strong>Chuẩn bị hàng</strong>
+                        <p>{preparingCount} đơn đang được chuẩn bị.</p>
+                      </div>
+                      <button
+                        className="seller-button seller-secondary"
+                        type="button"
+                        onClick={() => {
+                          setOrderFilter("Đang chuẩn bị");
+                          open("orders");
+                        }}
+                      >
+                        Xem đơn <ArrowRight size={17} aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+                  {draft && (
+                    <div className="seller-task-row">
+                      <span className="seller-task-icon">
+                        <FileText size={20} />
+                      </span>
+                      <div>
+                        <strong>Tiếp tục bản nháp</strong>
+                        <p>
+                          {draft.name || "Sản phẩm chưa có tên"} ·{" "}
+                          {steps[draft.step]}
+                        </p>
+                      </div>
+                      <button
+                        className="seller-button seller-secondary"
+                        type="button"
+                        onClick={openDraft}
+                      >
+                        Mở bản nháp <ArrowRight size={17} />
+                      </button>
+                    </div>
+                  )}
                 </section>
+              </div>
+              {!simple && (
+                <div className="seller-dashboard-grid">
+                  <section
+                    className="seller-panel seller-order-panel"
+                    aria-labelledby="seller-recent-title"
+                  >
+                    <div className="seller-panel-heading">
+                      <div>
+                        <h2 id="seller-recent-title">Đơn hàng gần đây</h2>
+                      </div>
+                      <button
+                        className="seller-text-button"
+                        type="button"
+                        onClick={() => {
+                          setOrderFilter("all");
+                          open("orders");
+                        }}
+                      >
+                        Xem tất cả <ArrowRight size={16} />
+                      </button>
+                    </div>
+                    <OrderTable
+                      compact
+                      orders={orders.slice(0, 3)}
+                      onOrder={(order) => open("orders", order.id)}
+                    />
+                  </section>
+                  <section className="seller-panel seller-business-card">
+                    <span className="seller-task-icon" aria-hidden="true">
+                      <FileText size={22} />
+                    </span>
+                    <h2>Mở rộng cơ hội Business B2B</h2>
+                    <p>Xem yêu cầu báo giá từ khách hàng doanh nghiệp.</p>
+                    <button
+                      className="seller-button seller-secondary"
+                      type="button"
+                      onClick={() => go("/business?view=inbox")}
+                    >
+                      Yêu cầu báo giá{" "}
+                      <ArrowRight size={17} aria-hidden="true" />
+                    </button>
+                  </section>
+                </div>
               )}
               <section className="seller-support-band">
                 <span className="seller-task-icon">

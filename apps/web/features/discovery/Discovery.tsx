@@ -12,7 +12,14 @@ import {
   MessagesSquare,
   ChevronRight,
 } from "lucide-react";
-import { type Product, normalize, read, save, remote, money } from "@/features/catalog/model";
+import {
+  type Product,
+  normalize,
+  read,
+  save,
+  remote,
+  money,
+} from "@/features/catalog/model";
 import { publicCollections } from "./collections";
 import records from "@/features/discovery/data/storyRecords.json";
 import {
@@ -277,9 +284,24 @@ export function Entrances({ hasMadeProducts }: { hasMadeProducts: boolean }) {
     <nav className="ds-links" aria-label="Ba cách khám phá enab.">
       {(
         [
-          [Package, "Mua sản phẩm NKT sản xuất", "/products?made=1"],
-          [Users, "Câu chuyện phía sau sản phẩm", "/stories"],
-          [Store, "Mua hàng doanh nghiệp", "/business"],
+          [
+            Package,
+            "Sản phẩm hòa nhập",
+            "/products?made=1",
+            "Do người khuyết tật tham gia sản xuất",
+          ],
+          [
+            Users,
+            "Gặp gỡ người làm nghề",
+            "/stories",
+            "Đọc câu chuyện phía sau sản phẩm",
+          ],
+          [
+            Store,
+            "Mua hàng doanh nghiệp",
+            "/business",
+            "Tìm nhà cung cấp và yêu cầu báo giá",
+          ],
         ] as const
       )
         .filter(([, , url]) => {
@@ -287,10 +309,13 @@ export function Entrances({ hasMadeProducts }: { hasMadeProducts: boolean }) {
           if (url === "/stories") return hasPublishedStories;
           return true;
         })
-        .map(([Icon, name, url]) => (
+        .map(([Icon, name, url, detail]) => (
           <a href={url} key={url}>
-            <Icon />
-            <strong>{name}</strong>
+            <Icon aria-hidden="true" />
+            <span>
+              <strong>{name}</strong>
+              {detail}
+            </span>
             <ArrowRight size={18} />
           </a>
         ))}

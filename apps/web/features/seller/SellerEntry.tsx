@@ -12,6 +12,7 @@ export default function SellerEntry(props: {
   start?: string | null;
   publish: (product: Product) => Promise<void>;
   go: (path: string) => void;
+  openAccess?: () => void;
 }) {
   const [access, setAccess] = useState<ReturnType<typeof readSellerAccess>>();
   const [error, setError] = useState("");
