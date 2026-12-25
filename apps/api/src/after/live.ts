@@ -1,4 +1,5 @@
 import { Injectable, INestApplication, OnModuleDestroy } from "@nestjs/common";
+import { randomUUID } from "node:crypto";
 import { Server } from "socket.io";
 import { SessionService } from "../auth/session.service";
 import { settings } from "../config";
@@ -6,6 +7,7 @@ import { settings } from "../config";
 export class Live implements OnModuleDestroy {
   private server?: Server;
   private sessions?: SessionService;
+  private unsubscribe?: () => void;
   attach(app: INestApplication): void {
     const sessions = app.get(SessionService);
     this.sessions = sessions;
@@ -20,12 +22,19 @@ export class Live implements OnModuleDestroy {
     io.use(async (socket, next) => {
       const token: unknown = socket.handshake.auth.token;
       try {
-        if (typeof token !== "string") throw Error();
-        socket.data.actor = await sessions.authenticate("Bearer " + token);
+        socket.data.actor = await sessions.authenticateFromSource(
+          typeof token === "string" ? "Bearer " + token : undefined,
+          socket.request.socket.remoteAddress,
+          randomUUID(),
+        );
         next();
       } catch {
         next(new Error("Unauthorized"));
       }
+    });
+    this.unsubscribe = sessions.onRevocation((digest) => {
+      for (const socket of io.sockets.sockets.values())
+        if (socket.data.actor.digest === digest) socket.disconnect(true);
     });
   }
   // No client-selected rooms or private message content. REST rechecks access.
@@ -44,6 +53,7 @@ export class Live implements OnModuleDestroy {
     }
   }
   onModuleDestroy(): void {
+    this.unsubscribe?.();
     this.server?.disconnectSockets(true);
     this.server?.engine.close();
   }

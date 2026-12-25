@@ -9,9 +9,6 @@ export const filters = page
     status: z
       .enum([
         "pending",
-        "processing",
-        "shipping",
-        "failed_delivery",
         "confirmed",
         "preparing",
         "handed_over",
@@ -27,7 +24,6 @@ export const filters = page
   .refine(validRange);
 export const pack = z.strictObject({
   lineId: z.uuid(),
-  requestKey: z.uuid().optional(),
   quantity: z.int().positive(),
 });
 export const handover = z.strictObject({

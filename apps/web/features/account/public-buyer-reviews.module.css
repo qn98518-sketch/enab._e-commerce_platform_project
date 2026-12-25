@@ -1,0 +1,132 @@
+.section {
+  padding: 24px;
+}
+.section h2 {
+  margin: 0 0 20px;
+  font-size: 1.5rem;
+}
+.empty {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 24px;
+  background: #f5f8f7;
+  border-radius: 10px;
+}
+.empty > svg {
+  color: var(--muted);
+  flex: none;
+}
+.empty p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.summary {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  background: #f5f8f7;
+  border-radius: 10px;
+  padding: 24px;
+}
+.average > strong {
+  display: block;
+  font-size: 2rem;
+  color: var(--teal);
+  font-variant-numeric: tabular-nums;
+}
+.average small {
+  font-size: 1rem;
+  margin-left: 4px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.average > span,
+.stars {
+  display: flex;
+  gap: 4px;
+  color: #9a5800;
+}
+.average > span {
+  margin-top: 8px;
+}
+.average p {
+  font-size: 0.875rem;
+  color: var(--muted);
+  margin: 10px 0 0;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.filters button {
+  min-height: 48px;
+}
+.filters [aria-pressed="true"] {
+  background: var(--aqua);
+  border-color: var(--teal);
+  box-shadow: inset 0 0 0 1px var(--teal);
+}
+.note {
+  font-size: 0.875rem;
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 16px 0;
+}
+.list article {
+  border-top: 1px solid var(--line);
+  padding: 22px 0;
+}
+.list header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.list time {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.stars {
+  margin: 10px 0;
+}
+.body {
+  white-space: pre-wrap;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.reply {
+  background: #f5f8f7;
+  border-left: 3px solid var(--teal);
+  padding: 16px;
+  border-radius: 0 8px 8px 0;
+  margin-top: 16px;
+}
+.reply p {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .section {
+    padding: 16px;
+  }
+  .section h2 {
+    font-size: 1.25rem;
+  }
+  .summary {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+    gap: 20px;
+  }
+  .empty {
+    padding: 20px 16px;
+    align-items: flex-start;
+    gap: 12px;
+  }
+}

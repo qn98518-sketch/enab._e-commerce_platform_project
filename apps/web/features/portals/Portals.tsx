@@ -1,0 +1,671 @@
+"use client";
+import { ManagedHelp } from "@/features/workspace/PublicHelp";
+import WorkspacePage from "@/features/workspace/WorkspacePage";
+
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Clock3,
+  FileText,
+  Headphones,
+  Info,
+  LockKeyhole,
+  MapPin,
+  MessageCircle,
+  Package,
+  Search,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
+import type { Product } from "@/features/catalog/model";
+import "./portals.css";
+import Business from "@/features/business/Business";
+import Inbox from "./Inbox";
+import dynamic from "next/dynamic";
+const Academy = dynamic(() => import("@/features/academy/Academy"), {
+  loading: () => <p role="status">Đang mở Academy…</p>,
+});
+
+import { Heading, useLocal, type Go } from "./PortalUI";
+import {
+  type AdminDecision,
+  HelpRequests,
+  CommunityBoard,
+  CommunityResources,
+  AdminOperations,
+  AdminNavigation,
+} from "./PortalExtensions";
+
+const stories = [
+  {
+    id: "gom",
+    image: "/story2.jpg",
+    category: "Gốm thủ công",
+    title: "Một ngày ở xưởng gốm",
+    summary:
+      "Theo chân người thợ từ bàn xoay đến công đoạn hoàn thiện một chiếc cốc.",
+    body: "Người thợ bắt đầu bằng việc nhào đất và thử độ ẩm trước khi đặt lên bàn xoay. Mỗi dáng cốc cần một lực tay khác nhau, nhất là khi vuốt thành và tạo miệng. Sau khi phơi, người thợ kiểm tra bề mặt, chỉnh dáng và phủ men theo từng mẻ.",
+  },
+  {
+    id: "may",
+    image: "/story1.jpg",
+    category: "Mây tre đan",
+    title: "Từ sợi mây đến chiếc giỏ",
+    summary:
+      "Sự tỉ mỉ trong từng đường đan và cách chọn sợi cho một vật dụng hằng ngày.",
+    body: "Sợi mây được lựa theo độ dẻo và kích thước. Người thợ tạo đáy trước, dựng thành theo khuôn và cố định phần miệng giỏ bằng một hàng đan chắc tay. Mỗi kích thước giỏ đòi hỏi cách sắp xếp nan khác nhau để giữ dáng khi sử dụng.",
+  },
+  {
+    id: "vai",
+    image: "/story3.jpg",
+    category: "May & thêu",
+    title: "Giữ nét riêng trong từng mũi chỉ",
+    summary:
+      "Những quyết định nhỏ về đường may, chất vải và cách hoàn thiện một chiếc túi.",
+    body: "Trước khi may, người thợ thử phối màu chỉ trên một mảnh vải nhỏ. Đường may ở tay cầm được gia cố thêm, sau đó các mép vải được xử lý để túi giữ dáng và dùng được thường xuyên. Mẫu hoàn thiện được kiểm tra bằng cách mở, gấp và thử đựng đồ.",
+  },
+];
+
+function Community({
+  go,
+  storyId,
+  params,
+}: {
+  go: Go;
+  storyId: string | null;
+  params: URLSearchParams;
+}) {
+  const [saved, setSaved] = useLocal<string[]>("enab-stories-v1", []);
+  const [filter, setFilter] = useState<"all" | "saved">("all");
+  const story = stories.find((item) => item.id === storyId);
+  const view = params.get("view");
+  if (view === "board")
+    return (
+      <CommunityBoard
+        key={params.get("post") || "feed"}
+        go={go}
+        postId={params.get("post")}
+      />
+    );
+  if (view === "resources") return <CommunityResources go={go} />;
+  if (story)
+    return (
+      <>
+        <Heading
+          title={story.title}
+          description={story.summary}
+          go={go}
+          action={
+            <button
+              className="pt-button pt-outline"
+              onClick={() => go("/community")}
+            >
+              <ArrowLeft size={18} /> Tất cả câu chuyện
+            </button>
+          }
+        />
+        <article className="pt-card pt-story">
+          <img src={story.image} alt={story.category} />
+          <div className="pt-panel pt-read">
+            <span className="pt-tag">{story.category}</span>
+            <p>{story.body}</p>
+            <button
+              className="pt-button pt-outline"
+              aria-pressed={saved.includes(story.id)}
+              onClick={() =>
+                setSaved((previous) =>
+                  previous.includes(story.id)
+                    ? previous.filter((id) => id !== story.id)
+                    : [...previous, story.id],
+                )
+              }
+            >
+              {saved.includes(story.id) ? (
+                <>
+                  <Check size={18} /> Đã lưu câu chuyện
+                </>
+              ) : (
+                "Lưu câu chuyện"
+              )}
+            </button>
+          </div>
+        </article>
+      </>
+    );
+  const visible =
+    filter === "saved"
+      ? stories.filter((item) => saved.includes(item.id))
+      : stories;
+  return (
+    <>
+      <Heading
+        title="Community"
+        description="Khám phá câu chuyện của những người làm nghề và chia sẻ kinh nghiệm cùng cộng đồng."
+        go={go}
+      />
+      <nav className="pt-route-links" aria-label="Điều hướng Community">
+        <a href="/community" aria-current="page">
+          Câu chuyện
+        </a>
+        <a href="/community?view=board">Bảng tin & hỏi đáp</a>
+        <a href="/community?view=resources">Mentor & nguồn lực</a>
+      </nav>
+      <div className="pt-editorial-hero pt-community-hero">
+        <div>
+          <span className="pt-tag">
+            <Users size={16} /> enab. Community
+          </span>
+          <h2>Câu chuyện từ bàn làm việc</h2>
+          <p>
+            Ghép từng mảnh vải, nắn từng khối đất, chọn từng sợi mây. Làm quen
+            với công việc đằng sau mỗi sản phẩm.
+          </p>
+          <button
+            className="pt-button pt-primary"
+            onClick={() => go("/community?story=gom")}
+          >
+            Đọc câu chuyện <ArrowRight size={18} />
+          </button>
+        </div>
+        <img src="/story2.jpg" alt="Người thợ làm gốm tại xưởng" />
+      </div>
+      <div className="pt-section-top pt-list-heading">
+        <h2>Câu chuyện người làm</h2>
+        <div className="pt-segments" aria-label="Lọc câu chuyện">
+          <button
+            onClick={() => setFilter("all")}
+            aria-pressed={filter === "all"}
+          >
+            Tất cả
+          </button>
+          <button
+            onClick={() => setFilter("saved")}
+            aria-pressed={filter === "saved"}
+          >
+            Đã lưu ({saved.length})
+          </button>
+        </div>
+      </div>
+      {visible.length === 0 && (
+        <p className="pt-card pt-panel pt-muted">
+          Bạn chưa lưu câu chuyện nào.
+        </p>
+      )}
+      <div className="pt-tiles">
+        {visible.map((item) => (
+          <article className="pt-card pt-tile" key={item.id}>
+            <img src={item.image} alt="" />
+            <div>
+              <span className="pt-tile-meta">{item.category}</span>
+              <h3>{item.title}</h3>
+              <p>{item.summary}</p>
+              <button
+                className="pt-button pt-outline"
+                onClick={() => go(`/community?story=${item.id}`)}
+              >
+                Đọc câu chuyện <ArrowRight size={16} />
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+    </>
+  );
+}
+
+type ReviewStatus = "Chờ duyệt" | "Cần bổ sung" | "Đã duyệt";
+const reviewRecords: {
+  id: string;
+  name: string;
+  scope: string;
+  date: string;
+  status: ReviewStatus;
+}[] = [
+  {
+    id: "SEL-001",
+    name: "Gốm Nhà Mình",
+    scope: "Xác minh người bán",
+    date: "12/12/2026",
+    status: "Chờ duyệt",
+  },
+  {
+    id: "SKU-002",
+    name: "Giỏ mây đan",
+    scope: "Xác minh sản phẩm",
+    date: "11/12/2026",
+    status: "Cần bổ sung",
+  },
+  {
+    id: "SEL-003",
+    name: "Vải Và Chỉ",
+    scope: "Xác minh người bán",
+    date: "09/12/2026",
+    status: "Đã duyệt",
+  },
+];
+
+function Admin({ go }: { go: Go }) {
+  const [decisions, setDecisions] = useLocal<
+    Record<string, { status: ReviewStatus; reason: string; date: string }>
+  >("enab-review-v1", {});
+  const [role] = useLocal("enab-admin-preview-role-v1", "");
+  const [, setLog] = useLocal<AdminDecision[]>("enab-admin-log-v1", []);
+  const canEdit = role !== "Chỉ xem";
+  const [filter, setFilter] = useState("all");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [decision, setDecision] = useState<ReviewStatus>("Đã duyệt");
+  const [reason, setReason] = useState("");
+  const detailHeading = useRef<HTMLHeadingElement>(null);
+  const openButton = useRef<HTMLButtonElement>(null);
+  const records = reviewRecords.map((item) => ({
+    ...item,
+    status: decisions[item.id]?.status ?? item.status,
+  }));
+  const active = records.find((item) => item.id === selected);
+  const visible = records.filter(
+    (item) => filter === "all" || item.status === filter,
+  );
+  useEffect(() => {
+    if (selected) detailHeading.current?.focus();
+  }, [selected]);
+
+  function save(event: FormEvent) {
+    event.preventDefault();
+    if (!selected || !reason.trim() || !canEdit) return;
+    const date = new Intl.DateTimeFormat("vi-VN", {
+      dateStyle: "short",
+      timeStyle: "short",
+      timeZone: "Asia/Bangkok",
+    }).format(new Date());
+    setDecisions((previous) => ({
+      ...previous,
+      [selected]: {
+        status: decision,
+        reason: reason.trim(),
+        date,
+      },
+    }));
+    setLog((previous) => [
+      { id: selected, state: decision, note: reason.trim(), date },
+      ...previous,
+    ]);
+    setReason("");
+  }
+
+  return (
+    <>
+      <Heading
+        title="Vận hành & xác minh"
+        description="Xem và xử lý hồ sơ xác minh trong môi trường mẫu."
+        go={go}
+      />
+      <AdminNavigation active="verify" />
+      <div className="pt-stats">
+        {(["Chờ duyệt", "Cần bổ sung", "Đã duyệt"] as const).map((status) => (
+          <button
+            className="pt-card pt-stat"
+            key={status}
+            onClick={() => setFilter(filter === status ? "all" : status)}
+            aria-pressed={filter === status}
+          >
+            <strong>
+              {records.filter((item) => item.status === status).length}
+            </strong>
+            <span>{status}</span>
+          </button>
+        ))}
+      </div>
+      <section className="pt-card pt-panel" aria-labelledby="pt-review">
+        <div className="pt-section-top">
+          <h2 id="pt-review">Hồ sơ xác minh</h2>
+          <label className="pt-filter">
+            Trạng thái
+            <select
+              value={filter}
+              onChange={(event) => setFilter(event.target.value)}
+            >
+              <option value="all">Tất cả</option>
+              {["Chờ duyệt", "Cần bổ sung", "Đã duyệt"].map((status) => (
+                <option key={status}>{status}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="pt-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Hồ sơ</th>
+                <th scope="col">Phạm vi</th>
+                <th scope="col">Ngày tiếp nhận</th>
+                <th scope="col">Trạng thái</th>
+                <th scope="col">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((item) => (
+                <tr key={item.id}>
+                  <th scope="row">
+                    <strong>{item.name}</strong>
+                    <small>{item.id}</small>
+                  </th>
+                  <td>{item.scope}</td>
+                  <td>{item.date}</td>
+                  <td>
+                    <span
+                      className={`pt-status ${item.status === "Đã duyệt" ? "pt-success" : item.status === "Cần bổ sung" ? "pt-warning" : "pt-info"}`}
+                    >
+                      {item.status === "Đã duyệt" ? (
+                        <CheckCircle2 size={15} />
+                      ) : (
+                        <Info size={15} />
+                      )}
+                      {item.status}
+                    </span>
+                  </td>
+                  <td>
+                    <button
+                      className="pt-button pt-outline"
+                      onClick={(event) => {
+                        openButton.current = event.currentTarget;
+                        setSelected(item.id);
+                        setReason("");
+                        setDecision("Đã duyệt");
+                      }}
+                    >
+                      Xem hồ sơ
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {!visible.length && (
+          <p className="pt-muted">Không có hồ sơ ở trạng thái này.</p>
+        )}
+      </section>
+      {active && (
+        <section
+          className="pt-card pt-panel pt-review-detail"
+          aria-labelledby="pt-review-detail"
+        >
+          <div className="pt-section-top">
+            <h2 ref={detailHeading} tabIndex={-1} id="pt-review-detail">
+              {active.name} · {active.id}
+            </h2>
+            <button
+              className="pt-button pt-outline"
+              onClick={() => {
+                setSelected(null);
+                openButton.current?.focus();
+              }}
+            >
+              Đóng hồ sơ
+            </button>
+          </div>
+          <p className="pt-muted">
+            <LockKeyhole size={16} /> {active.scope} · Thông tin nội bộ
+          </p>
+          {canEdit ? (
+            <form className="pt-form" onSubmit={save}>
+              <label>
+                Quyết định
+                <select
+                  value={decision}
+                  onChange={(event) =>
+                    setDecision(event.target.value as ReviewStatus)
+                  }
+                >
+                  <option>Đã duyệt</option>
+                  <option>Cần bổ sung</option>
+                </select>
+              </label>
+              <label>
+                Lý do xử lý
+                <textarea
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  rows={3}
+                  required
+                  maxLength={550}
+                />
+              </label>
+              <button
+                className="pt-button pt-primary"
+                type="submit"
+                disabled={!reason.trim()}
+              >
+                <ShieldCheck size={18} /> Lưu quyết định
+              </button>
+            </form>
+          ) : (
+            <p>Vai trò chỉ xem.</p>
+          )}
+          {decisions[active.id] && (
+            <div className="pt-feedback pt-info" role="status">
+              <FileText size={18} />
+              <div>
+                <strong>Nhật ký xử lý gần nhất</strong>
+                <p>
+                  {decisions[active.id].date} · {decisions[active.id].status} ·{" "}
+                  {decisions[active.id].reason}
+                </p>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+    </>
+  );
+}
+
+const questions = [
+  {
+    id: "orders",
+    category: "Đơn hàng",
+    title: "Tôi theo dõi đơn hàng ở đâu?",
+    answer:
+      "Vào Tài khoản và chọn Đơn hàng. Mở đơn hàng cần xem để kiểm tra trạng thái, sản phẩm đã đặt và địa chỉ nhận.",
+  },
+  {
+    id: "shops",
+    category: "Gian hàng",
+    title: "Tôi liên hệ gian hàng như thế nào?",
+    answer:
+      "Mở Tin nhắn để tiếp tục cuộc trò chuyện. Bạn có thể hỏi về tình trạng hàng, thông số, tùy chỉnh hoặc ngày giao dự kiến.",
+  },
+  {
+    id: "shipping",
+    category: "Giao hàng",
+    title: "Phí giao hàng được tính thế nào?",
+    answer:
+      "Kiểm tra phí giao hàng trong bước thanh toán sau khi chọn địa chỉ nhận. Mức phí có thể thay đổi theo địa chỉ, trọng lượng và phương thức giao.",
+  },
+  {
+    id: "quotes",
+    category: "Business",
+    title: "Làm sao để yêu cầu báo giá số lượng lớn?",
+    answer:
+      "Vào Business, chọn sản phẩm và nhập số lượng, tỉnh/thành và ngày giao mong muốn. Gian hàng sẽ cần xác nhận chi tiết trước khi đặt hàng.",
+  },
+  {
+    id: "verification",
+    category: "Xác minh",
+    title: "Nhãn xác minh người bán có ý nghĩa gì?",
+    answer:
+      "Nhãn xác minh người bán cho biết danh tính và quyền bán của gian hàng đã được xem xét. Xem thông tin sản phẩm và đánh giá đơn hàng để cân nhắc chất lượng.",
+  },
+];
+
+function Help({ go, params }: { go: Go; params: URLSearchParams }) {
+  const [query, setQuery] = useState("");
+  const normalized = query.trim().toLocaleLowerCase("vi");
+  const visible = questions.filter((item) =>
+    `${item.title} ${item.category} ${item.answer}`
+      .toLocaleLowerCase("vi")
+      .includes(normalized),
+  );
+  const view = params.get("view");
+  const article = questions.find((item) => item.id === params.get("id"));
+  if (view === "tickets" || view === "new")
+    return <WorkspacePage mode="support" params={params} />;
+  if (view === "article")
+    return (
+      <>
+        <Heading
+          title={article?.title ?? "Không tìm thấy bài hướng dẫn"}
+          description={
+            article?.category ?? "Chọn một bài khác trong Trung tâm trợ giúp."
+          }
+          go={go}
+          action={
+            <a className="pt-button pt-outline" href="/help">
+              Trung tâm trợ giúp
+            </a>
+          }
+        />
+        {article && (
+          <article className="pt-card pt-panel">
+            <p>{article.answer}</p>
+            <a
+              className="pt-button pt-primary"
+              href={article.id === "verification" ? "/trust" : "/help?view=new"}
+            >
+              {article.id === "verification"
+                ? "Xem Trung tâm xác minh"
+                : "Gửi yêu cầu hỗ trợ"}
+            </a>
+          </article>
+        )}
+      </>
+    );
+  return (
+    <>
+      <ManagedHelp />
+      <Heading
+        title="Trợ giúp"
+        description="Tìm câu trả lời về đơn hàng, gian hàng và các dịch vụ trên enab."
+        go={go}
+      />
+      <nav className="pt-route-links" aria-label="Điều hướng trợ giúp">
+        <a href="/help?view=new">Gửi yêu cầu hỗ trợ</a>
+        <a href="/help?view=tickets">Yêu cầu của tôi</a>
+        <a href="/policy">Chính sách</a>
+        <a href="/trust">Trung tâm xác minh</a>
+      </nav>
+      <div className="pt-help-hero">
+        <span className="pt-tag">
+          <Headphones size={16} /> Trung tâm trợ giúp
+        </span>
+        <h2>Bạn cần trợ giúp về điều gì?</h2>
+        <label htmlFor="pt-help-query" className="pt-sr-only">
+          Tìm câu hỏi
+        </label>
+        <div className="pt-search">
+          <Search size={20} />
+          <input
+            id="pt-help-query"
+            type="search"
+            placeholder="Tìm theo chủ đề hoặc câu hỏi"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
+      </div>
+      <div className="pt-split">
+        <section className="pt-card pt-panel">
+          <h2>{normalized ? "Kết quả tìm kiếm" : "Câu hỏi thường gặp"}</h2>
+          {visible.map((item) => (
+            <details className="pt-question" key={item.title}>
+              <summary>
+                {item.title}
+                <ChevronDown size={18} />
+              </summary>
+              <p>{item.answer}</p>
+              <a
+                className="pt-button pt-outline"
+                href={`/help?view=article&id=${item.id}`}
+              >
+                Đọc bài hướng dẫn
+              </a>
+            </details>
+          ))}
+          {visible.length === 0 && (
+            <p className="pt-muted" role="status">
+              Không tìm thấy câu hỏi phù hợp.
+            </p>
+          )}
+        </section>
+        <aside className="pt-card pt-panel">
+          <span className="pt-icon-tile">
+            <MessageCircle size={21} />
+          </span>
+          <h2>Trao đổi với gian hàng</h2>
+          <p className="pt-muted">
+            Hỏi trực tiếp về sản phẩm, đơn hàng hoặc yêu cầu tùy chỉnh.
+          </p>
+          <button
+            className="pt-button pt-outline"
+            onClick={() => go("/messages")}
+          >
+            Mở tin nhắn <ArrowRight size={17} />
+          </button>
+        </aside>
+      </div>
+    </>
+  );
+}
+
+export default function Portals({
+  path,
+  go,
+  products,
+}: {
+  path: string;
+  go: Go;
+  products: Product[];
+}) {
+  const [route, query] = path.split("?");
+  const params = new URLSearchParams(query);
+  let content: ReactNode;
+  switch (route) {
+    case "/messages":
+      content = <Inbox go={go} products={products} params={params} />;
+      break;
+    case "/business":
+      content = <Business go={go} products={products} params={params} />;
+      break;
+    case "/academy":
+      content = <Academy go={go} params={params} />;
+      break;
+    case "/community":
+      content = (
+        <Community go={go} storyId={params.get("story")} params={params} />
+      );
+      break;
+    case "/admin":
+      content = (
+        <section className="pt-card">
+          <h1>Quản trị</h1>
+          <p>Khu vực này cần quyền quản trị được cấp bởi hệ thống.</p>
+          <a href="/account?view=signin">Đăng nhập</a>
+        </section>
+      );
+      break;
+    default:
+      content = <Help go={go} params={params} />;
+  }
+  return (
+    <div className="portals">
+      <div className="pt-shell">{content}</div>
+    </div>
+  );
+}

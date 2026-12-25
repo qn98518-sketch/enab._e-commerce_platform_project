@@ -1,1 +1,14 @@
-{"extends":"./tsconfig.json","compilerOptions":{"rootDir":"src"},"include":["src"]}
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@enab/shared": [
+        "../../packages/shared/dist/index.d.ts"
+      ],
+      "@enab/shared/*": [
+        "../../packages/shared/dist/*-contracts.d.ts"
+      ]
+    }
+  }
+}

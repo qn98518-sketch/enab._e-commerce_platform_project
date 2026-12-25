@@ -1,7 +1,59 @@
 {
   "name": "@enab/shared",
   "private": true,
-  "exports": "./index.ts",
+  "exports": {
+    "./checkout": {
+      "types": "./dist/checkout-contracts.d.ts",
+      "default": "./dist/checkout-contracts.js"
+    },
+    ".": "./index.ts",
+    "./account": {
+      "types": "./dist/account-contracts.d.ts",
+      "default": "./dist/account-contracts.js"
+    },
+    "./inbox": {
+      "types": "./dist/inbox-contracts.d.ts",
+      "default": "./dist/inbox-contracts.js"
+    },
+    "./verification": {
+      "types": "./dist/verification-contracts.d.ts",
+      "default": "./dist/verification-contracts.js"
+    },
+    "./fulfilment": {
+      "types": "./dist/fulfilment-contracts.d.ts",
+      "default": "./dist/fulfilment-contracts.js"
+    },
+    "./shared-cart": {
+      "types": "./dist/shared-cart-contracts.d.ts",
+      "default": "./dist/shared-cart-contracts.js"
+    },
+    "./offers": {
+      "types": "./dist/offers-contracts.d.ts",
+      "default": "./dist/offers-contracts.js"
+    },
+    "./buyer": {
+      "types": "./dist/buyer-contracts.d.ts",
+      "default": "./dist/buyer-contracts.js"
+    },
+    "./workspace": {
+      "types": "./dist/workspace-contracts.d.ts",
+      "default": "./dist/workspace-contracts.js"
+    },
+    "./seller-tools": {
+      "types": "./dist/seller-tools-contracts.d.ts",
+      "default": "./dist/seller-tools-contracts.js"
+    },
+    "./academy": {
+      "types": "./dist/academy-contracts.d.ts",
+      "default": "./dist/academy-contracts.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0"
+  },
   "dependencies": {
     "zod": "^4.1.0"
   }

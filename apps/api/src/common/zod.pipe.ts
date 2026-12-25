@@ -5,7 +5,10 @@ export class ZodPipe<T> implements PipeTransform<unknown, T> {
   transform(value: unknown): T {
     const parsed = this.schema.safeParse(value);
     if (!parsed.success) {
-      const { fieldErrors, formErrors } = z.flattenError(parsed.error);
+      const { fieldErrors, formErrors } = z.flattenError(
+        parsed.error,
+        () => "Invalid value.",
+      );
       throw new BadRequestException({
         fields: {
           ...fieldErrors,

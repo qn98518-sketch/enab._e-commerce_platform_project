@@ -1,0 +1,61 @@
+{
+  "verifiedAt": "2026-12-25T15:08:26.4568751Z",
+  "deployment": {
+    "id": "dpl_CUh3bsN1bn2tDX44yDWnZyeaUmtr",
+    "url": "enab-e-commerce-platform-hixmdwqwf-hms-343f.vercel.app",
+    "projectId": "prj_5UysmXkFi1yioW0sOfxGTyTPS7Io",
+    "readyState": "READY",
+    "target": "production",
+    "createdAt": 1798210979305,
+    "meta": {
+      "githubCommitSha": "96f493e24f5279619e1cc3a8309c0f31f969b2e3",
+      "githubCommitRef": "codex/test-merge-minh-quan"
+    },
+    "gitSource": null,
+    "alias": [
+      "enab-e-commerce-platform.vercel.app",
+      "enab-e-commerce-platform-hms-343f.vercel.app"
+    ]
+  },
+  "previousDeployment": "dpl_FKLQTVNXxeN4uh5WpyaJBJe1rWEp",
+  "releaseTests": {
+    "academy": 16,
+    "buildTasks": 3,
+    "regression": 61
+  },
+  "http": {
+    "passed": true,
+    "at": "2026-12-25T15:04:36.413Z",
+    "scope": "Vercel Production BFF with hosted Supabase; no real browser JWT, no UAT writes saved",
+    "published": true,
+    "checks": [
+      "Real HTTP catalog returns only public DTO without media, quiz keys or internal identities",
+      "Invalid paging/identifier rejected and unknown course returns404; search yields true empty state",
+      "Public workshop endpoint does not disclose join URLs",
+      "Private learner/Admin reads and writes reject missing or malformed authentication before execution",
+      "Two real published courses expose37 pending-transcript lessons and4 chapters, correct institution/notice, no media leak to unregistered visitor"
+    ],
+    "catalogMs": 1506,
+    "outlines": [
+      {
+        "title": "Khóa học cơ bản",
+        "lessons": 24,
+        "ms": 322
+      },
+      {
+        "title": "Khóa học nâng cao",
+        "lessons": 13,
+        "ms": 338
+      }
+    ]
+  },
+  "browser": {
+    "limits": "Drive playback position unavailable to enab. Captions and transcripts pending.",
+    "course": "c9f78e49-e364-4e81-9610-b6f49738df4d",
+    "enrollment": "Joined once through course detail. One basic course card in My courses.",
+    "playback": "CB B1 - 1 embedded Drive video entered playing state. Duration 2:45. Other videos were not played in this UAT.",
+    "scope": "Chrome, production, signed-in enab test account, basic course",
+    "reloaded": "1/24 (4%) persisted after reload, first lesson marked complete, note intact. Resume opens CB B1 - 2.",
+    "changes": "One enrollment, one private UAT note and first lesson completion retained on test account."
+  }
+}

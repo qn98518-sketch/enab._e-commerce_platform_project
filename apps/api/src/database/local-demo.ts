@@ -1,3 +1,4 @@
+import { saveCredentials } from "../security/local-credentials";
 import { localPool } from "./database";
 import { scenario, seed } from "./demo";
 async function run(): Promise<void> {
@@ -5,7 +6,7 @@ async function run(): Promise<void> {
   try {
     const fixture = scenario();
     await seed(pool, fixture);
-    console.log(JSON.stringify(fixture, null, 2));
+    saveCredentials(fixture);
   } finally {
     await pool.end();
   }

@@ -1,0 +1,80 @@
+.quick .account-menu-avatar,
+.bottomnav .account-menu-avatar {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+img.account-menu-avatar {
+  border: 1px solid #d3e3e0;
+}
+.buyer-avatar-editor {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  padding-block: 8px 20px;
+  border-bottom: 1px solid var(--ck-line);
+}
+.buyer-avatar-preview {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #e3f3f1;
+  color: var(--ck-teal);
+}
+.account-profile-avatar {
+  display: block;
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+svg.account-profile-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 0;
+}
+.buyer-avatar-controls {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 9px;
+}
+.buyer-avatar-controls h3,
+.buyer-avatar-controls p {
+  margin: 0;
+}
+.buyer-avatar-controls h3 {
+  font-size: 1rem;
+}
+.buyer-avatar-controls p {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.buyer-avatar-privacy,
+.buyer-avatar-filename {
+  color: var(--ck-muted, #536e69);
+  overflow-wrap: anywhere;
+}
+.buyer-avatar-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.buyer-avatar-controls .buyer-avatar-notice:empty {
+  display: none;
+}
+@media (max-width: 480px) {
+  .buyer-avatar-editor {
+    flex-direction: column;
+    gap: 14px;
+  }
+  .buyer-avatar-actions .ck-button {
+    min-height: 44px;
+  }
+}

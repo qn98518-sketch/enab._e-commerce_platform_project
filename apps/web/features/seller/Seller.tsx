@@ -1,0 +1,1138 @@
+"use client";
+
+import {
+  ArrowDownToLine,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  BadgeCheck,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  CircleHelp,
+  ClipboardList,
+  Clock3,
+  FileText,
+  Handshake,
+  ImagePlus,
+  LayoutDashboard,
+  LockKeyhole,
+  Mail,
+  MessageCircle,
+  Package,
+  Plus,
+  ShieldCheck,
+  ShoppingBag,
+  Store,
+  UserPlus,
+  Users,
+  X,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
+import type { Product } from "@/features/catalog/model";
+import { initial, remote } from "@/features/catalog/model";
+
+import "./seller.css";
+import SellerBusiness from "@/features/workspace/SellerBusiness";
+import SellerDelegations from "@/features/workspace/SellerDelegations";
+import WorkspacePage from "@/features/workspace/WorkspacePage";
+import SellerCases from "@/features/account/SellerCases";
+import { SellerOrders } from "@/features/fulfilment/Fulfilment";
+import SellerWorkspace, {
+  sellerWorkspaces,
+  SellerHelpRequest,
+  type SellerWorkspaceId,
+} from "./SellerWorkspace";
+
+type Section =
+  "overview" | "products" | "orders" | "helper" | SellerWorkspaceId;
+type Draft = {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  image: string;
+  alt: string;
+  price: string;
+  stock: string;
+  step: number;
+  updated: number;
+  sku?: string;
+  capacity?: string;
+  origin?: string;
+};
+type Grant = {
+  email: string;
+  status: "pending" | "active" | "revoked" | "expired" | "completed";
+  canEdit: boolean;
+  draftId: string;
+  expires: number;
+  inviteExpires: number;
+  events: { message: string; time: number }[];
+};
+type Status = "Chờ xác nhận" | "Đang chuẩn bị" | "Hoàn tất";
+type Order = {
+  id: string;
+  customer: string;
+  product: string;
+  price: number;
+  date: string;
+  status: Status;
+};
+type CheckoutOrder = {
+  id: string;
+  createdAt: string;
+  items: {
+    shop: string;
+    shopId?: string;
+    name: string;
+    quantity: number;
+    price: number;
+  }[];
+};
+
+const DRAFT_KEY = "enab:seller:draft";
+const GRANT_KEY = "enab:seller:grant";
+const PRODUCTS_KEY = "enab:seller:products";
+const DETAILS_KEY = "enab:seller:product-details";
+type ProductDetails = Record<
+  string,
+  Pick<Draft, "sku" | "capacity" | "origin">
+>;
+const DAY = 24 * 60 * 60 * 1000;
+const categories = [
+  "Công nghệ",
+  "Thời trang",
+  "Gia dụng",
+  "Làm đẹp",
+  "Thực phẩm",
+  "Văn phòng phẩm",
+  "Quà tặng",
+  "Thủ công",
+];
+const steps = ["Thông tin cơ bản", "Hình ảnh", "Giá & tồn kho", "Xem trước"];
+const orderStatuses: Status[] = ["Chờ xác nhận", "Đang chuẩn bị", "Hoàn tất"];
+
+const nav = [
+  { id: "overview", label: "Tổng quan", icon: LayoutDashboard },
+  { id: "products", label: "Sản phẩm", icon: Package },
+  { id: "orders", label: "Đơn hàng", icon: ClipboardList },
+  ...sellerWorkspaces,
+  { id: "helper", label: "Trợ năng & hỗ trợ", icon: Handshake },
+] as const;
+
+const money = new Intl.NumberFormat("vi-VN", {
+  style: "currency",
+  currency: "VND",
+});
+const dateTime = new Intl.DateTimeFormat("vi-VN", {
+  dateStyle: "short",
+  timeStyle: "short",
+  timeZone: "Asia/Ho_Chi_Minh",
+});
+const dateOnly = new Intl.DateTimeFormat("vi-VN", {
+  dateStyle: "short",
+  timeZone: "Asia/Ho_Chi_Minh",
+});
+
+import { readLocal as read, tryWrite as save } from "@/lib/storage/demoStore";
+function belongsToShop(
+  item: { shopId?: string; shop: string },
+  shopId: string,
+) {
+  return item.shopId ? item.shopId === shopId : false;
+}
+
+function newDraft(): Draft {
+  return {
+    id: crypto.randomUUID(),
+    name: "",
+    category: "",
+    description: "",
+    image: "",
+    alt: "",
+    price: "",
+    stock: "",
+    step: 0,
+    updated: Date.now(),
+  };
+}
+
+function liveGrant(grant: Grant | null): Grant | null {
+  if (!grant) return null;
+  if (
+    (grant.status === "pending" && grant.inviteExpires <= Date.now()) ||
+    ((grant.status === "pending" || grant.status === "active") &&
+      grant.expires <= Date.now())
+  ) {
+    return { ...grant, status: "expired" };
+  }
+  return grant;
+}
+
+function statusIcon(status: Status) {
+  return status === "Hoàn tất" ? (
+    <CheckCircle2 size={14} />
+  ) : (
+    <Clock3 size={14} />
+  );
+}
+
+function OrderTable({
+  orders,
+  onOrder,
+}: {
+  orders: Order[];
+  onOrder: (order: Order) => void;
+}) {
+  return (
+    <div
+      className="seller-table-wrap"
+      role="region"
+      aria-label="Bảng đơn hàng"
+      tabIndex={0}
+    >
+      <table className="seller-table">
+        <thead>
+          <tr>
+            <th scope="col">Mã đơn hàng</th>
+            <th scope="col">Khách hàng</th>
+            <th scope="col">Ngày đặt</th>
+            <th scope="col">Tổng tiền</th>
+            <th scope="col">Trạng thái</th>
+            <th scope="col">
+              <span className="seller-sr">Chi tiết</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {orders.map((order) => (
+            <tr key={order.id}>
+              <th scope="row">
+                <button
+                  type="button"
+                  className="seller-text-button"
+                  onClick={() => onOrder(order)}
+                >
+                  #{order.id}
+                </button>
+              </th>
+              <td>{order.customer}</td>
+              <td>{order.date}</td>
+              <td className="seller-numeric">{money.format(order.price)}</td>
+              <td>
+                <span className="seller-status" data-status={order.status}>
+                  {statusIcon(order.status)}
+                  {order.status}
+                </span>
+              </td>
+              <td>
+                <button
+                  type="button"
+                  className="seller-icon-button"
+                  aria-label={`Xem đơn ${order.id}`}
+                  onClick={() => onOrder(order)}
+                >
+                  <ChevronRight size={18} />
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!orders.length && (
+        <p className="seller-empty">Chưa có đơn hàng ở trạng thái này.</p>
+      )}
+    </div>
+  );
+}
+
+export default function Seller({
+  start,
+  publish,
+  go,
+  shopId,
+  shopName,
+  focusOnMount,
+}: {
+  start?: string | null;
+  publish: (product: Product) => Promise<void>;
+  go: (path: string) => void;
+  shopId: string;
+  shopName: string;
+  focusOnMount?: boolean;
+}) {
+  const [section, setSection] = useState<Section>(
+    nav.find((item) => item.id === start)?.id || "overview",
+  );
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [editing, setEditing] = useState(false);
+  const orders: Order[] = []; // Legacy non-order workspaces receive no fabricated order data.
+  const [products, setProducts] = useState<Product[]>(() =>
+    initial.filter((product) => belongsToShop(product, shopId)),
+  );
+  const [productDetails, setProductDetails] = useState<ProductDetails>({});
+  const [selectedOrder, setSelectedOrder] = useState("");
+  const [grant, setGrant] = useState<Grant | null>(null);
+  const [helperMode, setHelperMode] = useState(false);
+  const [helperStep, setHelperStep] = useState(0);
+  const [notice, setNotice] = useState("");
+  const [draftStatus, setDraftStatus] = useState("");
+  const [error, setError] = useState("");
+  const [invalid, setInvalid] = useState("");
+  const [reading, setReading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const listingHeading = useRef<HTMLHeadingElement>(null);
+  const moveFocus = useRef(Boolean(focusOnMount));
+  const publishing = useRef(false);
+
+  useEffect(() => {
+    const load = () => {
+      setDraft(read<Draft | null>(DRAFT_KEY, null));
+      setGrant(liveGrant(read<Grant | null>(GRANT_KEY, null)));
+      // Orders are fetched from Supabase by SellerOrders; never import local demo orders.
+      setProducts(
+        read(PRODUCTS_KEY, initial).filter((product) =>
+          belongsToShop(product, shopId),
+        ),
+      );
+      setProductDetails(read(DETAILS_KEY, {}));
+    };
+    load();
+    window.addEventListener("storage", load);
+    return () => window.removeEventListener("storage", load);
+  }, [shopId]);
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    (editing ? listingHeading : heading).current?.focus();
+  }, [section, editing, selectedOrder, draft?.step, helperStep]);
+  useEffect(() => {
+    if (!grant || !["pending", "active"].includes(grant.status)) return;
+    const expiration =
+      grant.status === "pending"
+        ? Math.min(grant.inviteExpires, grant.expires)
+        : grant.expires;
+    const timer = window.setTimeout(
+      () => setGrant(liveGrant(read<Grant | null>(GRANT_KEY, null))),
+      Math.min(expiration - Date.now(), 2147483647),
+    );
+    return () => window.clearTimeout(timer);
+  }, [grant]);
+
+  const helperAccess =
+    grant?.status === "active" && grant.draftId === draft?.id;
+  const readonly = helperMode && (!helperAccess || !grant?.canEdit);
+  const currentStep = helperMode ? helperStep : (draft?.step ?? 0);
+  const sectionName = nav.find((item) => item.id === section)?.label;
+
+  function open(next: Section, order = "") {
+    moveFocus.current = next !== section || editing || order !== selectedOrder;
+    setError("");
+    setInvalid("");
+    setNotice("");
+    setEditing(false);
+    setSelectedOrder(order);
+    setSection(next);
+  }
+
+  function openDraft() {
+    moveFocus.current = true;
+    setError("");
+    setInvalid("");
+    setNotice("");
+    setDraftStatus("");
+    if (!draft) {
+      const first = newDraft();
+      if (!save(DRAFT_KEY, first))
+        setDraftStatus("Không thể lưu bản nháp trên thiết bị này.");
+      setDraft(first);
+    }
+    setSection("products");
+    setEditing(true);
+  }
+
+  function updateDraft(patch: Partial<Draft>, announce = true) {
+    if (!draft) return false;
+    if (helperMode) {
+      const current = liveGrant(read<Grant | null>(GRANT_KEY, null));
+      if (
+        current?.status !== "active" ||
+        !current.canEdit ||
+        current.draftId !== draft.id
+      ) {
+        setGrant(current);
+        setError("Quyền chỉnh sửa bản nháp không còn hiệu lực.");
+        return false;
+      }
+    }
+    const latest = read<Draft | null>(DRAFT_KEY, null);
+    const next = {
+      ...(latest?.id === draft.id ? latest : draft),
+      ...patch,
+      updated: Date.now(),
+    };
+    setDraft(next);
+    const saved = save(DRAFT_KEY, next);
+    if (announce || !saved)
+      setDraftStatus(
+        saved
+          ? "Đã lưu bản nháp trên thiết bị này"
+          : "Không thể lưu bản nháp. Hãy thử lại.",
+      );
+    if (
+      saved &&
+      helperMode &&
+      !grant?.events.some(
+        (event) => event.message === "Người hỗ trợ đã chỉnh sửa bản nháp.",
+      )
+    ) {
+      grantEvent("Người hỗ trợ đã chỉnh sửa bản nháp.");
+    }
+    return true;
+  }
+
+  function setStep(step: number) {
+    moveFocus.current = true;
+    if (helperMode) setHelperStep(step);
+    else updateDraft({ step });
+  }
+
+  function change(field: keyof Draft, value: string) {
+    if (invalid === field) {
+      setInvalid("");
+      setError("");
+    }
+    updateDraft({ [field]: value });
+  }
+
+  function upload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    if (!file) return;
+    event.currentTarget.value = "";
+    if (
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+      file.size > 2 * 1024 * 1024
+    ) {
+      setInvalid("image");
+      setError("Chọn ảnh JPG, PNG hoặc WebP có dung lượng tối đa 2 MB.");
+      return;
+    }
+    setReading(true);
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    const finish = () => {
+      URL.revokeObjectURL(url);
+      setReading(false);
+    };
+    image.onload = () => {
+      const scale = Math.min(
+        1,
+        1200 / Math.max(image.naturalWidth, image.naturalHeight),
+      );
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const context = canvas.getContext("2d");
+      if (!context) {
+        finish();
+        setError("Không thể chuẩn bị ảnh. Hãy thử chọn lại tệp.");
+        return;
+      }
+      context.fillStyle = "#fff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      setError("");
+      setInvalid("");
+      updateDraft({ image: canvas.toDataURL("image/jpeg", 0.82) });
+      finish();
+    };
+    image.onerror = () => {
+      finish();
+      setError("Không thể đọc ảnh. Hãy thử chọn lại tệp.");
+    };
+    image.src = url;
+  }
+
+  function validateStep(step: number) {
+    if (!draft) return false;
+    let field = "";
+    let message = "";
+    if (step === 0 && !draft.name.trim())
+      [field, message] = ["name", "Nhập tên sản phẩm."];
+    else if (step === 0 && !draft.category)
+      [field, message] = ["category", "Chọn danh mục của sản phẩm."];
+    else if (step === 0 && !draft.description.trim())
+      [field, message] = ["description", "Nhập mô tả sản phẩm."];
+    else if (step === 1 && !draft.image)
+      [field, message] = ["image", "Thêm ảnh chính của sản phẩm."];
+    else if (step === 1 && !draft.alt.trim())
+      [field, message] = ["alt", "Mô tả ngắn nội dung ảnh sản phẩm."];
+    else if (
+      step === 2 &&
+      (!Number.isSafeInteger(Number(draft.price)) || Number(draft.price) < 1000)
+    )
+      [field, message] = ["price", "Nhập giá bán nguyên từ 1.000 đồng."];
+    else if (
+      step === 2 &&
+      (!draft.stock.trim() ||
+        !Number.isSafeInteger(Number(draft.stock)) ||
+        Number(draft.stock) < 0)
+    )
+      [field, message] = ["stock", "Nhập số lượng tồn kho từ 0 trở lên."];
+    setInvalid(field);
+    setError(message);
+    if (field) {
+      if (step !== currentStep) setStep(step);
+      else document.getElementById(`seller-field-${field}`)?.focus();
+    }
+    return !field;
+  }
+
+  async function submitListing(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!draft || reading || (helperMode && !helperAccess)) return;
+    if (currentStep < 3) {
+      if (readonly || validateStep(currentStep)) setStep(currentStep + 1);
+      return;
+    }
+    if (helperMode || publishing.current || ![0, 1, 2].every(validateStep))
+      return;
+    publishing.current = true;
+    setSubmitting(true);
+    const product: Product = {
+      id: draft.id,
+      name: draft.name.trim(),
+      category: draft.category,
+      description: draft.description.trim(),
+      image: draft.image,
+      alt: draft.alt,
+      price: Number(draft.price),
+      stock: Number(draft.stock),
+      shop: shopName,
+      shopId,
+      rating: 0,
+      sold: 0,
+      publishedAt: new Date().toISOString(),
+      made: false,
+    };
+    try {
+      await publish(product);
+      const next = [
+        product,
+        ...read(PRODUCTS_KEY, initial).filter(
+          (item) => item.id !== product.id && belongsToShop(item, shopId),
+        ),
+      ];
+      save(PRODUCTS_KEY, next);
+      setProducts(next);
+      const details = {
+        ...read<ProductDetails>(DETAILS_KEY, {}),
+        [product.id]: {
+          sku: draft.sku,
+          capacity: draft.capacity,
+          origin: draft.origin,
+        },
+      };
+      if (save(DETAILS_KEY, details)) setProductDetails(details);
+      save(DRAFT_KEY, null);
+      setDraft(null);
+      if (
+        grant?.draftId === draft.id &&
+        ["pending", "active"].includes(grant.status)
+      )
+        grantEvent("Chủ gian hàng đã đăng sản phẩm.", "completed");
+      open("products");
+      setNotice("Đã đăng sản phẩm lên Marketplace.");
+    } catch {
+      setError("Chưa thể đăng sản phẩm. Bản nháp vẫn còn, hãy thử lại.");
+    } finally {
+      publishing.current = false;
+      setSubmitting(false);
+    }
+  }
+
+  function grantEvent(message: string, status?: Grant["status"]) {
+    const current = liveGrant(read<Grant | null>(GRANT_KEY, grant));
+    if (!current) return false;
+    const next = {
+      ...current,
+      status: status ?? current.status,
+      events: [...current.events, { message, time: Date.now() }],
+    };
+    if (!save(GRANT_KEY, next)) {
+      setError("Không thể cập nhật quyền hỗ trợ. Hãy thử lại.");
+      return false;
+    }
+    setGrant(next);
+    return true;
+  }
+
+  function invite(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const email = String(fields.get("email")).trim();
+    const target = read<Draft | null>(DRAFT_KEY, null) ?? draft ?? newDraft();
+    if (!save(DRAFT_KEY, target)) {
+      setError("Không thể lưu bản nháp để cấp quyền hỗ trợ.");
+      return;
+    }
+    const now = Date.now();
+    const next: Grant = {
+      email,
+      status: "pending",
+      canEdit: fields.get("edit") === "on",
+      draftId: target.id,
+      expires: now + Number(fields.get("duration")) * DAY,
+      inviteExpires: now + DAY,
+      events: [{ message: "Chủ gian hàng đã tạo lời mời.", time: now }],
+    };
+    if (!save(GRANT_KEY, next)) {
+      setError("Không thể tạo lời mời. Hãy thử lại.");
+      return;
+    }
+    setDraft(target);
+    setGrant(next);
+    setNotice("Đã tạo lời mời mô phỏng.");
+    setError("");
+  }
+
+  function accept() {
+    const current = liveGrant(read<Grant | null>(GRANT_KEY, null));
+    if (current?.status !== "pending") {
+      setGrant(current);
+      setError("Lời mời không còn hiệu lực.");
+      return;
+    }
+    if (grantEvent("Người hỗ trợ đã chấp nhận lời mời.", "active"))
+      setNotice("Người hỗ trợ đã chấp nhận lời mời.");
+  }
+
+  const fieldProps = (name: string) => ({
+    id: `seller-field-${name}`,
+    "aria-invalid": invalid === name || undefined,
+    "aria-describedby": invalid === name ? "seller-error" : undefined,
+  });
+
+  return (
+    <div className="seller" data-helper-preview={helperMode}>
+      <div className="seller-shell">
+        <aside className="seller-sidebar">
+          <div className="seller-shop">
+            <span className="seller-shop-mark">
+              <Store size={22} />
+            </span>
+            <div>
+              <strong>Seller Hub</strong>
+              <span>{shopName}</span>
+            </div>
+          </div>
+          <nav className="seller-nav" aria-label="Điều hướng Seller Hub">
+            {nav.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                disabled={helperMode && item.id !== "helper"}
+                aria-current={section === item.id ? "page" : undefined}
+                onClick={() => open(item.id)}
+              >
+                <item.icon size={19} />
+                <span>{item.label}</span>
+                {section === item.id && (
+                  <ChevronRight size={16} className="seller-nav-arrow" />
+                )}
+              </button>
+            ))}
+            <button
+              type="button"
+              disabled={helperMode}
+              onClick={() => go("/business?view=inbox")}
+            >
+              <FileText size={19} />
+              <span>Yêu cầu báo giá</span>
+            </button>
+          </nav>
+          <div className="seller-sidebar-foot">
+            <button
+              type="button"
+              onClick={() => go("/messages")}
+              disabled={helperMode}
+            >
+              <MessageCircle size={18} /> Tin nhắn
+            </button>
+            <button type="button" disabled={helperMode} onClick={() => go("/")}>
+              <ShoppingBag size={18} /> Về Marketplace{" "}
+              <ArrowUpRight className="seller-nav-arrow" size={15} />
+            </button>
+          </div>
+        </aside>
+
+        <main className="seller-main">
+          <div className="seller-breadcrumb">
+            <button
+              type="button"
+              disabled={helperMode}
+              onClick={() => open("overview")}
+            >
+              Seller Hub
+            </button>
+            <ChevronRight size={14} />
+            <span>{sectionName}</span>
+          </div>
+          {helperMode && (
+            <div className="seller-banner seller-helper-banner">
+              <Users size={20} />
+              <p>Đang xem với vai trò người hỗ trợ</p>
+              <button
+                className="seller-button seller-secondary"
+                type="button"
+                onClick={() => {
+                  setHelperMode(false);
+                  open("helper");
+                }}
+              >
+                Về vai trò chủ gian hàng
+              </button>
+            </div>
+          )}
+          <div className="seller-flash" role="status">
+            {notice && (
+              <>
+                <CheckCircle2 size={18} />
+                {notice}
+              </>
+            )}
+          </div>
+
+          {["onboarding", "shop", "products", "overview"].includes(section) && (
+            <WorkspacePage mode="seller" />
+          )}
+          {section === "service" ? (
+            <SellerCases shopId={shopId} />
+          ) : (
+            !["onboarding", "shop", "finance"].includes(section) &&
+            sellerWorkspaces.some((item) => item.id === section) && (
+              <SellerWorkspace
+                key={section}
+                section={section as SellerWorkspaceId}
+                heading={heading}
+                {...{ products, orders, go, shopId, shopName }}
+              />
+            )
+          )}
+
+          {!remote && section === "overview" && (
+            <SellerOrders shopId={shopId} summaryOnly />
+          )}
+
+          {!remote && section === "products" && !editing && (
+            <>
+              <div className="seller-heading">
+                <div>
+                  <h1 ref={heading} tabIndex={-1}>
+                    Sản phẩm
+                  </h1>
+                  <p>Quản lý bản nháp và các sản phẩm đã đăng.</p>
+                </div>
+                <button
+                  className="seller-button seller-primary"
+                  type="button"
+                  onClick={openDraft}
+                >
+                  <Plus size={20} />
+                  {draft ? "Tiếp tục bản nháp" : "Đăng sản phẩm"}
+                </button>
+              </div>
+              {draft && (
+                <section className="seller-panel seller-tasks">
+                  <div className="seller-panel-heading">
+                    <h2>Bản nháp</h2>
+                  </div>
+                  <div className="seller-task-row">
+                    <span className="seller-task-icon">
+                      <FileText size={21} />
+                    </span>
+                    <div>
+                      <strong>{draft.name || "Sản phẩm chưa có tên"}</strong>
+                      <p>
+                        Bước {draft.step + 1}/4 · Lưu lần cuối{" "}
+                        {dateTime.format(draft.updated)}
+                      </p>
+                    </div>
+                    <button
+                      className="seller-button seller-secondary"
+                      type="button"
+                      onClick={openDraft}
+                    >
+                      Mở bản nháp <ArrowRight size={17} />
+                    </button>
+                  </div>
+                </section>
+              )}
+              <section className="seller-panel">
+                <div className="seller-panel-heading">
+                  <h2>
+                    Đã đăng{" "}
+                    <span className="seller-count">{products.length}</span>
+                  </h2>
+                </div>
+                {products.length ? (
+                  products.map((product) => (
+                    <div className="seller-task-row" key={product.id}>
+                      <img
+                        className="seller-product-thumb"
+                        src={product.image}
+                        alt=""
+                      />
+                      <div>
+                        <strong>{product.name}</strong>
+                        <p>
+                          {product.category} · Còn {product.stock}
+                          {productDetails[product.id]?.sku &&
+                            ` · SKU ${productDetails[product.id].sku}`}
+                        </p>
+                        {productDetails[product.id]?.capacity && (
+                          <p>
+                            Công suất {productDetails[product.id].capacity} sản
+                            phẩm/tuần
+                          </p>
+                        )}
+                        {productDetails[product.id]?.origin && (
+                          <p>Nguồn gốc {productDetails[product.id].origin}</p>
+                        )}
+                      </div>
+                      <strong className="seller-numeric">
+                        {money.format(product.price)}
+                      </strong>
+                    </div>
+                  ))
+                ) : (
+                  <div className="seller-empty seller-empty-large">
+                    <Package size={28} />
+                    <strong>Chưa có sản phẩm đã đăng</strong>
+                    <p>Sản phẩm sẽ xuất hiện tại đây sau khi bạn đăng.</p>
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+
+          {!remote && section === "products" && editing && draft && (
+            <>
+              <div className="seller-heading">
+                <div>
+                  <button
+                    className="seller-text-button"
+                    type="button"
+                    onClick={() => open(helperMode ? "helper" : "products")}
+                  >
+                    <ArrowLeft size={17} />{" "}
+                    {helperMode ? "Trợ năng & hỗ trợ" : "Danh sách sản phẩm"}
+                  </button>
+                  <h1 ref={heading} tabIndex={-1}>
+                    Đăng sản phẩm
+                  </h1>
+                  <p>
+                    Hoàn thành từng bước. Bản nháp được lưu khi bạn chỉnh sửa.
+                  </p>
+                </div>
+              </div>
+              <ol className="seller-steps" aria-label="Các bước đăng sản phẩm">
+                {steps.map((step, index) => (
+                  <li
+                    key={step}
+                    aria-current={currentStep === index ? "step" : undefined}
+                  >
+                    <span aria-hidden="true">
+                      {index < currentStep ? <Check size={17} /> : index + 1}
+                    </span>
+                    {step}
+                  </li>
+                ))}
+              </ol>
+              {helperMode && !helperAccess ? (
+                <div className="seller-panel seller-empty" role="alert">
+                  <LockKeyhole size={24} />
+                  <p>Quyền xem bản nháp không còn hiệu lực.</p>
+                </div>
+              ) : (
+                <form
+                  className="seller-panel seller-listing"
+                  onSubmit={submitListing}
+                  noValidate
+                >
+                  <div className="seller-panel-heading">
+                    <div>
+                      <h2 ref={listingHeading} tabIndex={-1}>
+                        {steps[currentStep]}
+                      </h2>
+                      <p>
+                        Bước {currentStep + 1} trong {steps.length}
+                        {readonly ? " · Chỉ xem" : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <fieldset
+                    disabled={readonly || submitting}
+                    className="seller-fields"
+                  >
+                    {currentStep === 0 && (
+                      <>
+                        <label htmlFor="seller-field-name">
+                          Tên sản phẩm <span aria-hidden="true">*</span>
+                        </label>
+                        <input
+                          {...fieldProps("name")}
+                          required
+                          maxLength={120}
+                          value={draft.name}
+                          onChange={(event) =>
+                            change("name", event.target.value)
+                          }
+                          placeholder="Ví dụ: Giỏ lục bình đan thủ công"
+                        />
+                        <label htmlFor="seller-field-category">
+                          Danh mục <span aria-hidden="true">*</span>
+                        </label>
+                        <select
+                          {...fieldProps("category")}
+                          required
+                          value={draft.category}
+                          onChange={(event) =>
+                            change("category", event.target.value)
+                          }
+                        >
+                          <option value="">Chọn danh mục</option>
+                          {categories.map((category) => (
+                            <option key={category}>{category}</option>
+                          ))}
+                        </select>
+                        <label htmlFor="seller-field-description">
+                          Mô tả sản phẩm <span aria-hidden="true">*</span>
+                        </label>
+                        <textarea
+                          {...fieldProps("description")}
+                          required
+                          rows={5}
+                          maxLength={2000}
+                          value={draft.description}
+                          onChange={(event) =>
+                            change("description", event.target.value)
+                          }
+                          placeholder="Chất liệu, kích thước và cách sử dụng"
+                        />
+                        <label htmlFor="seller-field-origin">
+                          Nguồn gốc & chứng từ tham chiếu
+                        </label>
+                        <input
+                          {...fieldProps("origin")}
+                          value={draft.origin ?? ""}
+                          maxLength={180}
+                          onChange={(event) =>
+                            change("origin", event.target.value)
+                          }
+                        />
+                      </>
+                    )}
+                    {currentStep === 1 && (
+                      <>
+                        <label htmlFor="seller-field-image">
+                          Ảnh chính <span aria-hidden="true">*</span>
+                        </label>
+                        <div className="seller-upload">
+                          {draft.image ? (
+                            <img
+                              src={draft.image}
+                              alt={draft.alt || "Xem trước ảnh sản phẩm"}
+                            />
+                          ) : (
+                            <ImagePlus size={35} aria-hidden="true" />
+                          )}
+                          <div>
+                            <input
+                              {...fieldProps("image")}
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              onChange={upload}
+                            />
+                            <p>JPG, PNG hoặc WebP, tối đa 2 MB.</p>
+                          </div>
+                          {draft.image && (
+                            <button
+                              type="button"
+                              className="seller-icon-button"
+                              onClick={() => updateDraft({ image: "" })}
+                              aria-label="Xóa ảnh"
+                            >
+                              <X size={21} />
+                            </button>
+                          )}
+                        </div>
+                        <label htmlFor="seller-field-alt">
+                          Mô tả ảnh <span aria-hidden="true">*</span>
+                        </label>
+                        <input
+                          {...fieldProps("alt")}
+                          required
+                          maxLength={180}
+                          value={draft.alt}
+                          onChange={(event) =>
+                            change("alt", event.target.value)
+                          }
+                          placeholder="Ví dụ: Giỏ lục bình màu nâu nhạt có hai quai"
+                        />
+                      </>
+                    )}
+                    {currentStep === 2 && (
+                      <>
+                        <label htmlFor="seller-field-price">
+                          Giá bán (₫) <span aria-hidden="true">*</span>
+                        </label>
+                        <input
+                          {...fieldProps("price")}
+                          required
+                          type="number"
+                          inputMode="numeric"
+                          min={1000}
+                          step={1}
+                          value={draft.price}
+                          onChange={(event) =>
+                            change("price", event.target.value)
+                          }
+                          placeholder="180000"
+                        />
+                        <label htmlFor="seller-field-stock">
+                          Số lượng tồn kho <span aria-hidden="true">*</span>
+                        </label>
+                        <input
+                          {...fieldProps("stock")}
+                          required
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          step={1}
+                          value={draft.stock}
+                          onChange={(event) =>
+                            change("stock", event.target.value)
+                          }
+                          placeholder="10"
+                        />
+                        <label htmlFor="seller-field-sku">
+                          Mã sản phẩm (SKU)
+                        </label>
+                        <input
+                          {...fieldProps("sku")}
+                          maxLength={40}
+                          value={draft.sku ?? ""}
+                          onChange={(event) =>
+                            change("sku", event.target.value)
+                          }
+                        />
+                        <label htmlFor="seller-field-capacity">
+                          Công suất cung ứng (sản phẩm/tuần)
+                        </label>
+                        <input
+                          {...fieldProps("capacity")}
+                          type="number"
+                          min={0}
+                          step={1}
+                          value={draft.capacity ?? ""}
+                          onChange={(event) =>
+                            change("capacity", event.target.value)
+                          }
+                        />
+                      </>
+                    )}
+                    {currentStep === 3 && (
+                      <div className="seller-preview">
+                        {draft.image && (
+                          <img src={draft.image} alt={draft.alt} />
+                        )}
+                        <div>
+                          <span className="seller-meta">{draft.category}</span>
+                          <h3>{draft.name}</h3>
+                          <strong className="seller-preview-price">
+                            {money.format(Number(draft.price))}
+                          </strong>
+                          <p>{draft.description}</p>
+                          <p>Còn {draft.stock} sản phẩm</p>
+                          {draft.sku && <p>Mã sản phẩm {draft.sku}</p>}
+                          {draft.capacity && (
+                            <p>Công suất {draft.capacity} sản phẩm/tuần</p>
+                          )}
+                          {draft.origin && <p>Nguồn gốc {draft.origin}</p>}
+                        </div>
+                      </div>
+                    )}
+                  </fieldset>
+                  {error && (
+                    <p
+                      id="seller-error"
+                      className="seller-form-error"
+                      role="alert"
+                    >
+                      {error}
+                    </p>
+                  )}
+                  <div className="seller-listing-footer">
+                    <div className="seller-save" role="status">
+                      {draftStatus && (
+                        <>
+                          {draftStatus.startsWith("Đã lưu") && (
+                            <CheckCircle2 size={16} />
+                          )}{" "}
+                          {draftStatus}
+                        </>
+                      )}
+                    </div>
+                    <div className="seller-buttons">
+                      {currentStep > 0 && (
+                        <button
+                          className="seller-button seller-secondary"
+                          type="button"
+                          disabled={reading || submitting}
+                          onClick={() => setStep(currentStep - 1)}
+                        >
+                          <ArrowLeft size={17} /> Quay lại
+                        </button>
+                      )}
+                      <button
+                        className="seller-button seller-secondary"
+                        type="button"
+                        disabled={readonly || reading || submitting}
+                        onClick={() => updateDraft({})}
+                      >
+                        Lưu bản nháp
+                      </button>
+                      {!(currentStep === 3 && helperMode) && (
+                        <button
+                          className="seller-button seller-primary"
+                          type="submit"
+                          disabled={reading || submitting}
+                        >
+                          {submitting
+                            ? "Đang đăng…"
+                            : currentStep === 3
+                              ? "Đăng sản phẩm"
+                              : "Tiếp tục"}
+                          <ArrowRight size={17} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </form>
+              )}
+            </>
+          )}
+
+          {section === "finance" && <SellerBusiness shopId={shopId} />}
+          {section === "orders" && <SellerOrders shopId={shopId} />}
+
+          {section === "helper" && <SellerDelegations shopId={shopId} />}
+        </main>
+      </div>
+    </div>
+  );
+}

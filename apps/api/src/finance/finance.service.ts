@@ -11,6 +11,7 @@ import {
   store,
   requireState,
 } from "../common/commerce";
+import { reconcileOrder } from "../settlement/reconcile";
 import { record, Tx } from "../seller/audit";
 import {
   period,
@@ -27,6 +28,23 @@ type State = { id: string; status: string };
 export function inPeriod(q: Period) {
   return sql`s.start_at>=coalesce(${q.from ?? null}::timestamptz,'-infinity') and s.end_at<=coalesce(${q.to ?? null}::timestamptz,'infinity')`;
 }
+// A payout cannot exist yet during preflight. All other differences block it.
+async function checkPeriod(tx: Tx, id: string) {
+  const orders = await rows<{ id: string }>(
+    tx,
+    sql`select o.id from seller_orders o
+    join ledger l on l.order_id=o.id where l.settlement_id=${id} and l.kind='sale'
+    order by o.id for update of o`,
+  );
+  requireState(orders.length > 0);
+  for (const order of orders) {
+    const report = await reconcileOrder(tx, order.id);
+    requireState(
+      report.issues.every((issue) => issue.code === "PAYOUT_NOT_RECONCILED"),
+    );
+  }
+}
+
 @Injectable()
 export class FinanceService {
   constructor(@Inject(Database) private readonly db: Database) {}
@@ -122,6 +140,7 @@ export class FinanceService {
             sql`insert into ledger values(gen_random_uuid(),${b.id},null,${kind},${-amount},${b.basis})`,
           );
       }
+      await checkPeriod(tx, b.id);
       await record(tx, req, "finance", b.id, "settlement.created");
       return one(tx, sql`select * from settlement_totals where id=${b.id}`);
     });
@@ -177,6 +196,7 @@ export class FinanceService {
       await tx.execute(
         sql`update settlements set status='matched',hold_reason=null where id=${s.id}`,
       );
+      await checkPeriod(tx, s.id);
       await record(
         tx,
         req,
@@ -198,7 +218,24 @@ export class FinanceService {
     return this.db.db.transaction(async (tx) => {
       await operator(tx, req, "finance");
       const s = await this.lock(tx, id);
+      const [existing] = await rows(
+        tx,
+        sql`select id,provider_ref,status,amount,settlement_id,destination_last4 from payouts where id=${b.id}`,
+      );
+      if (existing) {
+        requireState(
+          existing.settlement_id === id.toLowerCase() &&
+            existing.destination_last4 === b.last4,
+        );
+        return {
+          id: existing.id,
+          provider_ref: existing.provider_ref,
+          status: existing.status,
+          amount: existing.amount,
+        };
+      }
       requireState(s.status === "matched");
+      await checkPeriod(tx, id);
       const [payment] = await rows(
         tx,
         sql`insert into payouts(id,settlement_id,amount,provider_ref,destination_last4)
@@ -225,10 +262,13 @@ export class FinanceService {
       await tx.execute(
         sql`update payouts set status=${b.result},completed_at=case when ${b.result}::text='paid' then now() end where id=${id}`,
       );
-      if (b.result === "paid")
+      if (b.result === "paid") {
         await tx.execute(
           sql`update settlements set status='paid' where id=${p.settlement_id}`,
         );
+        // Validate both tentative paid states together. Any mismatch rolls back both.
+        await checkPeriod(tx, p.settlement_id);
+      }
       await record(tx, req, "finance", id, "payout." + b.result);
       return { duplicate: false };
     });

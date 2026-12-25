@@ -1,0 +1,719 @@
+/* Scoped adaptation of vu-lam's new workspaces; no global shell/header/homepage styles. */
+.lam-workspace {
+  padding-block: 32px 64px;
+  color: var(--ink);
+  min-width: 0;
+  line-height: 1.55;
+}
+.lam-workspace > h1,
+.lam-workspace > h2 {
+  margin: 0 0 12px;
+  line-height: 1.3;
+}
+.lam-workspace > * + h2 {
+  margin-top: 24px;
+}
+.lam-workspace > p {
+  margin: 8px 0 14px;
+  line-height: 1.6;
+}
+.lam-workspace > nav.review-actions {
+  margin: 0 0 20px;
+}
+.lam-workspace > .review-actions {
+  margin-block: 14px;
+}
+.lam-workspace > label {
+  margin-block: 14px;
+  max-width: 480px;
+}
+.lam-workspace .review-card {
+  padding: 24px;
+  margin-block: 16px;
+  display: grid;
+  gap: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+}
+.lam-workspace form.review-card {
+  max-width: 840px;
+}
+.lam-workspace .ws-guest-card {
+  max-width: 560px;
+  margin: 24px auto;
+  padding: 32px 24px;
+  text-align: center;
+  justify-items: center;
+}
+.lam-workspace .ws-guest-card > a {
+  justify-self: center;
+}
+.lam-workspace .review-card fieldset.review-card {
+  background: var(--canvas, #f5f8f7);
+  border-color: var(--line, #d8e5e1);
+  padding: 20px;
+  margin-block: 8px;
+}
+.lam-workspace .review-card fieldset.review-card > legend {
+  font-weight: 700;
+  color: var(--ink, #102c2a);
+  padding-inline: 6px;
+}
+.lam-workspace .review-card,
+.lam-workspace .review-card > *,
+.lam-workspace label {
+  min-width: 0;
+  max-width: 100%;
+}
+.lam-workspace .review-card > button,
+.lam-workspace .review-card > a,
+.lam-workspace form > button {
+  justify-self: start;
+}
+.lam-workspace :is(p, button, a, summary, pre) {
+  overflow-wrap: anywhere;
+}
+.lam-workspace label,
+.lam-workspace .review-reason {
+  display: grid;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+.lam-workspace label:has(> input:is([type="checkbox"], [type="radio"])) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.lam-workspace :is(input, select, textarea) {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  padding: 10px 12px;
+  max-width: 100%;
+  min-height: 48px;
+  background: white;
+}
+.lam-workspace input:is([type="checkbox"], [type="radio"]) {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
+  margin: 0;
+  flex: 0 0 20px;
+  align-self: center;
+  accent-color: var(--teal, #00574f);
+}
+.lam-workspace textarea {
+  min-height: 108px;
+  resize: vertical;
+}
+.lam-workspace button:not(.cta) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid var(--control, #6d8580);
+  border-radius: 8px;
+  background: white;
+  color: var(--teal, #00574f);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.lam-workspace button:not(.cta):hover:not(:disabled) {
+  background: var(--aqua, #e5f5f3);
+  border-color: var(--teal, #00574f);
+}
+.lam-workspace button:not(.cta):disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.lam-workspace
+  button:is(
+    [aria-pressed="true"],
+    [aria-current="step"],
+    [aria-current="true"]
+  ),
+.lam-workspace button.cta.outline[aria-pressed="true"] {
+  background: var(--teal, #00574f);
+  color: white;
+  border-color: var(--teal, #00574f);
+}
+.lam-workspace
+  button:is(
+    [aria-pressed="true"],
+    [aria-current="step"],
+    [aria-current="true"]
+  ):hover:not(:disabled),
+.lam-workspace button.cta.outline[aria-pressed="true"]:hover:not(:disabled) {
+  background: #004840;
+  color: white;
+}
+.lam-workspace a:not(.cta) {
+  color: var(--teal, #00574f);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.lam-workspace a:not(.cta):hover {
+  color: #003b35;
+}
+.lam-workspace nav.review-actions > a:not(.cta) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--line, #d8e5e1);
+  border-radius: 8px;
+  background: white;
+}
+.lam-workspace nav.review-actions > a:not(.cta):hover {
+  background: var(--aqua, #e5f5f3);
+  border-color: var(--control, #6d8580);
+}
+.lam-workspace [role="alert"]:not(.seller-application-duplicate) {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin-block: 14px;
+  padding: 14px 16px;
+  border: 1px solid #f0b4ae;
+  border-radius: 10px;
+  background: #feeceb;
+  color: #b42318;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+.lam-workspace [role="alert"] p {
+  margin: 0;
+}
+.lam-workspace [role="status"] {
+  margin-block: 12px;
+  padding: 12px 16px;
+  border: 1px solid #bfe3dd;
+  border-radius: 10px;
+  background: var(--aqua, #e5f5f3);
+  color: var(--teal, #00574f);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.55;
+}
+.lam-workspace .ws-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-block: 16px;
+  padding: 16px 20px;
+  background: white;
+  border: 1px solid var(--line, #d8e5e1);
+  border-radius: 12px;
+}
+.lam-workspace .ws-toolbar > label {
+  flex: 1 1 220px;
+  margin: 0;
+}
+.lam-workspace .ws-toolbar > .cta {
+  flex: 0 0 auto;
+}
+.lam-workspace .ws-upload-row {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.lam-workspace .ws-date-filters {
+  align-items: flex-end;
+  gap: 16px;
+  margin-block: 16px;
+}
+.lam-workspace .ws-date-filters > label {
+  flex: 0 1 220px;
+  margin: 0;
+}
+.lam-workspace .review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.lam-workspace .finance-filters {
+  align-items: flex-end;
+  gap: 16px;
+}
+.lam-workspace .finance-filters > label {
+  flex: 1 1 11rem;
+}
+.lam-workspace .finance-filters > button {
+  flex: 0 0 auto;
+  align-self: flex-end;
+  height: 48px;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .lam-workspace .finance-filters > label {
+    flex-basis: 100%;
+  }
+  .lam-workspace .finance-filters > button {
+    width: 100%;
+  }
+}
+.lam-workspace .review-image {
+  width: min(100%, 280px);
+  max-height: 280px;
+  object-fit: contain;
+}
+.lam-workspace .shop-profile-banner {
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+}
+.lam-workspace .shop-profile-logo {
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
+}
+.lam-workspace .policy-body,
+.lam-workspace pre {
+  white-space: pre-wrap;
+}
+.lam-workspace .policy-gate {
+  padding: 20px;
+  display: grid;
+  gap: 12px;
+}
+.lam-workspace .policy-gate details {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+}
+.lam-workspace .policy-scroll {
+  max-height: 14rem;
+  overflow-y: auto;
+  padding: 12px;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+}
+.lam-workspace .communication-layout {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 3fr);
+  gap: 16px;
+}
+.lam-workspace .communication-layout nav button {
+  display: block;
+  text-align: left;
+  padding: 12px 14px;
+  width: 100%;
+  justify-self: stretch;
+}
+.lam-workspace .communication-messages {
+  min-height: 8rem;
+  max-height: 24rem;
+  overflow-y: auto;
+}
+.lam-workspace .communication-compose {
+  display: grid;
+  gap: 8px;
+}
+.lam-workspace .policy-article {
+  display: block;
+}
+.lam-workspace summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.lam-workspace .draft-preview {
+  width: min(560px, 94vw);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px;
+  color: inherit;
+  margin: auto;
+}
+.lam-workspace .draft-preview::backdrop {
+  background: rgb(12 34 30 / 55%);
+}
+.lam-workspace :focus-visible {
+  outline: 3px solid #175cd3;
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .lam-workspace .communication-layout {
+    grid-template-columns: 1fr;
+  }
+  .lam-workspace .review-card {
+    padding: 16px;
+  }
+}
+
+.cuong-tools .cuong-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.cuong-tools :is(button, a.cta) {
+  min-height: 48px;
+  max-width: 100%;
+}
+.cuong-tools fieldset {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px;
+}
+.cuong-tools dialog {
+  width: min(600px, calc(100vw - 32px));
+  max-height: 85dvh;
+  overflow: auto;
+  color: var(--ink);
+}
+.cuong-tools dialog::backdrop {
+  background: rgb(16 44 42 / 0.5);
+}
+.cuong-tools pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cuong-tools {
+  font-variant-numeric: tabular-nums;
+}
+.cuong-tools :focus-visible {
+  outline: 3px solid #175cd3;
+  outline-offset: 3px;
+}
+
+.cuong-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 16px;
+  margin-block: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.cuong-metrics .review-card {
+  margin-block: 0;
+  padding: 18px 20px;
+  gap: 8px;
+  align-content: space-between;
+}
+.cuong-metrics h2 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted, #536864);
+  line-height: 1.4;
+}
+.cuong-metrics strong {
+  font-size: clamp(1.25rem, 1.8vw, 1.625rem);
+  line-height: 1.3;
+  color: var(--ink, #102c2a);
+  font-variant-numeric: tabular-nums;
+}
+.cuong-metrics .review-card[data-metric="net"] strong,
+.cuong-metrics .review-card[data-metric="payout"] strong {
+  color: var(--teal, #00574f);
+}
+.cuong-metrics .review-card[data-metric="payout"] {
+  background: var(--aqua, #e5f5f3);
+  border-color: #bfe3dd;
+}
+.cuong-tools article {
+  overflow-wrap: anywhere;
+}
+.cuong-tools .review-card > article {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 16px;
+  border: 1px solid var(--line, #d8e5e1);
+  border-radius: 10px;
+  background: var(--canvas, #f5f8f7);
+}
+.cuong-tools .review-card > article > div {
+  width: 100%;
+  padding: 12px 14px;
+  border-left: 3px solid var(--teal, #00574f);
+  border-radius: 0 8px 8px 0;
+  background: white;
+  display: grid;
+  gap: 6px;
+}
+.cuong-tools .review-card > article :is(h3, p) {
+  margin: 0;
+}
+.lam-workspace [hidden] {
+  display: none !important;
+}
+
+.cuong-tools dialog.review-card:not([open]) {
+  display: none;
+}
+
+.cuong-tools button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  background: white;
+  color: #00574f;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cuong-tools button:hover:not(:disabled) {
+  background: #e5f5f3;
+}
+.cuong-tools form button:not([type="button"]),
+.cuong-tools button[aria-pressed="true"],
+.cuong-tools dialog button:last-child {
+  background: #00574f;
+  color: white;
+  border-color: #00574f;
+}
+.cuong-tools form button:not([type="button"]):hover:not(:disabled),
+.cuong-tools button[aria-pressed="true"]:hover:not(:disabled),
+.cuong-tools dialog button:last-child:hover:not(:disabled) {
+  background: #004840;
+  color: white;
+}
+.cuong-tools button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.cuong-tools form {
+  display: grid;
+  gap: 16px;
+}
+
+.lam-workspace .ws-business-needs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px 16px;
+  padding: 16px;
+  border: 1px solid #cbdedb;
+  border-radius: 12px;
+  min-width: 0;
+}
+.lam-workspace .ws-business-needs p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.lam-workspace .ws-business-needs label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+}
+.lam-workspace .ws-business-needs input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.lam-workspace .seller-admission-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 20px;
+}
+.lam-workspace .seller-registration-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  border-top: 1px solid #d5e5e2;
+  padding-block: 18px;
+}
+.lam-workspace .seller-registration-status > div {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lam-workspace .seller-registration-fields {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 18px;
+}
+.lam-workspace .seller-registration-fields fieldset {
+  border: 1px solid #d5e5e2;
+  border-radius: 12px;
+  min-width: 0;
+  padding: 16px;
+}
+.lam-workspace .seller-registration-fields legend {
+  font-weight: 600;
+  padding-inline: 6px;
+}
+.lam-workspace .seller-registration-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.lam-workspace .seller-registration-choice input[type="checkbox"],
+.lam-workspace .seller-registration-choice input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
+  margin: 0;
+  flex: 0 0 20px;
+  accent-color: var(--teal, #00574f);
+}
+.lam-workspace .seller-registration-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+}
+.lam-workspace .seller-registration-steps li {
+  border: 1px solid #d5e5e2;
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.lam-workspace .seller-registration-steps [aria-current="step"] {
+  background: var(--teal, #00574f);
+  border-color: var(--teal, #00574f);
+  color: white;
+  font-weight: 700;
+}
+.lam-workspace .seller-private-summary dl {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr);
+  gap: 8px 16px;
+}
+.lam-workspace .seller-private-summary dt {
+  font-weight: 600;
+  color: var(--muted, #536864);
+}
+.lam-workspace .seller-private-summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.lam-workspace .seller-field-error {
+  color: #b42318;
+}
+.lam-workspace .seller-registration [aria-invalid="true"] {
+  border-color: #b42318;
+}
+.lam-workspace .seller-registration h3:focus {
+  outline: 3px solid #175cd3;
+  outline-offset: 4px;
+}
+@media (max-width: 640px) {
+  .lam-workspace .seller-private-summary dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lam-workspace .seller-private-summary dt {
+    font-weight: 600;
+  }
+}
+
+.lam-workspace .seller-admission-benefits {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+.lam-workspace .seller-admission-collapsed > .seller-admission-info {
+  border: 0;
+  padding: 0;
+  margin-top: 24px;
+  box-shadow: none;
+}
+.lam-workspace .seller-admission-collapsed > summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+  font-weight: 600;
+}
+
+/* Application display metadata; internal UUIDs/revisions stay in API/history. */
+.lam-workspace .seller-application-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.lam-workspace .seller-application-heading p {
+  margin: 0;
+}
+.lam-workspace .seller-application-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #475569;
+  background: #f1f5f9;
+}
+.lam-workspace
+  .seller-application-badge:is(
+    [data-status="pending"],
+    [data-status="submitted"]
+  ) {
+  color: #175cd3;
+  background: #eaf1ff;
+}
+.lam-workspace .seller-application-badge[data-status="needs_info"] {
+  color: #9a5800;
+  background: #fff2d7;
+}
+.lam-workspace .seller-application-badge[data-status="approved"] {
+  color: #17613d;
+  background: #e5f5eb;
+}
+.lam-workspace .seller-application-badge[data-status="rejected"] {
+  color: #b42318;
+  background: #feeceb;
+}
+.lam-workspace .seller-application-badge[data-status="appealed"] {
+  color: #6941c6;
+  background: #f4f3ff;
+}
+.lam-workspace .seller-application-metadata {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px 20px;
+  margin: 12px 0 0;
+}
+.lam-workspace .seller-application-metadata dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.lam-workspace .seller-application-metadata dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.lam-workspace .seller-application-duplicate {
+  padding: 16px;
+  border: 1px solid #e6cc8b;
+  border-radius: 12px;
+  background: #fffbeb;
+  color: #713f12;
+}

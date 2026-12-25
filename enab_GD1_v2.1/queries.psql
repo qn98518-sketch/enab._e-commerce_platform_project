@@ -1,0 +1,9 @@
+-- Execute from this directory with psql -v ON_ERROR_STOP=1 -f queries.psql.
+-- Fresh database only. For schema 2.0, use upgrade_2_0_to_2_1.sql instead.
+\set ON_ERROR_STOP on
+\ir install_2_1.sql
+SELECT version, applied_at FROM enab.schema_version ORDER BY applied_at;
+SELECT count(*) AS tables FROM information_schema.tables
+WHERE table_schema='enab' AND table_type='BASE TABLE';
+-- Apply reviewed Supabase runtime/Auth/account/verification grants after installation.
+-- check_2_1.sql is a historical fixture suite; active check/test commands only inspect Supabase readiness.

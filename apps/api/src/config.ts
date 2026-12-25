@@ -12,6 +12,13 @@ export const configSchema = z.object({
   PORT: z.coerce.number().int().min(1024).max(65535).default(3100),
   WEB_ORIGIN: z.string().regex(/^http:\/\/(localhost|127\.0\.0\.1):\d{1,5}$/),
   API_PASSWORD: z.string().min(32),
+  AUTH_FAILURE_LIMIT: z.coerce.number().int().min(1).max(100).default(12),
+  AUTH_FAILURE_WINDOW_MS: z.coerce
+    .number()
+    .int()
+    .min(1000)
+    .max(3600000)
+    .default(60000),
 });
 export function settings(): z.infer<typeof configSchema> {
   return configSchema.parse(process.env);

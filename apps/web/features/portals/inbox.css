@@ -1,0 +1,100 @@
+.portals .pt-cloud-error {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+  border: 1px solid #b42318;
+  border-radius: 12px;
+  color: #b42318;
+  background: #feeceb;
+}
+.portals .pt-cloud-error p {
+  margin: 0;
+}
+.portals .pt-bubble {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.portals .pt-thread-meta time {
+  font-size: 0.75rem;
+}
+.portals .pt-notice-time time {
+  font-size: 0.75rem;
+  color: #536864;
+}
+.portals .pt-notice > span:nth-child(2) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .portals .pt-cloud-error {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+/* Stable loading geometry: navigation responds before the network completes. */
+.portals .pt-inbox-loading {
+  min-height: 26rem;
+}
+.portals .pt-loading-sidebar {
+  padding: 1.25rem;
+  border-right: 1px solid #d8e5e1;
+}
+.portals .pt-loading-thread {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+.portals .pt-loading-thread > span {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: #e5f5f3;
+  flex-shrink: 0;
+}
+.portals .pt-loading-thread > div {
+  flex: 1;
+}
+.portals .pt-loading-thread i,
+.portals .pt-loading-chat i {
+  display: block;
+  border-radius: 0.5rem;
+  background: #e9f0ee;
+  height: 0.8rem;
+  margin-bottom: 0.75rem;
+}
+.portals .pt-loading-thread i:first-child {
+  width: 65%;
+}
+.portals .pt-loading-chat {
+  padding: 2rem;
+}
+.portals .pt-loading-chat i {
+  height: 2.5rem;
+  width: 70%;
+  margin-bottom: 1.5rem;
+}
+.portals .pt-loading-chat i:nth-child(2) {
+  margin-left: auto;
+  width: 55%;
+  background: #e5f5f3;
+}
+@media (max-width: 700px) {
+  .portals .pt-loading-chat {
+    display: none;
+  }
+  .portals .pt-loading-sidebar {
+    border-right: 0;
+  }
+}
+
+.portals .pt-chat-avatar {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  overflow: hidden;
+}

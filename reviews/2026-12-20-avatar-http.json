@@ -1,0 +1,66 @@
+{
+  "deployment": "dpl_C4F8Mx47DBD5LuSzokBJVgbuTGWG",
+  "origin": "https://enab-e-commerce-platform.vercel.app",
+  "checks": [
+    {
+      "method": "GET",
+      "path": "/",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "method": "GET",
+      "path": "/profile",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "method": "GET",
+      "path": "/account?view=signin",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/backend/health",
+      "status": 200,
+      "expected": 200,
+      "health": {
+        "status": "ok"
+      },
+      "region": "hkg1::arn1::9wrst-1797740552868-4716a187d9f8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/backend/products",
+      "status": 200,
+      "expected": 200,
+      "publicProducts": 6
+    },
+    {
+      "method": "GET",
+      "path": "/api/backend/account",
+      "status": 401,
+      "expected": 401
+    },
+    {
+      "method": "POST",
+      "path": "/api/backend/account/avatar",
+      "status": 401,
+      "expected": 401
+    },
+    {
+      "method": "POST",
+      "path": "/api/backend/account/avatar",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/backend/account/avatar",
+      "status": 401,
+      "expected": 401
+    }
+  ],
+  "passed": true
+}

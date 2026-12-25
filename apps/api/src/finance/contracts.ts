@@ -9,9 +9,6 @@ export const listing = page
     status: z
       .enum([
         "held",
-        "disputed",
-        "pending",
-        "succeeded",
         "open",
         "paid",
         "processing",

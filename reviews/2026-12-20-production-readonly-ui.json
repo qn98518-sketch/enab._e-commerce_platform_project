@@ -1,0 +1,13 @@
+{
+  "origin": "https://enab-e-commerce-platform.vercel.app",
+  "screens": [
+    "guest Seller requires enab login",
+    "guest independent review blocked; one main",
+    "review guest mobile390/200%",
+    "enab sign-in form loads without Vercel sign-in"
+  ],
+  "assetsScanned": 10,
+  "privateMarkersFound": false,
+  "pageErrors": [],
+  "authenticatedManualBrowserUat": false
+}

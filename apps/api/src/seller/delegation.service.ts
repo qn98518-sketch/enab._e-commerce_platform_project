@@ -1,3 +1,4 @@
+import { saveCredentials } from "../security/local-credentials";
 import {
   Injectable,
   Inject,
@@ -20,7 +21,7 @@ import {
 import { hashToken } from "../auth/session.service";
 import { DraftService } from "./draft.service";
 import { invitation, Page } from "./contracts";
-import { Tx, Context, record } from "./audit";
+import { Tx, Context, record, ownerEvent } from "./audit";
 import { Grant, state, summary, Summary } from "./grant";
 
 @Injectable()
@@ -32,7 +33,7 @@ export class DelegationService {
   async invite(
     ctx: Context,
     input: z.infer<typeof invitation>,
-  ): Promise<Summary & { localToken: string }> {
+  ): Promise<Summary> {
     const { INVITE_HOURS, GRANT_DAYS } = settings();
     if (!GRANT_DAYS.includes(input.days)) throw new BadRequestException();
     const ownerId = ctx.actor.userId;
@@ -79,7 +80,9 @@ export class DelegationService {
         permission: input.permission,
         days: input.days,
       });
-      return { ...summary(created), localToken };
+      // Local stand-in for delivery to the invited helper. Never return the code to the owner.
+      saveCredentials({ invitationId: created.id, token: localToken });
+      return summary(created);
     });
   }
   private async lock(tx: Tx, id: string): Promise<Grant> {
@@ -201,12 +204,13 @@ export class DelegationService {
     page: Page,
   ): Promise<(typeof audits.$inferSelect)[]> {
     await this.detail(ctx, id);
-    return this.database.db
+    const events = await this.database.db
       .select()
       .from(audits)
       .where(and(eq(audits.targetType, "delegation"), eq(audits.targetId, id)))
       .orderBy(desc(audits.createdAt), audits.id)
       .limit(page.limit)
       .offset(page.offset);
+    return events.map(ownerEvent);
   }
 }

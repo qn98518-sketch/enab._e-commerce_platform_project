@@ -1,0 +1,2500 @@
+{
+  "commit": "b275c1ba4cfd4fb9ff41b779cffa500e18446ace",
+  "branch": "codex/test-merge-minh-quan",
+  "baseline_deployment": "dpl_7AZWYv9WDFMaZTr9GFziHhk95XaZ",
+  "baseline_source_commit": "6fc6588a3ca375bf6875b85555c93a40280a773f",
+  "source_from": "pushed_git_commit",
+  "working_tree_has_unrelated_changes": true,
+  "files": [
+    {
+      "file": ".gitignore",
+      "sha": "b638e0f8fe59a5b6d046783e2bbbd3ed0436180e",
+      "size": 174
+    },
+    {
+      "file": "apps/api/.env.example",
+      "sha": "a0032f77031624be87955a942fbd7631f4fa5a86",
+      "size": 872
+    },
+    {
+      "file": "apps/api/.gitignore",
+      "sha": "98e4df4136e35a0e641ab98c48bfae28d6edc33f",
+      "size": 18
+    },
+    {
+      "file": "apps/api/OPERATIONS.md",
+      "sha": "0f73e22f02c15e61631d15c4f56a6895f964d950",
+      "size": 7217
+    },
+    {
+      "file": "apps/api/PHASE1.md",
+      "sha": "2a5aa3f5a6f897e06365a9df5ead607e511a2ad5",
+      "size": 7896
+    },
+    {
+      "file": "apps/api/PHASE1_ACCOUNT.md",
+      "sha": "06a93c99ca551d6b2184d1fe2425e573013aaebd",
+      "size": 8898
+    },
+    {
+      "file": "apps/api/PHASE1_VERIFICATION.md",
+      "sha": "b8c685a82119690c6ff95b67ea0086caa7d2d714",
+      "size": 11371
+    },
+    {
+      "file": "apps/api/drizzle.config.ts",
+      "sha": "35dacdd8cd43290c4eecce15a68a7412dc116c56",
+      "size": 167
+    },
+    {
+      "file": "apps/api/drizzle/0000_goofy_galactus.sql",
+      "sha": "47a5e78ac00b6b922b8413a3b54d73e439c02c93",
+      "size": 2642
+    },
+    {
+      "file": "apps/api/drizzle/0001_seller_access.sql",
+      "sha": "302e269877121fac48877b5871a994f1bff23c80",
+      "size": 6524
+    },
+    {
+      "file": "apps/api/drizzle/0002_orders.sql",
+      "sha": "f757635c5b1980a895d7b8d89c7112279fa8d0c3",
+      "size": 2789
+    },
+    {
+      "file": "apps/api/drizzle/0003_after_sales.sql",
+      "sha": "2dc0d7485753070fc3cbd6d4d8c219d8e65e893e",
+      "size": 3219
+    },
+    {
+      "file": "apps/api/drizzle/0004_finance.sql",
+      "sha": "59408249372b71cd420c1e67de83a7b8abf7fdfc",
+      "size": 2702
+    },
+    {
+      "file": "apps/api/drizzle/0005_growth.sql",
+      "sha": "f9a078919dae97a0a5f0ab27250f10b98f24cf03",
+      "size": 1714
+    },
+    {
+      "file": "apps/api/drizzle/0006_inventory.sql",
+      "sha": "4d5109aaca682302832bd62360273cb938c68c76",
+      "size": 966
+    },
+    {
+      "file": "apps/api/drizzle/0007_privacy.sql",
+      "sha": "e22e744a4976e2ffc10ab06ed8d49febae76cd48",
+      "size": 1664
+    },
+    {
+      "file": "apps/api/drizzle/0008_uploads.sql",
+      "sha": "3ed9ddf88cdf318d233afdb8705fd5dc09b95af5",
+      "size": 643
+    },
+    {
+      "file": "apps/api/drizzle/0009_audit.sql",
+      "sha": "8358e1f021f8d3036262a45b378dd65404310d1d",
+      "size": 224
+    },
+    {
+      "file": "apps/api/drizzle/0010_settlement.sql",
+      "sha": "6f721fb58764f2cc85d9d6b21fa9b04ee814370a",
+      "size": 1008
+    },
+    {
+      "file": "apps/api/drizzle/0011_replay.sql",
+      "sha": "9236ec4cb45b7733e190d69f01e0eaf435e68a3c",
+      "size": 1146
+    },
+    {
+      "file": "apps/api/drizzle/meta/0000_snapshot.json",
+      "sha": "9456e1cd720d39317dfa24f41b4508d00ec13cdf",
+      "size": 8537
+    },
+    {
+      "file": "apps/api/drizzle/meta/0001_snapshot.json",
+      "sha": "30407d5bb0f6eeb162b72e56b96c3c0d3d31e06a",
+      "size": 26249
+    },
+    {
+      "file": "apps/api/drizzle/meta/0002_snapshot.json",
+      "sha": "0768e5d508f54c14dbf4d7215b42330c5032b881",
+      "size": 26249
+    },
+    {
+      "file": "apps/api/drizzle/meta/0003_snapshot.json",
+      "sha": "578aaedaf91a917d209daf0d244bb405be99f630",
+      "size": 26249
+    },
+    {
+      "file": "apps/api/drizzle/meta/0004_snapshot.json",
+      "sha": "85fcaa264aba21f001e393cee0555b0f5b0edd23",
+      "size": 26249
+    },
+    {
+      "file": "apps/api/drizzle/meta/0005_snapshot.json",
+      "sha": "7fd5c7210f6b744111749069baf79b40996be92d",
+      "size": 26249
+    },
+    {
+      "file": "apps/api/drizzle/meta/0006_snapshot.json",
+      "sha": "d02319bf5ff4d25d81767aceb5a73eecca29fc6d",
+      "size": 26442
+    },
+    {
+      "file": "apps/api/drizzle/meta/0009_snapshot.json",
+      "sha": "17ec6ac270f0c366f5b8ce0712ba9ca4b727d40c",
+      "size": 27047
+    },
+    {
+      "file": "apps/api/drizzle/meta/_journal.json",
+      "sha": "9f13ec1300aa723330acacdf987bb5dc76547bff",
+      "size": 1794
+    },
+    {
+      "file": "apps/api/eslint.config.mjs",
+      "sha": "8a508c85bae3a725b92128f4cd685ac0c187ff07",
+      "size": 313
+    },
+    {
+      "file": "apps/api/init.sql",
+      "sha": "2d6697825bf4ac66e0a2dbd65b96c46d35cbe388",
+      "size": 126
+    },
+    {
+      "file": "apps/api/package.json",
+      "sha": "0d749d9057e00c57234cd478c9d7073e03354da4",
+      "size": 5275
+    },
+    {
+      "file": "apps/api/scripts/account-address.test.ts",
+      "sha": "6e4dd5746e75d861fc8096a7559b9b368250b82b",
+      "size": 4999
+    },
+    {
+      "file": "apps/api/scripts/account-http.test.ts",
+      "sha": "a29ba4a9ffe8e11122c66e1be4231813f5c0965c",
+      "size": 1517
+    },
+    {
+      "file": "apps/api/scripts/auth-flow.test.ts",
+      "sha": "f2b9872ee07dae218f4b1be17ce90d40c96bbc82",
+      "size": 5397
+    },
+    {
+      "file": "apps/api/scripts/auth-verify.ts",
+      "sha": "e6632e6dbcb6fd04319beed8ade0ba785b13c684",
+      "size": 1724
+    },
+    {
+      "file": "apps/api/scripts/avatar.test.ts",
+      "sha": "0372b3de6be6a7d1e095ced3dc2375ee8cd00a7b",
+      "size": 5620
+    },
+    {
+      "file": "apps/api/scripts/business-inbox-readonly-check.ts",
+      "sha": "7ace39a887fcb2fe72ffb67e8bbb6fee980c64a0",
+      "size": 3098
+    },
+    {
+      "file": "apps/api/scripts/buyer-cloud.test.ts",
+      "sha": "78394b8b52f76b1b40abe55ebfcde23286317889",
+      "size": 12870
+    },
+    {
+      "file": "apps/api/scripts/buyer.test.ts",
+      "sha": "f2a5af42b9c6902a09a1ba917b09d157ae50fcdb",
+      "size": 7327
+    },
+    {
+      "file": "apps/api/scripts/catalog-detail-readonly.ts",
+      "sha": "447ba86b6d62bd6e9dbd1da0bf6dab8ae8421cc5",
+      "size": 2019
+    },
+    {
+      "file": "apps/api/scripts/catalog-presentation.test.ts",
+      "sha": "620d2272a61468d0c074764e7b66a390ba1bf6fe",
+      "size": 3867
+    },
+    {
+      "file": "apps/api/scripts/checkout-address-cloud.test.ts",
+      "sha": "15d0d94098441406b4a8c4dc302de45c48d9f2eb",
+      "size": 7223
+    },
+    {
+      "file": "apps/api/scripts/cloud-readonly-check.ts",
+      "sha": "c7c8a87f0e0b50ffaa29858b11d7cc6d33d2c8b0",
+      "size": 2394
+    },
+    {
+      "file": "apps/api/scripts/commerce-cloud.test.ts",
+      "sha": "7a16e78975f3e37da2c1abb29bf9cbaec4d1421a",
+      "size": 11074
+    },
+    {
+      "file": "apps/api/scripts/commerce-http.test.ts",
+      "sha": "762ed0dcbe12c14e523f835dcb003ed2d9f72661",
+      "size": 1920
+    },
+    {
+      "file": "apps/api/scripts/commerce-stock-lock.test.ts",
+      "sha": "73f9b906798c20c581544e1ab349bd3bc841f6f9",
+      "size": 2140
+    },
+    {
+      "file": "apps/api/scripts/commerce.test.ts",
+      "sha": "7519a9034345b686b5d8efd45944fae5d207fc62",
+      "size": 12569
+    },
+    {
+      "file": "apps/api/scripts/database.ts",
+      "sha": "6cb7998827d2530c3bdf2b60627f646db4cbd20b",
+      "size": 2286
+    },
+    {
+      "file": "apps/api/scripts/dispatch-order-notifications.ts",
+      "sha": "e92ab795776afb3b264387d2f1ca5448b1513bc6",
+      "size": 1549
+    },
+    {
+      "file": "apps/api/scripts/divyangkart-samples.json",
+      "sha": "b4ab5904ff13802923326bfef2f6fba088d3e153",
+      "size": 2460
+    },
+    {
+      "file": "apps/api/scripts/fulfilment-cloud.test.ts",
+      "sha": "6ed6caf996667e2e96e15d11a152cf22576e5970",
+      "size": 10448
+    },
+    {
+      "file": "apps/api/scripts/fulfilment.test.ts",
+      "sha": "8193977680a19a11d5b7779c4de76f3953e72a49",
+      "size": 7087
+    },
+    {
+      "file": "apps/api/scripts/import-divyangkart-samples.sql",
+      "sha": "9f6885302e4b709acf5777f3d610be1898fa9a6c",
+      "size": 6293
+    },
+    {
+      "file": "apps/api/scripts/inbox-cloud.test.ts",
+      "sha": "e3a2dd901b06ac5a17d85b158e6c4ff38dbdce89",
+      "size": 8882
+    },
+    {
+      "file": "apps/api/scripts/inbox.test.ts",
+      "sha": "1db73fd6e6a8b41bf94adb7e8755c0f4e08fd16e",
+      "size": 13614
+    },
+    {
+      "file": "apps/api/scripts/merged-runtime-http.test.ts",
+      "sha": "e08f3fc2ff927e6fa4ef972e365d86b0b38180b2",
+      "size": 2889
+    },
+    {
+      "file": "apps/api/scripts/offers-cloud.test.ts",
+      "sha": "fb5dc1106b13f5a2e3ce616a3b3c8d15d66cd0d1",
+      "size": 6963
+    },
+    {
+      "file": "apps/api/scripts/offers.test.ts",
+      "sha": "28e0e2ac4d03f6626806a02a09c49b88bda54ac2",
+      "size": 3240
+    },
+    {
+      "file": "apps/api/scripts/parcel-tools-cloud.test.ts",
+      "sha": "7a88e814d3a64a79003a353c83576abfd58f2963",
+      "size": 10608
+    },
+    {
+      "file": "apps/api/scripts/runtime-errors.test.ts",
+      "sha": "0b7c4b0b68f95756f476756e559bf3a68c49d020",
+      "size": 1727
+    },
+    {
+      "file": "apps/api/scripts/runtime-readiness.test.ts",
+      "sha": "8832e62032d97cbe8c8dfc089b7637623249233e",
+      "size": 2786
+    },
+    {
+      "file": "apps/api/scripts/sample-inclusion.test.ts",
+      "sha": "3c9a9c7260c41d65fd3fcb2c2bccf1d1e714debb",
+      "size": 1271
+    },
+    {
+      "file": "apps/api/scripts/seed-inclusion-preview.sql",
+      "sha": "09d3156f89045c241298997d6424ccba6ff1ab4a",
+      "size": 1270
+    },
+    {
+      "file": "apps/api/scripts/seller-registration-cloud.test.ts",
+      "sha": "122c1d083c1e196eabce646c2ae4f4a05a2209bb",
+      "size": 12198
+    },
+    {
+      "file": "apps/api/scripts/seller-registration.test.ts",
+      "sha": "ee64f53600352e44075ea5fdf7de3e3ae3bf8807",
+      "size": 13900
+    },
+    {
+      "file": "apps/api/scripts/seller-tools-cloud.test.ts",
+      "sha": "c807414affc448a7cf071d4a2ce92477497feebd",
+      "size": 16536
+    },
+    {
+      "file": "apps/api/scripts/seller-tools.test.ts",
+      "sha": "df4bb5c14b094c4c0e7edc52935a55c38fa1909d",
+      "size": 5005
+    },
+    {
+      "file": "apps/api/scripts/session-policy.test.ts",
+      "sha": "acfcc377bb4d251d65ae1ea16aa5dcdbde5b6114",
+      "size": 1340
+    },
+    {
+      "file": "apps/api/scripts/shared-cart-cloud.test.ts",
+      "sha": "58457372290da9425b5297b163b1318f658c004f",
+      "size": 14309
+    },
+    {
+      "file": "apps/api/scripts/shared-cart.test.ts",
+      "sha": "2df7d1671ac9e4e7353538fa97f5e8eedda10fea",
+      "size": 10817
+    },
+    {
+      "file": "apps/api/scripts/stage-shared.mjs",
+      "sha": "8397d43e6b88cde210907fd170f44877de88c073",
+      "size": 1138
+    },
+    {
+      "file": "apps/api/scripts/startup-status.test.ts",
+      "sha": "c56d94e11b3f0391a76857f11813e86cc401aef6",
+      "size": 1114
+    },
+    {
+      "file": "apps/api/scripts/supabase-config.test.ts",
+      "sha": "86ae69515e13251095ea365e0694f155825423d4",
+      "size": 3426
+    },
+    {
+      "file": "apps/api/scripts/supabase-pool.test.ts",
+      "sha": "951d75e3f612ce944ea864ca24336b9fcd10bd5d",
+      "size": 1864
+    },
+    {
+      "file": "apps/api/scripts/transaction-pooler-readonly.ts",
+      "sha": "c430e90b05f7c09b8220518119e1ac27256be39a",
+      "size": 1677
+    },
+    {
+      "file": "apps/api/scripts/verification-contract.test.ts",
+      "sha": "f46b8ead640469438d00a65ba99ac75a87260abd",
+      "size": 2605
+    },
+    {
+      "file": "apps/api/scripts/verification-evidence.test.ts",
+      "sha": "150ba9a0f6b29ba897e8e98933e7331f714e5b53",
+      "size": 10146
+    },
+    {
+      "file": "apps/api/scripts/verification-http.test.ts",
+      "sha": "0b1c0fcba70d5a0c42e3aedc87df1ad79097cdc0",
+      "size": 2551
+    },
+    {
+      "file": "apps/api/scripts/workspace-cloud.test.ts",
+      "sha": "008883412ddc525ce9a1b8b6a30333ce945b293f",
+      "size": 17019
+    },
+    {
+      "file": "apps/api/scripts/workspace-readonly.test.ts",
+      "sha": "f6fe9bafed51879f38719315e68ba5bc762e1a2a",
+      "size": 1742
+    },
+    {
+      "file": "apps/api/scripts/workspace.test.ts",
+      "sha": "add258361506c2743d0491c647de80a496dc8545",
+      "size": 7055
+    },
+    {
+      "file": "apps/api/src/account-avatar.ts",
+      "sha": "7cee3eeb14ddc47baa8b3be4e5476c908de3e9d3",
+      "size": 4516
+    },
+    {
+      "file": "apps/api/src/account.ts",
+      "sha": "771d1438bb1ad24e4a719ac0480c54f16c529d83",
+      "size": 17650
+    },
+    {
+      "file": "apps/api/src/after/after.controller.ts",
+      "sha": "7e3c3707fb5788057b10111fdd1e6184c020e942",
+      "size": 6817
+    },
+    {
+      "file": "apps/api/src/after/after.module.ts",
+      "sha": "bf476f3a05667a6a33dad862c5071236671accff",
+      "size": 285
+    },
+    {
+      "file": "apps/api/src/after/after.service.ts",
+      "sha": "51678ed7231c86a1bf9b4f5ad31fa76bf200856d",
+      "size": 13597
+    },
+    {
+      "file": "apps/api/src/after/contracts.ts",
+      "sha": "61106f88780f1bfe9e0c169b068fa027e82a55b8",
+      "size": 1215
+    },
+    {
+      "file": "apps/api/src/after/live.ts",
+      "sha": "d8db7d403d980c243cc3f81d456107eb5919ce81",
+      "size": 2169
+    },
+    {
+      "file": "apps/api/src/app.module.ts",
+      "sha": "b901873fe7c7c774522af1958033760d37006fd0",
+      "size": 2065
+    },
+    {
+      "file": "apps/api/src/auth-context.ts",
+      "sha": "fb7424d8ec47c5bc733d5907a65610338cf85290",
+      "size": 4640
+    },
+    {
+      "file": "apps/api/src/auth.ts",
+      "sha": "1c1564e30d0cc7a42a891555a1ce23f89ed31a12",
+      "size": 821
+    },
+    {
+      "file": "apps/api/src/auth/auth.guard.ts",
+      "sha": "a03d71ff3217ebc1cc434df20b93496db7d91cf0",
+      "size": 1018
+    },
+    {
+      "file": "apps/api/src/auth/local-session.ts",
+      "sha": "de1e3c9cfaf594393ca1fb117248e4bd81986a91",
+      "size": 1521
+    },
+    {
+      "file": "apps/api/src/auth/session.controller.ts",
+      "sha": "cdac4c51e29b1e06a3ad978b0b3d69c41586ff24",
+      "size": 1860
+    },
+    {
+      "file": "apps/api/src/auth/session.service.ts",
+      "sha": "9cd342256866a65bef72fc9e1a5be1c4c817d793",
+      "size": 4044
+    },
+    {
+      "file": "apps/api/src/authorization/policy.service.ts",
+      "sha": "cc5bbef4c78e81a2b276d50ead97315a552a7e81",
+      "size": 899
+    },
+    {
+      "file": "apps/api/src/bootstrap.ts",
+      "sha": "41134ea3c18ebdf9cced44858d30b23feff8d8c3",
+      "size": 2537
+    },
+    {
+      "file": "apps/api/src/buyer.ts",
+      "sha": "a952aa2b3223d845661a73399f3021b2ee3e4691",
+      "size": 20739
+    },
+    {
+      "file": "apps/api/src/catalog-presentation.ts",
+      "sha": "3ad4e354c8e960a36e7a640c2c9ea44a668c8012",
+      "size": 7160
+    },
+    {
+      "file": "apps/api/src/commerce.ts",
+      "sha": "7a631878b536e4eda2d1235eab6bc74c285af017",
+      "size": 35839
+    },
+    {
+      "file": "apps/api/src/common/commerce.ts",
+      "sha": "b4ed9eabbb4985a84ca7ef5dad47632b4b028c04",
+      "size": 1952
+    },
+    {
+      "file": "apps/api/src/common/error.filter.ts",
+      "sha": "ac07847aa68f0de6cff44d9cc6b3380e8d982144",
+      "size": 2648
+    },
+    {
+      "file": "apps/api/src/common/zod.pipe.ts",
+      "sha": "d794185daf2b4a97b1ec2d5ac5fbbbce130bf021",
+      "size": 666
+    },
+    {
+      "file": "apps/api/src/config.ts",
+      "sha": "65b491dde944c31aed33cf482510891082a94160",
+      "size": 932
+    },
+    {
+      "file": "apps/api/src/database.ts",
+      "sha": "98b617c2c25c1914e1f7727c16aaf098598c590d",
+      "size": 618
+    },
+    {
+      "file": "apps/api/src/database/core.schema.ts",
+      "sha": "a25daa86f7a3167b7e0be82d0020649ef3d5b2c5",
+      "size": 2288
+    },
+    {
+      "file": "apps/api/src/database/database.ts",
+      "sha": "9b3dd1f6803e7ac95b81530ffddaf9a74eae536f",
+      "size": 619
+    },
+    {
+      "file": "apps/api/src/database/demo.ts",
+      "sha": "872de3bceacb33334438effd9f78e6e1bfd3f814",
+      "size": 2721
+    },
+    {
+      "file": "apps/api/src/database/local-demo.ts",
+      "sha": "d5e01d4beb9dceb05040dbc97302c80af029f653",
+      "size": 385
+    },
+    {
+      "file": "apps/api/src/database/migrate.ts",
+      "sha": "407f5535b41315de7d0379013a2f4a11018ff8a5",
+      "size": 588
+    },
+    {
+      "file": "apps/api/src/database/phase1/check.ts",
+      "sha": "45346db7ccc4bbe83e6e8b222e8f54f7439c596b",
+      "size": 1793
+    },
+    {
+      "file": "apps/api/src/database/phase1/connection.ts",
+      "sha": "803b4403a354ccb75e9106c165377e994d17b98a",
+      "size": 292
+    },
+    {
+      "file": "apps/api/src/database/phase1/transaction.ts",
+      "sha": "282894bef72c6ef44684d2f5f82e646b6ece2238",
+      "size": 1909
+    },
+    {
+      "file": "apps/api/src/database/schema.ts",
+      "sha": "206c032088746b8ddc7bcc3050d20de355dcb2f9",
+      "size": 66
+    },
+    {
+      "file": "apps/api/src/database/seller.schema.ts",
+      "sha": "0b3925e0446cecd2df18aea6f65fb99664da5d13",
+      "size": 3401
+    },
+    {
+      "file": "apps/api/src/finance/contracts.ts",
+      "sha": "9f1983df1eda2da3da8867e13a2f9ac3478652a9",
+      "size": 1257
+    },
+    {
+      "file": "apps/api/src/finance/finance.controller.ts",
+      "sha": "d305690e4f76f8fdbb584e781c1674f89978f074",
+      "size": 4157
+    },
+    {
+      "file": "apps/api/src/finance/finance.module.ts",
+      "sha": "c7911a9453a5e701d8df09acdcea442b25785d5d",
+      "size": 263
+    },
+    {
+      "file": "apps/api/src/finance/finance.service.ts",
+      "sha": "c2d97d9fc7509bd0851791b518531ceac2be692a",
+      "size": 11532
+    },
+    {
+      "file": "apps/api/src/fulfilment.ts",
+      "sha": "11b7e9378569d2def526533a3bdb6b9f474465ff",
+      "size": 15571
+    },
+    {
+      "file": "apps/api/src/growth/contracts.ts",
+      "sha": "821401d825843e6def43bce09225d220d961e5c7",
+      "size": 1198
+    },
+    {
+      "file": "apps/api/src/growth/growth.controller.ts",
+      "sha": "ee1cb5bb166c8ed7a1faee256f97c5b95fce42b0",
+      "size": 4031
+    },
+    {
+      "file": "apps/api/src/growth/growth.module.ts",
+      "sha": "0c923a13c1fe1586ec48430e1731ed641a5fda8b",
+      "size": 256
+    },
+    {
+      "file": "apps/api/src/growth/growth.service.ts",
+      "sha": "49ad060e51b83116bcfe98cd89ec4aabcefcd38e",
+      "size": 8101
+    },
+    {
+      "file": "apps/api/src/inbox.ts",
+      "sha": "0b5f38575fc4d32d0fbdf15831245e2239e0b996",
+      "size": 21381
+    },
+    {
+      "file": "apps/api/src/inventory/legacy/inventory.controller.ts",
+      "sha": "608bf9f45d4197bf39e3d32973444c5c9f43929c",
+      "size": 1951
+    },
+    {
+      "file": "apps/api/src/inventory/legacy/inventory.service.ts",
+      "sha": "b5f5a5941d5f5c3b1d97b943759412db74b9a7c8",
+      "size": 6099
+    },
+    {
+      "file": "apps/api/src/inventory/phase1.ts",
+      "sha": "834f694004c963908d5b8485e48e98f50904ab56",
+      "size": 4074
+    },
+    {
+      "file": "apps/api/src/main.ts",
+      "sha": "af6dca7a72c53ec0dd0c3605d5b47ae2a3f3024f",
+      "size": 3808
+    },
+    {
+      "file": "apps/api/src/offers.ts",
+      "sha": "473dba7151b17678f10a26dbf01e4a2f3e8ab6d1",
+      "size": 5083
+    },
+    {
+      "file": "apps/api/src/operations/alerts.ts",
+      "sha": "6d0aa8ff1dd34a77188db9927c665de4fed2521d",
+      "size": 919
+    },
+    {
+      "file": "apps/api/src/orders/carrier.ts",
+      "sha": "deaadc7b15279c2e3717beff6e998d4f1f1fcb8c",
+      "size": 1012
+    },
+    {
+      "file": "apps/api/src/orders/contracts.ts",
+      "sha": "2c1135f7b95737efb445ddb33e53ce41893cf782",
+      "size": 1130
+    },
+    {
+      "file": "apps/api/src/orders/orders.controller.ts",
+      "sha": "fcd2b5be0361d5a92873d16d0062f084a622b20d",
+      "size": 3950
+    },
+    {
+      "file": "apps/api/src/orders/orders.module.ts",
+      "sha": "1c5d8f52f4fc17c372cfa6ef805b9bc70fc4b50a",
+      "size": 514
+    },
+    {
+      "file": "apps/api/src/orders/orders.service.ts",
+      "sha": "9eb26288c87d22420e680524fb22631d1a65d276",
+      "size": 10268
+    },
+    {
+      "file": "apps/api/src/privacy/privacy.controller.ts",
+      "sha": "5e50794654847c70fb1f99f7f8a2ecc896eb3580",
+      "size": 1494
+    },
+    {
+      "file": "apps/api/src/privacy/privacy.module.ts",
+      "sha": "5e21376ed4829568ffd74a85b26bd97ffa51f6b1",
+      "size": 271
+    },
+    {
+      "file": "apps/api/src/privacy/privacy.service.ts",
+      "sha": "186eec2e4936cd1e11b27fec64eb38e88ca1ed64",
+      "size": 6857
+    },
+    {
+      "file": "apps/api/src/runtime-errors.ts",
+      "sha": "682368f8b81e8b2b44a804563cb99f43668b64a6",
+      "size": 2176
+    },
+    {
+      "file": "apps/api/src/runtime-readiness.ts",
+      "sha": "e88a8d64801d913905c88ffd753427ec2ffae141",
+      "size": 5116
+    },
+    {
+      "file": "apps/api/src/sample-inclusion.ts",
+      "sha": "1f7d0435e689dc9dc080a75abffb1573c8e1ca57",
+      "size": 1042
+    },
+    {
+      "file": "apps/api/src/security/local-credentials.ts",
+      "sha": "faa9bf8b872e750eef4adafe0f1ed573478e9ad3",
+      "size": 426
+    },
+    {
+      "file": "apps/api/src/security/seal.ts",
+      "sha": "3a44682ecff2c3803cd403c30377cf9429a2a50c",
+      "size": 1169
+    },
+    {
+      "file": "apps/api/src/seller-tools/delegations.ts",
+      "sha": "ea2a6cf7da651e089dbf3cd558ebb0e5cf5b0373",
+      "size": 18485
+    },
+    {
+      "file": "apps/api/src/seller-tools/finance.ts",
+      "sha": "41c3f000c2baaf2f958c1dfc215f1dd867be9017",
+      "size": 17916
+    },
+    {
+      "file": "apps/api/src/seller-tools/growth.ts",
+      "sha": "392080ac00931943c488ac4e677db8a07775634b",
+      "size": 18207
+    },
+    {
+      "file": "apps/api/src/seller-tools/index.ts",
+      "sha": "27a516fefe48db0453b9c9107e6e6459e3d3a47c",
+      "size": 9130
+    },
+    {
+      "file": "apps/api/src/seller-tools/logistics.ts",
+      "sha": "68e5bc24ba5442ab29e5abf73530607925934dcb",
+      "size": 10222
+    },
+    {
+      "file": "apps/api/src/seller/audit.ts",
+      "sha": "606332fe3f23d1a82af3494d7f1b5a0728110e1e",
+      "size": 2252
+    },
+    {
+      "file": "apps/api/src/seller/contracts.ts",
+      "sha": "57436fe01297e9e61454af693a781b98c0c7463b",
+      "size": 2517
+    },
+    {
+      "file": "apps/api/src/seller/delegation.service.ts",
+      "sha": "619c7edb6c1e20cefcb724953e9e6d2fe2f27720",
+      "size": 7498
+    },
+    {
+      "file": "apps/api/src/seller/draft.service.ts",
+      "sha": "4d7bfb8051c7563b192c9e67fe7167c6f391109d",
+      "size": 5852
+    },
+    {
+      "file": "apps/api/src/seller/grant.ts",
+      "sha": "16812fcdf0488606f5f9c1812023f2524b3ab4bb",
+      "size": 1201
+    },
+    {
+      "file": "apps/api/src/seller/seller.controller.ts",
+      "sha": "ac7238e145ad55bb265a7e9b48573b18873b0d36",
+      "size": 3638
+    },
+    {
+      "file": "apps/api/src/seller/seller.module.ts",
+      "sha": "dd5492e9a5eb950bdcc3c9b4136f0778901dcec6",
+      "size": 484
+    },
+    {
+      "file": "apps/api/src/seller/support.controller.ts",
+      "sha": "ef2dfe188621b0ba1100afe4aeef760ebe735feb",
+      "size": 2697
+    },
+    {
+      "file": "apps/api/src/seller/support.service.ts",
+      "sha": "b8894a77bd746d0a1a237537eaab316f82986328",
+      "size": 5275
+    },
+    {
+      "file": "apps/api/src/session-policy.ts",
+      "sha": "2b6b33574159445a3a2d929e323a1ab465c531ed",
+      "size": 1827
+    },
+    {
+      "file": "apps/api/src/settlement/contracts.ts",
+      "sha": "c9264b3affabbd5bf99d9f9df566b65cd5c0b456",
+      "size": 1565
+    },
+    {
+      "file": "apps/api/src/settlement/reconcile.ts",
+      "sha": "cb901f92b1b1ce0b9dd0bc59b7d6a2026253d6d0",
+      "size": 4240
+    },
+    {
+      "file": "apps/api/src/settlement/settlement.controller.ts",
+      "sha": "c7a3746e389678a47216be635372cfb335e75675",
+      "size": 1357
+    },
+    {
+      "file": "apps/api/src/settlement/settlement.module.ts",
+      "sha": "f7aa780d9f521a2182563fe11ea54f80e196e3a6",
+      "size": 284
+    },
+    {
+      "file": "apps/api/src/settlement/settlement.service.ts",
+      "sha": "e26b4f8e207eb4b5ee15441cc8c3153d4f1da308",
+      "size": 6081
+    },
+    {
+      "file": "apps/api/src/shared-cart-access.ts",
+      "sha": "10f8555868286a70f55f8593144ab396b919d708",
+      "size": 3954
+    },
+    {
+      "file": "apps/api/src/shared-cart.ts",
+      "sha": "b1f80dc71635ecaec3b18276e7b94cd2d05f2d49",
+      "size": 19620
+    },
+    {
+      "file": "apps/api/src/startup-status.ts",
+      "sha": "a1912196d5d42a0c5bb6ff1aebe089fb087fbbd7",
+      "size": 2071
+    },
+    {
+      "file": "apps/api/src/supabase-database.ts",
+      "sha": "d680c66347d4ab5c3333f4fe4a57dec419962c6b",
+      "size": 2854
+    },
+    {
+      "file": "apps/api/src/supabase-pool.ts",
+      "sha": "a5d86532d2eeb61f46c98800039f186283232cf5",
+      "size": 1319
+    },
+    {
+      "file": "apps/api/src/uploads/image.ts",
+      "sha": "298c22c29eacbaed2cb35a6009c5ee3b4aeaf5fa",
+      "size": 1619
+    },
+    {
+      "file": "apps/api/src/uploads/uploads.controller.ts",
+      "sha": "a0d07ce86ff2d5a91375869de18fb6294e9cf127",
+      "size": 1843
+    },
+    {
+      "file": "apps/api/src/uploads/uploads.module.ts",
+      "sha": "c1f04eab93bc0c819e66be37ce1d5e698924159f",
+      "size": 317
+    },
+    {
+      "file": "apps/api/src/uploads/uploads.service.ts",
+      "sha": "99700760e564d4d8ae4c14b1ce03f5a0a320228c",
+      "size": 3086
+    },
+    {
+      "file": "apps/api/src/verification.ts",
+      "sha": "215d14fe8d611ee3d8140f9cf2818bf11ee8605c",
+      "size": 34411
+    },
+    {
+      "file": "apps/api/src/workspace/applications.ts",
+      "sha": "5452303265577d2e7fae021bc7a8bd3e434ef76c",
+      "size": 18463
+    },
+    {
+      "file": "apps/api/src/workspace/content.ts",
+      "sha": "78048cc185ab2fbf72ceac40ec4f392abadbafdb",
+      "size": 7557
+    },
+    {
+      "file": "apps/api/src/workspace/context.ts",
+      "sha": "0228fa3bf3c289158baa83d733a44c8069f9cfb5",
+      "size": 5023
+    },
+    {
+      "file": "apps/api/src/workspace/files.ts",
+      "sha": "ffa2256c56c2849aede98950b85a886d4a10a003",
+      "size": 8740
+    },
+    {
+      "file": "apps/api/src/workspace/index.ts",
+      "sha": "941c3a0532d2df67271789d267059aa947643637",
+      "size": 22813
+    },
+    {
+      "file": "apps/api/src/workspace/library.ts",
+      "sha": "03c5c35cdd47b5b21e69058f9f2d42a47b902466",
+      "size": 4833
+    },
+    {
+      "file": "apps/api/src/workspace/policy-checkout.ts",
+      "sha": "0932cd8d505d480170b658976db0f61028858fa0",
+      "size": 2016
+    },
+    {
+      "file": "apps/api/src/workspace/products.ts",
+      "sha": "ef8f227607665c094b6fda0f4b384b7901cec4b6",
+      "size": 23048
+    },
+    {
+      "file": "apps/api/src/workspace/shops.ts",
+      "sha": "13624579001e723f51f36a606cb99c14216c8b57",
+      "size": 16778
+    },
+    {
+      "file": "apps/api/src/workspace/support.ts",
+      "sha": "c0ebbf691d4db5626fea8effdb95b99e11ffb8d6",
+      "size": 10060
+    },
+    {
+      "file": "apps/api/test/backup-roundtrip.ts",
+      "sha": "735cf15b9e5d32c9028292be8d4de5e0ed5fb40e",
+      "size": 798
+    },
+    {
+      "file": "apps/api/test/commerce.ts",
+      "sha": "a18869e8520aad0bd2c8ebd220eb1f46b643b42c",
+      "size": 4191
+    },
+    {
+      "file": "apps/api/test/foundation.spec.ts",
+      "sha": "c2c5c47f6040dc462f38d9c45a02f3ab4cd723de",
+      "size": 1045
+    },
+    {
+      "file": "apps/api/test/grant.spec.ts",
+      "sha": "d346156221a90c74fbd8790228900c22cb90caf4",
+      "size": 1973
+    },
+    {
+      "file": "apps/api/test/operations/alerts.spec.ts",
+      "sha": "2d9cef76c9bbe95ead07b25f3c8d6eab217289f5",
+      "size": 1036
+    },
+    {
+      "file": "apps/api/test/operations/recovery.sql",
+      "sha": "f1f884aa8eb033418c9f7097ef030e9e697b4ef2",
+      "size": 1320
+    },
+    {
+      "file": "apps/api/test/operations/recovery.ts",
+      "sha": "47c0d498b4271101ef4efd7e49d2c8f555ef2341",
+      "size": 1449
+    },
+    {
+      "file": "apps/api/test/operations/volume.sql",
+      "sha": "f7e024b84292e2e19a52e4b1f07b18cd135028ba",
+      "size": 1667
+    },
+    {
+      "file": "apps/api/test/security.spec.ts",
+      "sha": "23e7fd89441f8b976dc8ede2b624003dc519024f",
+      "size": 1083
+    },
+    {
+      "file": "apps/api/tsconfig.build.json",
+      "sha": "2b033f5c71ef85c82b3f4e49feb0a2505c586a05",
+      "size": 273
+    },
+    {
+      "file": "apps/api/tsconfig.jest.json",
+      "sha": "944afc6be9dfb8fc535539d08cef4e979ab30ed3",
+      "size": 157
+    },
+    {
+      "file": "apps/api/tsconfig.json",
+      "sha": "89dcd89dd66eb16097b2b04371d20294241f495e",
+      "size": 479
+    },
+    {
+      "file": "apps/web/.env.example",
+      "sha": "10cdf5205c52d822a63fbb3544c613449ccc031f",
+      "size": 413
+    },
+    {
+      "file": "apps/web/AGENTS.md",
+      "sha": "7c4f4e6ed2c38d2f7364852665819a2daa5cfb41",
+      "size": 1638
+    },
+    {
+      "file": "apps/web/README.md",
+      "sha": "0409e119d962b37aad0459c94e6b1adf38099141",
+      "size": 6765
+    },
+    {
+      "file": "apps/web/app/[[...path]]/page.tsx",
+      "sha": "fcb87bcf2819d027dcb9fe257b90a9970da63b38",
+      "size": 627
+    },
+    {
+      "file": "apps/web/app/api/backend/[...path]/route.ts",
+      "sha": "b7d1f126fc59420f6207528ac37531041204a4b9",
+      "size": 679
+    },
+    {
+      "file": "apps/web/app/api/checkout/preview/route.ts",
+      "sha": "428b925966c154f291ebb272be862b7bb8142fd2",
+      "size": 847
+    },
+    {
+      "file": "apps/web/app/api/products/route.ts",
+      "sha": "c56bb5cc96756298770d987a3a01c5930e34d5cd",
+      "size": 3051
+    },
+    {
+      "file": "apps/web/app/layout.tsx",
+      "sha": "f4a36356f15f7c8207118c4b15e67a9d40329c8b",
+      "size": 816
+    },
+    {
+      "file": "apps/web/features/account/AUTH_SETUP.md",
+      "sha": "842287bf020a2dcce3cfca0b3d55747afa5a1c02",
+      "size": 5225
+    },
+    {
+      "file": "apps/web/features/account/AccountAvatar.tsx",
+      "sha": "6f8da49dd037bb6d6f0c6bb94fc641ffb9660fc1",
+      "size": 1330
+    },
+    {
+      "file": "apps/web/features/account/AccountEntry.tsx",
+      "sha": "25349c997e5f2e4def6b5fbbdda05865dc6f50eb",
+      "size": 2258
+    },
+    {
+      "file": "apps/web/features/account/AccountSettings.tsx",
+      "sha": "4421101f16a57df519da76008a4a980a1767072b",
+      "size": 29397
+    },
+    {
+      "file": "apps/web/features/account/AuthForm.tsx",
+      "sha": "d3b71bb02fee57b56477b8dfb06c223a8b7d6d1d",
+      "size": 13581
+    },
+    {
+      "file": "apps/web/features/account/AvatarEditor.tsx",
+      "sha": "df30bb237fc2a87f53798d2f06bf23d6ce2a8cc4",
+      "size": 5585
+    },
+    {
+      "file": "apps/web/features/account/BuyerAccount.tsx",
+      "sha": "9f9556d7e1b10782ad965c5755875d12919610ee",
+      "size": 22854
+    },
+    {
+      "file": "apps/web/features/account/BuyerPurchases.tsx",
+      "sha": "5b56d37ba8c3833c3df8e753a61bb6d87227f915",
+      "size": 38765
+    },
+    {
+      "file": "apps/web/features/account/PublicBuyerReviews.tsx",
+      "sha": "d2087204b10db3a040df322b4c654327d9e80321",
+      "size": 7136
+    },
+    {
+      "file": "apps/web/features/account/SellerCases.tsx",
+      "sha": "e97339c5c12ddb91b572d75f8490cf2911bdcc7e",
+      "size": 8586
+    },
+    {
+      "file": "apps/web/features/account/account-api.ts",
+      "sha": "9b4228318a76c52caf3f0162233a12a80e36082a",
+      "size": 2259
+    },
+    {
+      "file": "apps/web/features/account/account-entry.css",
+      "sha": "5b86e59a5ab34c056e00b68c26bb9cf8c6e81daa",
+      "size": 5563
+    },
+    {
+      "file": "apps/web/features/account/auth-validation.test.ts",
+      "sha": "1cb51a54cba09fa3cac5f752df9942661e013102",
+      "size": 1960
+    },
+    {
+      "file": "apps/web/features/account/auth-validation.ts",
+      "sha": "0ed0b0dbec3a9447515b63e4e9c2ac514e7a38d4",
+      "size": 1429
+    },
+    {
+      "file": "apps/web/features/account/avatar.css",
+      "sha": "0616e22e70fb790003b61b182c0a376bd479eb8f",
+      "size": 1544
+    },
+    {
+      "file": "apps/web/features/account/buyer-account.css",
+      "sha": "10de4dad1a3acec291972132ed957ab1b183240b",
+      "size": 3854
+    },
+    {
+      "file": "apps/web/features/account/buyer-purchases.css",
+      "sha": "21fedf8357146ed0e89722ca9392159a331bfbc6",
+      "size": 3604
+    },
+    {
+      "file": "apps/web/features/account/public-buyer-reviews.module.css",
+      "sha": "7c434f3045b5ef274e865b79ff52385c5b0148fd",
+      "size": 2107
+    },
+    {
+      "file": "apps/web/features/business/Business.tsx",
+      "sha": "943719ea3f6ab86d1f9996c2fcc90a84d9a6b754",
+      "size": 21067
+    },
+    {
+      "file": "apps/web/features/business/BusinessGuide.tsx",
+      "sha": "c0691d217865b85e31be62fbc4fa91e9f288596c",
+      "size": 8994
+    },
+    {
+      "file": "apps/web/features/business/business-guide.css",
+      "sha": "23b98f87fa9a7b3a97355d9fe510a451c2c1f1e9",
+      "size": 5066
+    },
+    {
+      "file": "apps/web/features/business/business.css",
+      "sha": "5a6f54ba0929fc3c747364227223a4a231d623ef",
+      "size": 15934
+    },
+    {
+      "file": "apps/web/features/business/businessCatalog.test.ts",
+      "sha": "b4099c7da5b3a2ebc38747be586612c5ab35f3ec",
+      "size": 4202
+    },
+    {
+      "file": "apps/web/features/business/businessCatalog.ts",
+      "sha": "c56fb33810f64c5ce45536d72eb1d17fbee5f26e",
+      "size": 3745
+    },
+    {
+      "file": "apps/web/features/business/quotes/QuoteFollowup.tsx",
+      "sha": "b64cfb411df86035f8dfa5ef58219f65fc5ef1d0",
+      "size": 6240
+    },
+    {
+      "file": "apps/web/features/business/quotes/Quotes.tsx",
+      "sha": "7dfe2fdf079852d46ef9470fa361c0376f59953f",
+      "size": 32433
+    },
+    {
+      "file": "apps/web/features/business/quotes/quotes.css",
+      "sha": "082df29630030d8a0442896487792b1afaf392a5",
+      "size": 6570
+    },
+    {
+      "file": "apps/web/features/catalog/categories.ts",
+      "sha": "c99d5450034fb3b3d66346d0b412a13edf36a823",
+      "size": 2285
+    },
+    {
+      "file": "apps/web/features/catalog/data/catalog.json",
+      "sha": "f671c3c3a2e2b1baf41a3ac36dd2bab258ac0d0b",
+      "size": 37410
+    },
+    {
+      "file": "apps/web/features/catalog/data/mapping.json",
+      "sha": "f953b4d7d5b71df04af22319db3718b4c52f4ae3",
+      "size": 1183
+    },
+    {
+      "file": "apps/web/features/catalog/data/specs.json",
+      "sha": "8ce113646e3cd6f7eea8cdb69851962c76ca4083",
+      "size": 12309
+    },
+    {
+      "file": "apps/web/features/catalog/data/taxonomy.json",
+      "sha": "d8cc64f96167002999c6f9adaec4ee3e2d0db441",
+      "size": 20393
+    },
+    {
+      "file": "apps/web/features/catalog/model.ts",
+      "sha": "2bc720a8e4603d8a1ee3f2b99ecfbd359e689551",
+      "size": 2616
+    },
+    {
+      "file": "apps/web/features/catalog/ranking.ts",
+      "sha": "4678b5f7679a8691019a6d055c35eec7b2732de1",
+      "size": 1354
+    },
+    {
+      "file": "apps/web/features/catalog/shops.ts",
+      "sha": "fa0d92a9c121d5e99e5262eb33c94a20d31627da",
+      "size": 4354
+    },
+    {
+      "file": "apps/web/features/checkout/Checkout.tsx",
+      "sha": "5da8f5a1efad7328c8ad556b1ec3817de660a368",
+      "size": 63539
+    },
+    {
+      "file": "apps/web/features/checkout/CloudCheckout.tsx",
+      "sha": "e9fbbd2c0364ee826232dcdd91451797bffcacc3",
+      "size": 53339
+    },
+    {
+      "file": "apps/web/features/checkout/SharedCart.tsx",
+      "sha": "13622dffde7dc63c5ce0f5b4573f460043e32ef7",
+      "size": 27850
+    },
+    {
+      "file": "apps/web/features/checkout/ShoppingAccess.tsx",
+      "sha": "f300a45456e0771afba44a454059d80436483797",
+      "size": 2636
+    },
+    {
+      "file": "apps/web/features/checkout/account-preflight.test.ts",
+      "sha": "7bc0b98e94c9aaaba9a24697eeb0b5f7912b120c",
+      "size": 1487
+    },
+    {
+      "file": "apps/web/features/checkout/account-preflight.ts",
+      "sha": "ae3497eb0f78a196cd98a78a2e8fc650040b4779",
+      "size": 1544
+    },
+    {
+      "file": "apps/web/features/checkout/checkout-address.test.ts",
+      "sha": "9565d407f6e5177d6d793d0027b4d7cc55a28069",
+      "size": 3929
+    },
+    {
+      "file": "apps/web/features/checkout/checkout-address.ts",
+      "sha": "9f560adfd02e086d38ef9ff7ad0f57d9e154b579",
+      "size": 2027
+    },
+    {
+      "file": "apps/web/features/checkout/checkout.css",
+      "sha": "1b9044d55de745657446a723fd44bb3082d625ea",
+      "size": 17670
+    },
+    {
+      "file": "apps/web/features/checkout/commerce-api.ts",
+      "sha": "946a2480a0442350c975270c60123ce4832c4e9a",
+      "size": 3125
+    },
+    {
+      "file": "apps/web/features/checkout/shared-cart.css",
+      "sha": "6cc8edd41199b3b2ae0931be0b777571102bd035",
+      "size": 4987
+    },
+    {
+      "file": "apps/web/features/checkout/vouchers.ts",
+      "sha": "f67719c276e602a3b7eb261fd9aafe36ac498f6f",
+      "size": 714
+    },
+    {
+      "file": "apps/web/features/discovery/Discovery.tsx",
+      "sha": "ca1539265585ffd49fedb991a96ddcb2699332b3",
+      "size": 22214
+    },
+    {
+      "file": "apps/web/features/discovery/OffersPage.tsx",
+      "sha": "f51d215ba8820e314e975b7858b2571b83ee985a",
+      "size": 16131
+    },
+    {
+      "file": "apps/web/features/discovery/collections.ts",
+      "sha": "707f460d97a1256ca2c378bcba9cd88e4c2119b1",
+      "size": 3894
+    },
+    {
+      "file": "apps/web/features/discovery/data/storyRecords.json",
+      "sha": "85fa02d3944dbc4a14d17bfc554c42ef027a9022",
+      "size": 7290
+    },
+    {
+      "file": "apps/web/features/discovery/discovery.css",
+      "sha": "58b614d43f9ef9509d446ce421d92bcf2613a242",
+      "size": 14272
+    },
+    {
+      "file": "apps/web/features/discovery/offers.module.css",
+      "sha": "6d6e7790353a0cd197a4fe37f014c916b6aaecc1",
+      "size": 8826
+    },
+    {
+      "file": "apps/web/features/discovery/shoppingNeeds.ts",
+      "sha": "271e15f9c99d836165031d55bb1b184de8c6afa5",
+      "size": 2088
+    },
+    {
+      "file": "apps/web/features/fulfilment/Fulfilment.tsx",
+      "sha": "bf512b3cc58a0d4a7d8a67282b245ea1fd09e881",
+      "size": 28887
+    },
+    {
+      "file": "apps/web/features/fulfilment/api.ts",
+      "sha": "e83100f06d59a3ef817458310c2e994a2df24141",
+      "size": 3859
+    },
+    {
+      "file": "apps/web/features/fulfilment/fulfilment.css",
+      "sha": "546f9be5ab1f979cc0dc3345dc1d2efb0447ecb4",
+      "size": 3747
+    },
+    {
+      "file": "apps/web/features/information/Information.tsx",
+      "sha": "a0121a106e29687bf5a1ebc90819153d6aba1991",
+      "size": 8568
+    },
+    {
+      "file": "apps/web/features/marketplace/EmptyState.tsx",
+      "sha": "3c3830d14c0592e0995438cd092b770746326285",
+      "size": 2075
+    },
+    {
+      "file": "apps/web/features/marketplace/InclusiveMenu.tsx",
+      "sha": "782eefbec725ee21b8e1c48c2d43d182d02f3c6e",
+      "size": 4056
+    },
+    {
+      "file": "apps/web/features/marketplace/Marketplace.tsx",
+      "sha": "d694fd4256fb01324b98a9b276ca04ab81f28acc",
+      "size": 50640
+    },
+    {
+      "file": "apps/web/features/marketplace/MarketplacePrimitives.tsx",
+      "sha": "51f3b1ea431cd08b1367c1c3addc32da07b932af",
+      "size": 7605
+    },
+    {
+      "file": "apps/web/features/marketplace/MarketplaceViews.tsx",
+      "sha": "b4e4775a75acad1829cc1fc8d59fd633e2f123d6",
+      "size": 29468
+    },
+    {
+      "file": "apps/web/features/marketplace/ProductDetail.tsx",
+      "sha": "580c6d5c9eca9e2cc5b69a55f468ed2ec9014f92",
+      "size": 24753
+    },
+    {
+      "file": "apps/web/features/marketplace/category-popup.module.css",
+      "sha": "9e2fd584b7639859707c3e02d0d9c9c5fedc947c",
+      "size": 937
+    },
+    {
+      "file": "apps/web/features/marketplace/empty-state.module.css",
+      "sha": "492a64f03210df9a634c8d620515a500325e9e52",
+      "size": 1858
+    },
+    {
+      "file": "apps/web/features/marketplace/inclusive-menu.module.css",
+      "sha": "d24385538ed85740685b6657d6616ee84f91cd0d",
+      "size": 2112
+    },
+    {
+      "file": "apps/web/features/marketplace/product-detail-model.test.ts",
+      "sha": "59f316c02e63c50f794b3c763dbdfd48f2ee495a",
+      "size": 2924
+    },
+    {
+      "file": "apps/web/features/marketplace/product-detail-model.ts",
+      "sha": "14b45c2c1d3451680abb7696e3f238d3c8ee103e",
+      "size": 2370
+    },
+    {
+      "file": "apps/web/features/marketplace/product-detail.module.css",
+      "sha": "64b31bd501d7e674472de5a1947bbb407049850c",
+      "size": 11735
+    },
+    {
+      "file": "apps/web/features/portals/Inbox.tsx",
+      "sha": "1d572b2053fb87aa6a35f5dc8083ce6d1aa8c3d6",
+      "size": 33084
+    },
+    {
+      "file": "apps/web/features/portals/PortalExtensions.tsx",
+      "sha": "d345bd440ae11e7b6326e2e25d7c24927d330789",
+      "size": 35705
+    },
+    {
+      "file": "apps/web/features/portals/PortalUI.tsx",
+      "sha": "51c6233e7b7a40ec23225eae178653866bf3c8ba",
+      "size": 1438
+    },
+    {
+      "file": "apps/web/features/portals/Portals.tsx",
+      "sha": "4cf3b75c8d8f8685fe8946f58fc6958acb1d8e99",
+      "size": 31025
+    },
+    {
+      "file": "apps/web/features/portals/inbox-api.ts",
+      "sha": "0d4f7e80db7583ff01721cfa48508d0386548d57",
+      "size": 2536
+    },
+    {
+      "file": "apps/web/features/portals/inbox-cache.test.ts",
+      "sha": "71ab73959b2423f69ebaaa058c7b6ef50ba67120",
+      "size": 949
+    },
+    {
+      "file": "apps/web/features/portals/inbox-cache.ts",
+      "sha": "32f25bd988df2f4f6852ea55768d6a072d568e53",
+      "size": 1330
+    },
+    {
+      "file": "apps/web/features/portals/inbox.css",
+      "sha": "8d8f23e069f7a3b4b4a7f7eac918e41923163471",
+      "size": 1946
+    },
+    {
+      "file": "apps/web/features/portals/portals.css",
+      "sha": "d83b4d2cbcc1f7a55f058ba2680e56937787b68c",
+      "size": 20618
+    },
+    {
+      "file": "apps/web/features/seller/Seller.tsx",
+      "sha": "2fad779a52b584722fb1e665bcc9fb7ef9cac203",
+      "size": 40860
+    },
+    {
+      "file": "apps/web/features/seller/SellerEntry.tsx",
+      "sha": "cc8986cbbc0666cd27a97723bef6b1824f022f6f",
+      "size": 6803
+    },
+    {
+      "file": "apps/web/features/seller/SellerHub.tsx",
+      "sha": "44ba85c7109d73b023cd0de32c592d54873d99b4",
+      "size": 16298
+    },
+    {
+      "file": "apps/web/features/seller/SellerOverview.tsx",
+      "sha": "5882f755bb48271c0eb867763f25f85b3d060d60",
+      "size": 11817
+    },
+    {
+      "file": "apps/web/features/seller/SellerWorkspace.tsx",
+      "sha": "80639bc7d960500c69c990bbdd526960a2eff48e",
+      "size": 18005
+    },
+    {
+      "file": "apps/web/features/seller/seller-hub.module.css",
+      "sha": "d7afbabac981fa47dd4f843f12de76b81f027075",
+      "size": 19301
+    },
+    {
+      "file": "apps/web/features/seller/seller.css",
+      "sha": "9e9e7e2139500cb4f622e5060314eef27483ee39",
+      "size": 22091
+    },
+    {
+      "file": "apps/web/features/seller/sellerAccount.ts",
+      "sha": "7022b097e55513567fb59db8b50aeb7a395c04f8",
+      "size": 461
+    },
+    {
+      "file": "apps/web/features/seller/sellerHubModel.test.ts",
+      "sha": "392ac003e3cf4f65855b1554f45b3875155c68f8",
+      "size": 1741
+    },
+    {
+      "file": "apps/web/features/seller/sellerHubModel.ts",
+      "sha": "6e423ab55cce5d30bbd83d7219066487ce34f43f",
+      "size": 1219
+    },
+    {
+      "file": "apps/web/features/verification/InclusionPresentation.tsx",
+      "sha": "6000cfcd0c2697a7dd240b66e26c19409b6d5788",
+      "size": 5808
+    },
+    {
+      "file": "apps/web/features/verification/PublicVerification.tsx",
+      "sha": "47f008fc1fa6fce29a7639bed80ea9ab77415bcc",
+      "size": 17663
+    },
+    {
+      "file": "apps/web/features/verification/SellerVerification.tsx",
+      "sha": "3fda150de695e105a596bd4b573897868ef3ef0e",
+      "size": 13122
+    },
+    {
+      "file": "apps/web/features/verification/VerificationReport.tsx",
+      "sha": "5e66261204e78ed7ab9c771939ae03e000d6fd66",
+      "size": 9407
+    },
+    {
+      "file": "apps/web/features/verification/VerificationReview.tsx",
+      "sha": "5e7fbe924ec9d1ec4feead73c44b9db02d540295",
+      "size": 15526
+    },
+    {
+      "file": "apps/web/features/verification/api.test.ts",
+      "sha": "41b73116559a27cfa7fa70ff36892ecd9b511b09",
+      "size": 1647
+    },
+    {
+      "file": "apps/web/features/verification/api.ts",
+      "sha": "1daf2111ed2b639a27e11d5b2e263875a55638c3",
+      "size": 5258
+    },
+    {
+      "file": "apps/web/features/verification/inclusion-presentation.module.css",
+      "sha": "d693de2a406c20b9001535ea008ed3704402e873",
+      "size": 8052
+    },
+    {
+      "file": "apps/web/features/verification/useVerificationValidation.tsx",
+      "sha": "f15eb73eed2af40966af7d342c85c0ac072534fd",
+      "size": 1629
+    },
+    {
+      "file": "apps/web/features/verification/verification.css",
+      "sha": "bb22e380f24b7528d9502cfe64017665afcf8ed4",
+      "size": 9054
+    },
+    {
+      "file": "apps/web/features/workspace/BuyerLibrary.tsx",
+      "sha": "8de62331c659543a2c54b9a7c745b157dbaa2e8f",
+      "size": 7497
+    },
+    {
+      "file": "apps/web/features/workspace/HelpAdmin.tsx",
+      "sha": "4f3ba6faae1e47bdb3e2df8e5d572917347e6311",
+      "size": 4350
+    },
+    {
+      "file": "apps/web/features/workspace/Policies.tsx",
+      "sha": "52ce94d4ae481f7a413e0938e6a44918136952f0",
+      "size": 13840
+    },
+    {
+      "file": "apps/web/features/workspace/PublicHelp.tsx",
+      "sha": "a48a092095e03b2b1ce7743efb53dc5416e32dfb",
+      "size": 3487
+    },
+    {
+      "file": "apps/web/features/workspace/SellerApplicationSummary.tsx",
+      "sha": "2f13465f0aa7a3323c4b6ffd401d85eeb8a1b488",
+      "size": 1768
+    },
+    {
+      "file": "apps/web/features/workspace/SellerBusiness.tsx",
+      "sha": "5e9d1b66fcd21d08614f039516141e0538b17ad5",
+      "size": 28152
+    },
+    {
+      "file": "apps/web/features/workspace/SellerDelegations.tsx",
+      "sha": "5aa375974fa5647481882151ec10e0d6ef68fc50",
+      "size": 21838
+    },
+    {
+      "file": "apps/web/features/workspace/SellerFinance.tsx",
+      "sha": "35727f23c8dfaf90b98f89771a9d9315ab514cbb",
+      "size": 37212
+    },
+    {
+      "file": "apps/web/features/workspace/SellerManagement.tsx",
+      "sha": "a542af4c9e712dbc5a6c138167cde49137a8ad8b",
+      "size": 81330
+    },
+    {
+      "file": "apps/web/features/workspace/SellerParcels.tsx",
+      "sha": "5e902cfa63e5e17b7515d808625886d43a086771",
+      "size": 19165
+    },
+    {
+      "file": "apps/web/features/workspace/SellerRegistration.tsx",
+      "sha": "730052316ea7494134a058b1f948761e57d25f4d",
+      "size": 38294
+    },
+    {
+      "file": "apps/web/features/workspace/SellerRegistrationInfo.tsx",
+      "sha": "cdc180a273f6de5926f530bf7841f035130cba6c",
+      "size": 5299
+    },
+    {
+      "file": "apps/web/features/workspace/ShopOperations.tsx",
+      "sha": "6ed347a9e89b785bef93a8853c463efc7258b973",
+      "size": 10724
+    },
+    {
+      "file": "apps/web/features/workspace/SupportTickets.tsx",
+      "sha": "1d2bd8dec6208f767958bc24774cec38736e7b47",
+      "size": 14666
+    },
+    {
+      "file": "apps/web/features/workspace/WorkspaceImage.tsx",
+      "sha": "b6cb01b78ebd8a7358c7090b2f22d52fe30ca5df",
+      "size": 949
+    },
+    {
+      "file": "apps/web/features/workspace/WorkspacePage.tsx",
+      "sha": "3c3fc45bf0f6609a9dff4d649a5e9c13a4efb9dd",
+      "size": 5102
+    },
+    {
+      "file": "apps/web/features/workspace/api.test.ts",
+      "sha": "debe0291bbd3e051d92ee59a9f1b186ff741fb80",
+      "size": 3207
+    },
+    {
+      "file": "apps/web/features/workspace/api.ts",
+      "sha": "a220c598bd187d2728e41c65f9bc941cb35d24cd",
+      "size": 4919
+    },
+    {
+      "file": "apps/web/features/workspace/useSellerSimple.ts",
+      "sha": "7097de5f09ea301181d67ffc61d78aa98f1339d3",
+      "size": 2126
+    },
+    {
+      "file": "apps/web/features/workspace/workspace.css",
+      "sha": "90076c0f0fea753124e2362c1288e743d21940ed",
+      "size": 10105
+    },
+    {
+      "file": "apps/web/lib/api-origin.mjs",
+      "sha": "ea30a06c37813135d1d5e724ae0ddd8128fb567f",
+      "size": 682
+    },
+    {
+      "file": "apps/web/lib/auth/account-return.test.ts",
+      "sha": "fccaabe9bbd4a5772a67ca91ca24cafb3f12a959",
+      "size": 1961
+    },
+    {
+      "file": "apps/web/lib/auth/account-return.ts",
+      "sha": "0aaaac80a3c71ef4142e9fa64b01aa022da0d3f0",
+      "size": 2725
+    },
+    {
+      "file": "apps/web/lib/auth/recovery.test.ts",
+      "sha": "3522ac1c8ad3029fc73c259ec2e2da4b7e338240",
+      "size": 1347
+    },
+    {
+      "file": "apps/web/lib/auth/recovery.ts",
+      "sha": "f08870eb1da2e3dc6c4855a439ba151689e51db5",
+      "size": 951
+    },
+    {
+      "file": "apps/web/lib/auth/redirects.test.ts",
+      "sha": "21de89e07e300266c514a270602f3cbbe0b138ad",
+      "size": 1144
+    },
+    {
+      "file": "apps/web/lib/auth/redirects.ts",
+      "sha": "b6c63485a8dcca8b702992de5972f99fe7963833",
+      "size": 598
+    },
+    {
+      "file": "apps/web/lib/auth/registration.test.ts",
+      "sha": "e748352e241a6d387985075c629927caa7a57761",
+      "size": 1884
+    },
+    {
+      "file": "apps/web/lib/auth/registration.ts",
+      "sha": "2f43c3c9e8c2ba6fadff61249d0d870c31ad6e01",
+      "size": 1541
+    },
+    {
+      "file": "apps/web/lib/auth/session.test.ts",
+      "sha": "cec0311c56086a5bcf79712cfdda8eab2570fd32",
+      "size": 6626
+    },
+    {
+      "file": "apps/web/lib/auth/session.ts",
+      "sha": "4c6aba45a7699a3e86124595fa1dfcb30c19da58",
+      "size": 9475
+    },
+    {
+      "file": "apps/web/lib/auth/shopping-return.test.ts",
+      "sha": "bd06e74cefec4fd215259ffda153e8d992663c97",
+      "size": 1143
+    },
+    {
+      "file": "apps/web/lib/auth/shopping-return.ts",
+      "sha": "952f5a252ae68f8f0335ad628c3b25e0a998cfc9",
+      "size": 926
+    },
+    {
+      "file": "apps/web/lib/backend/avatar-proxy.test.ts",
+      "sha": "55e30db145aef6540bab0d691ae5f32a00e557b0",
+      "size": 2104
+    },
+    {
+      "file": "apps/web/lib/backend/buyer-proxy.test.ts",
+      "sha": "e39804a6a8101d31827393c48f58e7284fbb676a",
+      "size": 3010
+    },
+    {
+      "file": "apps/web/lib/backend/commerce-proxy.test.ts",
+      "sha": "65d33fa45a667f10bd202da942021901c32d670d",
+      "size": 2193
+    },
+    {
+      "file": "apps/web/lib/backend/fulfilment-proxy.test.ts",
+      "sha": "11f48b327c04dda48e672a59298ee3532b42f0ed",
+      "size": 2809
+    },
+    {
+      "file": "apps/web/lib/backend/inbox-proxy.test.ts",
+      "sha": "69654687e9777b043e03b5ecc47a9597a0da9243",
+      "size": 1317
+    },
+    {
+      "file": "apps/web/lib/backend/offers-proxy.test.ts",
+      "sha": "fa5fb1d4e2f00a2a4dd1c4f8f75978ca0d73fd2e",
+      "size": 1089
+    },
+    {
+      "file": "apps/web/lib/backend/proxy.test.ts",
+      "sha": "918052ba500300393cb79e512ee0d9a7d169104f",
+      "size": 12621
+    },
+    {
+      "file": "apps/web/lib/backend/proxy.ts",
+      "sha": "c94c6ed73db55b4f4be2c23c486178592ae3892f",
+      "size": 13120
+    },
+    {
+      "file": "apps/web/lib/backend/seller-tools-proxy.test.ts",
+      "sha": "cda7ae164c4aa96b2a49583d60839b20c32da54f",
+      "size": 2042
+    },
+    {
+      "file": "apps/web/lib/backend/shared-cart-proxy.test.ts",
+      "sha": "e4ea42d8f68db162e8425995beac721c30d3994f",
+      "size": 2705
+    },
+    {
+      "file": "apps/web/lib/backend/workspace-proxy.test.ts",
+      "sha": "96e6ce02700e98f38596219fd31f0ad206b3c7b9",
+      "size": 2383
+    },
+    {
+      "file": "apps/web/lib/storage/demoStore.ts",
+      "sha": "8d62acac6bc691961999d911cc4b69d22eb2b8a4",
+      "size": 538
+    },
+    {
+      "file": "apps/web/next-env.d.ts",
+      "sha": "d3fc80b7fae627e01dce199d12132aa4fc32d773",
+      "size": 295
+    },
+    {
+      "file": "apps/web/next.config.mjs",
+      "sha": "50aa4aee06557741ea3b40324d7a61be6f34b73f",
+      "size": 633
+    },
+    {
+      "file": "apps/web/package.json",
+      "sha": "53220485702932a8dcf98a69f8edafada9c35222",
+      "size": 813
+    },
+    {
+      "file": "apps/web/public/apple-touch-icon.png",
+      "sha": "8a99300ffcb0003d04d64123f4aa54c4fdb0c220",
+      "size": 5094
+    },
+    {
+      "file": "apps/web/public/art/156.jpg",
+      "sha": "046e1cae14a2202eeef00b60b82e45c30f2dfd19",
+      "size": 21604
+    },
+    {
+      "file": "apps/web/public/art/159.jpg",
+      "sha": "58bc7268cce0d1c051d46d34350a67f57bb831aa",
+      "size": 43289
+    },
+    {
+      "file": "apps/web/public/art/182.jpg",
+      "sha": "2cd0ec87728e21a41bf078a31907094fe1049ba4",
+      "size": 36060
+    },
+    {
+      "file": "apps/web/public/art/192.jpg",
+      "sha": "2f4b24cb736abda644f0e8f47b554c7a3f55590b",
+      "size": 40743
+    },
+    {
+      "file": "apps/web/public/art/193.jpg",
+      "sha": "34c9b667453f20dc5f085e2f61e098c1ec8cfbf9",
+      "size": 23820
+    },
+    {
+      "file": "apps/web/public/art/202.jpg",
+      "sha": "c108bd5e9f037f7cd7678fc1413bf2d21640ad57",
+      "size": 32498
+    },
+    {
+      "file": "apps/web/public/art/334.jpg",
+      "sha": "92a6e68766e987d2d4c75323065aff7a3dc71d20",
+      "size": 35602
+    },
+    {
+      "file": "apps/web/public/art/351.jpg",
+      "sha": "bb08f3f9fa1c4e79774f79de418d6e51b32bfc8e",
+      "size": 22972
+    },
+    {
+      "file": "apps/web/public/art/357.jpg",
+      "sha": "e6bcfb494837a777bf54cd8638195c3c9deaf20d",
+      "size": 45672
+    },
+    {
+      "file": "apps/web/public/art/361.jpg",
+      "sha": "0ad27d5d17933f64c409654571c2a79186b3ed4d",
+      "size": 16393
+    },
+    {
+      "file": "apps/web/public/art/41.jpg",
+      "sha": "6298a64753c1d27546060c009ecfeee71fda2d90",
+      "size": 17211
+    },
+    {
+      "file": "apps/web/public/art/42.jpg",
+      "sha": "0d9e6813607287ddf9398ff99639e6a6e8ba0807",
+      "size": 18391
+    },
+    {
+      "file": "apps/web/public/art/43.jpg",
+      "sha": "50916379335a09b9543264457468a13bf35323ff",
+      "size": 8757
+    },
+    {
+      "file": "apps/web/public/art/46.jpg",
+      "sha": "39a98fcc8d8d4eabedd6759347656f4512343030",
+      "size": 19938
+    },
+    {
+      "file": "apps/web/public/art/47.jpg",
+      "sha": "a6997e27dfa6487fe8f5278ab8358a1c28e32e5c",
+      "size": 26706
+    },
+    {
+      "file": "apps/web/public/art/477.jpg",
+      "sha": "54b3f459c7b847b293d711d7cdb0c835932b6447",
+      "size": 49482
+    },
+    {
+      "file": "apps/web/public/art/478.jpg",
+      "sha": "72a38d62d9959bd43bba8b58fe5c5eca456b1880",
+      "size": 16926
+    },
+    {
+      "file": "apps/web/public/art/496.jpg",
+      "sha": "424a834df16803dba5a5e03c75a1910aa1805616",
+      "size": 14184
+    },
+    {
+      "file": "apps/web/public/art/512.jpg",
+      "sha": "177377fffaa383be3b6e2b70a95387c2a2fbfe82",
+      "size": 24274
+    },
+    {
+      "file": "apps/web/public/art/665.jpg",
+      "sha": "ef846e1f5ee210ad63f5e1d2f369807921d7af48",
+      "size": 14430
+    },
+    {
+      "file": "apps/web/public/art/667.jpg",
+      "sha": "bfbb01ab9608f4d0e661f7cb4efe95c39b7880b3",
+      "size": 15987
+    },
+    {
+      "file": "apps/web/public/art/670.jpg",
+      "sha": "93a57657b249f5041e3fec4bf5e34f48383bb5a5",
+      "size": 13228
+    },
+    {
+      "file": "apps/web/public/art/672.jpg",
+      "sha": "be13c871740a1b9ab9abc7b1ec3f37e69f00eeed",
+      "size": 17337
+    },
+    {
+      "file": "apps/web/public/art/673.jpg",
+      "sha": "e67f707b3747b1a2f0a25bd2239d80830db0975b",
+      "size": 5239
+    },
+    {
+      "file": "apps/web/public/art/676.jpg",
+      "sha": "9afaec56965cf109715424de9f0a93fd36707b57",
+      "size": 7329
+    },
+    {
+      "file": "apps/web/public/art/686.jpg",
+      "sha": "653c056f036651b02978e45df795cd18107e201c",
+      "size": 25912
+    },
+    {
+      "file": "apps/web/public/art/690.jpg",
+      "sha": "d63e4078aa400378f4df1eb30acea407280484c5",
+      "size": 9981
+    },
+    {
+      "file": "apps/web/public/art/692.jpg",
+      "sha": "20d7750eeffbe68056b3ac975049c6a410dd6107",
+      "size": 5224
+    },
+    {
+      "file": "apps/web/public/art/legacy-accessory.jpeg",
+      "sha": "b52f2ac77644bfb07c48923ba9b7e0bda155f46b",
+      "size": 7677
+    },
+    {
+      "file": "apps/web/public/art/legacy-camera.jpeg",
+      "sha": "f73c2eba0d6d193b16d277dae38684fcfd3a9f35",
+      "size": 9223
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-1.webp",
+      "sha": "7effd1addd20a2e02a7b3d69bd28f8db715c1506",
+      "size": 5388
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-10.webp",
+      "sha": "6b7b2233ee488bca0dc00eaa0b171bafe43aa28f",
+      "size": 5466
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-11.webp",
+      "sha": "9714be07b8f2a3c62d03d1fbd1cc83e4fdc13e3b",
+      "size": 5038
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-12.webp",
+      "sha": "9243d5c3b1e71c18f1e02d6f014ae37c459f4012",
+      "size": 4596
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-13.webp",
+      "sha": "684b8234bafdb9b19640e18df8fa986e1930d817",
+      "size": 3764
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-14.webp",
+      "sha": "84f2b420b994dc3bcad9cbd86c9251a98a3257c7",
+      "size": 2996
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-15.webp",
+      "sha": "8f71addd3e0e75d908f9e72b449e40dfb087a5d7",
+      "size": 6102
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-16.webp",
+      "sha": "40e5b37b035be75c97fa51d506418b689ad198bd",
+      "size": 5220
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-17.webp",
+      "sha": "cc2f9466d2b4ef684f5d48e3e522a646fcee7b36",
+      "size": 3942
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-18.webp",
+      "sha": "d96455fdd24d1c0a8951521dd7ac4fbe4ff58242",
+      "size": 2302
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-19.webp",
+      "sha": "f0df063dec93f8a073bc0e95b0c106e728b709ed",
+      "size": 3472
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-2.webp",
+      "sha": "d284e912ef22e6cfc37a3e52129847869a9bc6e7",
+      "size": 2566
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-20.webp",
+      "sha": "6be5b861e7d3c555224332978e949a2ed266d85a",
+      "size": 2824
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-21.webp",
+      "sha": "6e8697bb4ddffc1eb5adfce9f07d5a914fa56efa",
+      "size": 4698
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-22.webp",
+      "sha": "579f78586f5140debdd3a131673f24d7d4634354",
+      "size": 5048
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-23.webp",
+      "sha": "595b0dcc4df8e1014f960b8a0a2db3119979ea8e",
+      "size": 2224
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-24.webp",
+      "sha": "43b4eb17d0a16452a29b2d231a862788f3edac87",
+      "size": 3214
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-25.webp",
+      "sha": "6830d9a8f94d10541014399c166d0d214441d1e9",
+      "size": 4476
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-26.webp",
+      "sha": "241366bbcb9822b59877fc81152240c95eab0ed6",
+      "size": 5034
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-27.webp",
+      "sha": "e131180f4241ead73b35fae6c065861259d0c01d",
+      "size": 6286
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-28.webp",
+      "sha": "bc0209a5dba195e8a19e4577c48aaa9ff675c67f",
+      "size": 2376
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-29.webp",
+      "sha": "256cd1a2d21b94be88b347ad7c95acbe3c599592",
+      "size": 3108
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-3.webp",
+      "sha": "c23469c1f0037f761ed642a478e381a275b2f68c",
+      "size": 4336
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-30.webp",
+      "sha": "a3d924e9c5f2d872a287a682bd75c32785b446df",
+      "size": 3884
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-31.webp",
+      "sha": "6d6a7c6dc15a339aff2767f5ef7304e57a1e9cfb",
+      "size": 5228
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-32.webp",
+      "sha": "01e4eb85ea045a3f5f140f97ae59bf0ef17f961a",
+      "size": 3714
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-33.webp",
+      "sha": "a715dcec9402cdf7e16c373917afcd00787ec917",
+      "size": 2724
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-34.webp",
+      "sha": "5cff71a029b221e301cabf90ad3da9ee866aa53d",
+      "size": 5394
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-35.webp",
+      "sha": "fade414cca7654cf8e7adec7551c57f7cabb54cc",
+      "size": 6280
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-36.webp",
+      "sha": "3cb1959d60eebff5e58905079de85a52a1e9a564",
+      "size": 5920
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-37.webp",
+      "sha": "61b986cb0674a30a6e3146e7e19a048e7ac4a2d0",
+      "size": 6970
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-38.webp",
+      "sha": "2c7bfb8bd28ce8b4049f6d39325cfe50bf562f7b",
+      "size": 4122
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-39.webp",
+      "sha": "b3e9cc4d7ad1b190ab9b04cf28581a715bab858b",
+      "size": 4750
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-4.webp",
+      "sha": "a87a79ee285c5456d4b6a55b876e673036433ba2",
+      "size": 5066
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-40.webp",
+      "sha": "f30fed5c0342991db5d50c4524ec0b05b1c20ecd",
+      "size": 4558
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-5.webp",
+      "sha": "5de8b15461f452a3d92f6ebc9ffc2029c7d79670",
+      "size": 3568
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-6.webp",
+      "sha": "746a7e380afad8fb489b610b300ca33eeb4904a2",
+      "size": 6576
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-7.webp",
+      "sha": "ce74aa2adce443ef0c8ff47c23b90f42249c3bcf",
+      "size": 3234
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-8.webp",
+      "sha": "2f54bc8f7d702d1a37df5674129d846b296bbde8",
+      "size": 4858
+    },
+    {
+      "file": "apps/web/public/art/legacy-headphone-9.webp",
+      "sha": "e6e5dc44e79774697199c1fc627ec88c911bc1a8",
+      "size": 3582
+    },
+    {
+      "file": "apps/web/public/art/legacy-keyboard.jpeg",
+      "sha": "cbb27390117425ce2439570662796e89370dce99",
+      "size": 11367
+    },
+    {
+      "file": "apps/web/public/art/legacy-phone.jpeg",
+      "sha": "b3f1766e85bb29acb4853116e580834c20f77927",
+      "size": 5889
+    },
+    {
+      "file": "apps/web/public/art/legacy-speaker.jpeg",
+      "sha": "e12b176c7c661909364eadcbecc777a48f7f2618",
+      "size": 9278
+    },
+    {
+      "file": "apps/web/public/audio-30.jpg",
+      "sha": "746a7e380afad8fb489b610b300ca33eeb4904a2",
+      "size": 6576
+    },
+    {
+      "file": "apps/web/public/audio-31.jpg",
+      "sha": "2f54bc8f7d702d1a37df5674129d846b296bbde8",
+      "size": 4858
+    },
+    {
+      "file": "apps/web/public/audio.jpg",
+      "sha": "c23469c1f0037f761ed642a478e381a275b2f68c",
+      "size": 4336
+    },
+    {
+      "file": "apps/web/public/beauty.jpg",
+      "sha": "2a92b1afd0a7a9fbc1a4686ee2799bfb612892bc",
+      "size": 43746
+    },
+    {
+      "file": "apps/web/public/business-logo.png",
+      "sha": "1e9960e625bc4ae9fb613f68f14fb1ada51827b7",
+      "size": 22822
+    },
+    {
+      "file": "apps/web/public/business/bags.webp",
+      "sha": "c863ed49587c11b15ee1663f69969b99a571bb7a",
+      "size": 16510
+    },
+    {
+      "file": "apps/web/public/business/basket.webp",
+      "sha": "ea8f38780ed0dabde620ef3dd27f548854828608",
+      "size": 43428
+    },
+    {
+      "file": "apps/web/public/business/equipment.jpg",
+      "sha": "4e839403bebde9a541f00bff1da8bbc32e265a12",
+      "size": 23753
+    },
+    {
+      "file": "apps/web/public/business/event.webp",
+      "sha": "36821db8ac8094402717ee08d75c2a241566e906",
+      "size": 35188
+    },
+    {
+      "file": "apps/web/public/business/fair.webp",
+      "sha": "7dd40a34fc059448f909094406d3f529b34e2d84",
+      "size": 54606
+    },
+    {
+      "file": "apps/web/public/business/gifts.webp",
+      "sha": "545f5cc6052abdcdda3ff56b83dd1f2d7bb54b0e",
+      "size": 46532
+    },
+    {
+      "file": "apps/web/public/business/impact.webp",
+      "sha": "45a258703f2bdca8ec9a86eb4f7eaff74165a87c",
+      "size": 50928
+    },
+    {
+      "file": "apps/web/public/business/paper.webp",
+      "sha": "a862cb29b1dcef19b6ef210341e77a085f616e1d",
+      "size": 36244
+    },
+    {
+      "file": "apps/web/public/business/promo-gift.jpeg",
+      "sha": "bfbb01ab9608f4d0e661f7cb4efe95c39b7880b3",
+      "size": 15987
+    },
+    {
+      "file": "apps/web/public/business/promo-notebook.jpeg",
+      "sha": "177377fffaa383be3b6e2b70a95387c2a2fbfe82",
+      "size": 24274
+    },
+    {
+      "file": "apps/web/public/business/sewing.webp",
+      "sha": "0d20b6856ab98ca639cb28e2b0855afa5858f286",
+      "size": 32518
+    },
+    {
+      "file": "apps/web/public/business/supplies.webp",
+      "sha": "93ecab38213dfe6866e3b28e0780ac3c67aaed5a",
+      "size": 32226
+    },
+    {
+      "file": "apps/web/public/business/tailor.webp",
+      "sha": "11a517d89461fa4864cf51824cd2bd6f4142911f",
+      "size": 38578
+    },
+    {
+      "file": "apps/web/public/business/weave.webp",
+      "sha": "29d7d248026fed0db94869a7cd135e2b85a39849",
+      "size": 46216
+    },
+    {
+      "file": "apps/web/public/business/wholesale.webp",
+      "sha": "35fb5e571cb654e8362c502fd5b89ec58f4ad094",
+      "size": 35668
+    },
+    {
+      "file": "apps/web/public/business/workshop.jpg",
+      "sha": "c9f51117e4ae8b7660e43ca454515742513adab0",
+      "size": 41414
+    },
+    {
+      "file": "apps/web/public/coffee.jpg",
+      "sha": "a1a8c42b852d7269c2fab4b65b6b3f47c5cf89ee",
+      "size": 15871
+    },
+    {
+      "file": "apps/web/public/craft.jpg",
+      "sha": "c849be2c91286c524263d9e1311c10492dec1956",
+      "size": 23690
+    },
+    {
+      "file": "apps/web/public/decor.jpg",
+      "sha": "147acc67683e6fcebb04d421b72828d535095850",
+      "size": 38118
+    },
+    {
+      "file": "apps/web/public/fashion.jpg",
+      "sha": "18a437476c3866740bb6b5e819cc0864460ae031",
+      "size": 35458
+    },
+    {
+      "file": "apps/web/public/favicon.svg",
+      "sha": "888d64bfdea280405cd66e4f09912a35d233ef8f",
+      "size": 2495
+    },
+    {
+      "file": "apps/web/public/food.jpg",
+      "sha": "c53eb0a9e948c8342e0eee6b86956ce3629cee17",
+      "size": 35952
+    },
+    {
+      "file": "apps/web/public/gift.jpg",
+      "sha": "acdc0594495ee2d015e9cba8922d2de0bbd96d7a",
+      "size": 33309
+    },
+    {
+      "file": "apps/web/public/hero.jpg",
+      "sha": "126d90d3517e3bd560d163cffc1383e0b6af6e81",
+      "size": 120365
+    },
+    {
+      "file": "apps/web/public/home.jpg",
+      "sha": "cd41b3b6becdd983485f29506049609be23c717f",
+      "size": 46788
+    },
+    {
+      "file": "apps/web/public/journey.svg",
+      "sha": "ceeef2c426f8bfc4d1cc5729b1f87865f6640b06",
+      "size": 1198
+    },
+    {
+      "file": "apps/web/public/logo.svg",
+      "sha": "ecdfb2ed2e5072cbc8251e412b80877115a172eb",
+      "size": 13627
+    },
+    {
+      "file": "apps/web/public/manifest.webmanifest",
+      "sha": "1ae6c0c6352d8a3cccab1efb21deaa6a29111d3e",
+      "size": 285
+    },
+    {
+      "file": "apps/web/public/office.jpg",
+      "sha": "177377fffaa383be3b6e2b70a95387c2a2fbfe82",
+      "size": 24274
+    },
+    {
+      "file": "apps/web/public/offline.html",
+      "sha": "b07a0462cba391e1e8f842e1cbf355ebf3fd0f5c",
+      "size": 442
+    },
+    {
+      "file": "apps/web/public/portrait.jpg",
+      "sha": "3f22e552f27132602d2d2ab56c6aca2374725010",
+      "size": 51631
+    },
+    {
+      "file": "apps/web/public/pwa-192.png",
+      "sha": "e919b7afa8e18ef5a02448435fdc834b1db13db5",
+      "size": 5388
+    },
+    {
+      "file": "apps/web/public/pwa-512.png",
+      "sha": "4339b2d1af07b97a60895dc8f03737564b048444",
+      "size": 15159
+    },
+    {
+      "file": "apps/web/public/reverse.svg",
+      "sha": "b7632454748d12ed37c9d01d0621a2e0c5765ee4",
+      "size": 13688
+    },
+    {
+      "file": "apps/web/public/story1.jpg",
+      "sha": "41572d4e0423cd2f48dc41289deb7d501f7ed8b2",
+      "size": 102111
+    },
+    {
+      "file": "apps/web/public/story2.jpg",
+      "sha": "8414b016b6df18843756b8622947b3811edf7be9",
+      "size": 71970
+    },
+    {
+      "file": "apps/web/public/story3.jpg",
+      "sha": "3292d760cb83a5f5a354f6dff7841179bb83abfb",
+      "size": 106111
+    },
+    {
+      "file": "apps/web/public/sw.js",
+      "sha": "f791d2a2ccb45bb89f8f00566d366f9cafed8297",
+      "size": 593
+    },
+    {
+      "file": "apps/web/public/tech.jpg",
+      "sha": "15f66b1246e7f20a0c1bb361d4e7458c6162baad",
+      "size": 26595
+    },
+    {
+      "file": "apps/web/public/tote.jpg",
+      "sha": "653c056f036651b02978e45df795cd18107e201c",
+      "size": 25912
+    },
+    {
+      "file": "apps/web/scripts/security/api-base.test.mjs",
+      "sha": "bc9546c59f84eec2d887c6f3b6beb204841e1757",
+      "size": 750
+    },
+    {
+      "file": "apps/web/scripts/security/check-browser.mjs",
+      "sha": "625dc3b5009de102280288d54b874f9ae2e2f238",
+      "size": 1194
+    },
+    {
+      "file": "apps/web/styles/styles.css",
+      "sha": "b77be4275949691331a1ed813ac844e99caf1eb6",
+      "size": 27464
+    },
+    {
+      "file": "apps/web/tsconfig.json",
+      "sha": "2080df5b15dfe0bd1be00ece3d4828ffb743fc73",
+      "size": 709
+    },
+    {
+      "file": "package.json",
+      "sha": "dcd968264e3450a27ac9b198fa10902a905e88a0",
+      "size": 645
+    },
+    {
+      "file": "packages/shared/account-contracts.ts",
+      "sha": "910be63a6c5145c41431f036b65b4b9286d04750",
+      "size": 4137
+    },
+    {
+      "file": "packages/shared/business-contracts.ts",
+      "sha": "a44129bdb6f13bad598bfea192593f0663604ca6",
+      "size": 810
+    },
+    {
+      "file": "packages/shared/buyer-contracts.ts",
+      "sha": "8c99e4568d9ed739f965a176f8b8b458856b6251",
+      "size": 4370
+    },
+    {
+      "file": "packages/shared/checkout-contracts.ts",
+      "sha": "0d45d00b0480c9e3e1f4c2b9b10827836db80614",
+      "size": 8363
+    },
+    {
+      "file": "packages/shared/fulfilment-contracts.ts",
+      "sha": "3f483d2ff90afbab0477c1de56fd1f05f60c53c6",
+      "size": 4472
+    },
+    {
+      "file": "packages/shared/inbox-contracts.ts",
+      "sha": "6737bbce752a5828ca73a448cd0031d11065c541",
+      "size": 2312
+    },
+    {
+      "file": "packages/shared/index.ts",
+      "sha": "a1eaa489c10fc77a2578336a61b49a2308f35741",
+      "size": 2285
+    },
+    {
+      "file": "packages/shared/offers-contracts.ts",
+      "sha": "75729bbd7a9d3f1b5c77b8b63207e7f14b71d053",
+      "size": 1504
+    },
+    {
+      "file": "packages/shared/package.json",
+      "sha": "61348255d850869b6f31285cff0fc2f47c46231b",
+      "size": 1557
+    },
+    {
+      "file": "packages/shared/seller-registration.ts",
+      "sha": "6688e00ae2c34fc348a01d3b361e6e025833765d",
+      "size": 7972
+    },
+    {
+      "file": "packages/shared/seller-tools-contracts.ts",
+      "sha": "4b134fa9b1679dd51b5bf39c01713152a0a98eb8",
+      "size": 6754
+    },
+    {
+      "file": "packages/shared/shared-cart-contracts.ts",
+      "sha": "6ab0386e831e9adb6633fb560c9abe1bda8e9b37",
+      "size": 2451
+    },
+    {
+      "file": "packages/shared/tsconfig.json",
+      "sha": "8f7735048f9391dcfa2579fcf0a5c7420142d0d4",
+      "size": 564
+    },
+    {
+      "file": "packages/shared/verification-contracts.ts",
+      "sha": "259ae249aca307a0767d6c298c783166a7108259",
+      "size": 5961
+    },
+    {
+      "file": "packages/shared/workspace-contracts.ts",
+      "sha": "d691257b59c3e41cfd05da1a887f45c43b17d7ef",
+      "size": 4237
+    },
+    {
+      "file": "pnpm-lock.yaml",
+      "sha": "45eb201de111543e6e4e3d8dc530795ddcff00dc",
+      "size": 249645
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "sha": "d054806ddba228eae26facca812842118ad308a0",
+      "size": 144
+    },
+    {
+      "file": "turbo.json",
+      "sha": "db2d309514ca1c7bc0450db19d12fc2e423e483b",
+      "size": 339
+    },
+    {
+      "file": "vercel.json",
+      "sha": "1319b78697ba5c320bb1e7fcfd38fed71b0e9139",
+      "size": 841
+    }
+  ],
+  "changed_files": [
+    "apps/api/scripts/seller-registration-cloud.test.ts",
+    "apps/api/scripts/seller-registration.test.ts",
+    "apps/api/src/workspace/applications.ts",
+    "apps/web/README.md",
+    "apps/web/features/marketplace/InclusiveMenu.tsx",
+    "apps/web/features/marketplace/inclusive-menu.module.css",
+    "apps/web/features/workspace/SellerApplicationSummary.tsx",
+    "apps/web/features/workspace/SellerManagement.tsx",
+    "apps/web/features/workspace/SellerRegistration.tsx",
+    "apps/web/features/workspace/workspace.css",
+    "packages/shared/seller-registration.ts"
+  ],
+  "cached_files_reused": 484,
+  "source_digest_sha256": "3696a4e3b9f9d3c00909f6c47b25a77a10ce984d6ff9e7cd014bbff3d22c2c78"
+}

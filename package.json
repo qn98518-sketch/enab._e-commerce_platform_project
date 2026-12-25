@@ -3,10 +3,14 @@
   "private": true,
   "packageManager": "pnpm@12.25.1",
   "scripts": {
+    "dev:api": "pnpm --filter @enab/api dev",
+    "db:check": "pnpm --filter @enab/api db:check",
+    "db:install": "pnpm --filter @enab/api db:install",
+    "db:test": "pnpm --filter @enab/api db:test",
     "dev": "pnpm --filter web dev",
     "build": "turbo run build",
     "start": "pnpm --filter web start",
-    "check": "pnpm --filter web check"
+    "check": "pnpm --filter @enab/api check && pnpm --filter web check"
   },
   "devDependencies": {
     "turbo": "^2.5.0",

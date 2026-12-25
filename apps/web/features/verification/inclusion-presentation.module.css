@@ -1,0 +1,400 @@
+.banner {
+  display: grid;
+  grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+  min-height: var(--marketplace-banner-min-height);
+  border-radius: var(--marketplace-banner-radius);
+  overflow: hidden;
+  background: var(--teal);
+  color: #fff;
+}
+.copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 18px;
+  min-width: 0;
+  padding: clamp(28px, 3.75vw, 48px);
+}
+.banner .copy h2 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.75rem, 3.2vw, 3rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+.banner .copy p {
+  margin: 0;
+  color: #fff;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.copy .action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  max-width: 100%;
+  min-height: 52px;
+  padding: 14px 20px;
+  border-radius: 8px;
+  background: var(--amber);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.action:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.visual {
+  position: relative;
+  min-width: 0;
+}
+.visual img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.caption {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  max-width: calc(100% - 24px);
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 94%);
+  color: var(--ink);
+  font-size: 0.75rem;
+}
+.values {
+  margin-block: 24px;
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--aqua);
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-bottom: 16px;
+}
+.values .heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.25rem, 2.1vw, 1.5rem);
+  line-height: 1.3;
+}
+.heading .help {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  min-height: 44px;
+  color: var(--teal);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 12px;
+}
+.cards > a {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 132px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: 0 2px 4px rgb(16 44 42 / 4%);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  background: var(--aqua);
+  color: var(--teal);
+}
+.content {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.content strong {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.content > span {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.arrow {
+  align-self: start;
+  margin-top: 3px;
+  color: var(--teal);
+}
+@media (hover: hover) {
+  .cards > a:hover {
+    box-shadow: 0 10px 24px -12px rgb(16 44 42 / 32%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(body:not(.still)) .cards > a {
+    transition:
+      transform 180ms var(--ease),
+      box-shadow 180ms var(--ease);
+  }
+  @media (hover: hover) {
+    :global(body:not(.still)) .cards > a:hover {
+      transform: translateY(-4px);
+    }
+  }
+}
+@media (max-width: 1023px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 680px) {
+  .banner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .visual {
+    grid-row: 1;
+    aspect-ratio: 16 / 9;
+  }
+  .copy {
+    padding: 24px;
+  }
+  .values {
+    padding: 16px;
+  }
+  .cards > a {
+    padding: 16px;
+  }
+}
+:global(html:is([style*="125%"], [style*="150%"], [style*="200%"])) .banner,
+:global(html:is([style*="125%"], [style*="150%"], [style*="200%"])) .cards {
+  grid-template-columns: minmax(0, 1fr);
+}
+:global(html:is([style*="125%"], [style*="150%"], [style*="200%"])) .visual {
+  grid-row: 1;
+  aspect-ratio: 16 / 9;
+}
+
+.impact {
+  margin-top: 32px;
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--aqua);
+}
+.impactHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-bottom: 20px;
+}
+.impact .impactHeading h2,
+.business .businessHeading {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.25rem, 2.1vw, 1.5rem);
+  line-height: 1.4;
+}
+.impactHeading .help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+  max-width: 100%;
+  min-height: 44px;
+  color: var(--teal);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.6;
+  text-align: right;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.impactHeading .help svg {
+  flex-shrink: 0;
+}
+.impactCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.impactCards > li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  min-height: 104px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.impactCards .icon {
+  flex-shrink: 0;
+}
+.impactCards h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.impactNotes {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #cce2dc;
+}
+.impactNotes p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  line-height: 1.7;
+}
+.impactNotes .phaseNotice {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.business {
+  margin-top: 32px;
+}
+.business .businessHeading {
+  margin-bottom: 20px;
+}
+.businessCards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 16px;
+}
+.businessCards > article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 24px;
+  border-radius: 16px;
+}
+.businessBuyer {
+  background: var(--teal);
+  color: #fff;
+}
+.businessSeller {
+  background: var(--amber);
+  color: var(--ink);
+}
+.businessCards h3 {
+  margin: 0;
+  color: inherit;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.businessCards p {
+  margin: 0 0 10px;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.business .businessAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-shrink: 0;
+  width: 232px;
+  max-width: 100%;
+  min-height: 56px;
+  margin-top: auto;
+  padding: 14px 12px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--teal);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+}
+.businessAction svg {
+  flex-shrink: 0;
+}
+.businessSeller .businessAction {
+  background: var(--teal);
+  color: #fff;
+}
+.businessAction:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.impactHeading .help:focus-visible,
+.businessAction:focus-visible {
+  outline: 3px solid #175cd3;
+  outline-offset: 4px;
+}
+.banner :is(a, button):focus-visible,
+.businessBuyer :is(a, button):focus-visible {
+  outline: 3px solid var(--amber, #ffb82e);
+  outline-offset: 4px;
+}
+@media (max-width: 1023px) {
+  .impactCards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .businessCards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 680px) {
+  .impact {
+    padding: 16px;
+  }
+  .impactCards > li {
+    padding: 16px;
+  }
+  .businessCards > article {
+    padding: 20px;
+  }
+}
+:global(html:is([style*="125%"], [style*="150%"], [style*="200%"]))
+  .impactCards,
+:global(html:is([style*="125%"], [style*="150%"], [style*="200%"]))
+  .businessCards {
+  grid-template-columns: minmax(0, 1fr);
+}

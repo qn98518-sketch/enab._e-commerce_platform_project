@@ -1,0 +1,26 @@
+{
+  "verified_at": "2026-12-23T19:20:58.198092+00:00",
+  "id": "dpl_HGWmfcU5LJTdaPa4WH2jse2afBAr",
+  "state": "READY",
+  "target": "production",
+  "application_commit": "b275c1ba4cfd4fb9ff41b779cffa500e18446ace",
+  "branch": "codex/test-merge-minh-quan",
+  "public_url": "https://enab-e-commerce-platform.vercel.app",
+  "immutable_url": "https://enab-e-commerce-platform-g3ojzgr3j-hms-343f.vercel.app",
+  "project_id": "prj_5UysmXkFi1yioW0sOfxGTyTPS7Io",
+  "team_id": "team_aabfzWMLRVXlDc9QMx1KSnYA",
+  "aliases_verified": [
+    "enab-e-commerce-platform.vercel.app",
+    "enab-e-commerce-platform-hms-343f.vercel.app"
+  ],
+  "protection": "all_except_custom_domains",
+  "rollback_deployment": "dpl_7AZWYv9WDFMaZTr9GFziHhk95XaZ",
+  "migration_already_applied": "20261223165137_seller_application_identity",
+  "http_checks": 37,
+  "guest_browser_checks": 16,
+  "authenticated_production_uat": false,
+  "source_digest_sha256": "3696a4e3b9f9d3c00909f6c47b25a77a10ce984d6ff9e7cd014bbff3d22c2c78",
+  "source_files": 495,
+  "source_files_uploaded": 11,
+  "cached_files_reused": 484
+}

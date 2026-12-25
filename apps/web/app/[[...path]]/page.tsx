@@ -1,4 +1,4 @@
-import Marketplace from "../Marketplace";
+import Marketplace from "@/features/marketplace/Marketplace";
 export default async function Page({
   params,
   searchParams,

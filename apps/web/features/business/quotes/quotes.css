@@ -1,0 +1,346 @@
+.portals .rq-workspace {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.portals .rq-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 12px 0 4px;
+}
+.portals .rq-demo a {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.portals .rq-supplier,
+.portals .rq-demo {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.portals .rq-header h1 {
+  margin-block: 6px;
+}
+.portals .rq-header h1 + p {
+  color: var(--pt-muted);
+}
+
+.portals .rq-compose,
+.portals .rq-records {
+  display: grid;
+  align-items: start;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+}
+
+.portals .rq-records {
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.65fr);
+}
+
+.portals .rq-panel,
+.portals .rq-aside,
+.portals .rq-notes,
+.portals .rq-response,
+.portals .rq-empty {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.portals .rq-aside > p,
+.portals .rq-empty > p {
+  margin: 0;
+}
+.portals .rq-empty > .pt-button {
+  justify-self: start;
+}
+
+.portals .rq-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  list-style: none;
+  padding: 0 0 16px;
+  margin: 0;
+  border-bottom: 1px solid var(--pt-line);
+  font-size: 0.875rem;
+}
+
+.portals .rq-steps li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--pt-muted);
+}
+
+.portals .rq-steps span {
+  min-width: 1.65em;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--pt-canvas);
+  text-align: center;
+}
+
+.portals .rq-steps li[aria-current] {
+  color: var(--pt-teal);
+  font-weight: 700;
+}
+.portals .rq-steps li[aria-current] span {
+  background: var(--pt-teal);
+  color: white;
+}
+
+.portals .rq-product {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--pt-canvas);
+  border: 1px solid var(--pt-line);
+  border-radius: 10px;
+}
+
+.portals .rq-product img {
+  width: clamp(42px, 8vw, 64px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 7px;
+}
+
+.portals .rq-supplier {
+  align-items: center;
+  color: var(--pt-muted);
+  font-size: 0.875rem;
+}
+
+.portals .rq-aside-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--pt-line);
+  color: var(--pt-muted);
+}
+
+.portals .rq-aside-note svg {
+  color: var(--pt-teal);
+}
+
+.portals .rq-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.portals .rq-facts > div {
+  padding: 10px 12px;
+  border-inline-start: 2px solid var(--pt-line);
+}
+
+.portals .rq-facts dt {
+  color: var(--pt-muted);
+  font-size: 0.875rem;
+}
+.portals .rq-facts dd {
+  margin: 4px 0 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.portals .rq-notes {
+  gap: 4px;
+}
+.portals .rq-notes p {
+  white-space: pre-wrap;
+}
+
+.portals .rq-actions,
+.portals .rq-detail-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.portals .rq-detail-top {
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.portals .rq-actions > button {
+  min-width: 0;
+  max-width: 100%;
+}
+.portals .rq-actions > button:focus-visible {
+  z-index: 1;
+}
+
+.portals .rq-list-title {
+  padding: 16px 18px;
+}
+.portals .rq-list ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.portals .rq-list li {
+  border-top: 1px solid var(--pt-line);
+}
+
+.portals .rq-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 18px;
+  background: transparent;
+  color: var(--pt-ink);
+  border: 0;
+  border-inline-start: 3px solid transparent;
+  font: inherit;
+  text-align: start;
+}
+
+.portals .rq-list li:last-child .rq-list-item {
+  border-end-start-radius: 15px;
+  border-end-end-radius: 15px;
+}
+.portals .rq-list-item > span {
+  display: grid;
+  gap: 5px;
+  justify-items: start;
+  min-width: 0;
+}
+.portals .rq-list-item:hover {
+  background: var(--pt-canvas);
+}
+.portals .rq-list-item[aria-current] {
+  background: var(--pt-aqua);
+  border-inline-start-color: var(--pt-teal);
+}
+.portals .rq-code {
+  color: var(--pt-muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.portals .rq-response {
+  border-top: 1px solid var(--pt-line);
+  padding-top: 16px;
+}
+
+.portals .rq-quote {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--pt-line);
+  border-radius: 10px;
+  padding: 14px;
+  background: var(--pt-canvas);
+}
+
+.portals .rq-quote h3 {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--pt-teal);
+}
+
+.portals .rq-followup {
+  border-block: 1px solid var(--pt-line);
+}
+
+.portals .rq-followup > summary {
+  padding: 14px 8px;
+  min-height: 48px;
+  color: var(--pt-teal);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.portals .rq-followup-body {
+  display: grid;
+  gap: 16px;
+  padding: 4px 8px 16px;
+}
+
+.portals .rq-followup-body .pt-form-row {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+
+.portals .rq-followup-issue {
+  padding-top: 16px;
+  border-top: 1px solid var(--pt-line);
+}
+
+.portals .rq-error,
+.portals .rq-declined {
+  background: #feeceb;
+  color: #b42318;
+}
+.portals .rq-demo {
+  color: var(--pt-muted);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 780px) {
+  .portals .rq-compose,
+  .portals .rq-records {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .portals .rq-detail {
+    grid-row: 1;
+  }
+}
+
+@media (max-width: 480px) {
+  .portals .rq-header h1 {
+    font-size: 1.75rem;
+  }
+  .portals .rq-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .portals .rq-actions > button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  .portals .rq-product {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.rq-extra {
+  margin: 16px 0;
+  min-width: 0;
+}
+.rq-extra summary {
+  padding: 12px 0;
+  color: var(--teal);
+  font-weight: 600;
+  cursor: pointer;
+}
+.rq-extra > label {
+  display: block;
+  padding: 10px 0;
+}
+.rq-compare {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.rq-compare article {
+  padding: 16px;
+  background: var(--canvas);
+  border-radius: 12px;
+}

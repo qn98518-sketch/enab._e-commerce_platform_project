@@ -1,3 +1,4 @@
+import { Database } from "./database/database";
 import "reflect-metadata";
 import { INestApplication, ConsoleLogger } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
@@ -13,6 +14,13 @@ import { ErrorFilter } from "./common/error.filter";
 
 export async function createApp(): Promise<INestApplication> {
   const config = settings();
+  if (
+    config.NODE_ENV !== "test" &&
+    process.env.ENAB_LEGACY_DEMO_ENABLED !== "1"
+  )
+    throw new Error(
+      "Legacy demo is disabled. Use the Supabase API entrypoint.",
+    );
   const logger = new ConsoleLogger({ json: true });
   const app = await NestFactory.create(AppModule, {
     logger: config.NODE_ENV === "test" ? false : logger,
@@ -42,7 +50,7 @@ export async function createApp(): Promise<INestApplication> {
     ],
     exposedHeaders: ["X-Request-Id"],
   });
-  app.useGlobalFilters(new ErrorFilter());
+  app.useGlobalFilters(new ErrorFilter(app.get(Database)));
   app.useGlobalInterceptors({
     intercept: (_context, next) =>
       next.handle().pipe(

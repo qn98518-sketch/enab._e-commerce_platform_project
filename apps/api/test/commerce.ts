@@ -49,13 +49,13 @@ export function commerce() {
         ids,
       ]);
       await pool.query(
-        "delete from messages where conversation_id in (select id from conversations where order_id in ($1,$2))",
-        [s.orderId, s.cancelled],
+        "delete from messages where conversation_id in (select id from conversations where order_id in (select id from seller_orders where store_id=$1))",
+        [s.storeId],
       );
-      await pool.query("delete from conversations where order_id in ($1,$2)", [
-        s.orderId,
-        s.cancelled,
-      ]);
+      await pool.query(
+        "delete from conversations where order_id in (select id from seller_orders where store_id=$1)",
+        [s.storeId],
+      );
       for (const table of ["refunds", "return_evidence"])
         await pool.query(
           "delete from " +

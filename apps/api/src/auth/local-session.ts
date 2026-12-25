@@ -1,3 +1,4 @@
+import { saveCredentials } from "../security/local-credentials";
 import { randomBytes, randomUUID } from "node:crypto";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { localPool } from "../database/database";
@@ -36,7 +37,12 @@ async function create(): Promise<void> {
         requestId: randomUUID(),
       });
     });
-    console.log({ userId, storeId, email: userId + "@example.test", token });
+    saveCredentials({
+      userId,
+      storeId,
+      email: userId + "@example.test",
+      token,
+    });
   } finally {
     await pool.end();
   }

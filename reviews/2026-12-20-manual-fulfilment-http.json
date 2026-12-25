@@ -1,0 +1,90 @@
+{
+  "deployment": "dpl_5cUeH6pXXDxq98jEj8PRprsii8Qq",
+  "origin": "https://enab-e-commerce-platform.vercel.app",
+  "checks": [
+    {
+      "path": "/",
+      "status": 200,
+      "expected": 200,
+      "frame": "DENY",
+      "csp": "frame-ancestors 'none'"
+    },
+    {
+      "path": "/seller?section=orders",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "path": "/admin?section=fulfilment",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "path": "/account?view=signin",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "path": "/account?view=register",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "path": "/account?view=forgot",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "path": "/api/backend/health",
+      "status": 200,
+      "expected": 200,
+      "health": {
+        "status": "ok"
+      },
+      "region": "hkg1::arn1::2g2jl-1797737446512-e70392dd648d"
+    },
+    {
+      "path": "/api/backend/products",
+      "status": 200,
+      "expected": 200,
+      "count": 6,
+      "closedUatVisible": false
+    },
+    {
+      "path": "/api/backend/fulfilment/orders",
+      "status": 401,
+      "expected": 401
+    },
+    {
+      "path": "/api/backend/fulfilment/review",
+      "status": 401,
+      "expected": 401
+    },
+    {
+      "path": "/api/backend/fulfilment/proofs/00000000-0000-4000-8000-000000000001/file",
+      "status": 401,
+      "expected": 401
+    },
+    {
+      "path": "/api/backend/inbox/conversations",
+      "status": 401,
+      "expected": 401
+    },
+    {
+      "path": "/api/backend/commerce/cart",
+      "status": 401,
+      "expected": 401
+    },
+    {
+      "path": "cross-origin POST",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "path": "invalid bearer POST",
+      "status": 401,
+      "expected": 401
+    }
+  ],
+  "passed": true
+}

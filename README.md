@@ -1,84 +1,66 @@
-# enab. Marketplace frontend prototype (Stage 1)
+# enab. Marketplace và Seller Hub — Giai đoạn 1
 
-[Tiếng Việt · Mục lục bàn giao cho nhóm](docs/overall/README.md) · [Hướng dẫn thuyết trình backend](docs/overall/presentation-guide.vi.md)
+**Bàn giao dự án** · [Bắt đầu](docs/handover/START_HERE.md) → [Trạng thái](docs/handover/CURRENT_STATE.md) → [Khôi phục môi trường](docs/handover/MIGRATION.md). Nhánh phát hành `main`, nhánh phát triển tích hợp `codex/test-merge-minh-quan`.
 
-On the `Cuog` branch, start with the [team handoff](docs/overall/handoff.md), [shared API setup and frontend integration](docs/frontend/README.md) or [REST route index](docs/frontend/routes.md). Use Node 22 for the backend. The standalone frontend demo below uses Node 24 and runs independently.
+## Kiến trúc và cấu trúc
 
-Temporary setup guide for the `main` demo branch. You can remove this README when the prototype is retired. The app does not load it.
+Next.js16.5.1/React19, NestJS11, PostgreSQL schema enab2.1 trên Supabase, Supabase Auth/Storage. Browser gọi Next BFF `/api/backend`; Vercel Services binding/OIDC nối private Nest API. API dùng role enab_app với TLS xác minh. Không có fallback DB local.
 
-This Vietnamese marketplace runs locally with sample data. You need **Git**, **Node.js 24** with npm, and **pnpm 12.25.1**. No database, backend, account, API key or environment file is required. Use fictional details for orders and invitations.
+[Cấu trúc dự án](PROJECT_STRUCTURE.md), [web guide](apps/web/README.md), [quy tắc giao diện](BIS-Frontend-Rules.md), [bản đồ admin](docs/phase1/admin-operations.md).
 
-## Start from a fresh copy
+## Chạy local
 
-1. Check your tools in a terminal. If you already have pnpm 12.25.1, skip the npm install command.
+Node24 (đã đọc24.16.0), pnpm12.25.1. Env điền trực tiếp vào file ignored theo ví dụ, không commit hoặc ghi giá trị credentials vào tài liệu:
 
-   ```sh
-   git --version
-   node --version
-   npm install --global pnpm@12.25.1
-   pnpm --version
-   ```
+- `apps/api/.env`: SUPABASE_URL/SUPABASE_PUBLISHABLE_KEY, DATABASE_URL của runtime role cùng project Auth, DATABASE_CA khi cần và WEB_ORIGIN.
+- `apps/web/.env.local`: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_API_BASE. Browser API dùng `/api/backend` khi qua BFF; xem file ví dụ/cấu hình trước khi thay.
+- BFF local có thể dùng API_UPSTREAM_URL=http://127.0.0.1:4000. Production dùng API_SERVICE_URL từ private service binding, không gán lại host API test cũ.
+- Không đặt DB password/service-role hoặc khóa mã hóa vào NEXT_PUBLIC. NEXT_PUBLIC thay đổi cần build lại.
 
-2. Clone the prototype branch and enter the project folder.
-
-   ```sh
-   git clone https://github.com/qn98518-sketch/enab._e-commerce_platform_project.git
-   cd enab._e-commerce_platform_project
-   ```
-
-   Already have the repository? Save your changes first, then run `git fetch origin` and `git switch do-hong-minh` from the repository root.
-
-3. Install dependencies and start the web app from the folder containing `pnpm-workspace.yaml`.
-
-   ```sh
-   pnpm install --frozen-lockfile
-   pnpm dev
-   ```
-
-4. Open [the marketplace](http://localhost:3000) in your browser. If port 3000 is busy, use the local address printed in the terminal. You should see the enab. homepage and featured products. Keep the terminal open during the demo. Press **Ctrl+C** to stop it.
-
-For subsequent sessions, run `pnpm dev` from the same folder. To reset the demo, open a fresh private browsing session. Keep all roles in the same browser session and use the same address throughout.
-
-## Rehearse the production build
-
-Stop the development server first. Run these commands in order. The last command starts the preview at [localhost:3000](http://localhost:3000).
-
-```sh
-pnpm check
-pnpm build
-pnpm start
+```powershell
+pnpm install --frozen-lockfile
+pnpm dev:api
+# Terminal khác, trong cùng source repo
+pnpm dev
 ```
 
-For a presentation without a running server, open [the screenshot gallery](screenshots/index.html) locally in a browser. Keep the PNG files alongside it. See the [three-minute walkthrough in Vietnamese](screenshots/DEMO.md).
+Mặc định API4000/web3000. Chỉ chạy app trên localhost; database vẫn hosted Supabase project `qkafgpdhtqqwduoyojcx`. Connector từ chối DB local/private host, sai project, query override và tắt TLS. Các cổng3300/4100 trong báo cáo cũ chỉ là lịch sử QA tách phiên.
 
-## Walkthrough
+## Các luồng đã nối thật
 
-1. Open the homepage. Use **Trợ năng** to enlarge text or reduce movement. Search for **tui xach** without accents, then open the woven bag and its verification explanation. Try **/product/29** to compare headphone colors, including an unavailable option.
-2. Add the bag, open the cart and apply **ENAB10**. The sample total is 259,000 − 25,900 + 25,000 = 258,100₫. Review with fictitious details, place the test order and open its message thread.
-3. Open **/shared**. Create an invitation using helper@example.com, preview the helper, accept, add a product and hand the cart back for buyer review. No invitation leaves the browser.
-4. In **/seller**, start a listing and reload. Resume under **Sản phẩm**. Try **Trợ năng & hỗ trợ** to delegate draft edits. Return as owner, review and publish. Search for the new item from the header.
-5. Explore **/business**, **/academy**, **/community** and **/admin** for sample quotation, lesson, story and review workflows.
+- Tài khoản Supabase, phiên tối đa168giờ, hồ sơ/avatar/địa chỉ/preferences và dữ liệu chính chủ.
+- Catalog, claim theo chủ thể/SKU, consent, bằng chứng riêng và xét duyệt theo nhiệm vụ/quyền.
+- Giỏ/checkout COD nhiều shop, ENAB10 theo server, snapshot giá/tồn/voucher, idempotency và giữ tồn.
+- Giỏ chia sẻ; inbox/thông báo qua API/Supabase; avatar trong danh sách/header chat.
+- Đơn mua, tracking, hủy/hậu mãi/đánh giá; hạn đổi trả7/khiếu nại7/đánh giá30ngày.
+- Seller Hub/đăng ký bán/nháp/gian hàng, ủy quyền nháp, vận hành/chứng từ giao hàng-COD và tài chính thủ công theo quyền, reviewer độc lập.
+- Business catalog: nhu cầu đa nhóm độc lập ngành hàng, AND verified filters, sản phẩm12/trang4×3; nhà cung cấp12/trang3×4.
+- Các màn support/content/policy/review/finance/fulfilment quản trị thật riêng lẻ; `/admin` gốc chưa là dashboard tổng hợp.
 
-Use a fresh browser profile for a clean demo. The simulated roles share one browser. No real sign-in, transfers, payments, public publishing or backend permissions are enabled.
+Đừng hiểu danh sách này là fullSRS đã nghiệm thu. **RFQ/báo giá** ở `features/business/quotes` vẫn demoStore/enab-rfqs-v1; không coi nó là giao dịch Supabase. Online payment/payout tự động, tích hợp đối tác, nội dung chính sách chính thức và các phạm vi khác cần đọc docs riêng; không tạo kết quả thành công giả. 6 SKU public hiện chưa được gắn businessNeeds, nên nhóm B2B riêng có thể trống.
 
-## Business demo for BA review
+## Database và migrations
 
-1. Open [Business](http://localhost:3000/business). Under **Nhà cung cấp**, search for **nha may** and open **Nhà Mây**. Review the capability profile and expand **Phạm vi xác minh**.
-2. Choose **Yêu cầu báo giá** on a product. Enter a positive whole quantity, a delivery date from tomorrow onward, a province or city, and any packaging instructions. Review, send and note the request code.
-3. In [Seller Hub](http://localhost:3000/seller), choose **Yêu cầu báo giá**. Select the code, confirm capacity, then enter a unit price, delivery date and terms. Alternatively, decline the request.
-4. Open [Yêu cầu của tôi](http://localhost:3000/business?view=requests) to see the reply. The goods subtotal is unit price times quantity. Discuss additional charges with the supplier before committing.
+Nền trong enab_GD1_v2.1, migration bổ sung ở supabase/migrations. API readiness kiểm schema/hàm/cột cần thiết. App không tự migrate/seed cloud. Không chạy lại install/reset/seed/provisioning hoặc áp migration đã applied để tiếp nhận dự án. database/phase1 và các module legacy là đối chiếu lịch sử, không phải DB thứ hai cần cài.
 
-This demo routes one product to one supplier per request. The simulated inbox shows requests from all demo shops on this browser. Quote status and terms are stored locally under `enab-rfqs-v1`. Sending a quote creates no order, contract or payment. Authentication, seller-specific inboxes, server validation and durable records are required before live use.
+## Kiểm tra theo thay đổi
 
-Run `node scripts/business.mjs` with the local demo running to replay the flow and capture desktop and mobile screenshots. Set `A11Y=1` to include automated accessibility checks. See the [Business gallery](screenshots/index.html#business) in the local copy.
+```powershell
+pnpm --filter web build
+pnpm --filter @enab/api build
+pnpm --filter @enab/api test:business
+pnpm --filter @enab/api test:buyer
+pnpm --filter @enab/api test:inbox
+pnpm --filter @enab/api test:avatar
+pnpm --filter @enab/api test:workspace
+```
 
-## Integration handoff
+Chọn test theo phạm vi, không chạy tất cả chỉ để đọc docs. Web build có TypeScript và quét credential markers trong browser assets. Test cloud phải đọc script và xác định side effects/rollback trước; tên cloud không mặc nhiên chỉ đọc. `test:business:readonly` là check runtime chỉ đọc hiện có. Không giả lập email/localStorage role thay Auth thật.
 
-- The Next.js App Router entry is in apps/web/app/[[...path]]/page.tsx. Marketplace.tsx owns navigation and current catalog/cart state. Product and catalog definitions are in packages/shared/index.ts.
-- With no configuration, app/model.ts uses catalog.json plus locally published items. To connect a development catalog, set NEXT_PUBLIC_API_BASE in apps/web/.env.local and restart or rebuild. The proposed gateway expects GET /products to return a Product array and POST /products to accept and return one Product with a stable ID. The request includes Idempotency-Key. Coordinate URLs, authentication and signed image uploads with NestJS before enabling writes. Never put secrets in public environment variables.
-- app/demoStore.ts contains browser persistence. Replace the local demo workflows with authenticated domain services before a live pilot. Checkout.tsx needs server quotes, inventory, cart permissions, order idempotency and payment status. Seller.tsx needs draft revisions, signed uploads, grants, revocation and audit events. Portals.tsx needs conversation history and Socket.IO updates, moderation and lesson progress. Quotes.tsx needs authenticated buyer and supplier services. Server-side policies must enforce every grant. The demo's local storage and UI controls cannot provide account isolation.
-- The demo assumes a single language and mock accounts. It does not implement the full production sitemap, live bidding, shipping integrations or payouts. Verify image rights and replace illustrative claims before public release.
+## Release và bàn giao
 
-## Verification
+[Academy trên Production](https://enab-e-commerce-platform.vercel.app/academy) chạy bản `96f493e`. Xem [kiến trúc và học liệu](docs/academy/IMPLEMENTATION.md), [kết quả kiểm thử](docs/handover/releases/2026-12-25-academy/verification.md) và [các yêu cầu còn lại](docs/academy/TRACEABILITY.md).
 
-Run `pnpm check` for types. With the preview running, use `node scripts/demo.mjs` for screenshots, browser assertions and automated accessibility findings, and `node scripts/reflow.mjs` for document overflow at 100% and 200% text. Set BROWSER_BIN to a Chromium executable and APP_URL to the local preview if different. The tests use a fresh context and submit synthetic orders and listings. Run only against the local mock app. Open screenshots/index.html for the gallery.
+Vercel chưa nối Git tự động. Push tài liệu lên GitHub không thay đổi ứng dụng đang chạy. Giữ cấu hình bảo vệ và kết nối nội bộ giữa web và API.
+
+Parent docs/tools nằm ngoài Git repo source. Bản bàn giao canonical trong docs/handover được chuyển cùng Git; tools/env ở parent không theo clone. Không chuyển secrets, browser sessions hoặc toàn bộ .codex giữa tài khoản.

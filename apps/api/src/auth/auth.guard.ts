@@ -20,7 +20,11 @@ export class AuthGuard implements CanActivate {
     if (this.reflector.get<boolean>("public", context.getHandler()))
       return true;
     const req = context.switchToHttp().getRequest<AuthRequest>();
-    req.actor = await this.sessions.authenticate(req.headers.authorization);
+    req.actor = await this.sessions.authenticateFromSource(
+      req.headers.authorization,
+      req.socket.remoteAddress,
+      req.requestId,
+    );
     return true;
   }
 }

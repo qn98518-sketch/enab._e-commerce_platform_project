@@ -54,10 +54,10 @@ export async function seed(pool: Pool, s: Scenario): Promise<void> {
       "insert into memberships(user_id,store_id,role) values($1,$2,'owner')",
       [s.owner.id, s.storeId],
     );
-    await tx.query("insert into skus values($1,$2,'1','Woven bag',10)", [
-      s.skuId,
-      s.storeId,
-    ]);
+    await tx.query(
+      "insert into skus(id,store_id,product_id,name,stock,unit_price) values($1,$2,'1','Woven bag',10,150000)",
+      [s.skuId, s.storeId],
+    );
     for (const id of [s.orderId, s.cancelled])
       await tx.query(
         `insert into seller_orders(id,store_id,buyer_id,reference,recipient,delivery_address,due_at,status,cancellation_reason,payment_status,captured)

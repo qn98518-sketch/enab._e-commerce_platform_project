@@ -1,0 +1,68 @@
+{
+  "deployment": "dpl_HqHjTpBoJcKp17LeHD1pFP8om2xP",
+  "origin": "https://enab-e-commerce-platform.vercel.app",
+  "checks": [
+    {
+      "path": "/shared",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "path": "/checkout?shared=1922e3f9-fefc-449d-93af-c989670627b8",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "path": "/api/backend/health",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "path": "/api/backend/products",
+      "status": 200,
+      "expected": 200,
+      "publicProducts": 6,
+      "uatVisible": false
+    },
+    {
+      "path": "/api/backend/commerce/shared",
+      "status": 401,
+      "expected": 401
+    },
+    {
+      "path": "/api/backend/commerce/shared/1922e3f9-fefc-449d-93af-c989670627b8",
+      "status": 401,
+      "expected": 401
+    },
+    {
+      "path": "/api/backend/commerce/cart",
+      "status": 401,
+      "expected": 401
+    },
+    {
+      "path": "/api/backend/commerce/checkouts/05933786-73e7-4bfd-aab2-87c745133f57",
+      "status": 401,
+      "expected": 401
+    },
+    {
+      "path": "cross-origin write",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "path": "same-origin invalid bearer",
+      "status": 401,
+      "expected": 401
+    }
+  ],
+  "cases": [
+    "guest /shared requires enab sign-in and preserves return link",
+    "guest /checkout requires enab sign-in and preserves return link",
+    "guest shared checkout mobile390/200% without horizontal overflow"
+  ],
+  "assetsScanned": 10,
+  "credentialMarkersFound": false,
+  "pageErrors": [],
+  "businessWrites": 0,
+  "passed": true
+}

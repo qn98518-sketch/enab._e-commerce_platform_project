@@ -1,0 +1,34 @@
+{
+  "mode": "catalog-smoke",
+  "users": 2,
+  "durationMs": 3000,
+  "warmUpMs": 1000,
+  "fullSchedule": false,
+  "mix": {
+    "browse": 53,
+    "cart": 0,
+    "seller": 0
+  },
+  "report": {
+    "search": {
+      "samples": 27,
+      "ok": 27,
+      "serverErrors": 0,
+      "rejected": 0,
+      "connectionFailures": 0,
+      "p95Ms": 25,
+      "targetMs": 1000
+    },
+    "readProduct": {
+      "samples": 26,
+      "ok": 26,
+      "serverErrors": 0,
+      "rejected": 0,
+      "connectionFailures": 0,
+      "p95Ms": 39,
+      "targetMs": null
+    }
+  },
+  "serverErrorRate": 0,
+  "passes": true
+}

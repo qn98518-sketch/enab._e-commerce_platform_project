@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "checks": [
+    "Mouse hover opens dropdown and moving from menu to panel keeps it open",
+    "Leaving both menu and dropdown closes it",
+    "Mouse leave also closes a focused toggle; no sticky focus exception",
+    "Keyboard ArrowDown enters links; Escape closes and restores toggle focus",
+    "Mouse exit restores focus from the now-hidden dropdown to its toggle",
+    "Focus leaving and outside pointer close dropdown",
+    "Dropdown item keeps independent destination and closes after navigation",
+    "Clicking menu title navigates directly to inclusive discovery",
+    "Targeted desktop dropdown axe WCAG A/AA: zero violations",
+    "Desktop 1440/1280/1024 navigation fits viewport",
+    "Mobile arrow toggles dropdown independently without navigating",
+    "Mobile arrow has 48px target; panel fits 390px at normal and 200% text",
+    "Mobile title tap navigates directly and closes menu sheet",
+    "Wide touchscreen also separates title navigation from arrow disclosure",
+    "No JavaScript page errors or business/API writes; cloud requests blocked"
+  ],
+  "errors": [],
+  "writes": [],
+  "at": "2026-12-23T16:26:26.091Z",
+  "scope": "local production build; no real Auth or cloud writes"
+}
