@@ -1161,6 +1161,7 @@ export default function Marketplace({
             />
           ) : error &&
             !checkout &&
+            path !== "/academy" &&
             path !== "/messages" &&
             path !== "/seller" &&
             path !== "/offers" ? (
@@ -1172,6 +1173,7 @@ export default function Marketplace({
             </div>
           ) : !loaded &&
             ((remote &&
+              path !== "/academy" &&
               path !== "/messages" &&
               path !== "/seller" &&
               path !== "/shared" &&

@@ -1,6 +1,18 @@
 const uuid =
   "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 const routes: [string, RegExp, boolean][] = [
+  ["GET", /^academy\/public\/(catalog|workshops)$/, true],
+  ["GET", new RegExp(`^academy/public/courses/${uuid}$`), true],
+  ["GET", /^academy\/(mine|schedule|support|catalog)$/, false],
+  ["GET", new RegExp(`^academy/(learn|courses)/${uuid}$`), false],
+  ["POST", /^academy\/support$/, false],
+  ["POST", new RegExp(`^academy/registrations/${uuid}/(cancel|transition)$`), false],
+  ["PATCH", new RegExp(`^academy/enrollments/${uuid}/units/${uuid}/state$`), false],
+  ["POST", new RegExp(`^academy/enrollments/${uuid}/units/${uuid}/quiz$`), false],
+  ["GET", /^academy\/manage\/(instructors|courses|units|workshops)$/, false],
+  ["POST", /^academy\/manage\/(instructors|courses|units|workshops)$/, false],
+  ["PATCH", new RegExp(`^academy/manage/(instructors|courses|units|workshops)/${uuid}$`), false],
+  ["POST", new RegExp(`^academy/(courses/${uuid}/enroll|workshops/${uuid}/register|resources/${uuid}/transition|submissions/${uuid}/grade|certificates/${uuid}/revoke|feedback/${uuid}/transition|enrollments/${uuid}/(feedback|certificate|units/${uuid}/(complete|submit)))$`), false],
   [
     "GET",
     new RegExp(

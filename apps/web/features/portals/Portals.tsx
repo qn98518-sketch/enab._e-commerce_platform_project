@@ -1,5 +1,5 @@
 "use client";
-import {ManagedHelp} from "@/features/workspace/PublicHelp";
+import { ManagedHelp } from "@/features/workspace/PublicHelp";
 import WorkspacePage from "@/features/workspace/WorkspacePage";
 
 import { useEffect, useRef, useState } from "react";
@@ -28,249 +28,20 @@ import type { Product } from "@/features/catalog/model";
 import "./portals.css";
 import Business from "@/features/business/Business";
 import Inbox from "./Inbox";
+import dynamic from "next/dynamic";
+const Academy = dynamic(() => import("@/features/academy/Academy"), {
+  loading: () => <p role="status">Đang mở Academy…</p>,
+});
 
 import { Heading, useLocal, type Go } from "./PortalUI";
 import {
-  AcademySessions,
   type AdminDecision,
-  AcademyExercise,
   HelpRequests,
   CommunityBoard,
   CommunityResources,
   AdminOperations,
   AdminNavigation,
 } from "./PortalExtensions";
-
-const lessons = [
-  {
-    id: "listing",
-    title: "Đăng sản phẩm đầu tiên",
-    duration: "12 phút",
-    image: "/story1.jpg",
-    summary:
-      "Viết tên dễ tìm, chọn ảnh chính và điền thông tin để người mua hiểu sản phẩm.",
-    steps: [
-      [
-        "Đặt tên rõ ràng",
-        "Bắt đầu bằng loại sản phẩm và thêm chất liệu hoặc đặc điểm giúp người mua phân biệt. Ví dụ: Cốc gốm men xanh 280 ml.",
-      ],
-      [
-        "Chọn ảnh chính",
-        "Đặt sản phẩm trên nền sạch, dùng ánh sáng tự nhiên và chụp đủ toàn bộ sản phẩm. Thêm ảnh cận cảnh chất liệu hoặc đường may.",
-      ],
-      [
-        "Kiểm tra trước khi đăng",
-        "Nhập giá, số lượng, kích thước và thời gian chuẩn bị. Đọc lại thông tin trên màn hình nhỏ để kiểm tra các chi tiết quan trọng.",
-      ],
-    ],
-  },
-  {
-    id: "photo",
-    title: "Chụp ảnh bằng điện thoại",
-    duration: "8 phút",
-    image: "/story2.jpg",
-    summary:
-      "Tận dụng ánh sáng và bối cảnh đơn giản để ghi lại chất liệu, màu sắc thật.",
-    steps: [
-      [
-        "Chuẩn bị ánh sáng",
-        "Chụp gần cửa sổ, tránh ánh nắng chiếu trực tiếp. Tắt bộ lọc màu để giữ màu sản phẩm gần nhất với thực tế.",
-      ],
-      [
-        "Chụp từ nhiều góc",
-        "Chụp chính diện, góc nghiêng và một ảnh cận cảnh. Với đồ có dung tích, hãy thể hiện kích thước trong mô tả.",
-      ],
-    ],
-  },
-  {
-    id: "shipping",
-    title: "Đóng gói và giao hàng",
-    duration: "10 phút",
-    image: "/story3.jpg",
-    summary: "Chọn bao bì phù hợp và chuẩn bị thông tin để giao hàng đúng hẹn.",
-    steps: [
-      [
-        "Bảo vệ sản phẩm",
-        "Chọn hộp vừa kích thước. Chèn khoảng trống, bọc từng món dễ vỡ và kiểm tra hộp trước khi niêm phong.",
-      ],
-      [
-        "Ghi nhận đơn",
-        "Đối chiếu địa chỉ, số lượng và ghi chú. Cập nhật trạng thái khi bàn giao để người mua theo dõi.",
-      ],
-    ],
-  },
-];
-
-function Academy({
-  go,
-  lessonId,
-  view,
-}: {
-  go: Go;
-  lessonId: string | null;
-  view: string | null;
-}) {
-  const [query, setQuery] = useState("");
-  const [completed, setCompleted] = useLocal<string[]>("enab-lessons-v1", []);
-  const lesson = lessons.find((item) => item.id === lessonId);
-  const visibleLessons = lessons.filter((item) =>
-    item.title
-      .toLocaleLowerCase("vi")
-      .includes(query.trim().toLocaleLowerCase("vi")),
-  );
-  if (view === "sessions") return <AcademySessions go={go} />;
-  if (lesson)
-    return (
-      <>
-        <Heading
-          title={lesson.title}
-          description={lesson.summary}
-          go={go}
-          action={
-            <button
-              className="pt-button pt-outline"
-              onClick={() => go("/academy?view=courses")}
-            >
-              <ArrowLeft size={18} /> Tất cả bài học
-            </button>
-          }
-        />
-        <div className="pt-split">
-          <article className="pt-card pt-panel pt-read">
-            <span className="pt-tag">
-              <BookOpen size={16} /> Bài học dạng văn bản
-            </span>
-            {lesson.steps.map(([title, content]) => (
-              <section key={title}>
-                <h2>{title}</h2>
-                <p>{content}</p>
-              </section>
-            ))}
-            <AcademyExercise key={lesson.id} lessonId={lesson.id} />
-            <button
-              className="pt-button pt-primary"
-              disabled={completed.includes(lesson.id)}
-              onClick={() =>
-                setCompleted((previous) =>
-                  previous.includes(lesson.id)
-                    ? previous
-                    : [...previous, lesson.id],
-                )
-              }
-            >
-              <CheckCircle2 size={18} />
-              {completed.includes(lesson.id)
-                ? "Đã hoàn thành"
-                : "Đánh dấu đã hoàn thành"}
-            </button>
-          </article>
-          <aside className="pt-card pt-panel pt-academy-aside">
-            <img src={lesson.image} alt="" />
-            <h2>Thông tin bài học</h2>
-            <p>
-              <Clock3 size={16} /> {lesson.duration} đọc
-            </p>
-            <p>
-              <FileText size={16} /> {lesson.steps.length} phần
-            </p>
-            <p role="status">
-              <CheckCircle2 size={16} />{" "}
-              {completed.includes(lesson.id) ? "Đã hoàn thành" : "Đang học"}
-            </p>
-          </aside>
-        </div>
-      </>
-    );
-  return (
-    <>
-      <Heading
-        title="Academy"
-        description="Học kỹ năng bán hàng theo từng tác vụ, theo nhịp của bạn."
-        go={go}
-      />
-      <nav className="pt-route-links" aria-label="Điều hướng Academy">
-        <a href="/academy" aria-current={!view ? "page" : undefined}>
-          Tổng quan
-        </a>
-        <a
-          href="/academy?view=courses"
-          aria-current={view === "courses" ? "page" : undefined}
-        >
-          Danh mục học liệu
-        </a>
-        <a href="/academy?view=sessions">Buổi học & chuyên gia</a>
-      </nav>
-      {view !== "courses" && (
-        <div className="pt-editorial-hero pt-academy-hero">
-          <div>
-            <span className="pt-tag">
-              <BookOpen size={16} /> enab. Academy
-            </span>
-            <h2>Học để bán hàng tự tin hơn</h2>
-            <p>
-              Từ đăng sản phẩm đến giao hàng, mỗi bài học giúp bạn thực hành một
-              kỹ năng cụ thể.
-            </p>
-            <button
-              className="pt-button pt-primary"
-              onClick={() => go("/academy?lesson=listing")}
-            >
-              Mở bài học đầu tiên <ArrowRight size={18} />
-            </button>
-          </div>
-          <img
-            src="/story1.jpg"
-            alt="Người thợ đang hoàn thiện sản phẩm tại xưởng"
-          />
-        </div>
-      )}
-      <div className="pt-section-top pt-list-heading">
-        <h2>Bài học dành cho người bán</h2>
-        <p>
-          {completed.length}/{lessons.length} bài đã hoàn thành
-        </p>
-      </div>
-      {view === "courses" && (
-        <label className="pt-search-label">
-          Tìm bài học
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
-      )}
-      {!visibleLessons.length && (
-        <p role="status">Không tìm thấy bài học phù hợp.</p>
-      )}
-      <div className="pt-tiles">
-        {visibleLessons.map((item) => (
-          <article className="pt-card pt-tile" key={item.id}>
-            <img src={item.image} alt="" />
-            <div>
-              <span className="pt-tile-meta">
-                <Clock3 size={15} /> {item.duration}{" "}
-                {completed.includes(item.id) && (
-                  <>
-                    <Check size={15} /> Đã hoàn thành
-                  </>
-                )}
-              </span>
-              <h3>{item.title}</h3>
-              <p>{item.summary}</p>
-              <button
-                className="pt-button pt-outline"
-                onClick={() => go(`/academy?lesson=${item.id}`)}
-              >
-                Đọc bài học <ArrowRight size={16} />
-              </button>
-            </div>
-          </article>
-        ))}
-      </div>
-    </>
-  );
-}
 
 const stories = [
   {
@@ -745,9 +516,7 @@ function Help({ go, params }: { go: Go; params: URLSearchParams }) {
   const view = params.get("view");
   const article = questions.find((item) => item.id === params.get("id"));
   if (view === "tickets" || view === "new")
-    return (
-      <WorkspacePage mode="support" params={params}/>
-    );
+    return <WorkspacePage mode="support" params={params} />;
   if (view === "article")
     return (
       <>
@@ -780,7 +549,7 @@ function Help({ go, params }: { go: Go; params: URLSearchParams }) {
     );
   return (
     <>
-      <ManagedHelp/>
+      <ManagedHelp />
       <Heading
         title="Trợ giúp"
         description="Tìm câu trả lời về đơn hàng, gian hàng và các dịch vụ trên enab."
@@ -875,13 +644,7 @@ export default function Portals({
       content = <Business go={go} products={products} params={params} />;
       break;
     case "/academy":
-      content = (
-        <Academy
-          go={go}
-          lessonId={params.get("lesson")}
-          view={params.get("view")}
-        />
-      );
+      content = <Academy go={go} params={params} />;
       break;
     case "/community":
       content = (

@@ -42,6 +42,10 @@
     "./seller-tools": {
       "types": "./dist/seller-tools-contracts.d.ts",
       "default": "./dist/seller-tools-contracts.js"
+    },
+    "./academy": {
+      "types": "./dist/academy-contracts.d.ts",
+      "default": "./dist/academy-contracts.js"
     }
   },
   "scripts": {

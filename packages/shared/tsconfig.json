@@ -20,6 +20,7 @@
     "offers-contracts.ts",
     "buyer-contracts.ts",
     "workspace-contracts.ts",
-    "seller-tools-contracts.ts"
+    "seller-tools-contracts.ts",
+    "academy-contracts.ts"
   ]
 }

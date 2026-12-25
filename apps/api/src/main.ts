@@ -1,3 +1,4 @@
+import { academyController, academyPublicController } from "./academy";
 import "reflect-metadata";
 import { catalogQuery, catalogProduct } from "./catalog-presentation";
 import { workspaceControllers } from "./workspace";
@@ -64,6 +65,8 @@ async function main() {
   @Module({
     controllers: [
       CatalogController,
+      academyController(pool),
+      academyPublicController(pool),
       ...workspaceControllers(pool),
       authController(pool),
       accountController(pool),
