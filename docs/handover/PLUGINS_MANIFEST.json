@@ -5502,9 +5502,9 @@
       }
     }
   },
-  "updated_at_utc": "2026-12-23T19:20:58.198092+00:00",
+  "updated_at_utc": "2026-12-25T15:08:26.4568751Z",
   "entrypoint": "docs/handover/START_HERE.md",
-  "reading_guidance": "Read current_snapshot/current_tool_observation first. Remaining inventories retain original dates and unknowns; do not assume all tools are installed/required or copy authentication.",
+  "reading_guidance": "Read current_snapshot and current_tool_observation.academy_release first. Older tool observations reflect their original dates. Recheck access in the current session.",
   "manual_fulfilment_release": {
     "supabase_migrations": [
       "20261220025241",
@@ -5574,11 +5574,11 @@
     }
   ],
   "current_snapshot": {
-    "updated_at_utc": "2026-12-23T19:20:58.198092+00:00",
+    "updated_at_utc": "2026-12-25T15:08:26.4568751Z",
     "working_checkout": "C:/Users/Admin/Downloads/enab/source",
     "branch": "codex/test-merge-minh-quan",
-    "application_commit": "b275c1ba4cfd4fb9ff41b779cffa500e18446ace",
-    "production_deployment": "dpl_HGWmfcU5LJTdaPa4WH2jse2afBAr",
+    "application_commit": "96f493e24f5279619e1cc3a8309c0f31f969b2e3",
+    "production_deployment": "dpl_CUh3bsN1bn2tDX44yDWnZyeaUmtr",
     "production_status": "READY",
     "production_url": "https://enab-e-commerce-platform.vercel.app",
     "vercel_project_id": "prj_5UysmXkFi1yioW0sOfxGTyTPS7Io",
@@ -5593,30 +5593,29 @@
     "database_runtime_role": "enab_app",
     "tls_verified": true,
     "public_readonly_check": {
-      "health": 200,
-      "catalog": 200,
-      "products": 6
+      "courses": 2,
+      "chapters": 4,
+      "lessons": 37
     },
-    "pending_application_work": null,
+    "pending_application_work": "Academy captions, transcripts and remaining acceptance checks. See docs/academy/TRACEABILITY.md.",
     "pending_docs_commit": false,
-    "admin_status": "Scoped real workflows; /admin root is a placeholder, no unified dashboard. User has not requested implementing a new Admin Hub.",
+    "admin_status": "Admin Portal V1.3 in development. Production uses the existing scoped workflows.",
     "rfq_status": "business/quotes/Quotes.tsx still uses demoStore enab-rfqs-v1; not a Supabase RFQ workflow",
-    "receipt": "source/docs/handover/releases/2026-12-23-seller-application-menu/verification.md",
+    "receipt": "source/docs/handover/releases/2026-12-25-academy/verification.md",
     "history": "source/docs/handover/history/README.md",
-    "origin_application_commit_verified": "b275c1ba4cfd4fb9ff41b779cffa500e18446ace",
-    "immutable_url": "https://enab-e-commerce-platform-g3ojzgr3j-hms-343f.vercel.app",
-    "rollback_deployment": "dpl_7AZWYv9WDFMaZTr9GFziHhk95XaZ",
+    "origin_application_commit_verified": "96f493e24f5279619e1cc3a8309c0f31f969b2e3",
+    "immutable_url": "https://enab-e-commerce-platform-hixmdwqwf-hms-343f.vercel.app",
+    "rollback_deployment": "dpl_FKLQTVNXxeN4uh5WpyaJBJe1rWEp",
     "docs_commit_may_follow_application_commit": true,
-    "migration_already_applied": "20261223165137_seller_application_identity",
+    "migration_already_applied": "20261225110000_academy_learning",
     "verification": {
-      "workspace_tests": 28,
-      "hosted_rollback_checks": 47,
-      "local_seller_browser_groups": 16,
-      "local_menu_browser_groups": 15,
-      "production_http_checks": 37,
-      "production_guest_browser_checks": 16,
-      "authenticated_production_uat": false
-    }
+      "academy_tests": 16,
+      "regression_tests": 61,
+      "production_http_groups": 5,
+      "authenticated_production_uat": true,
+      "scope": "Basic course enrollment, first Drive video, private note, completion, reload and resume."
+    },
+    "release_branch": "main"
   },
   "current_tool_observation": {
     "node": {
@@ -5640,7 +5639,7 @@
       "available": true,
       "authenticated_read_verified": true,
       "auth_method": "per-account OAuth",
-      "necessity": "required for managing this Vercel deployment; not app runtime dependency",
+      "necessity": "Optional when the official CLI has project access",
       "authenticated_deploy_verified": true,
       "capabilities_used": [
         "get_project",
@@ -5680,6 +5679,13 @@
       "necessity": "optional database tooling, not runtime",
       "reinstall": "Use matching pinned pnpm dlx; inspect --help before actions",
       "auth": "per-user OAuth/login only when hosted management is needed; not copied"
+    },
+    "academy_release": {
+      "observed_at_utc": "2026-12-25T15:08:26.4568751Z",
+      "vercel_cli": "69.10.0",
+      "vercel_mcp_actions_available": false,
+      "browser": "Chrome via Computer Use",
+      "auth": "Use the current account session. No credentials in Git."
     }
   }
 }

@@ -11,6 +11,10 @@ Bắt đầu từ [CURRENT_STATE](docs/handover/CURRENT_STATE.md). Đây là pnp
 | [workspace](apps/web/features/workspace) | Đăng ký bán/nháp/shop, support/help/policies, finance/delegation và UI chọn lọc Lâm/Cường |
 | [business](apps/web/features/business) | Business catalog/needs/filters/pager và supplier directory |
 | [business/quotes](apps/web/features/business/quotes) | RFQ/follow-up còn local demoStore; không nhầm với catalog thật |
+| [Academy web](apps/web/features/academy) | Trang học, danh mục, ghi danh, bài học và tiến độ |
+| [Academy API](apps/api/src/academy) | Đề cương công khai, phân quyền học viên, ghi chú và chấm bài |
+| [Hợp đồng Academy](packages/shared/academy-contracts.ts) | Schema kiểm tra dữ liệu dùng chung |
+| [Tài liệu Academy](docs/academy/IMPLEMENTATION.md) | Học liệu, kiến trúc, đối chiếu yêu cầu và bằng chứng kiểm thử |
 | [portals](apps/web/features/portals) | Inbox/notifications thật và các portal/legacy UI; /admin gốc là placeholder |
 | [verification](apps/web/features/verification) | Public claims/directories/reports, VerificationReview thật |
 | [checkout](apps/web/features/checkout) | Cart/COD/checkout/shared cart và auth boundary |
@@ -44,4 +48,4 @@ Hướng dẫn web có AGENTS riêng yêu cầu đọc docs Next đã cài trư�
 - `docs/phase1/seller-registration.md`: quy tắc, mã SEL và chống trùng; migration `20261223165137_seller_application_identity.sql` đã applied, không chạy lại.
 - `SellerApplicationSummary.tsx`: metadata/code/ngày/nhãn dùng chung owner và reviewer; không hiện UUID/revision trong metadata chính.
 - `InclusiveMenu.tsx`/CSS module: link tên `/inclusive` riêng button mũi tên; hover/leave/touch/keyboard.
-- Receipt hiện hành: `docs/handover/releases/2026-12-23-seller-application-menu/verification.md`; prompt và khôi phục môi trường cùng folder handover.
+- [Biên bản phát hành Academy](docs/handover/releases/2026-12-25-academy/verification.md) và [hướng dẫn bàn giao](docs/handover/START_HERE.md).

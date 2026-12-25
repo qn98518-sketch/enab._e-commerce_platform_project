@@ -29,4 +29,4 @@ Người dùng xác nhận: “Cho phép áp dụng migration Academy mới và 
 
 Lượt rehearsal rollback đạt lúc11:00:07UTC; COMMIT nguồn thật lúc **2026-12-25T11:13:51.838Z**. Tổng44 published (2 khóa,4 chương,37 bài và1 đơn vị),37 link mở có `transcriptPending=true`, không transcript giả, chứng nhận nguồn tắt. Có reviewer độc lập và lịch sử theo quyết định rõ của chủ dự án, không cấp role mới. READ ONLY đối chiếu11:14:17UTC và HTTP/web khách dữ liệu thật sau đó đạt. Receipt `tools/academy/publish-receipt.json`, `publish-verification.json`, `http-published-result.json`, `guest-runtime-result.json`.
 
-Mã chưa commit/push/deploy Vercel tại mốc này. Không chạy lại import hoặc công bố để tiếp nhận công việc.
+Ứng dụng đã lên [Production](../handover/releases/2026-12-25-academy/verification.md) sau khi công bố học liệu. Không cần nhập lại dữ liệu khi đổi branch.

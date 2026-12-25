@@ -1,6 +1,6 @@
 # enab. Marketplace và Seller Hub — Giai đoạn 1
 
-**Tiếp nhận agent:** [START_HERE](docs/handover/START_HERE.md) → [CURRENT_STATE](docs/handover/CURRENT_STATE.md) → [MIGRATION](docs/handover/MIGRATION.md). Branch `codex/test-merge-minh-quan`; Production https://enab-e-commerce-platform.vercel.app. Application commit/deployment và giới hạn kiểm thử nằm trong receipt mới nhất.
+**Bàn giao dự án** · [Bắt đầu](docs/handover/START_HERE.md) → [Trạng thái](docs/handover/CURRENT_STATE.md) → [Khôi phục môi trường](docs/handover/MIGRATION.md). Nhánh phát hành `main`, nhánh phát triển tích hợp `codex/test-merge-minh-quan`.
 
 ## Kiến trúc và cấu trúc
 
@@ -59,6 +59,8 @@ Chọn test theo phạm vi, không chạy tất cả chỉ để đọc docs. We
 
 ## Release và bàn giao
 
-Vercel chưa nối Git tự động: push không tự deploy. [Release hồ sơ bán hàng + menu23/12](docs/handover/releases/2026-12-23-seller-application-menu/verification.md) đã kiểm cảweb/API,37 HTTP và16 browser guest. Giữ protection/private binding/OIDC. Commit bàn giao có thể mới hơn application commit và chỉ thay docs; kiểm diff runtime, không deploy chỉ để đổi SHA tài liệu.
+[Academy trên Production](https://enab-e-commerce-platform.vercel.app/academy) chạy bản `96f493e`. Xem [kiến trúc và học liệu](docs/academy/IMPLEMENTATION.md), [kết quả kiểm thử](docs/handover/releases/2026-12-25-academy/verification.md) và [các yêu cầu còn lại](docs/academy/TRACEABILITY.md).
+
+Vercel chưa nối Git tự động. Push tài liệu lên GitHub không thay đổi ứng dụng đang chạy. Giữ cấu hình bảo vệ và kết nối nội bộ giữa web và API.
 
 Parent docs/tools nằm ngoài Git repo source. Bản bàn giao canonical trong docs/handover được chuyển cùng Git; tools/env ở parent không theo clone. Không chuyển secrets, browser sessions hoặc toàn bộ .codex giữa tài khoản.

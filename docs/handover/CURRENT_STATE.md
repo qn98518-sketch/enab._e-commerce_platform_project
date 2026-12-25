@@ -1,22 +1,23 @@
 # Trạng thái hiện hành — enab.
 
-Cập nhật **2026-12-23T19:20:58.198092+00:00**. Tài liệu này thay các banner local/chưa deploy trong lịch sử. [Bắt đầu](START_HERE.md) · [Prompt agent](AGENT_PROMPT.md) · [Khôi phục môi trường](MIGRATION.md) · [Receipt release](releases/2026-12-23-seller-application-menu/verification.md).
+Đối chiếu Production ngày 25/12/2026. [Bắt đầu](START_HERE.md) · [Prompt agent](AGENT_PROMPT.md) · [Khôi phục môi trường](MIGRATION.md) · [Biên bản Academy](releases/2026-12-25-academy/verification.md).
 
 ## Workspace và phiên bản
 
 | Mục | Đã đối chiếu |
 |---|---|
 | Project / source Git | `C:/Users/Admin/Downloads/enab` / `source` |
+| Branch phát hành | `main` |
 | Branch test | `codex/test-merge-minh-quan` |
-| Application commit Production | `b275c1ba4cfd4fb9ff41b779cffa500e18446ace` |
-| Deployment / trạng thái | `dpl_HGWmfcU5LJTdaPa4WH2jse2afBAr` / READY |
-| URL public / immutable | https://enab-e-commerce-platform.vercel.app / https://enab-e-commerce-platform-g3ojzgr3j-hms-343f.vercel.app |
-| Rollback ứng dụng | `dpl_7AZWYv9WDFMaZTr9GFziHhk95XaZ` (app6fc6588) |
+| Application commit Production | `96f493e24f5279619e1cc3a8309c0f31f969b2e3` |
+| Deployment / trạng thái | `dpl_CUh3bsN1bn2tDX44yDWnZyeaUmtr` / READY |
+| URL public / immutable | https://enab-e-commerce-platform.vercel.app / https://enab-e-commerce-platform-hixmdwqwf-hms-343f.vercel.app |
+| Rollback ứng dụng | `dpl_FKLQTVNXxeN4uh5WpyaJBJe1rWEp` (748b93f) |
 | Vercel project / team | `prj_5UysmXkFi1yioW0sOfxGTyTPS7Io` / `team_aabfzWMLRVXlDc9QMx1KSnYA` |
 | Vercel | Services web Next + private API Nest, Node24/arn1; protection `all_except_custom_domains` |
 | Git integration | Chưa có; push Git không tự deploy |
 | Supabase | `qkafgpdhtqqwduoyojcx`, schema `enab` nền2.1 + migrations, role `enab_app`, verified TLS |
-| Migration vừa chốt | `20261223165137_seller_application_identity.sql` đã applied, không chạy lại |
+| Migration vừa chốt | `20261225110000_academy_learning.sql` đã applied, không chạy lại |
 
 Git HEAD có thể là commit bàn giao mới hơn application commit, chỉ khác docs/receipts. Kiểm `git log -2`, `git status` và diff app commit..HEAD của apps/packages/scripts/config để xác nhận code bằng nhau. Không tạo deployment chỉ để đồng bộ SHA tài liệu. Trong máy còn `scripts/registration-ui.mjs` là harness chẩn đoán cũ ngoài phạm vi, chưa commit; không cần để chạy ứng dụng hoặc tiếp nhận release này.
 
@@ -32,7 +33,13 @@ Browser React → Next BFF `/api/backend` → Vercel service binding/OIDC → pr
 - API4000/web3000 chỉ là ứng dụng local; DB vẫn hosted. BFF local `API_UPSTREAM_URL`, Production `API_SERVICE_URL` do binding. Không trỏ API test cũ hay đặt database secret vào NEXT_PUBLIC.
 - [Bản đồ source](../../PROJECT_STRUCTURE.md), [web guide](../../apps/web/README.md), [admin/permission map](../phase1/admin-operations.md).
 
-## Hai tính năng vừa phát hành
+## Academy · 25/12/2026
+
+[Academy](https://enab-e-commerce-platform.vercel.app/academy) dùng Supabase và có hai khóa học của Hệ thống enab, tổng cộng 4 chương và 37 bài video. Chrome đã kiểm tra đăng ký, phát bài đầu trong khung Drive, ghi chú riêng và tiến độ 1/24 sau tải lại. Tiếp tục học mở bài 2. Chưa có bản chữ và phụ đề. Drive không cung cấp vị trí phát cho enab.
+
+Xem [triển khai](../academy/IMPLEMENTATION.md), [cơ sở dữ liệu](../academy/DATABASE_APPLIED.md), [đối chiếu chức năng](../academy/TRACEABILITY.md) và [kiểm thử Production](releases/2026-12-25-academy/verification.md). Sáu migration nền Admin và migration Academy đã áp dụng. Không chạy lại khi nhận bàn giao. Admin Portal V1.3 vẫn đang phát triển.
+
+## Hồ sơ bán hàng và menu · 23/12/2026
 
 **Hồ sơ bán hàng:** `SellerRegistration.tsx`, `SellerApplicationSummary.tsx`, `SellerManagement.tsx`, API `workspace/applications.ts`, shared `seller-registration.ts`. Mã SEL cấp một lần, thứ tự theo tháng Việt Nam, UUID vẫn là khóa route/quyền; code/UUID/ngày tạo bất biến. Metadata chủ thể/created/updated và6 badge; revision ẩn khỏi danh sách, giữ audit/concurrency. Cùng chủ thể pending mở lại; chủ thể khác đăng được; API không để tài khoản khác tạo hồ sơ thay pending/appealed/approved, không lộ ID/code/contact. Đường appeal cũng kiểm khóa chủ thể. [Quy tắc](../phase1/seller-registration.md) / [QA](../../reviews/2026-12-23-seller-application-identity.md).
 
@@ -49,9 +56,9 @@ Migration đã cấp6 code cũ, không đổi UUID/status/revision/timestamp. Co
 - Giỏ chia sẻ độc lập quyền nháp seller; helper không xem địa chỉ/thanh toán/đặt đơn. Lời mời trong enab + share link. Seller draft delegation giới hạn scope và thời gian đã chốt.
 - Tài chính/fulfilment/COD dùng chứng từ và reviewer độc lập, không shop tự xác nhận giao/thu tiền; không tự chuyển khoản hoặc áp phí demo3%/5%. Support/content/policy theo quyền riêng. Mẫu chính sách giữ nháp cho đến khi nội dung chính thức được duyệt.
 - Business nhu cầu đa nhóm độc lập ngành Marketplace, AND verified filter, tự count/reset; catalog12/trang4×3, supplier12/trang3×4. RFQ/báo giá `business/quotes` vẫn `demoStore`/`enab-rfqs-v1`, không gọi là giao dịch Supabase thật.
-- `/admin` gốc chưa là dashboard thống nhất; các workflow review/support/finance/fulfilment/content có màn thật theo quyền. Chưa có yêu cầu xây Admin Hub. Xem map trước khi thêm module/quyền.
+- `/admin` trên bản phát hành vẫn dùng các màn nghiệp vụ hiện có theo quyền. Admin Portal V1.3 đầy đủ và các thay đổi giao diện Seller Hub đang làm dở chưa thuộc bản này.
 
-## Kiểm thử và giới hạn
+## Kiểm thử hồ sơ bán hàng và menu ngày 23/12/2026
 
 Pre-release:28 workspace,47 hosted Supabase rollback,16 browser hồ sơ và15 browser menu local đạt; build web/API đạt, credential scan local28 assets. Production:37 HTTP và16 Chrome guest checks đạt; cả2alias đúng SHA/deployment, TypeScript và scan26 assets trên Vercel đạt, protection/binding/env giữ nguyên. Runtime snapshot error/fatal15phút không có nhóm tại lúc kiểm, không phải cam kết load/monitoring dài hạn.
 
@@ -59,7 +66,7 @@ Chưa có UAT ghi hồ sơ bằng phiên thật trên Production mới. Logic m�
 
 ## Agent tiếp theo bắt đầu ở đâu
 
-Không còn code/approval/migration chờ của hai tính năng. Đọc START_HERE → snapshot này → receipt → docs đúng phạm vi, kiểm branch/diff và tool availability, rồi làm yêu cầu tiếp theo. Nếu user muốn UAT hồ sơ có đăng nhập thật: dùng phiên do user tự đăng nhập, thống nhất dữ liệu thử và kết quả hoàn nguyên; không dùng approval cũ để cấp role hoặc tạo hồ sơ/đơn mới ngoài phạm vi hiện hành.
+Đọc [biên bản Academy](releases/2026-12-25-academy/verification.md), sau đó kiểm tra branch, diff và công cụ trước khi làm việc. UAT học viên không bao gồm thử nghiệm gửi hoặc duyệt hồ sơ bán hàng.
 
 RFQ backend, online payment/payout/carrier tự động, nội dung chính sách chính thức, lịch outbox/performance và S02/S03 cũ cần đối chiếu yêu cầu/release trước khi lập việc; không tự coi tất cả là lỗi còn tồn tại. Không replay outbox, mở shop UAT hay xóa lịch sử chỉ để có data.
 

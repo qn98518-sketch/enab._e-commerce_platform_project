@@ -41,9 +41,10 @@ User đã chốt cho mở video, ghi rõ chưa có bản chữ/phụ đề và b
 - `pnpm check` và `pnpm build` (web/API/shared) đạt; credential scan **37 browser assets** đạt. Server QA riêng3026 và API QA4026 đã dừng, không dừng server khác của người dùng.
 - Supabase owner **schema/RLS/privilege preflight rollback đạt**. Test nghiệp vụ `enab_app` notes/quiz/workshop/support đã **đạt6 nhóm và rollback sạch**. HTTP API QA nối Supabase sau công bố đạt5 nhóm đọc public/validate/chặn guest và đúng2 khóa/4 chương/37 bài. Web build→BFF→Nest→Supabase thật đã đạt5 nhóm khách sau sửa CTA mobile, không API fixture/JWT thật. Đã đưa khối tham gia lên trước chương trình dài và giữ cảnh báo cạnh nút, kiểm lại đạt lúc11:17:36UTC. Chưa phải UAT JWT thật trong trình duyệt.
 
-## Tiếp theo
+## Bản phát hành và việc còn lại
 
-1. Migration, công bố nguồn và kiểm lại UX mobile đã hoàn tất. Không chạy lại migration/import/provisioning; bước phát hành mã phải đối chiếu toàn bộ diff local Admin/Academy/Seller Hub trước commit/deploy theo yêu cầu mới.
-2. Bổ sung bản chữ/phụ đề thật sau; Admin bỏ cờ pending khi có nội dung hợp lệ và đưa qua xét duyệt lại. Không chuyển trạng thái “đã có bản chữ” khi chưa có dữ liệu.
-3. UAT trình duyệt bằng phiên thật/iframe video và các nhánh workshop/mentor có dữ liệu thật; kiểm thử hiện tại không dùng JWT thật.
-4. Chưa commit/push/deploy mã đợt Academy. Quyết định mở video chỉ công bố dữ liệu nguồn đã chốt; không suy rằng application Production đã thay đổi. Các mục chưa xong khác trong64 ACA vẫn theo TRACEABILITY.
+[Ứng dụng 96f493e](../handover/releases/2026-12-25-academy/verification.md) đã qua kiểm thử bằng tài khoản thật trên Production. Người học có thể đăng ký, xem video nhúng, lưu ghi chú, đánh dấu hoàn thành và tiếp tục từ bài chưa hoàn thành. Giao diện Admin Portal V1.3 đầy đủ vẫn đang phát triển.
+
+1. Bổ sung bản chữ và phụ đề từ nguồn thật. Chỉ bỏ cờ chờ sau khi có nội dung hợp lệ và xét duyệt lại.
+2. Kiểm tra phát các video còn lại và các luồng workshop, cố vấn khi có dữ liệu phù hợp.
+3. Xem [đối chiếu 64 mục Academy](TRACEABILITY.md) trước khi xác nhận phạm vi nghiệm thu. Danh sách nguồn nằm ở [drive-catalog.json](drive-catalog.json).
