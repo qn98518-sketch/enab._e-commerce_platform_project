@@ -137,6 +137,32 @@ try {
           "1",
         );
       }
+      if (g.id === "finance") {
+        const { id } = await call("rows/fees", token, {
+          action: "create",
+          fields: ["Fee", "Marketplace", "1%", "2026"],
+          revision: 0,
+          reason: "test",
+        });
+        await call("rows/fees", token, {
+          id,
+          action: "publish",
+          revision: 1,
+          reason: "test",
+        });
+        await call(
+          "rows/payments",
+          token,
+          { id, action: "succeed", revision: 1, reason: "test" },
+          403,
+        );
+        await call(
+          "rows/payouts",
+          token,
+          { id, action: "record-payout", revision: 1, reason: "test" },
+          403,
+        );
+      }
       if (g.id === "identity") {
         const id = sql(
           "insert into enab.account(auth_subject,email,display_name,status) values('ops-test','ops-test@example.invalid','Test','active') returning id",
