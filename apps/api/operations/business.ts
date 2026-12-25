@@ -10,9 +10,9 @@ export const businessViews: Record<string, Source> = {
     sql: "select id,shop_id,capacity,held,greatest(0,capacity-held),active from enab.sku where capacity is not null",
   },
   "capability-review": {
-    sql: "select r.id::text||'/'||s.id::text,r.id,r.cells[3],s.code,r.cells[6],r.cells[7] from admin_ops.records r join enab.sku s on s.shop_id::text=r.cells[2] where r.screen='b2b-app'",
+    sql: "select md5(r.id::text||s.id::text)::uuid,r.id,r.cells[3],s.code,r.cells[6],r.cells[7] from admin_ops.records r join enab.sku s on s.shop_id::text=r.cells[2] where r.screen='b2b-app'",
   },
   "b2b-order-events": {
-    sql: "select id,target,action,at,reason,result from admin_ops.audit where target like 'b2b-orders/%'",
+    sql: "select md5('audit-'||id::text)::uuid,target,action,at,reason,'Chờ xử lý' from admin_ops.audit where target like 'b2b-orders/%'",
   },
 };

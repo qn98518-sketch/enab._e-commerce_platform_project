@@ -3,6 +3,10 @@
   "private": true,
   "packageManager": "pnpm@12.25.1",
   "scripts": {
+    "admin:web": "tsc -p packages/shared && next dev apps/web --webpack -H 127.0.0.1 -p 4310",
+    "admin:manual": "node apps/api/operations/check.mjs manual",
+    "admin:test": "node apps/api/operations/check.mjs",
+    "admin:browser": "node apps/api/operations/check.mjs browser",
     "dev:api": "pnpm --filter @enab/api dev",
     "db:check": "pnpm --filter @enab/api db:check",
     "db:install": "pnpm --filter @enab/api db:install",

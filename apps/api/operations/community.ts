@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException } from "@nestjs/common";
 import type { PoolClient } from "pg";
-import { insert } from "./channels";
+import { insert } from "./insert";
 import type { Source } from "./sources";
 export const community: Record<string, Source> = {
   consents: {
@@ -11,7 +11,12 @@ export const community: Record<string, Source> = {
     },
   },
   "community-accounts": {
-    sql: "select id,display_name,'Marketplace',status from enab.account where auth_subject not like 'local-admin:%'",
+    sql: "select a.id,a.display_name,'Community',case when b.id is null then 'Đang hoạt động' else 'Tạm khóa' end,a.xmin::text as rev from enab.account a left join admin_ops.community_block b on b.id=a.id where a.auth_subject not like 'local-admin:%'",
+    commands: {
+      lock: "insert into admin_ops.community_block(id) select id from enab.account where id=$1 and xmin::text=$2 and auth_subject not like 'local-admin:%' on conflict do nothing",
+      activate:
+        "delete from admin_ops.community_block b using enab.account a where b.id=$1 and b.id=a.id and a.xmin::text=$2",
+    },
   },
   "community-dashboard": {
     sql: "select screen,count(*) from admin_ops.records where screen in ('posts','comments','groups','members','reports','lives') group by screen",
@@ -26,7 +31,7 @@ export const community: Record<string, Source> = {
     sql: "select id,target,action,actor,result from admin_ops.audit where actor='moderator' order by id desc",
   },
   "auction-finance": {
-    sql: "select id,cells[2],cells[3],cells[4],id,cells[6] from admin_ops.records where screen='auction-orders'",
+    sql: "select id,cells[2],cells[3],cells[4],id,case when cells[6]='Đã thanh toán' then 'Thành công' else 'Đang xác minh' end,xmin::text as rev from admin_ops.records where screen='auction-orders'",
   },
 };
 export const social: Record<string, string> = {
@@ -50,6 +55,25 @@ export async function socialEvent(
   screen: string,
   f: string[],
 ) {
+  const authors: Record<string, number> = {
+    posts: 1,
+    comments: 1,
+    lives: 1,
+    "auction-bids": 1,
+    "live-chat": 1,
+    tags: 0,
+    "mentor-requests": 0,
+  };
+  if (
+    Object.hasOwn(authors, screen) &&
+    (
+      await client.query(
+        "select 1 from admin_ops.community_block where id::text=$1",
+        [f[authors[screen]]],
+      )
+    ).rowCount
+  )
+    throw new ConflictException();
   if (screen === "auction-lots") {
     if (!/^[0-9]{1,14}$/.test(f[2])) throw new BadRequestException();
     const live = await client.query(

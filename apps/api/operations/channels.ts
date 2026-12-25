@@ -3,11 +3,18 @@ import { z } from "zod";
 import type { PoolClient } from "pg";
 import { learning, intakeLearning } from "./academy";
 import { social, socialEvent } from "./community";
-import spec from "./spec.json";
-import { randomUUID } from "node:crypto";
+
 const incoming: Record<string, string> = {
   ...learning,
   ...social,
+  violations: "Chờ xử lý",
+  "donate-finance": "Đang xác minh",
+  "donate-payout": "Chờ duyệt",
+  files: "Đang hoạt động",
+  privacy: "Mới",
+  "ai-photo": "Chờ xử lý",
+  "seller-surveys": "Chờ xử lý",
+  "survey-detail": "Chờ xử lý",
   "b2b-app": "Chờ duyệt",
   "b2b-offers": "Chờ duyệt",
   rfqs: "Chờ xử lý",
@@ -24,24 +31,7 @@ const event = z
     fields: z.array(z.string().trim().min(1).max(1200)),
   })
   .strict();
-export async function insert(
-  client: PoolClient,
-  screen: string,
-  fields: string[],
-  status: string,
-  key: string = randomUUID(),
-) {
-  const s = spec.screens.find((s) => s.id === screen);
-  if (!s || fields.length !== s.labels.length - 2)
-    throw new BadRequestException();
-  const cells = [key, ...fields, status];
-  const result = await client.query(
-    "insert into admin_ops.records(id,screen,cells) values($1,$2,$3) on conflict do nothing returning id",
-    [key, screen, cells],
-  );
-  if (!result.rowCount) throw new ConflictException();
-  return key;
-}
+import { insert } from "./insert";
 export async function receive(client: PoolClient, input: unknown) {
   const parsed = event.safeParse(input);
   if (!parsed.success || !Object.hasOwn(incoming, parsed.data.screen))

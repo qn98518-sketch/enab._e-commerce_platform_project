@@ -1,6 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { request, type Screen } from "./transport";
-type Row = { id: string; revision: number; source: string; values: string[] };
+type Row = {
+  id: string;
+  revision: number;
+  review?: number;
+  source: string;
+  values: string[];
+};
 const pending = (r: Row) =>
   /Chờ|Cần|submitted|pending/i.test(r.values.at(-1) || "");
 function download(s: Screen, rows: Row[]) {
@@ -24,9 +30,13 @@ function download(s: Screen, rows: Row[]) {
 }
 export default function Records({
   screen: s,
+  group,
+  screens,
   refresh,
 }: {
   screen: Screen;
+  group?: string;
+  screens: Screen[];
   refresh: () => Promise<void>;
 }) {
   const [rows, setRows] = useState<Row[]>([]),
@@ -46,20 +56,23 @@ export default function Records({
   }, [path]);
   const filtered = rows.filter(
     (r) =>
-      (!status || r.values.at(-1) === status) &&
+      (!status ||
+        (status === "*pending*" ? pending(r) : r.values.at(-1) === status)) &&
       r.values.join(" ").toLowerCase().includes(search.toLowerCase()),
   );
+  const related = screens.filter((other) => s.related.includes(other.id));
   const count = rows.filter(pending).length;
   function open(row?: Row) {
     select(row);
     choose(row ? "" : "create");
     fail("");
+    dialog.current?.querySelector("form")?.reset();
     dialog.current?.showModal();
   }
   return (
     <>
       <div className="crumb">
-        <a href="#dashboard">Tổng quan</a> › {s.title}
+        <a href="#dashboard">Tổng quan</a> › {group} › {s.title}
       </div>
       <div className="page-head">
         <div>
@@ -80,6 +93,7 @@ export default function Records({
           )}
         </div>
       </div>
+      {s.warning && <p className="notice warning">{s.warning}</p>}
       <div className="grid g3" style={{ marginBottom: 16 }}>
         {[
           ["Tổng bản ghi", rows.length, "Tất cả trạng thái"],
@@ -101,8 +115,9 @@ export default function Records({
       <section className="card">
         <div className="toolbar">
           <input
+            className="search-field"
             aria-label="Tìm kiếm"
-            placeholder="Tìm kiếm..."
+            placeholder="⌕  Tìm theo mã, tên hoặc thông tin..."
             value={search}
             onChange={(e) => {
               find(e.target.value);
@@ -118,10 +133,21 @@ export default function Records({
             }}
           >
             <option value="">Tất cả trạng thái</option>
+            <option value="*pending*">Cần xử lý (tất cả)</option>
             {Array.from(new Set(rows.map((r) => r.values.at(-1)))).map((v) => (
               <option key={v}>{v}</option>
             ))}
           </select>
+          <button
+            className="btn ghost"
+            onClick={() => {
+              filter("");
+              find("");
+              move(0);
+            }}
+          >
+            Đặt lại
+          </button>
         </div>
         <div className="table-wrap">
           <table>
@@ -130,7 +156,7 @@ export default function Records({
                 {s.labels.map((l) => (
                   <th key={l}>{l}</th>
                 ))}
-                <th>Thao tác</th>
+                <th className="right">Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -139,14 +165,38 @@ export default function Records({
                   {r.values.map((v, i) => (
                     <td key={i} className={i === 0 ? "id-cell" : ""}>
                       {i === r.values.length - 1 ? (
-                        <span className="pill">{v}</span>
+                        <span
+                          className={
+                            "pill " +
+                            (/Từ chối|thu hồi|Revoked|Suspended|Tạm khóa|vi phạm/.test(
+                              v,
+                            )
+                              ? "danger"
+                              : /Chờ|Cần|Mới|Cảnh báo|Restricted/.test(v)
+                                ? "warn"
+                                : /Đang xử lý|Đang học|Đang phát|Pilot|Đang giao|Đã lên lịch/.test(
+                                      v,
+                                    )
+                                  ? "info"
+                                  : /Bản nháp|Đang ẩn|Đã đóng|Tạm dừng/.test(v)
+                                    ? "neutral"
+                                    : "")
+                          }
+                        >
+                          {v}
+                        </span>
+                      ) : i === 1 ? (
+                        <strong>{v}</strong>
                       ) : (
                         v
                       )}
                     </td>
                   ))}
-                  <td>
-                    <button className="btn secondary" onClick={() => open(r)}>
+                  <td className="right">
+                    <button
+                      className="btn secondary tiny"
+                      onClick={() => open(r)}
+                    >
                       Chi tiết
                     </button>
                   </td>
@@ -156,20 +206,45 @@ export default function Records({
           </table>
         </div>
         {!filtered.length && <p className="card-pad">Không có dữ liệu.</p>}
-        <div className="toolbar">
-          <button disabled={!page} onClick={() => move(page - 1)}>
-            Trước
-          </button>{" "}
-          Trang {page + 1} / {Math.max(1, Math.ceil(filtered.length / 10))}
-          <button
-            disabled={(page + 1) * 10 >= filtered.length}
-            onClick={() => move(page + 1)}
-          >
-            Sau
-          </button>
+        <div className="table-foot">
+          <span>
+            {filtered.length} kết quả · Trang {page + 1}/
+            {Math.max(1, Math.ceil(filtered.length / 10))}
+          </span>
+          <div className="actions">
+            <button
+              className="btn secondary tiny"
+              aria-label="Trang trước"
+              disabled={!page}
+              onClick={() => move(page - 1)}
+            >
+              ‹
+            </button>
+            <button
+              className="btn secondary tiny"
+              aria-label="Trang sau"
+              disabled={(page + 1) * 10 >= filtered.length}
+              onClick={() => move(page + 1)}
+            >
+              ›
+            </button>
+          </div>
         </div>
       </section>
+      {related.length > 0 && (
+        <div className="card card-pad section-gap">
+          <h3>Màn liên quan</h3>
+          <div className="actions" style={{ marginTop: 10 }}>
+            {related.map((r) => (
+              <a className="btn secondary tiny" key={r.id} href={"#" + r.id}>
+                {r.title}
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
       <dialog
+        aria-label={s.title}
         ref={dialog}
         className="card card-pad"
         style={{
@@ -191,7 +266,7 @@ export default function Records({
                 <strong>{s.labels[i]}</strong> · {v}
               </p>
             ))}
-            {selected.source !== "system" &&
+            {(selected.source !== "system" || s.id === "sessions") &&
               s.actions
                 .filter((a) => a.from.includes(selected.values.at(-1) || ""))
                 .map((a) => (
@@ -213,13 +288,24 @@ export default function Records({
               const data = new FormData(e.currentTarget);
               setBusy(true);
               try {
-                await request(path, {
+                const saved = await request(path, {
                   action,
                   id: selected?.id,
                   revision: selected?.revision || 0,
+                  review: selected?.review,
                   fields: selected ? undefined : data.getAll("field"),
                   reason: data.get("reason"),
+                  until: action === "renew" ? data.get("until") : undefined,
+                  delta:
+                    action === "adjust-stock"
+                      ? Number(data.get("delta"))
+                      : undefined,
                 });
+                if (saved.accessKey)
+                  window.prompt(
+                    "Mã truy cập nhân sự · chỉ hiển thị một lần",
+                    saved.accessKey,
+                  );
                 dialog.current?.close();
                 fail("");
                 setRows(await request(path));
@@ -232,12 +318,39 @@ export default function Records({
             }}
           >
             {!selected &&
-              s.labels.slice(1, -1).map((l, i) => (
+              (s.createFields ?? s.labels.slice(1, -1)).map((l, i) => (
                 <label className="field" key={i}>
                   {l}
-                  <input name="field" required maxLength={1200} />
+                  <input
+                    placeholder={
+                      s.id === "staff"
+                        ? ["Tên nhân sự", "verification", "identity"][i]
+                        : undefined
+                    }
+                    name="field"
+                    required
+                    maxLength={1200}
+                  />
                 </label>
               ))}
+            {action === "renew" && (
+              <label className="field">
+                Hiệu lực đến
+                <input type="date" name="until" required />
+              </label>
+            )}
+            {action === "adjust-stock" && (
+              <label className="field">
+                Điều chỉnh tồn kho (+/-)
+                <input
+                  type="number"
+                  required
+                  name="delta"
+                  min={-1000000}
+                  max={1000000}
+                />
+              </label>
+            )}
             <label className="field">
               Lý do / căn cứ xử lý
               <textarea name="reason" required maxLength={500} />

@@ -1,4 +1,5 @@
-import type { Pool } from "pg";
+import { includeReviews } from "./reviews";
+import type { Pool, PoolClient } from "pg";
 import { identity } from "./identity";
 import { catalog } from "./catalog";
 import { fulfilment } from "./fulfilment";
@@ -6,11 +7,13 @@ import { finance } from "./finance";
 import { businessViews } from "./business";
 import { academy } from "./academy";
 import { community } from "./community";
+import { monitoring } from "./monitoring";
 import spec from "./spec.json";
 export type Row = {
   id: string;
   values: string[];
   revision: number;
+  review?: number;
   source: string;
 };
 export type Source = { sql: string; commands?: Record<string, string> };
@@ -21,10 +24,10 @@ export const sources: Record<string, Source> = {
   ...businessViews,
   ...academy,
   ...community,
+  ...monitoring,
   ...identity,
 };
 export const system = new Set([
-  "staff",
   "roles",
   "permissions",
   "role-assignments",
@@ -33,7 +36,7 @@ export const system = new Set([
   "sessions",
   "channel-preview",
 ]);
-export async function read(db: Pool, id: string): Promise<Row[]> {
+export async function read(db: Pool | PoolClient, id: string): Promise<Row[]> {
   const format = (values: string[]): Row => ({
     id: values[0],
     values,
@@ -51,13 +54,34 @@ export async function read(db: Pool, id: string): Promise<Row[]> {
       ]),
     );
   if (id === "roles")
-    return spec.groups.map((g) =>
-      format([g.role, g.label, g.id, g.label, "Đang hoạt động"]),
-    );
-  if (id === "staff" || id === "role-assignments")
-    return spec.groups.map((g) =>
-      format([g.id, g.label, g.role, g.id, "Đang hoạt động"]),
-    );
+    return (
+      await db.query("select * from admin_ops.roles order by name")
+    ).rows.map((r) => {
+      const group = spec.groups.find((g) => g.role === r.name)!;
+      return {
+        ...format([
+          r.name,
+          group.label,
+          group.id,
+          group.label,
+          r.active ? "Đang hoạt động" : "Tạm khóa",
+        ]),
+        source: r.name === "system" ? "system" : "operations",
+        id: r.id,
+        revision: r.version,
+      };
+    });
+  if (id === "role-assignments")
+    return (await read(db, "staff")).map((r) => ({
+      ...r,
+      values: [
+        r.id,
+        r.values[1],
+        r.values[2],
+        r.values[3],
+        r.values[4] === "Tạm khóa" ? "Đã thu hồi" : r.values[4],
+      ],
+    }));
   if (id === "audit" || id === "access-log")
     return (
       await db.query(
@@ -76,16 +100,20 @@ export async function read(db: Pool, id: string): Promise<Row[]> {
   if (id === "sessions")
     return (
       await db.query(
-        "SELECT id,actor,expires FROM admin_ops.sessions ORDER BY id DESC LIMIT 500",
+        "SELECT public_id as id,actor,staff_id,expires,revoked FROM admin_ops.sessions ORDER BY id DESC LIMIT 500",
       )
     ).rows.map((r) =>
       format([
         String(r.id),
-        r.actor,
+        r.staff_id || r.actor,
         r.actor,
         "Local",
         r.expires.toISOString(),
-        r.expires > Date.now() ? "Đang hoạt động" : "Hết hạn",
+        r.revoked && r.staff_id
+          ? "Đã thu hồi"
+          : r.expires > Date.now()
+            ? "Đang hoạt động"
+            : "Hết hạn",
       ]),
     );
   const rows: Row[] = (
@@ -106,5 +134,5 @@ export async function read(db: Pool, id: string): Promise<Row[]> {
       rows.push({ id: values[0], values, revision, source: "enab" });
     }
   }
-  return rows;
+  return includeReviews(db, id, rows);
 }

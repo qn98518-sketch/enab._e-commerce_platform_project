@@ -1,5 +1,6 @@
 "use client";
 import "./prototype.css";
+import "./portal.css";
 import { useState, useEffect } from "react";
 import { request, type Workspace } from "./transport";
 import Records from "./Records";
@@ -22,6 +23,8 @@ export default function Portal() {
   }
   useEffect(() => {
     void load();
+    const expire = () => setWorkspace(null);
+    window.addEventListener("admin-expired", expire);
     const change = () => {
       setScreen(location.hash.slice(1) || "dashboard");
       setMenu(false);
@@ -37,6 +40,7 @@ export default function Portal() {
     window.addEventListener("hashchange", change);
     window.addEventListener("keydown", search);
     return () => {
+      window.removeEventListener("admin-expired", expire);
       window.removeEventListener("hashchange", change);
       window.removeEventListener("keydown", search);
     };
@@ -48,6 +52,43 @@ export default function Portal() {
   const screens = workspace?.screens || [],
     current = screens.find((s) => s.id === screen);
   const groups = workspace?.groups || [];
+  useEffect(() => {
+    const group = current?.group;
+    if (group)
+      setExpanded((items) =>
+        items.includes(group) ? items : [...items, group],
+      );
+  }, [current?.group]);
+  const roleNames: Record<string, string> = {
+    system: "System Administrator",
+    verification: "Verification Officer",
+    catalog: "Catalog Officer",
+    b2b: "B2B Coordinator",
+    operations: "Order Operations",
+    finance: "Finance Officer",
+    content: "Content Manager",
+    support: "Customer Support",
+    academy: "Academy Manager",
+    moderator: "Community Moderator",
+    impact: "Impact Officer",
+  };
+  const roleName = workspace ? roleNames[workspace.role] : "";
+  const featured = [
+    "seller-app",
+    "product-review",
+    "b2b-app",
+    "orders",
+    "reports",
+    "tickets",
+    "payments",
+    "courses",
+  ];
+  const cards = [...screens]
+    .sort(
+      (a, b) =>
+        Number(featured.includes(b.id)) - Number(featured.includes(a.id)),
+    )
+    .slice(0, 4);
   const tasks = screens
     .filter((s) => s.pending)
     .sort((a, b) => b.pending - a.pending);
@@ -71,6 +112,7 @@ export default function Portal() {
       <header id="header">
         <button
           className="hamburger icon-btn"
+          aria-expanded={menu}
           aria-label="Mở menu"
           onClick={() => setMenu(!menu)}
         >
@@ -92,26 +134,36 @@ export default function Portal() {
               <span>Ctrl K</span>
             </button>
             <div className="header-right">
+              <span hidden />
               <button
                 className="head-button"
                 onClick={() => document.body.classList.toggle("large")}
               >
-                ♧ Trợ năng
+                ♧ <span className="label">Trợ năng</span>
               </button>
-              <button className="head-button" onClick={() => go("dashboard")}>
+              <button
+                className="head-button"
+                title="Thông báo"
+                onClick={() => go(tasks[0]?.id || "dashboard")}
+              >
                 ♢ <span className="label">Thông báo</span>
                 <span className="small-count">{tasks.length}</span>
               </button>
               <button
                 className="account"
                 title="Đăng xuất"
+
                 onClick={async () => {
-                  await request("logout", {});
+                  await request("logout", {}).catch(() => {});
+                  go("dashboard");
                   setWorkspace(null);
                 }}
               >
-                <div className="avatar">{workspace.role[0].toUpperCase()}</div>
-                <span>{workspace.role}</span>
+                <div className="avatar">AD</div>
+                <div className="name">
+                  <strong>{roleName}</strong>
+                  <span>Đăng xuất ▾</span>
+                </div>
               </button>
             </div>
           </>
@@ -133,6 +185,7 @@ export default function Portal() {
             >
               <span className="nav-icon">⌂</span>Tổng quan
             </button>
+            <div className="side-label">Quản lý nghiệp vụ</div>
             {groups.map((g) => (
               <div key={g.id}>
                 <button
@@ -203,7 +256,13 @@ export default function Portal() {
             <button className="btn">Đăng nhập</button>
           </form>
         ) : current ? (
-          <Records key={current.id} screen={current} refresh={load} />
+          <Records
+            group={groups.find((g) => g.id === current.group)?.label}
+            screens={screens}
+            key={current.id}
+            screen={current}
+            refresh={load}
+          />
         ) : screen === "guide" ? (
           <section className="card card-pad">
             <h1>Sơ đồ chức năng</h1>
@@ -233,26 +292,30 @@ export default function Portal() {
                   sinh thái enab.
                 </p>
               </div>
-              <button className="btn" onClick={() => go("guide")}>
+              <button className="btn secondary" onClick={() => go("guide")}>
                 Sơ đồ chức năng
               </button>
             </div>
             <div className="hero-admin">
               <div>
                 <h2>Chào mừng đến Admin Portal</h2>
-                <p>{workspace.role} · Không gian nghiệp vụ được phân quyền</p>
+                <p>{roleName} · Không gian nghiệp vụ được phân quyền</p>
               </div>
               <div className="hero-date">
                 {new Date().toLocaleDateString("vi-VN")}
               </div>
             </div>
             <div className="grid g4">
-              {screens.slice(0, 4).map((s) => (
+              {cards.map((s) => (
                 <button
                   className="card kpi"
+                  style={{ textAlign: "left", color: "inherit" }}
                   key={s.id}
                   onClick={() => go(s.id)}
                 >
+                  <div className="kpi-mark">
+                    {groups.find((g) => g.id === s.group)?.icon}
+                  </div>
                   <div className="kpi-label">{s.title}</div>
                   <div className="kpi-value">
                     {s.pending} / {s.total}
@@ -265,6 +328,9 @@ export default function Portal() {
               <section className="card">
                 <div className="card-head">
                   <h2>Hàng đợi cần xử lý</h2>
+                  <span className="small-count">
+                    {tasks.reduce((n, s) => n + s.pending, 0)} mục
+                  </span>
                 </div>
                 <div className="card-pad">
                   {tasks.length

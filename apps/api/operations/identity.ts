@@ -1,6 +1,8 @@
 import type { Source } from "./sources";
 const review =
   "case status when 'submitted' then 'Chờ duyệt' when 'appealed' then 'Chờ duyệt' when 'needs_info' then 'Cần bổ sung' when 'approved' then 'Đã duyệt' when 'rejected' then 'Từ chối' else status end";
+const renew =
+  "update enab.claim set valid_until=$5::date,reviewed_by=$4,reviewed_at=now(),decision_reason=$3 where id=$1 and xmin::text=$2 and status='approved' and valid_until is not null and $5::date>greatest(valid_until,now()) and consent_at is not null and submitted_by is distinct from $4";
 export const identity: Record<string, Source> = {
   buyers: {
     sql: `select id,display_name,email,(select count(*) from enab.sales_order where buyer_id=a.id and completed_at is not null),created_at,case status when 'active' then 'Đang hoạt động' when 'locked' then 'Tạm khóa' else status end,xmin::text as rev from enab.account a where auth_subject not like 'local-admin:%'`,
@@ -24,7 +26,7 @@ export const identity: Record<string, Source> = {
     ),
   },
   representatives: {
-    sql: `select id,legal_name,subject_type,authority_basis,authority_until,${review} from enab.application where subject_type='representative'`,
+    sql: `select id,legal_name,subject_type,authority_basis,authority_until,${review},xmin::text as rev from enab.application where subject_type='representative'`,
   },
   stores: {
     sql: `select id,name,owner_id,(select count(*) from enab.product where shop_id=s.id),'Marketplace',case status when 'active' then 'Đang hoạt động' when 'suspended' then 'Tạm khóa' else status end,xmin::text as rev from enab.shop s`,
@@ -49,7 +51,7 @@ export const identity: Record<string, Source> = {
     ),
   },
   "seller-evidence": {
-    sql: `select id,legal_name,subject_type,case when evidence_ref is null then '—' else 'Đã nhận' end,reason,${review} from enab.application`,
+    sql: `select id,legal_name,subject_type,case when evidence_ref is null then '—' else 'Đã nhận' end,reason,${review},xmin::text as rev from enab.application`,
   },
   "seller-versions": {
     sql: `select id,legal_name,previous_id,updated_at,reason,${review} from enab.application`,
@@ -64,9 +66,15 @@ export const identity: Record<string, Source> = {
     sql: "select id,buyer_id,order_no,source,created_at,status from enab.sales_order",
   },
   appeals: {
-    sql: "select id,shop_id,kind,appeal_reason,updated_at,status from enab.claim where appeal_reason is not null",
+    sql: "select id,shop_id,kind,appeal_reason,updated_at,'Chờ xử lý',xmin::text as rev from enab.claim where appeal_reason is not null",
   },
   renewal: {
-    sql: "select id,shop_id,kind,valid_until,reviewed_by,status from enab.claim where valid_until is not null",
+    sql: "select id,shop_id,kind,valid_until,reviewed_by,'Chờ xử lý',xmin::text as rev from enab.claim where valid_until is not null and status='approved'",
+    commands: {
+      renew,
+      revoke:
+        "update enab.claim set status='revoked',reviewed_by=$4,decision_reason=$3,reviewed_at=now() where id=$1 and xmin::text=$2 and status='approved' and submitted_by is distinct from $4",
+    },
   },
 };
+identity.claims.commands!.renew = renew;

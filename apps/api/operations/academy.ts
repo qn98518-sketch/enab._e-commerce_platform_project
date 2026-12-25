@@ -1,7 +1,7 @@
 import type { PoolClient } from "pg";
 import { BadRequestException, ConflictException } from "@nestjs/common";
 import type { Source } from "./sources";
-import { insert } from "./channels";
+import { insert } from "./insert";
 export const academy: Record<string, Source> = {
   "academy-dashboard": {
     sql: "select screen,count(*) from admin_ops.records where screen in ('courses','learners','certificates','submissions','workshops','event-regs') group by screen",

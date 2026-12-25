@@ -1,5 +1,7 @@
 # Admin V1.3 · local acceptance guide
 
+**For Admin-01 through Admin-10, start with the [Next.js manual testing guide](manual-testing.md).** The instructions below run the separate Admin-00 HTML reference preview.
+
 Cuog incorporates main aaa26eb. The previous standalone API is preserved in [archive/cuog-api](../../archive/cuog-api) from a86ba39. The active API follows main. The older shared:* commands belong to the previous tree. For an exact prior checkout use a separate worktree at a86ba39. Do not run schema resets on the existing seller database.
 
 ## What runs

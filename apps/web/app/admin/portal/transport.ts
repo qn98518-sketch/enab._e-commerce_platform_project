@@ -6,7 +6,10 @@ export type Screen = {
   total: number;
   pending: number;
   labels: string[];
+  related: string[];
+  warning: string;
   create: boolean;
+  createFields?: string[];
   actions: { key: string; label: string; from: string[]; next: string }[];
 };
 export type Workspace = {
@@ -25,6 +28,8 @@ export async function request(path: string, body?: unknown) {
         }
       : {}),
   });
+  if (response.status === 401 && path !== "login")
+    window.dispatchEvent(new Event("admin-expired"));
   if (!response.ok) throw Error(String(response.status));
   return response.json();
 }

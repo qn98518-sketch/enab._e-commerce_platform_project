@@ -1,0 +1,34 @@
+/* Override the marketplace breadcrumb minimum target reserved by the root layout. */
+#main .kpi-sub, #sidebar .side-label {
+  color: #536864;
+}
+#main .crumb,
+#main .crumb a {
+  min-height: 0;
+  padding-block: 0;
+}
+#main .crumb a {
+  font-weight: 700;
+}
+#main .table-foot .btn {
+  min-width: 24px;
+}
+#main dialog {
+  margin: auto;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+#main dialog::backdrop {
+  background: rgb(16 44 42 / 45%);
+}
+#main dialog p {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 851px) {
+  body:has(#header .hamburger[aria-expanded="true"]) #sidebar {
+    display: none;
+  }
+  body:has(#header .hamburger[aria-expanded="true"]) #main {
+    margin-left: 0;
+  }
+}

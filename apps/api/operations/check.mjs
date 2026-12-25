@@ -5,6 +5,7 @@ import { createInterface } from "node:readline";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
+import { exercise } from "./browser.mjs";
 const spec = JSON.parse(readFileSync("apps/api/operations/spec.json"));
 const database = "ops_test_" + randomBytes(8).toString("hex");
 const docker = (...args) =>
@@ -62,11 +63,47 @@ try {
     for await (const line of createInterface({ input: proc.stdout })) {
       const [role, key] = line.split(" ");
       if (key?.length === 64) keys[role] = key;
-      if (Object.keys(keys).length === 12) break;
+      if (Object.keys(keys).length === 13) break;
     }
-    assert.equal(Object.keys(keys).length, 12);
+    assert.equal(Object.keys(keys).length, 13);
     await call("workspace", "", undefined, 401);
     await call("login", "", { key: "invalid" }, 401);
+    if (process.argv[2] === "manual" || process.argv[2] === "browser") {
+      const user = randomUUID();
+      sql(`insert into enab.account(id,auth_subject,email,display_name,status) values('${user}','uat-${user}','${user}@example.invalid','UAT Buyer','active');
+ insert into enab.application(applicant_id,legal_name,status,subject_type,submitted_at) values('${user}','UAT Seller','submitted','individual',now());
+ insert into enab.ticket(requester_id,topic,detail,status) values('${user}','UAT Support','Test ticket','open');`);
+      const shop = sql(
+        "select id from enab.shop where status='active' limit 1",
+      );
+      if (shop)
+        await call("events", keys.channel, {
+          event: randomUUID(),
+          screen: "b2b-app",
+          fields: [shop, "UAT Bulk", "10/100", "5", "2028"],
+        });
+      await call("events", keys.channel, {
+        event: randomUUID(),
+        screen: "posts",
+        fields: ["UAT Post", "UAT Author", "UAT Topic"],
+      });
+    }
+    if (process.argv[2] === "manual") {
+      console.log(
+        "Temporary copy ready. Use a role key at http://127.0.0.1:4310/admin/portal",
+      );
+      for (const [role, key] of Object.entries(keys))
+        if (role !== "channel" && role !== "proof") console.log(role, key);
+      console.log("Press Enter to stop and discard this temporary copy.");
+      await new Promise((done) => {
+        process.stdin.resume();
+        process.stdin.once("data", done);
+        process.once("SIGINT", done);
+        proc.once("exit", done);
+      });
+      process.stdin.pause();
+    }
+    if (process.argv[2] === "browser") await exercise(keys, spec);
     for (const g of spec.groups) {
       if (process.argv[2] && !process.argv[2].split(",").includes(g.id))
         continue;
@@ -79,6 +116,14 @@ try {
           .map((s) => s.id),
       );
       for (const s of screens) {
+        if (s.group === g.id) {
+          const prototype = spec.screens.find((t) => t.id === s.id);
+          assert.deepEqual(
+            s.actions.map((a) => a.key),
+            prototype.actions.map((a) => a.key),
+            "prototype actions " + s.id,
+          );
+        }
         const rows = await call("rows/" + s.id, token);
         for (const row of rows)
           assert.equal(row.values.length, s.labels.length, s.id);
@@ -98,12 +143,18 @@ try {
         );
         let revision = 1;
         for (const action of ["submit", "approve", "publish", "hide"])
-          await call("rows/banners", token, {
-            id,
-            action,
-            revision: revision++,
-            reason: "test",
-          });
+          await call(
+            ["approve", "publish"].includes(action)
+              ? "rows/cms-versions"
+              : "rows/banners",
+            token,
+            {
+              id,
+              action,
+              revision: revision++,
+              reason: "test",
+            },
+          );
         assert.equal(
           sql(
             "select count(*) from enab.content where id='" +
@@ -136,6 +187,38 @@ try {
           ),
           "1",
         );
+      }
+      if (g.id === "finance") {
+        const target = randomUUID();
+        sql(
+          "insert into admin_ops.records(id,screen,cells) values('" +
+            target +
+            "','auction-orders',array['" +
+            target +
+            "','lot','winner','500','2027','Chờ thanh toán'])",
+        );
+        const receipt = {
+          event: randomUUID(),
+          target,
+          screen: "auction-finance",
+          reference: randomUUID(),
+          amount: "500",
+        };
+        await call("receipts", token, receipt, 401);
+        const row = (await call("rows/auction-finance", token)).find(
+          (r) => r.id === target,
+        );
+        const match = {
+          action: "match",
+          id: target,
+          revision: row.revision,
+          reason: "check",
+        };
+        await call("rows/auction-finance", token, match, 403);
+        await call("receipts", keys.proof, receipt);
+        await call("receipts", keys.proof, receipt, 409);
+        await call("rows/auction-finance", token, match);
+        await call("rows/auction-finance", token, match, 403);
       }
       if (g.id === "finance") {
         const { id } = await call("rows/fees", token, {
@@ -312,6 +395,149 @@ try {
           409,
         );
       }
+      if (g.id === "system") {
+        const role = (await call("rows/roles", token)).find(
+          (r) => r.values[0] === "catalog",
+        );
+        await call("rows/roles", token, {
+          id: role.id,
+          action: "lock",
+          revision: role.revision,
+          reason: "test",
+        });
+        await call("login", "", { key: keys.catalog }, 401);
+        await call("rows/roles", token, {
+          id: role.id,
+          action: "activate",
+          revision: role.revision + 1,
+          reason: "test",
+        });
+        const { id } = await call("rows/staff", token, {
+          action: "create",
+          fields: ["Alex", "catalog", "catalog"],
+          revision: 0,
+          reason: "test",
+        });
+        const { accessKey } = await call("rows/role-assignments", token, {
+          action: "approve",
+          id,
+          revision: 1,
+          reason: "test",
+        });
+        const staff = await call("login", "", { key: accessKey });
+        assert.equal((await call("workspace", staff.token)).role, "catalog");
+        await call("rows/staff", token, {
+          action: "lock",
+          id,
+          revision: 2,
+          reason: "test",
+        });
+        await call("workspace", staff.token, undefined, 401);
+        await call("login", "", { key: accessKey }, 401);
+      }
+      if (g.id === "catalog") {
+        const create = async (screen, fields) =>
+          (
+            await call("rows/" + screen, token, {
+              action: "create",
+              fields,
+              reason: "test",
+              revision: 0,
+            })
+          ).id;
+        const category = await create("taxonomy", [
+          "test-" + randomUUID(),
+          "-",
+        ]);
+        const row = (await call("rows/taxonomy", token)).find(
+          (r) => r.id === category,
+        );
+        await call("rows/taxonomy", token, {
+          id: category,
+          revision: row.revision,
+          action: "activate",
+          reason: "test",
+        });
+        const product = await create("products", [
+          "Test",
+          sql("select id from enab.shop where status='active' limit 1"),
+          category,
+          "test",
+        ]);
+        const sku = await create("variants", [
+          product,
+          "TEST-" + randomUUID(),
+          "Red",
+          "piece",
+          "10000",
+          "5",
+        ]);
+        assert.equal(
+          sql("select stock from enab.sku where id='" + sku + "'"),
+          "5",
+        );
+        const variant = (await call("rows/variants", token)).find(
+          (r) => r.id === sku,
+        );
+        await call("rows/variants", token, {
+          id: sku,
+          action: "activate",
+          revision: variant.revision,
+          reason: "test",
+        });
+        const stock = (await call("rows/inventory", token)).find(
+          (r) => r.id === sku,
+        );
+        const adjust = {
+          id: sku,
+          action: "adjust-stock",
+          revision: stock.revision,
+          reason: "test",
+          delta: -6,
+        };
+        await call("rows/inventory", token, adjust, 409);
+        await call("rows/inventory", token, { ...adjust, delta: 3 });
+        assert.equal(
+          sql("select stock from enab.sku where id='" + sku + "'"),
+          "8",
+        );
+      }
+      if (g.id === "orders") {
+        const order = (await call("rows/orders", token)).find(
+          (r) => r.values.at(-1) === "Chờ xác nhận",
+        );
+        if (order)
+          await call("rows/orders", token, {
+            action: "seller-confirm",
+            id: order.id,
+            revision: order.revision,
+            reason: "check",
+          });
+      }
+      if (g.id === "support") {
+        const slot = sql(
+          "insert into cuog.assistance_slot(partner,service,starts_at,ends_at,fee_vnd,capacity,reserved,created_by) select 'test','packing',now(),now()+interval '2 hours',100,1,1,owner_id from enab.shop where status='active' limit 1 returning id",
+        ).split("\n")[0];
+        const id = sql(
+          "insert into cuog.assistance_request(shop_id,requester_id,slot_id,request_key) select id,owner_id,'" +
+            slot +
+            "',gen_random_uuid() from enab.shop where status='active' limit 1 returning id",
+        ).split("\n")[0];
+        let revision = 0;
+        for (const action of ["assign", "accept", "appointment", "cancel"])
+          await call("rows/physical", token, {
+            action,
+            id,
+            revision: revision++,
+            reason: "check",
+          });
+        assert.equal(
+          sql(
+            "select reserved from cuog.assistance_slot where id='" + slot + "'",
+          ),
+          "0",
+        );
+      }
       if (g.id === "identity") {
         const id = sql(
           "insert into enab.account(auth_subject,email,display_name,status) values('ops-test','ops-test@example.invalid','Test','active') returning id",
@@ -346,6 +572,14 @@ try {
         const record = (await call("rows/seller-app", token)).find(
           (r) => r.id === application,
         );
+        const decision = {
+          id: application,
+          revision: record.revision,
+          action: "start-review",
+          reason: "check",
+        };
+        await call("rows/seller-app", token, decision);
+        await call("rows/seller-app", token, decision, 409);
         await call("rows/seller-app", token, {
           id: application,
           revision: record.revision,
@@ -372,7 +606,8 @@ try {
     }
   } finally {
     proc.kill();
-    if (proc.exitCode === null) await once(proc, "exit");
+    if (proc.exitCode === null && proc.signalCode === null)
+      await once(proc, "exit");
   }
 } finally {
   docker("dropdb", "-U", "enab_owner", "--force", database);
