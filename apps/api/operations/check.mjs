@@ -253,6 +253,65 @@ try {
           }
         }
       }
+      if (g.id === "community") {
+        const live = randomUUID(),
+          lot = randomUUID();
+        await call("events", keys.channel, {
+          event: live,
+          screen: "lives",
+          fields: ["session", "host", "tag", "0"],
+        });
+        await call("rows/lives", token, {
+          id: live,
+          action: "approve",
+          revision: 1,
+          reason: "check",
+        });
+        await call("events", keys.channel, {
+          event: lot,
+          screen: "auction-lots",
+          fields: [live, "item", "100", "0"],
+        });
+        await call("rows/auction-lots", token, {
+          id: lot,
+          action: "open",
+          revision: 1,
+          reason: "check",
+        });
+        const bid = (amount) => ({
+          event: randomUUID(),
+          screen: "auction-bids",
+          fields: [lot, "user", amount, "now"],
+        });
+        await call("events", keys.channel, bid("150"));
+        await call("events", keys.channel, bid("120"), 409);
+        await call("rows/auction-lots", token, {
+          id: lot,
+          action: "end",
+          revision: 3,
+          reason: "check",
+        });
+        await call("events", keys.channel, bid("160"), 409);
+        assert.ok(
+          (await call("rows/auction-orders", token)).some(
+            (r) => r.values[1] === lot && r.values[3] === "150",
+          ),
+        );
+      }
+      if (g.id === "impact") {
+        const id = randomUUID();
+        await call("events", keys.channel, {
+          event: id,
+          screen: "beneficiaries",
+          fields: ["user", "claim", "consent", "—"],
+        });
+        await call(
+          "rows/beneficiaries",
+          token,
+          { id, action: "approve", revision: 1, reason: "check" },
+          409,
+        );
+      }
       if (g.id === "identity") {
         const id = sql(
           "insert into enab.account(auth_subject,email,display_name,status) values('ops-test','ops-test@example.invalid','Test','active') returning id",

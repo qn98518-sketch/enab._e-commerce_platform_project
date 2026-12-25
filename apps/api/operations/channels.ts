@@ -2,10 +2,12 @@ import { BadRequestException, ConflictException } from "@nestjs/common";
 import { z } from "zod";
 import type { PoolClient } from "pg";
 import { learning, intakeLearning } from "./academy";
+import { social, socialEvent } from "./community";
 import spec from "./spec.json";
 import { randomUUID } from "node:crypto";
 const incoming: Record<string, string> = {
   ...learning,
+  ...social,
   "b2b-app": "Chờ duyệt",
   "b2b-offers": "Chờ duyệt",
   rfqs: "Chờ xử lý",
@@ -45,6 +47,7 @@ export async function receive(client: PoolClient, input: unknown) {
   if (!parsed.success || !Object.hasOwn(incoming, parsed.data.screen))
     throw new BadRequestException();
   const { event: key, screen, fields } = parsed.data;
+  if (Object.hasOwn(social, screen)) await socialEvent(client, screen, fields);
   if (Object.hasOwn(learning, screen))
     return intakeLearning(client, screen, fields, key);
   if (screen === "b2b-app") {

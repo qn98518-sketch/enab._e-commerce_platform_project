@@ -22,6 +22,7 @@ import { z } from "zod";
 import { publish } from "./catalog";
 import { receive, business } from "./channels";
 import { registration } from "./academy";
+import { moderate } from "./community";
 import spec from "./spec.json";
 import { read, system, sources } from "./sources";
 const password = parseEnv(
@@ -256,6 +257,7 @@ class Operations {
         cells[cells.length - 1] = change.next;
         await publish(client, id, action, cells);
         await business(client, id, action, cells, reason);
+        await moderate(client, id, action, cells);
         if (id === "event-regs") await registration(client, action, cells);
         await client.query(
           "UPDATE admin_ops.records SET cells=$1,revision=revision+1,updated=now() WHERE id=$2",
