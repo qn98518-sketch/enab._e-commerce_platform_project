@@ -1,5 +1,6 @@
 import type { Pool } from "pg";
 import { identity } from "./identity";
+import { catalog } from "./catalog";
 import spec from "./spec.json";
 export type Row = {
   id: string;
@@ -8,7 +9,7 @@ export type Row = {
   source: string;
 };
 export type Source = { sql: string; commands?: Record<string, string> };
-export const sources: Record<string, Source> = { ...identity };
+export const sources: Record<string, Source> = { ...catalog, ...identity };
 export const system = new Set([
   "staff",
   "roles",

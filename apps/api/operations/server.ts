@@ -19,6 +19,7 @@ import {
   ConflictException,
 } from "@nestjs/common";
 import { z } from "zod";
+import { publish } from "./catalog";
 import spec from "./spec.json";
 import { read, system, sources } from "./sources";
 const password = parseEnv(
@@ -229,6 +230,7 @@ class Operations {
         );
         if (!change?.next || fields) throw new BadRequestException();
         cells[cells.length - 1] = change.next;
+        await publish(client, id, action, cells);
         await client.query(
           "UPDATE admin_ops.records SET cells=$1,revision=revision+1,updated=now() WHERE id=$2",
           [cells, key],

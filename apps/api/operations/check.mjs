@@ -68,7 +68,8 @@ try {
     await call("workspace", "", undefined, 401);
     await call("login", "", { key: "invalid" }, 401);
     for (const g of spec.groups) {
-      if (process.argv[2] && process.argv[2] !== g.id) continue;
+      if (process.argv[2] && !process.argv[2].split(",").includes(g.id))
+        continue;
       const { token } = await call("login", "", { key: keys[g.role] });
       const { screens } = await call("workspace", token);
       assert.deepEqual(
@@ -81,6 +82,36 @@ try {
         const rows = await call("rows/" + s.id, token);
         for (const row of rows)
           assert.equal(row.values.length, s.labels.length, s.id);
+      }
+      if (g.id === "cms") {
+        const { id } = await call("rows/banners", token, {
+          action: "create",
+          fields: ["test", "home", "now"],
+          revision: 0,
+          reason: "test",
+        });
+        await call(
+          "rows/banners",
+          token,
+          { id, action: "publish", revision: 1, reason: "test" },
+          400,
+        );
+        let revision = 1;
+        for (const action of ["submit", "approve", "publish", "hide"])
+          await call("rows/banners", token, {
+            id,
+            action,
+            revision: revision++,
+            reason: "test",
+          });
+        assert.equal(
+          sql(
+            "select count(*) from enab.content where id='" +
+              id +
+              "' and ends_at is not null",
+          ),
+          "1",
+        );
       }
       if (g.id === "identity") {
         const id = sql(
