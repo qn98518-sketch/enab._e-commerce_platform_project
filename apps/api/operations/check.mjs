@@ -1,5 +1,5 @@
 import { spawn, execFileSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { randomUUID, randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { createInterface } from "node:readline";
 import assert from "node:assert/strict";
@@ -62,9 +62,9 @@ try {
     for await (const line of createInterface({ input: proc.stdout })) {
       const [role, key] = line.split(" ");
       if (key?.length === 64) keys[role] = key;
-      if (Object.keys(keys).length === 11) break;
+      if (Object.keys(keys).length === 12) break;
     }
-    assert.equal(Object.keys(keys).length, 11);
+    assert.equal(Object.keys(keys).length, 12);
     await call("workspace", "", undefined, 401);
     await call("login", "", { key: "invalid" }, 401);
     for (const g of spec.groups) {
@@ -162,6 +162,36 @@ try {
           { id, action: "record-payout", revision: 1, reason: "test" },
           403,
         );
+      }
+      if (g.id === "b2b") {
+        const shop = sql(
+          "select id from enab.shop where status='active' limit 1",
+        );
+        assert.ok(shop);
+        const event = {
+          event: randomUUID(),
+          screen: "b2b-app",
+          fields: [shop, "Bulk Purchasing", "10/100", "5", "2028"],
+        };
+        await call("events", token, event, 401);
+        await call("events", keys.channel, event);
+        await call("events", keys.channel, event, 409);
+        await call("rows/b2b-app", token, {
+          action: "pilot",
+          id: event.event,
+          revision: 1,
+          reason: "check",
+        });
+        const grant = (await call("rows/b2b-grants", token)).find(
+          (r) => r.values[1] === shop,
+        );
+        assert.equal(grant.values.at(-1), "Pilot");
+        await call("rows/b2b-grants", token, {
+          action: "active-b2b",
+          id: grant.id,
+          revision: 1,
+          reason: "check",
+        });
       }
       if (g.id === "identity") {
         const id = sql(

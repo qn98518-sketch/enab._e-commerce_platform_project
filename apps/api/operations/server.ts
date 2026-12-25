@@ -20,6 +20,7 @@ import {
 } from "@nestjs/common";
 import { z } from "zod";
 import { publish } from "./catalog";
+import { receive, business } from "./channels";
 import spec from "./spec.json";
 import { read, system, sources } from "./sources";
 const password = parseEnv(
@@ -40,6 +41,7 @@ const db = new Pool({
 });
 const secret = () => randomBytes(32).toString("hex");
 const hash = (v: string) => createHash("sha256").update(v).digest("hex");
+const intake = secret();
 const keys = new Map(spec.groups.map((g) => [secret(), g.role]));
 type Screen = (typeof spec.screens)[number];
 function can(s: Screen, role: string, kind: string) {
@@ -73,6 +75,25 @@ const command = z
   .strict();
 @Controller()
 class Operations {
+  @Post("events") async events(
+    @Headers("authorization") h: string,
+    @Body() body: unknown,
+  ) {
+    if (h !== "Bearer " + intake) throw new UnauthorizedException();
+    const client = await db.connect();
+    try {
+      await client.query("BEGIN");
+      const id = await receive(client, body);
+      await client.query(audit, ["channel", id, "receive", "", "OK", false]);
+      await client.query("COMMIT");
+      return { id };
+    } catch (e) {
+      await client.query("ROLLBACK");
+      throw e;
+    } finally {
+      client.release();
+    }
+  }
   @Post("login") async login(@Body() body: unknown) {
     const input = z
       .object({ key: z.string().length(64) })
@@ -233,6 +254,7 @@ class Operations {
         if (!change?.next || fields) throw new BadRequestException();
         cells[cells.length - 1] = change.next;
         await publish(client, id, action, cells);
+        await business(client, id, action, cells, reason);
         await client.query(
           "UPDATE admin_ops.records SET cells=$1,revision=revision+1,updated=now() WHERE id=$2",
           [cells, key],
@@ -267,6 +289,7 @@ async function start() {
  CREATE INDEX IF NOT EXISTS ops_screen ON admin_ops.records(screen,updated);`);
   const app = await NestFactory.create(App, { logger: ["error"] });
   await app.listen(4313, "127.0.0.1");
+  console.log("channel " + intake);
   for (const [key, role] of keys) console.log(role + " " + key);
 }
 void start();
