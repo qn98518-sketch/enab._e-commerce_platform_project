@@ -4,6 +4,7 @@ import { catalog } from "./catalog";
 import { fulfilment } from "./fulfilment";
 import { finance } from "./finance";
 import { businessViews } from "./business";
+import { academy } from "./academy";
 import spec from "./spec.json";
 export type Row = {
   id: string;
@@ -17,6 +18,7 @@ export const sources: Record<string, Source> = {
   ...fulfilment,
   ...finance,
   ...businessViews,
+  ...academy,
   ...identity,
 };
 export const system = new Set([

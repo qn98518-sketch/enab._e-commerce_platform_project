@@ -193,6 +193,66 @@ try {
           reason: "check",
         });
       }
+      if (g.id === "academy") {
+        for (const screen of ["courses", "workshops"]) {
+          const path = "rows/" + screen;
+          const { id } = await call(path, token, {
+            action: "create",
+            fields: ["Test", "2027", "1"],
+            revision: 0,
+            reason: "test",
+          });
+          let revision = 1;
+          for (const action of ["submit", "approve", "publish"])
+            await call(path, token, {
+              id,
+              action,
+              revision: revision++,
+              reason: "check",
+            });
+          const key = randomUUID();
+          const event = {
+            event: key,
+            screen: screen === "courses" ? "learners" : "event-regs",
+            fields: ["learner", id, "0%"],
+          };
+          await call("events", keys.channel, event);
+          if (screen === "courses") {
+            await call("events", keys.channel, {
+              event: randomUUID(),
+              screen: "learning-events",
+              fields: [key, "lesson", "today", "100%"],
+            });
+            assert.ok(
+              (await call("rows/certificates", token)).some(
+                (r) => r.values[2] === id,
+              ),
+            );
+          } else {
+            await call("events", keys.channel, {
+              ...event,
+              event: randomUUID(),
+              fields: ["next", id, "0"],
+            });
+            assert.ok(
+              (await call("rows/workshop-waitlist", token)).some(
+                (r) => r.values[2] === id,
+              ),
+            );
+            await call("rows/event-regs", token, {
+              id: key,
+              revision: 1,
+              action: "cancel",
+              reason: "check",
+            });
+            assert.ok(
+              (await call("rows/event-regs", token)).some(
+                (r) => r.values[2] === id && r.values[1] === "next",
+              ),
+            );
+          }
+        }
+      }
       if (g.id === "identity") {
         const id = sql(
           "insert into enab.account(auth_subject,email,display_name,status) values('ops-test','ops-test@example.invalid','Test','active') returning id",
