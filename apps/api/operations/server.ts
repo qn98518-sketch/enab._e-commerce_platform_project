@@ -31,7 +31,9 @@ const db = new Pool({
   port: 55432,
   user: "enab_owner",
   password,
-  database: "enab_local",
+  database:
+    process.env.OPS_TEST_DATABASE?.match(/^ops_test_[a-f0-9]{16}$/)?.[0] ||
+    "enab_local",
   ssl: false,
   max: 6,
 });
@@ -109,7 +111,13 @@ class Operations {
               !Object.hasOwn(sources, s.id) &&
               can(s, role, "edit") &&
               s.create,
-            actions: can(s, role, "action") ? s.actions : [],
+            actions: can(s, role, "action")
+              ? s.actions.filter(
+                  (a) =>
+                    !sources[s.id] ||
+                    Object.hasOwn(sources[s.id].commands || {}, a.key),
+                )
+              : [],
             total: rows.length,
             pending: rows.filter((r) =>
               /Chờ|Cần|pending|submitted/i.test(r.values.at(-1) || ""),
@@ -137,8 +145,7 @@ class Operations {
   ) {
     const role = await auth(h),
       s = screen(id, role);
-    if (system.has(id) || Object.hasOwn(sources, id))
-      throw new ForbiddenException();
+    if (system.has(id)) throw new ForbiddenException();
     const input = command.safeParse(body);
     if (!input.success) throw new BadRequestException();
     const { action, fields, reason, revision } = input.data;
@@ -147,7 +154,50 @@ class Operations {
     try {
       await client.query("BEGIN");
       let cells: string[];
-      if (action === "create") {
+      if (sources[id]) {
+        const commands = sources[id].commands;
+        if (
+          !commands ||
+          !Object.hasOwn(commands, action) ||
+          !can(s, role, "action") ||
+          !input.data.id ||
+          fields
+        )
+          throw new ForbiddenException();
+        const sql = commands[action];
+        const args = [key, String(revision)];
+        if (sql.includes("$3")) args.push(reason);
+        if (sql.includes("$4")) {
+          const subject = "local-admin:" + role;
+          await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
+            subject,
+          ]);
+          const actor =
+            (
+              await client.query(
+                "select id from enab.account where auth_subject=$1 and status='locked'",
+                [subject],
+              )
+            ).rows[0] ||
+            (
+              await client.query(
+                "insert into enab.account(auth_subject,email,display_name,status) values($1,$2,$3,'locked') returning id",
+                [subject, role + "@admin.invalid", "Admin " + role],
+              )
+            ).rows[0];
+          args.push(actor.id);
+        }
+        const result = await client.query(sql, args);
+        if (result.rowCount !== 1) throw new ConflictException();
+        if (id === "seller-app" && action === "approve") {
+          const applicant = result.rows[0];
+          await client.query(
+            "INSERT INTO enab.shop(owner_id,application_id,name,status,published_at) VALUES($1,$2,$3,'active',now())",
+            [applicant.applicant_id, key, applicant.legal_name],
+          );
+        }
+        cells = [s.actions.find((a) => a.key === action)?.next || action];
+      } else if (action === "create") {
         if (!s.create || !can(s, role, "edit")) throw new ForbiddenException();
         if (
           input.data.id ||

@@ -1,68 +1,149 @@
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { createInterface } from "node:readline";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
 const spec = JSON.parse(readFileSync("apps/api/operations/spec.json"));
-const proc = spawn(
-  process.execPath,
-  ["--import", "tsx", "apps/api/operations/server.ts"],
-  {
-    env: {
-      ...process.env,
-      TSX_TSCONFIG_PATH: resolve("apps/api/operations/tsconfig.json"),
-    },
-    stdio: ["ignore", "pipe", "inherit"],
-  },
-);
-const keys = {};
-const url = "http://127.0.0.1:4313/";
-async function call(path, token = "", body, expected = body ? 201 : 200) {
-  const r = await fetch(url + path, {
-    method: body ? "POST" : "GET",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: "Bearer " + token,
-    },
-    body: JSON.stringify(body),
+const database = "ops_test_" + randomBytes(8).toString("hex");
+const docker = (...args) =>
+  execFileSync("docker", ["exec", "enab-cuong-postgres-1", ...args], {
+    encoding: "utf8",
   });
-  assert.equal(r.status, expected, path + " " + r.status);
-  return r.json();
-}
+const sql = (query) =>
+  docker(
+    "psql",
+    "-U",
+    "enab_owner",
+    "-d",
+    database,
+    "-At",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-c",
+    query,
+  ).trim();
+docker("createdb", "-U", "enab_owner", database);
 try {
-  for await (const line of createInterface({ input: proc.stdout })) {
-    const [role, key] = line.split(" ");
-    if (key?.length === 64) keys[role] = key;
-    if (Object.keys(keys).length === 11) break;
+  docker(
+    "sh",
+    "-ec",
+    "pg_dump -U enab_owner enab_local | psql -U enab_owner -v ON_ERROR_STOP=1 -q " +
+      database,
+  );
+  const proc = spawn(
+    process.execPath,
+    ["--import", "tsx", "apps/api/operations/server.ts"],
+    {
+      env: {
+        ...process.env,
+        OPS_TEST_DATABASE: database,
+        TSX_TSCONFIG_PATH: resolve("apps/api/operations/tsconfig.json"),
+      },
+      stdio: ["ignore", "pipe", "inherit"],
+    },
+  );
+  const keys = {};
+  const url = "http://127.0.0.1:4313/";
+  async function call(path, token = "", body, expected = body ? 201 : 200) {
+    const r = await fetch(url + path, {
+      method: body ? "POST" : "GET",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token,
+      },
+      body: JSON.stringify(body),
+    });
+    assert.equal(r.status, expected, path + " " + r.status);
+    return r.json();
   }
-  assert.equal(Object.keys(keys).length, 11);
-  await call("workspace", "", undefined, 401);
-  await call("login", "", { key: "invalid" }, 401);
-  for (const g of spec.groups) {
-    if (process.argv[2] && process.argv[2] !== g.id) continue;
-    const { token } = await call("login", "", { key: keys[g.role] });
-    const { screens } = await call("workspace", token);
-    assert.deepEqual(
-      screens.map((s) => s.id),
-      spec.screens
-        .filter((s) => s.permissions[g.role].includes("view"))
-        .map((s) => s.id),
-    );
-    for (const s of screens) {
-      const rows = await call("rows/" + s.id, token);
-      for (const row of rows)
-        assert.equal(row.values.length, s.labels.length, s.id);
+  try {
+    for await (const line of createInterface({ input: proc.stdout })) {
+      const [role, key] = line.split(" ");
+      if (key?.length === 64) keys[role] = key;
+      if (Object.keys(keys).length === 11) break;
     }
-    const denied = spec.screens.find(
-      (s) => !s.permissions[g.role].includes("view"),
-    );
-    await call("rows/" + denied.id, token, undefined, 403);
-    await call("rows/" + denied.id, token, {}, 403);
-    await call("logout", token, {});
-    await call("workspace", token, undefined, 401);
-    console.log(g.id, screens.length, "screens and role boundaries passed");
+    assert.equal(Object.keys(keys).length, 11);
+    await call("workspace", "", undefined, 401);
+    await call("login", "", { key: "invalid" }, 401);
+    for (const g of spec.groups) {
+      if (process.argv[2] && process.argv[2] !== g.id) continue;
+      const { token } = await call("login", "", { key: keys[g.role] });
+      const { screens } = await call("workspace", token);
+      assert.deepEqual(
+        screens.map((s) => s.id),
+        spec.screens
+          .filter((s) => s.permissions[g.role].includes("view"))
+          .map((s) => s.id),
+      );
+      for (const s of screens) {
+        const rows = await call("rows/" + s.id, token);
+        for (const row of rows)
+          assert.equal(row.values.length, s.labels.length, s.id);
+      }
+      if (g.id === "identity") {
+        const id = sql(
+          "insert into enab.account(auth_subject,email,display_name,status) values('ops-test','ops-test@example.invalid','Test','active') returning id",
+        ).split("\n")[0];
+        const buyer = (await call("rows/buyers", token)).find(
+          (r) => r.id === id,
+        );
+        const lock = {
+          id,
+          revision: buyer.revision,
+          action: "lock",
+          reason: "test",
+        };
+        await call("rows/buyers", token, { ...lock, reason: " " }, 400);
+        await call("rows/buyers", token, lock);
+        await call("rows/buyers", token, lock, 409);
+        assert.equal(
+          sql("select status from enab.account where id='" + id + "'"),
+          "locked",
+        );
+        await call("rows/buyers", token, {
+          ...lock,
+          action: "activate",
+          revision: (await call("rows/buyers", token)).find((r) => r.id === id)
+            .revision,
+        });
+        const application = sql(
+          "insert into enab.application(applicant_id,legal_name,status,subject_type) values('" +
+            id +
+            "','Tester','submitted','individual') returning id",
+        ).split("\n")[0];
+        const record = (await call("rows/seller-app", token)).find(
+          (r) => r.id === application,
+        );
+        await call("rows/seller-app", token, {
+          id: application,
+          revision: record.revision,
+          action: "approve",
+          reason: "test",
+        });
+        assert.equal(
+          sql(
+            "select count(*) from enab.shop where application_id='" +
+              application +
+              "'",
+          ),
+          "1",
+        );
+      }
+      const denied = spec.screens.find(
+        (s) => !s.permissions[g.role].includes("view"),
+      );
+      await call("rows/" + denied.id, token, undefined, 403);
+      await call("rows/" + denied.id, token, {}, 403);
+      await call("logout", token, {});
+      await call("workspace", token, undefined, 401);
+      console.log(g.id, screens.length, "screens and role boundaries passed");
+    }
+  } finally {
+    proc.kill();
+    if (proc.exitCode === null) await once(proc, "exit");
   }
 } finally {
-  proc.kill();
+  docker("dropdb", "-U", "enab_owner", "--force", database);
 }

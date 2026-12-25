@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { identity } from "./identity";
 import spec from "./spec.json";
 export type Row = {
   id: string;
@@ -6,8 +7,8 @@ export type Row = {
   revision: number;
   source: string;
 };
-export type Source = { sql: string; where?: string };
-export const sources: Record<string, Source> = {};
+export type Source = { sql: string; commands?: Record<string, string> };
+export const sources: Record<string, Source> = { ...identity };
 export const system = new Set([
   "staff",
   "roles",
@@ -80,12 +81,16 @@ export async function read(db: Pool, id: string): Promise<Row[]> {
     )
   ).rows;
   const source = Object.hasOwn(sources, id) ? sources[id] : undefined;
-  if (source)
-    for (const r of (await db.query(source.sql)).rows) {
-      const values = Object.values(r).map((v) =>
+  if (source) {
+    const result = await db.query({ text: source.sql, rowMode: "array" });
+    for (const r of result.rows) {
+      const revision =
+        result.fields.at(-1)?.name === "rev" ? Number(r.pop()) : 0;
+      const values = r.map((v) =>
         v == null ? "—" : v instanceof Date ? v.toISOString() : String(v),
       );
-      rows.push({ id: values[0], values, revision: 0, source: "enab" });
+      rows.push({ id: values[0], values, revision, source: "enab" });
     }
+  }
   return rows;
 }

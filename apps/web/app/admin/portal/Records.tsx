@@ -191,7 +191,7 @@ export default function Records({
                 <strong>{s.labels[i]}</strong> · {v}
               </p>
             ))}
-            {selected.source === "operations" &&
+            {selected.source !== "system" &&
               s.actions
                 .filter((a) => a.from.includes(selected.values.at(-1) || ""))
                 .map((a) => (
