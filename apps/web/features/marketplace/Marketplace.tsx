@@ -10,6 +10,9 @@ import {
   type ReactNode,
 } from "react";
 import {
+  ZoomIn,
+  ZoomOut,
+  Star,
   ArrowRight,
   ChevronRight,
   ChevronLeft,
@@ -94,6 +97,8 @@ import {
   hasPublishedStories,
   Directory,
   ShopReviews,
+  useProductReviews,
+  ReviewList,
   claims,
   spec,
 } from "@/features/discovery/Discovery";
@@ -963,6 +968,23 @@ function Sheet({
     </dialog>
   );
 }
+const facets = [
+  ["brand", "Thương hiệu"],
+  ["connection", "Kết nối"],
+  ["type", "Loại tai nghe"],
+  ["color", "Màu sắc"],
+  ["anc", "Chống ồn"],
+  ["mic", "Micrô"],
+] as const;
+const labels: Record<string, string> = {
+  bt: "Bluetooth",
+  wired: "Có dây",
+  over: "Chụp / áp tai",
+  buds: "True Wireless",
+  neck: "Vòng cổ",
+  yes: "Có",
+  no: "Không",
+};
 function Listing({
   params,
   path,
@@ -984,23 +1006,6 @@ function Listing({
   const categoryId = params.get("categoryId") ?? "";
   const node = categoryNode(categoryId);
   const min = params.get("min") || "";
-  const facets = [
-    ["brand", "Thương hiệu"],
-    ["connection", "Kết nối"],
-    ["type", "Loại tai nghe"],
-    ["color", "Màu sắc"],
-    ["anc", "Chống ồn"],
-    ["mic", "Micrô"],
-  ] as const;
-  const labels: Record<string, string> = {
-    bt: "Bluetooth",
-    wired: "Có dây",
-    over: "Chụp / áp tai",
-    buds: "True Wireless",
-    neck: "Vòng cổ",
-    yes: "Có",
-    no: "Không",
-  };
   const scope = products.filter(
     (p) =>
       (!params.has("categoryId") || belongsToCategory(p, categoryId)) &&
@@ -1417,8 +1422,139 @@ function Listing({
     </div>
   );
 }
+const detailTabs = [
+  "Mô tả sản phẩm",
+  "Thông số sản phẩm",
+  "Vận chuyển & đổi trả",
+  "Thông tin xác minh",
+];
+
+function ProductGallery({ p, variants }: { p: Product; variants: Product[] }) {
+  const { notify, open } = useMarket();
+  const [closeup, setCloseup] = useState(false);
+  const [zoom, setZoom] = useState(0);
+  const viewport = useRef<HTMLDivElement>(null);
+  function centerPhoto() {
+    const box = viewport.current;
+    if (box) {
+      box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2;
+      box.scrollTop = (box.scrollHeight - box.clientHeight) / 2;
+    }
+  }
+  useEffect(centerPhoto, [zoom]);
+  async function share() {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: p.name, url: location.href });
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(location.href);
+      notify("Đã sao chép liên kết sản phẩm");
+    } catch {
+      open("share");
+    }
+  }
+  return (
+    <div className="photo">
+      <div className="product-frame">
+        <button
+          className="product-image"
+          aria-label="Phóng to ảnh"
+          onClick={() => setZoom(closeup ? 200 : 150)}
+        >
+          <img
+            className={closeup ? "closeup" : ""}
+            src={p.image}
+            alt={p.alt || p.name}
+          />
+          <span>
+            <ZoomIn size={17} />
+            Phóng to ảnh
+          </span>
+        </button>
+        <Like p={p} />
+        <button
+          className="share-product"
+          aria-label="Chia sẻ sản phẩm"
+          onClick={share}
+        >
+          <Share2 size={20} />
+        </button>
+      </div>
+      <div className="product-thumbs" role="group" aria-label="Ảnh sản phẩm">
+        {[false, true].map((c) => (
+          <button
+            key={String(c)}
+            aria-label={c ? "Xem cận cảnh" : "Xem toàn bộ ảnh"}
+            aria-pressed={closeup === c}
+            onClick={() => setCloseup(c)}
+          >
+            <img className={c ? "closeup" : ""} alt="" src={p.image} />
+          </button>
+        ))}
+        {variants
+          .filter((x) => x.id !== p.id)
+          .map((x) => (
+            <a
+              key={x.id}
+              href={"/product/" + x.id}
+              aria-label={"Chọn phiên bản " + (x.variant || x.name)}
+            >
+              <img alt="" src={x.image} />
+            </a>
+          ))}
+      </div>
+      {zoom > 0 && (
+        <Sheet close={() => setZoom(0)} title={p.name}>
+          <div className="zoom-tools">
+            <button
+              aria-label="Thu nhỏ"
+              disabled={zoom <= 100}
+              onClick={() => setZoom(zoom - 50)}
+            >
+              <ZoomOut />
+            </button>
+            <output>{zoom}%</output>
+            <button
+              aria-label="Phóng to"
+              disabled={zoom >= 300}
+              onClick={() => setZoom(zoom + 50)}
+            >
+              <ZoomIn />
+            </button>
+          </div>
+          <div
+            ref={viewport}
+            className="zoom-view"
+            tabIndex={0}
+            role="region"
+            aria-label="Ảnh phóng to, cuộn để xem chi tiết"
+          >
+            <img
+              src={p.image}
+              alt={p.alt || p.name}
+              onLoad={centerPhoto}
+              style={{ width: zoom + "%" }}
+            />
+          </div>
+        </Sheet>
+      )}
+    </div>
+  );
+}
+
 function Detail({ p }: { p: Product }) {
-  const { add, open, products, notify } = useMarket();
+  const { add, products } = useMarket();
+  const [n, set] = useState(1);
+  const [tab, select] = useState(0);
+  const reviews = useProductReviews(p.id);
+  const rating = reviews.length
+    ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length
+    : p.rating;
   useEffect(() => {
     try {
       save(
@@ -1430,160 +1566,292 @@ function Detail({ p }: { p: Product }) {
       );
     } catch {}
   }, [p.id]);
-  const [n, set] = useState(1),
-    [zoom, z] = useState(false);
+  const variants = p.family
+    ? products.filter((x) => x.family === p.family && x.shopId === p.shopId)
+    : [];
+  const data = spec(p);
+  const verified = p.verified && p.shopStatus !== "suspended";
+  const owned = verified && claims.owned?.includes(p.shopId!);
+  const benefiting = verified && claims.benefiting?.includes(p.shopId!);
+  const available = p.stock > 0 && p.shopStatus !== "suspended";
+  const suggested = products
+    .filter(
+      (x) =>
+        x.id !== p.id &&
+        x.stock > 0 &&
+        x.shopStatus !== "suspended" &&
+        !(p.family && x.family === p.family && x.shopId === p.shopId),
+    )
+    .sort(
+      (a, b) =>
+        Number(b.category === p.category) - Number(a.category === p.category),
+    )
+    .slice(0, 5);
+  function activate(i: number) {
+    select(i);
+    const el = document.getElementById("product-tab-" + i);
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
   return (
-    <div className="shell browse">
+    <div className="shell browse product-page">
       <Crumb name={p.name} categoryId={productCategoryId(p)} />
       <div className="surface detail">
-        <div className="photo">
-          <button aria-label="Phóng to ảnh" onClick={() => z(true)}>
-            <img src={p.image} alt={p.alt || p.name} />
-          </button>
-          <Like p={p} />
-        </div>
+        <ProductGallery p={p} variants={variants} />
         <div className="choices">
           <h1>{p.name}</h1>
+          <a className="rating-link" href="#buyer-reviews">
+            <Star size={17} fill={rating ? "var(--amber)" : "none"} />
+            {rating > 0
+              ? rating.toLocaleString("vi-VN", { maximumFractionDigits: 1 }) +
+                "/5 · " +
+                (reviews.length
+                  ? reviews.length + " đánh giá"
+                  : (data.reviews ? data.reviews + " " : "") +
+                    "đánh giá minh họa")
+              : "Chưa có đánh giá"}
+          </a>
           <strong>{money(p.price)}</strong>
-          {p.rating > 0 && (
-            <p>
-              {p.rating}/5 · {spec(p).reviews} đánh giá minh họa
-            </p>
-          )}
-          {p.made && (
-            <button className="trustBtn" onClick={() => open("trust")}>
-              <Badge made /> <CircleHelp size={16} />
-            </button>
-          )}
-          <p>
-            Mã sản phẩm · {p.id}　
-            {p.shopStatus === "suspended"
-              ? "Gian hàng đang tạm ngừng bán"
-              : p.stock
-                ? "Còn " + p.stock + " sản phẩm"
-                : "Hết hàng"}
-          </p>
-          {p.family && (
-            <div className="variants">
-              <span>Màu sắc</span>
-              {products
-                .filter((x) => x.family === p.family && x.shopId === p.shopId)
-                .map((x) => (
-                  <a
-                    key={x.id}
-                    href={"/product/" + x.id}
-                    aria-current={x.id === p.id ? "page" : undefined}
-                  >
-                    {x.variant}
-                    {x.stock === 0 ? " · Hết hàng" : ""}
-                  </a>
-                ))}
-            </div>
-          )}
+          <div className="stock-line">
+            <span className={available ? "in-stock" : "out-stock"}>
+              {available ? (
+                <>
+                  <Check size={16} />
+                  Còn hàng
+                </>
+              ) : p.shopStatus === "suspended" ? (
+                "Gian hàng đang tạm ngừng bán"
+              ) : (
+                "Hết hàng"
+              )}
+            </span>
+            {available && <span>Còn {p.stock} sản phẩm</span>}
+            {p.made && (
+              <button onClick={() => activate(3)}>
+                <Badge made />
+              </button>
+            )}
+          </div>
+          <div className="variants">
+            <b>Phân loại</b>
+            {variants.length ? (
+              variants.map((x) => (
+                <a
+                  key={x.id}
+                  href={"/product/" + x.id}
+                  aria-current={x.id === p.id ? "page" : undefined}
+                >
+                  <img alt="" src={x.image} />
+                  {x.variant || x.name}
+                  {x.id === p.id && <Check size={16} />}
+                  {!x.stock && " · Hết hàng"}
+                </a>
+              ))
+            ) : (
+              <span>{p.variant || data.color || p.category}</span>
+            )}
+          </div>
           <div className="amount">
-            Số lượng{" "}
+            <b>Số lượng</b>
             <div>
               <button
                 aria-label="Giảm số lượng"
-                disabled={n <= 1}
+                disabled={n <= 1 || !available}
                 onClick={() => set(n - 1)}
               >
-                <Minus size={16} />
+                <Minus size={17} />
               </button>
-              {n}
+              <output aria-label="Số lượng đã chọn">{available ? n : 0}</output>
               <button
                 aria-label="Tăng số lượng"
-                disabled={n >= p.stock}
+                disabled={!available || n >= p.stock}
                 onClick={() => set(n + 1)}
               >
-                <Plus size={16} />
+                <Plus size={17} />
               </button>
             </div>
           </div>
           <p>
-            <Truck />
+            <Truck size={19} />
             Phí giao hàng được tính khi thanh toán
           </p>
-          <a href="/help">
-            <RotateCcw />
+          <button className="detail-link" onClick={() => activate(2)}>
+            <RotateCcw size={18} />
             Xem hướng dẫn đổi trả
-          </a>
+          </button>
+          <button className="detail-link" onClick={() => activate(3)}>
+            <ShieldCheck size={18} />
+            Tìm hiểu thông tin xác minh
+          </button>
           <div className="buy">
             <button
-              disabled={!p.stock}
+              disabled={!available}
               className="cta outline"
               onClick={() => add(p, n)}
             >
-              <ShoppingCart size={18} />
+              <ShoppingCart size={20} />
               Thêm vào giỏ
             </button>
             <button
-              disabled={!p.stock}
+              disabled={!available}
               className="cta"
               onClick={() => add(p, n, true)}
             >
               Mua ngay
             </button>
           </div>
-          <div className="merchant">
-            <a href={storeUrl(p.shopId!)}>
-              <Store size={20} />
-              {p.shop}
-              {p.verified && <Badge />}
-            </a>
-            <a
-              href={
-                "/messages?shop=" +
-                encodeURIComponent(p.shop) +
-                "&product=" +
-                encodeURIComponent(p.id)
-              }
-            >
-              <MessageCircle size={20} />
-              Nhắn tin
-            </a>
-          </div>
         </div>
       </div>
-      <section className="surface desc">
-        <h2>Mô tả sản phẩm</h2>
-        <p>{p.description}</p>
-        <button
+      <section className="surface merchant" aria-label="Thông tin gian hàng">
+        <span className="shop-initials" aria-hidden="true">
+          {p.shop
+            .trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((w) => w[0])
+            .join("")
+            .toUpperCase()}
+        </span>
+        <div>
+          <h2>{p.shop}</h2>
+          <div className="shop-marks">
+            {verified && <Badge />}
+            {owned && (
+              <span className="trust">
+                <Store size={15} />
+                NKT làm chủ
+              </span>
+            )}
+            {benefiting && (
+              <span className="trust">
+                <Users size={15} />
+                Vì NKT
+              </span>
+            )}
+          </div>
+        </div>
+        <a className="cta outline" href={storeUrl(p.shopId!)}>
+          <Store size={18} />
+          Xem gian hàng
+        </a>
+        <a
           className="cta outline"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(location.href);
-              notify("Đã sao chép liên kết sản phẩm");
-            } catch {
-              open("share");
-            }
-          }}
+          href={
+            "/messages?" + new URLSearchParams({ shop: p.shop, product: p.id })
+          }
         >
-          <Share2 size={18} />
-          Sao chép liên kết
-        </button>
+          <MessageCircle size={18} />
+          Nhắn tin
+        </a>
       </section>
-      <div className="ds-rail">
-        <a href="/policy?id=shipping">Vận chuyển</a>
-        <a href="/policy?id=returns">Đổi trả và hoàn tiền</a>
-        <a href="/trust">Thông tin xác minh</a>
+      <section className="surface desc">
+        <div role="tablist" aria-label="Chi tiết sản phẩm">
+          {detailTabs.map((name, i) => (
+            <button
+              key={name}
+              id={"product-tab-" + i}
+              role="tab"
+              aria-selected={tab === i}
+              aria-controls="product-panel"
+              tabIndex={tab === i ? 0 : -1}
+              onClick={() => select(i)}
+              onKeyDown={(e) => {
+                const count = detailTabs.length;
+                const next: Record<string, number> = {
+                  ArrowLeft: (i + count - 1) % count,
+                  ArrowRight: (i + 1) % count,
+                  Home: 0,
+                  End: count - 1,
+                };
+                if (Object.hasOwn(next, e.key)) {
+                  e.preventDefault();
+                  activate(next[e.key]);
+                }
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <div
+          role="tabpanel"
+          id="product-panel"
+          tabIndex={0}
+          aria-labelledby={"product-tab-" + tab}
+        >
+          <h2>{detailTabs[tab]}</h2>
+          {tab === 0 && (
+            <p>{p.description || "Gian hàng chưa cập nhật mô tả."}</p>
+          )}
+          {tab === 1 && (
+            <dl>
+              <dt>Mã sản phẩm</dt>
+              <dd>{p.id}</dd>
+              <dt>Danh mục</dt>
+              <dd>{p.category}</dd>
+              {facets.map(([key, name]) => {
+                const value =
+                  key === "color" ? p.variant || data.color : data[key];
+                return value ? (
+                  <Fragment key={key}>
+                    <dt>{name}</dt>
+                    <dd>{labels[value] || value}</dd>
+                  </Fragment>
+                ) : null;
+              })}
+            </dl>
+          )}
+          {tab === 2 && (
+            <>
+              <p>Phí giao hàng được tính khi thanh toán.</p>
+              {p.shopPolicy && <p>{p.shopPolicy}</p>}
+              <a href="/policy?id=shipping">Chính sách vận chuyển</a>
+              <a href="/policy?id=returns">Đổi trả và hoàn tiền</a>
+            </>
+          )}
+          {tab === 3 && (
+            <>
+              <p>
+                NKT là người khuyết tật.
+                {!remote &&
+                  " Các nhãn trong bản trải nghiệm chỉ mang tính minh họa."}
+              </p>
+              {verified ? (
+                <p>Gian hàng đã được xác minh danh tính và quyền bán.</p>
+              ) : (
+                <p>Gian hàng chưa có nhãn xác minh còn hiệu lực.</p>
+              )}
+              {p.made && (
+                <p>
+                  <Badge made /> Người khuyết tật tham gia sản xuất mặt hàng
+                  này.
+                </p>
+              )}
+              {owned && (
+                <p>
+                  <b>NKT làm chủ</b> · Người khuyết tật sở hữu và điều hành gian
+                  hàng.
+                </p>
+              )}
+              {benefiting && (
+                <p>
+                  <b>Vì NKT</b> · Doanh nghiệp có cơ chế tạo lợi ích kinh tế cho
+                  người khuyết tật.
+                </p>
+              )}
+              <a href="/trust">Tìm hiểu tiêu chí xác minh</a>
+            </>
+          )}
+        </div>
+      </section>
+      <div id="buyer-reviews">
+        <ReviewList reviews={reviews} />
       </div>
-      <ShopReviews items={[p]} />
-      <Heading title="Có thể bạn cũng thích" />
-      <Cards
-        items={products
-          .filter((x) => x.id !== p.id)
-          .sort(
-            (a, b) =>
-              Number(b.category === p.category) -
-              Number(a.category === p.category),
-          )
-          .slice(0, 5)}
-      />
-      {zoom && (
-        <Sheet close={() => z(false)} title={p.name}>
-          <img style={{ width: "100%" }} alt={p.alt || p.name} src={p.image} />
-        </Sheet>
+      {suggested.length > 0 && (
+        <>
+          <Heading title="Có thể bạn cũng thích" />
+          <Cards items={suggested} />
+        </>
       )}
     </div>
   );

@@ -28,6 +28,14 @@ Mở [trang chủ](http://localhost:3000/). Bản cập nhật giữ nhận di�
 | Ba lối vào dưới banner | Mỗi thẻ có biểu tượng và mô tả cho sản phẩm hòa nhập, câu chuyện người làm nghề hoặc mua hàng doanh nghiệp. |
 | Thẻ sản phẩm | Thẻ rộng hơn khoảng 5–7 px ở bố cục nhiều cột mặc định. Tên sản phẩm và giá tăng 2 px ở cỡ chữ 100%. Nút yêu thích có vùng bấm lớn hơn. Trình đọc màn hình có thể đọc tên sản phẩm cùng nút **Mua ngay** để phân biệt các nút trên cùng trang. |
 
+## Chi tiết sản phẩm
+
+- [Túi xách Nhà Mây](http://localhost:3000/product/1) minh họa bố cục ảnh 45% và thông tin 55% trên màn hình rộng. Trên điện thoại, ảnh nằm phía trên thông tin mua hàng. Chọn ảnh thu nhỏ để xem toàn cảnh hoặc cận cảnh, rồi mở **Phóng to ảnh** và thử các mức 100–300%. Mỗi mã hàng hiện có một ảnh gốc. Ảnh đại diện gian hàng dùng chữ cái đầu của tên.
+- [Tai nghe có phân loại](http://localhost:3000/product/29) có thêm ảnh của từng màu. Chọn màu để chuyển sang đúng mã hàng. Màu đen hết hàng nên cả hai nút mua đều bị khóa. Với màu kem, thử chọn số lượng 2 và kiểm tra số lượng khi vào giỏ hoặc thanh toán.
+- Bốn tab gồm **Mô tả sản phẩm**, **Thông số sản phẩm**, **Vận chuyển & đổi trả** và **Thông tin xác minh**. Dùng phím mũi tên trái/phải để đổi tab. Mã sản phẩm nằm trong phần thông số.
+- Nhãn **NKT sản xuất** áp dụng theo từng mã hàng. Nhãn **NKT làm chủ** và **Vì NKT** cần có gian hàng đã xác minh và hồ sơ tương ứng. So sánh [Nhà Mây](http://localhost:3000/product/1) với [Góc Sống](http://localhost:3000/product/2). Kiểm tra **Xem gian hàng** và **Nhắn tin** trong khối thông tin người bán.
+- Đánh giá từ đơn hàng được lưu trên thiết bị. Khi chưa có đánh giá trên thiết bị, điểm mẫu của danh mục được ghi rõ là minh họa nếu có. Phần đề xuất ưu tiên cùng danh mục, bỏ qua hàng hết và các màu khác của cùng sản phẩm.
+
 ## Seller Hub
 
 Mở [Seller Hub](http://localhost:3000/seller) và chọn **Mở tài khoản mẫu Nhà Mây**. Nếu đã đăng nhập bằng tài khoản mẫu này, trang tổng quan sẽ hiện ngay.

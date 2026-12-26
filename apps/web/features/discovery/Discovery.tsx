@@ -559,12 +559,26 @@ export function Directory({
     </>
   );
 }
-export function ShopReviews({ items }: { items: Product[] }) {
-  const [reviews, setReviews] = useState<
-    { productId: string; rating: number; text: string; name: string }[]
-  >([]);
+type BuyerReview = {
+  productId: string;
+  rating: number;
+  text: string;
+  name: string;
+};
+export function useProductReviews(id?: string) {
+  const [reviews, setReviews] = useState<BuyerReview[]>([]);
   useEffect(() => setReviews(read("reviews", [])), []);
-  const list = reviews.filter((r) => items.some((p) => p.id === r.productId));
+  return id ? reviews.filter((r) => r.productId === id) : reviews;
+}
+export function ShopReviews({ items }: { items: Product[] }) {
+  const reviews = useProductReviews();
+  return (
+    <ReviewList
+      reviews={reviews.filter((r) => items.some((p) => p.id === r.productId))}
+    />
+  );
+}
+export function ReviewList({ reviews: list }: { reviews: BuyerReview[] }) {
   return (
     <section className="surface ds-review">
       <h2>Đánh giá của người mua</h2>
@@ -578,7 +592,13 @@ export function ShopReviews({ items }: { items: Product[] }) {
           </article>
         ))
       ) : (
-        <p>Chưa có đánh giá từ đơn hàng trên thiết bị này.</p>
+        <div className="review-empty">
+          <MessagesSquare aria-hidden="true" />
+          <div>
+            <strong>Chưa có đánh giá trên thiết bị này</strong>
+            <p>Đánh giá từ các đơn hàng của bạn sẽ xuất hiện tại đây.</p>
+          </div>
+        </div>
       )}
     </section>
   );
