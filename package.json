@@ -3,6 +3,9 @@
   "private": true,
   "packageManager": "pnpm@12.25.1",
   "scripts": {
+    "admin:demo": "tsc -p packages/shared && node apps/api/operations/check.mjs demo",
+    "admin:demo:test": "tsc -p packages/shared && node apps/api/operations/check.mjs demo-test",
+    "admin:demo:browser": "tsc -p packages/shared && node apps/api/operations/check.mjs demo-browser",
     "admin:web": "tsc -p packages/shared && next dev apps/web --webpack -H 127.0.0.1 -p 4310",
     "admin:manual": "node apps/api/operations/check.mjs manual",
     "admin:test": "node apps/api/operations/check.mjs",

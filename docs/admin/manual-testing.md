@@ -1,5 +1,7 @@
 # Admin V1.3 · manual testing on Windows
 
+**No local database?** Follow the [standalone demo guide](khoi-dong-nhanh.vi.md). Use port 4320 for the checklist below, skip the two-terminal setup, and expect fewer records than a copy of an existing project database.
+
 This guide covers the Next.js portal at [127.0.0.1:4310/admin/portal](http://127.0.0.1:4310/admin/portal). Port 4311 serves the separate Admin-00 reference preview. Existing marketplace review links remain available.
 
 ## Start safely

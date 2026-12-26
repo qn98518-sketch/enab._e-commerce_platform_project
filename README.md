@@ -1,5 +1,7 @@
 # enab. Marketplace và Seller Hub — Giai đoạn 1
 
+**[Chạy thử Admin Portal sau khi clone hoặc merge](docs/admin/khoi-dong-nhanh.vi.md)** · Bật Docker Desktop, chạy `pnpm install --frozen-lockfile` rồi `pnpm admin:demo`. Không cần cài PostgreSQL hoặc tạo tệp môi trường cho bản demo.
+
 **Bàn giao dự án** · [Bắt đầu](docs/handover/START_HERE.md) → [Trạng thái](docs/handover/CURRENT_STATE.md) → [Khôi phục môi trường](docs/handover/MIGRATION.md). Nhánh phát hành `main`, nhánh phát triển tích hợp `codex/test-merge-minh-quan`.
 
 ## Kiến trúc và cấu trúc

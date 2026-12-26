@@ -1,4 +1,8 @@
-# Bàn giao Admin Portal V1.3 · nhánh Cuog
+# Bàn giao Admin Portal V1.3
+
+**Máy mới hoặc vừa merge?** Dùng [hướng dẫn chạy nhanh](khoi-dong-nhanh.vi.md) với `pnpm admin:demo`. Chế độ này tự tạo PostgreSQL, chỉ cần một cửa sổ lệnh và chạy ở cổng **4320**. Bỏ qua phần chuẩn bị máy và hai cửa sổ PowerShell bên dưới. Khi dùng bảng nghiệp vụ, thay cổng 4310 trong các liên kết bằng 4320 hoặc dùng Ctrl+K trong trang demo.
+
+Phần cài đặt dưới đây dành cho người đã có dữ liệu dự án và muốn thử trên bản sao của `enab_local`.
 
 ## Vào trang quản trị
 

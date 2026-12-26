@@ -3,11 +3,10 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-export async function exercise(keys, spec) {
+export async function exercise(keys, spec, base) {
   const browser = await chromium.launch({
     channel: process.env.ADMIN_BROWSER || "msedge",
   });
-  const base = "http://127.0.0.1:4310/admin/portal";
   try {
     const context = await browser.newContext({
       viewport: { width: 1440, height: 960 },

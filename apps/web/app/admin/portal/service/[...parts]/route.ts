@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-const base = "http://127.0.0.1:4310";
+const demo = process.env.OPS_DEMO === "1";
+const host = demo ? "127.0.0.1:4320" : "127.0.0.1:4310";
+const base = "http://" + host;
+const cookie = demo ? "enab_ops_demo" : "enab_ops";
 async function forward(
   req: NextRequest,
   { params }: { params: Promise<{ parts: string[] }> },
@@ -7,7 +10,7 @@ async function forward(
   const path = (await params).parts.join("/");
   if (
     process.env.NODE_ENV !== "development" ||
-    req.headers.get("host") !== "127.0.0.1:4310" ||
+    req.headers.get("host") !== host ||
     !/^(login|logout|workspace|rows\/[a-z0-9-]+)$/.test(path)
   )
     return new Response(null, { status: 404 });
@@ -20,14 +23,15 @@ async function forward(
     return new Response(null, { status: 403 });
   const body = post ? await req.text() : undefined;
   if (body && body.length > 32768) return new Response(null, { status: 413 });
-  const result = await fetch("http://127.0.0.1:4313/" + path, {
+  const api = demo ? "http://127.0.0.1:4323/" : "http://127.0.0.1:4313/";
+  const result = await fetch(api + path, {
     method: req.method,
     body,
     redirect: "error",
     cache: "no-store",
     headers: {
       "Content-Type": "application/json",
-      Authorization: "Bearer " + (req.cookies.get("enab_ops")?.value || ""),
+      Authorization: "Bearer " + (req.cookies.get(cookie)?.value || ""),
     },
   });
   const data = await result.json();
@@ -38,7 +42,7 @@ async function forward(
     headers: { "Cache-Control": "no-store" },
   });
   if (token || path === "logout")
-    response.cookies.set("enab_ops", token || "", {
+    response.cookies.set(cookie, token || "", {
       httpOnly: true,
       sameSite: "strict",
       path: "/admin/portal",

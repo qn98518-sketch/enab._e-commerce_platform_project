@@ -30,9 +30,12 @@ import { versionDecision } from "./versions";
 import { confirm, needsReceipt, receiveEvidence } from "./receipts";
 import spec from "./spec.json";
 import { read, system, sources } from "./sources";
-const password = parseEnv(
-  readFileSync(join(__dirname, "../.env"), "utf8"),
-).PG_PASSWORD;
+const demo = process.env.OPS_DEMO === "1";
+const password = demo
+  ? process.env.OPS_DEMO_PASSWORD
+  : parseEnv(readFileSync(join(__dirname, "../.env"), "utf8")).PG_PASSWORD;
+if (demo && (!process.env.OPS_TEST_DATABASE || !process.env.OPS_DEMO_PORT))
+  throw Error("Missing disposable database configuration");
 if (!password) throw Error("PG_PASSWORD required");
 
 if (
@@ -42,7 +45,7 @@ if (
   throw Error("Invalid temporary database");
 const db = new Pool({
   host: "127.0.0.1",
-  port: 55432,
+  port: demo ? Number(process.env.OPS_DEMO_PORT) : 55432,
   user: "enab_owner",
   password,
   database:
@@ -514,7 +517,7 @@ async function start() {
     [spec.groups.map((g) => g.role)],
   );
   const app = await NestFactory.create(App, { logger: ["error"] });
-  await app.listen(4313, "127.0.0.1");
+  await app.listen(demo ? 4323 : 4313, "127.0.0.1");
   console.log("channel " + intake);
   console.log("proof " + proof);
   for (const [key, role] of keys) console.log(role + " " + key);

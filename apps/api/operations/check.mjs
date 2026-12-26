@@ -8,10 +8,21 @@ import { readFileSync } from "node:fs";
 import { exercise } from "./browser.mjs";
 const spec = JSON.parse(readFileSync("apps/api/operations/spec.json"));
 const database = "ops_test_" + randomBytes(8).toString("hex");
+const mode = process.argv[2];
+const manual = mode === "manual" || mode === "demo";
+const browser = mode === "browser" || mode === "demo-browser";
+const demo = ["demo", "demo-browser", "demo-test"].includes(mode)
+  ? await (await import("./demo.mjs")).startDemo(database, manual || browser)
+  : null;
+const portal = `http://127.0.0.1:${demo ? 4320 : 4310}/admin/portal`;
 const docker = (...args) =>
-  execFileSync("docker", ["exec", "enab-cuong-postgres-1", ...args], {
-    encoding: "utf8",
-  });
+  execFileSync(
+    "docker",
+    ["exec", demo?.id ?? "enab-cuong-postgres-1", ...args],
+    {
+      encoding: "utf8",
+    },
+  );
 const sql = (query) =>
   docker(
     "psql",
@@ -25,20 +36,22 @@ const sql = (query) =>
     "-c",
     query,
   ).trim();
-docker("createdb", "-U", "enab_owner", database);
+if (!demo) docker("createdb", "-U", "enab_owner", database);
 try {
-  docker(
-    "sh",
-    "-ec",
-    "pg_dump -U enab_owner enab_local | psql -U enab_owner -v ON_ERROR_STOP=1 -q " +
-      database,
-  );
+  if (!demo)
+    docker(
+      "sh",
+      "-ec",
+      "pg_dump -U enab_owner enab_local | psql -U enab_owner -v ON_ERROR_STOP=1 -q " +
+        database,
+    );
   const proc = spawn(
     process.execPath,
     ["--import", "tsx", "apps/api/operations/server.ts"],
     {
       env: {
         ...process.env,
+        ...demo?.env,
         OPS_TEST_DATABASE: database,
         TSX_TSCONFIG_PATH: resolve("apps/api/operations/tsconfig.json"),
       },
@@ -46,7 +59,7 @@ try {
     },
   );
   const keys = {};
-  const url = "http://127.0.0.1:4313/";
+  const url = demo ? "http://127.0.0.1:4323/" : "http://127.0.0.1:4313/";
   async function call(path, token = "", body, expected = body ? 201 : 200) {
     const r = await fetch(url + path, {
       method: body ? "POST" : "GET",
@@ -68,7 +81,7 @@ try {
     assert.equal(Object.keys(keys).length, 13);
     await call("workspace", "", undefined, 401);
     await call("login", "", { key: "invalid" }, 401);
-    if (process.argv[2] === "manual" || process.argv[2] === "browser") {
+    if (manual || browser) {
       const user = randomUUID();
       sql(`insert into enab.account(id,auth_subject,email,display_name,status) values('${user}','uat-${user}','${user}@example.invalid','UAT Buyer','active');
  insert into enab.application(applicant_id,legal_name,status,subject_type,submitted_at) values('${user}','UAT Seller','submitted','individual',now());
@@ -88,10 +101,8 @@ try {
         fields: ["UAT Post", "UAT Author", "UAT Topic"],
       });
     }
-    if (process.argv[2] === "manual") {
-      console.log(
-        "Temporary copy ready. Use a role key at http://127.0.0.1:4310/admin/portal",
-      );
+    if (manual) {
+      console.log("Temporary database ready. Use a role key at " + portal);
       for (const [role, key] of Object.entries(keys))
         if (role !== "channel" && role !== "proof") console.log(role, key);
       console.log("Press Enter to stop and discard this temporary copy.");
@@ -100,12 +111,13 @@ try {
         process.stdin.once("data", done);
         process.once("SIGINT", done);
         proc.once("exit", done);
+        demo?.web?.once("exit", done);
       });
       process.stdin.pause();
     }
-    if (process.argv[2] === "browser") await exercise(keys, spec);
+    if (browser) await exercise(keys, spec, portal);
     for (const g of spec.groups) {
-      if (process.argv[2] && !process.argv[2].split(",").includes(g.id))
+      if (mode && mode !== "demo-test" && !mode.split(",").includes(g.id))
         continue;
       const { token } = await call("login", "", { key: keys[g.role] });
       const { screens } = await call("workspace", token);
@@ -610,5 +622,6 @@ try {
       await once(proc, "exit");
   }
 } finally {
-  docker("dropdb", "-U", "enab_owner", "--force", database);
+  if (demo) demo.stop();
+  else docker("dropdb", "-U", "enab_owner", "--force", database);
 }
