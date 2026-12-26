@@ -1,5 +1,6 @@
 /* Override the marketplace breadcrumb minimum target reserved by the root layout. */
-#main .kpi-sub, #sidebar .side-label {
+#main .kpi-sub,
+#sidebar .side-label {
   color: #536864;
 }
 #main .crumb,
@@ -30,5 +31,81 @@
   }
   body:has(#header .hamburger[aria-expanded="true"]) #main {
     margin-left: 0;
+  }
+}
+
+#main dialog.review-dialog {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: calc(100vw - 40px);
+  width: 670px;
+  max-height: 90dvh;
+  overflow: visible;
+}
+#main dialog.review-dialog.wide {
+  width: 850px;
+}
+#main .review-dialog::backdrop {
+  background: #112f2a65;
+}
+.review-dialog .modal {
+  max-width: 100%;
+  max-height: 90dvh;
+  position: static;
+  inset: auto;
+  padding: 0;
+}
+.review-dialog .modal-head,
+.review-dialog .modal-footer {
+  flex: none;
+}
+.review-dialog .modal-head h2 {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  margin: 0;
+}
+.review-dialog .icon-btn {
+  flex-shrink: 0;
+}
+.review-dialog .modal-body {
+  min-height: 0;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.review-dialog .detail {
+  display: block;
+  min-width: 0;
+}
+.review-dialog .detail strong {
+  white-space: pre-line;
+  font-weight: 700;
+}
+.review-dialog .btn {
+  font-weight: 600;
+}
+.review-dialog .icon-btn:focus {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+}
+.review-dialog [role="alert"] {
+  color: var(--red);
+}
+.review-dialog .notice {
+  margin-bottom: 12px;
+}
+@media (max-width: 490px) {
+  #main dialog.review-dialog {
+    max-width: calc(100vw - 20px);
+  }
+  .review-dialog .modal-footer {
+    max-height: 32dvh;
+    overflow: auto;
+  }
+  .review-dialog .modal-head h2 {
+    font-size: 16px;
+  }
+  .review-dialog .modal-body {
+    padding: 14px;
   }
 }

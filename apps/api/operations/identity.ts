@@ -13,7 +13,7 @@ export const identity: Record<string, Source> = {
     },
   },
   "seller-app": {
-    sql: `select id,legal_name,subject_type,applicant_id,submitted_at,${review},xmin::text as rev from enab.application where status<>'draft'`,
+    sql: `select id,legal_name,subject_type,applicant_id,submitted_at,${review},json_build_object('organization',organization_name,'authority',authority_basis,'until',authority_until,'previous',previous_id,'reason',reason,'evidence',case when evidence_ref is null then 'Chưa có minh chứng' else 'Đã nhận minh chứng – giới hạn truy cập' end) as record_details,xmin::text as rev from enab.application where status<>'draft'`,
     commands: Object.fromEntries(
       [
         ["approve", "approved"],

@@ -1,12 +1,21 @@
 import { useState, useEffect, useRef } from "react";
 import { request, type Screen } from "./transport";
-type Row = {
-  id: string;
-  revision: number;
-  review?: number;
-  source: string;
-  values: string[];
-};
+import {
+  ReviewDetails,
+  ReviewFields,
+  reviewReason,
+  type RecordRow as Row,
+} from "./ReviewDetails";
+const tone = (v: string) =>
+  /Từ chối|thu hồi|Revoked|Suspended|Tạm khóa|vi phạm/.test(v)
+    ? "danger"
+    : /Chờ|Cần|Mới|Cảnh báo|Restricted/.test(v)
+      ? "warn"
+      : /Đang xử lý|Đang học|Đang phát|Pilot|Đang giao|Đã lên lịch/.test(v)
+        ? "info"
+        : /Bản nháp|Đang ẩn|Đã đóng|Tạm dừng/.test(v)
+          ? "neutral"
+          : "";
 const pending = (r: Row) =>
   /Chờ|Cần|submitted|pending/i.test(r.values.at(-1) || "");
 function download(s: Screen, rows: Row[]) {
@@ -67,7 +76,31 @@ export default function Records({
     choose(row ? "" : "create");
     fail("");
     dialog.current?.querySelector("form")?.reset();
+    dialog.current?.querySelector(".modal-body")?.scrollTo(0, 0);
     dialog.current?.showModal();
+  }
+
+  const currentStatus = selected?.values.at(-1) || "";
+  const actions = s.actions.filter((a) => a.from.includes(currentStatus));
+  const decision = actions.find((a) => a.key === action);
+  const details = !!selected && !action;
+  const title = details
+    ? s.title + " · " + selected.values[0]
+    : decision?.label || "Tạo mới · " + s.title;
+  const close = () => {
+    if (!busy) dialog.current?.close();
+  };
+  function step(next: string) {
+    fail("");
+    choose(next);
+    requestAnimationFrame(() => {
+      const box = dialog.current;
+      if (!box?.open) return;
+      box.querySelector(".modal-body")?.scrollTo(0, 0);
+      box
+        .querySelector<HTMLButtonElement>(".icon-btn")
+        ?.focus({ preventScroll: true });
+    });
   }
   return (
     <>
@@ -165,26 +198,7 @@ export default function Records({
                   {r.values.map((v, i) => (
                     <td key={i} className={i === 0 ? "id-cell" : ""}>
                       {i === r.values.length - 1 ? (
-                        <span
-                          className={
-                            "pill " +
-                            (/Từ chối|thu hồi|Revoked|Suspended|Tạm khóa|vi phạm/.test(
-                              v,
-                            )
-                              ? "danger"
-                              : /Chờ|Cần|Mới|Cảnh báo|Restricted/.test(v)
-                                ? "warn"
-                                : /Đang xử lý|Đang học|Đang phát|Pilot|Đang giao|Đã lên lịch/.test(
-                                      v,
-                                    )
-                                  ? "info"
-                                  : /Bản nháp|Đang ẩn|Đã đóng|Tạm dừng/.test(v)
-                                    ? "neutral"
-                                    : "")
-                          }
-                        >
-                          {v}
-                        </span>
+                        <span className={"pill " + tone(v)}>{v}</span>
                       ) : i === 1 ? (
                         <strong>{v}</strong>
                       ) : (
@@ -243,124 +257,183 @@ export default function Records({
           </div>
         </div>
       )}
+
       <dialog
-        aria-label={s.title}
         ref={dialog}
-        className="card card-pad"
-        style={{
-          width: "min(650px,94vw)",
-          maxHeight: "85vh",
-          overflow: "auto",
+        className={"review-dialog" + (details ? " wide" : "")}
+        aria-labelledby="review-title"
+        onCancel={(e) => {
+          if (busy) e.preventDefault();
+          else if (decision) {
+            e.preventDefault();
+            step("");
+          }
+        }}
+        onClick={(e) => {
+          if (e.target === dialog.current) close();
         }}
       >
-        <div className="page-head">
-          <h2>{s.title}</h2>
-          <button aria-label="Đóng" onClick={() => dialog.current?.close()}>
-            ×
-          </button>
-        </div>
-        {selected && (
-          <>
-            {selected.values.map((v, i) => (
-              <p key={i}>
-                <strong>{s.labels[i]}</strong> · {v}
-              </p>
-            ))}
-            {(selected.source !== "system" || s.id === "sessions") &&
-              s.actions
-                .filter((a) => a.from.includes(selected.values.at(-1) || ""))
-                .map((a) => (
-                  <button
-                    key={a.key}
-                    className="btn"
-                    onClick={() => choose(a.key)}
-                  >
-                    {a.label}
-                  </button>
-                ))}
-          </>
-        )}
-        {action && (
-          <form
-            key={action}
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const data = new FormData(e.currentTarget);
-              setBusy(true);
-              try {
-                const saved = await request(path, {
-                  action,
-                  id: selected?.id,
-                  revision: selected?.revision || 0,
-                  review: selected?.review,
-                  fields: selected ? undefined : data.getAll("field"),
-                  reason: data.get("reason"),
-                  until: action === "renew" ? data.get("until") : undefined,
-                  delta:
-                    action === "adjust-stock"
-                      ? Number(data.get("delta"))
-                      : undefined,
-                });
-                if (saved.accessKey)
-                  window.prompt(
-                    "Mã truy cập nhân sự · chỉ hiển thị một lần",
-                    saved.accessKey,
-                  );
-                dialog.current?.close();
-                fail("");
-                setRows(await request(path));
-                await refresh();
-              } catch {
-                fail("Không thể lưu. Kiểm tra quyền và tải lại dữ liệu.");
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            {!selected &&
-              (s.createFields ?? s.labels.slice(1, -1)).map((l, i) => (
-                <label className="field" key={i}>
-                  {l}
-                  <input
-                    placeholder={
-                      s.id === "staff"
-                        ? ["Tên nhân sự", "verification", "identity"][i]
-                        : undefined
-                    }
-                    name="field"
-                    required
-                    maxLength={1200}
-                  />
-                </label>
-              ))}
-            {action === "renew" && (
-              <label className="field">
-                Hiệu lực đến
-                <input type="date" name="until" required />
-              </label>
-            )}
-            {action === "adjust-stock" && (
-              <label className="field">
-                Điều chỉnh tồn kho (+/-)
-                <input
-                  type="number"
-                  required
-                  name="delta"
-                  min={-1000000}
-                  max={1000000}
-                />
-              </label>
-            )}
-            <label className="field">
-              Lý do / căn cứ xử lý
-              <textarea name="reason" required maxLength={500} />
-            </label>
-            <button disabled={busy} className="btn">
-              Xác nhận thao tác
+        <section className={"modal" + (details ? " wide" : "")}>
+          <div className="modal-head">
+            <h2 id="review-title">{title}</h2>
+            <button
+              className="icon-btn"
+              aria-label="Đóng"
+              disabled={busy}
+              onClick={close}
+            >
+              ×
             </button>
-          </form>
-        )}
-        {error && <p role="alert">{error}</p>}
+          </div>
+          <div className="modal-body" key={action || selected?.id}>
+            {selected && details && <ReviewDetails screen={s} row={selected} />}
+            {selected && decision && (
+              <div className="notice">
+                Đối tượng: <strong>{selected.values[0]}</strong> ·{" "}
+                <span className={"pill " + tone(currentStatus)}>
+                  {currentStatus}
+                </span>{" "}
+                →{" "}
+                <span className={"pill " + tone(decision.next)}>
+                  {decision.next}
+                </span>
+              </div>
+            )}
+            {action && (
+              <form
+                id="review-form"
+                key={action}
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const data = new FormData(e.currentTarget);
+                  let reason: string;
+                  try {
+                    reason = reviewReason(data);
+                  } catch (err) {
+                    fail((err as Error).message);
+                    return;
+                  }
+                  setBusy(true);
+                  try {
+                    const saved = await request(path, {
+                      action,
+                      id: selected?.id,
+                      revision: selected?.revision || 0,
+                      review: selected?.review,
+                      fields: selected ? undefined : data.getAll("field"),
+                      reason,
+                      until: action === "renew" ? data.get("until") : undefined,
+                      delta:
+                        action === "adjust-stock"
+                          ? Number(data.get("delta"))
+                          : undefined,
+                    });
+                    if (saved.accessKey)
+                      window.prompt(
+                        "Mã truy cập nhân sự · chỉ hiển thị một lần",
+                        saved.accessKey,
+                      );
+                    dialog.current?.close();
+                    fail("");
+                    setRows(await request(path));
+                    await refresh();
+                  } catch {
+                    fail("Không thể lưu. Kiểm tra quyền và tải lại dữ liệu.");
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                {selected && (
+                  <ReviewFields screen={s} row={selected} action={action} />
+                )}
+                {!selected &&
+                  (s.createFields ?? s.labels.slice(1, -1)).map((l, i) => (
+                    <label className="field" key={i}>
+                      {l}
+                      <input
+                        placeholder={
+                          s.id === "staff"
+                            ? ["Tên nhân sự", "verification", "identity"][i]
+                            : undefined
+                        }
+                        name="field"
+                        required
+                        maxLength={1200}
+                      />
+                    </label>
+                  ))}
+                {action === "renew" && (
+                  <label className="field">
+                    Hiệu lực đến
+                    <input type="date" name="until" required />
+                  </label>
+                )}
+                {action === "adjust-stock" && (
+                  <label className="field">
+                    Điều chỉnh tồn kho (+/-)
+                    <input
+                      type="number"
+                      required
+                      name="delta"
+                      min={-1000000}
+                      max={1000000}
+                    />
+                  </label>
+                )}
+
+                <label className="field">
+                  <span>Lý do / căn cứ xử lý</span>
+                  <textarea name="reason" required maxLength={500} />
+                </label>
+                {error && <p role="alert">{error}</p>}
+              </form>
+            )}
+          </div>
+          <div className="modal-footer">
+            {details && selected ? (
+              <>
+                <button className="btn secondary" onClick={close}>
+                  Đóng
+                </button>
+                {(selected.source !== "system" || s.id === "sessions") &&
+                  actions.map((a) => (
+                    <button
+                      key={a.key}
+                      className={
+                        ["reject", "lock", "revoke", "cancel", "hide"].includes(
+                          a.key,
+                        )
+                          ? "btn danger"
+                          : "btn"
+                      }
+                      onClick={() => step(a.key)}
+                    >
+                      {a.label}
+                    </button>
+                  ))}
+              </>
+            ) : (
+              <>
+                <button
+                  className="btn secondary"
+                  disabled={busy}
+                  onClick={selected ? () => step("") : close}
+                >
+                  {selected ? "Quay lại" : "Đóng"}
+                </button>
+                <button
+                  className="btn"
+                  form="review-form"
+                  type="submit"
+                  disabled={busy}
+                >
+                  Xác nhận thao tác
+                </button>
+              </>
+            )}
+          </div>
+        </section>
       </dialog>
     </>
   );

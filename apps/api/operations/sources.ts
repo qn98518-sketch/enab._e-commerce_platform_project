@@ -15,6 +15,7 @@ export type Row = {
   revision: number;
   review?: number;
   source: string;
+  details?: Record<string, string | null>;
 };
 export type Source = { sql: string; commands?: Record<string, string> };
 export const sources: Record<string, Source> = {
@@ -128,10 +129,12 @@ export async function read(db: Pool | PoolClient, id: string): Promise<Row[]> {
     for (const r of result.rows) {
       const revision =
         result.fields.at(-1)?.name === "rev" ? Number(r.pop()) : 0;
+      const details =
+        result.fields.at(-2)?.name === "record_details" ? r.pop() : undefined;
       const values = r.map((v) =>
         v == null ? "—" : v instanceof Date ? v.toISOString() : String(v),
       );
-      rows.push({ id: values[0], values, revision, source: "enab" });
+      rows.push({ id: values[0], values, revision, details, source: "enab" });
     }
   }
   return includeReviews(db, id, rows);

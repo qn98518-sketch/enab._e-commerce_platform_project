@@ -81,9 +81,72 @@ export async function exercise(keys, spec) {
           const row = p.locator("tbody tr").filter({ hasText: needle });
           await row.getByRole("button", { name: "Chi tiết" }).click();
           const dialog = p.locator("dialog");
+          if (screen.id === "seller-app") {
+            assert.ok((await dialog.locator(".detail-grid").count()) >= 3);
+            const layout = () =>
+              dialog
+                .locator(".detail-grid")
+                .first()
+                .evaluate((grid) => {
+                  const [first, second] = grid.children;
+                  return {
+                    stacked:
+                      first.querySelector("strong").getBoundingClientRect()
+                        .top >=
+                      first.querySelector("small").getBoundingClientRect()
+                        .bottom,
+                    columns: first.offsetTop === second.offsetTop ? 2 : 1,
+                  };
+                });
+            assert.deepEqual(await layout(), { stacked: true, columns: 2 });
+            await p.setViewportSize({ width: 390, height: 844 });
+            assert.deepEqual(await layout(), { stacked: true, columns: 1 });
+            assert.ok(
+              await dialog
+                .locator(".modal-footer")
+                .evaluate(
+                  (el) => el.getBoundingClientRect().bottom <= innerHeight,
+                ),
+            );
+            await p.setViewportSize({ width: 1440, height: 960 });
+            for (const key of ["supplement", "reject"]) {
+              const choice = screen.actions.find((a) => a.key === key);
+              await dialog
+                .getByRole("button", { name: choice.label, exact: true })
+                .click();
+              assert.equal(
+                await dialog.locator("h2").innerText(),
+                choice.label,
+              );
+              assert.equal(await dialog.locator(".detail-grid").count(), 0);
+              assert.equal(
+                await dialog.locator("textarea").count(),
+                key === "supplement" ? 2 : 1,
+              );
+              assert.equal(
+                await dialog.locator(".notice .pill").last().innerText(),
+                choice.next,
+              );
+              await dialog.locator("textarea[name=reason]").fill("UAT");
+              if (key === "supplement") {
+                await dialog.getByText("Xác nhận thao tác").click();
+                assert.ok(
+                  await dialog
+                    .locator("textarea[name=missing]:invalid")
+                    .count(),
+                );
+              }
+              await dialog.getByText("Quay lại").click();
+              await dialog.locator(".detail-grid").first().waitFor();
+            }
+          }
           await dialog
             .getByRole("button", { name: rule.label, exact: true })
             .click();
+          if (screen.id === "seller-app")
+            await dialog
+              .locator("select[name=verified]")
+              .selectOption({ label: "Đạt" });
           const confirm = dialog.getByRole("button", {
             name: "Xác nhận thao tác",
           });
