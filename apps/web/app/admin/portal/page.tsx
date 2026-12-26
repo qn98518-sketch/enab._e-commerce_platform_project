@@ -229,7 +229,7 @@ export default function Portal() {
         </aside>
       )}
       <main id="main" className={workspace ? undefined : "portal-login"}>
-        {error && <p role="alert">{error}</p>}
+        {workspace && error && <p role="alert">{error}</p>}
         {!workspace ? (
           <form
             className="card card-pad"
@@ -255,8 +255,16 @@ export default function Portal() {
                 name="key"
                 type="password"
                 autoComplete="current-password"
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? "login-error" : undefined}
+                onChange={() => setError("")}
               />
             </label>
+            {error && (
+              <p id="login-error" role="alert">
+                {error}
+              </p>
+            )}
             <button className="btn">Đăng nhập</button>
           </form>
         ) : current ? (

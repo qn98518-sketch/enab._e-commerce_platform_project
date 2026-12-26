@@ -88,6 +88,10 @@
   outline: 3px solid var(--amber);
   outline-offset: 3px;
 }
+#login-error {
+  color: var(--red);
+  margin: 0 0 12px;
+}
 .review-dialog [role="alert"] {
   color: var(--red);
 }
