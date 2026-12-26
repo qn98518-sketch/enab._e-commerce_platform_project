@@ -49,12 +49,18 @@ export async function exercise(keys, spec) {
       }),
       p.goto(base, { timeout: 60000 }),
     ]);
+    assert.equal(await p.locator("#sidebar,.hamburger").count(), 0);
+    const card = await p.locator("main form").boundingBox();
+    assert.ok(
+      Math.abs(card.x + card.width / 2 - p.viewportSize().width / 2) < 2,
+    );
     await accessibility();
     let n = 0;
     for (const group of spec.groups) {
       await p.locator("input[name=key]").fill(keys[group.role]);
       await p.getByRole("button", { name: "Đăng nhập" }).click();
       await p.locator(".hero-admin").waitFor();
+      assert.equal(await p.locator("#sidebar,.hamburger").count(), 2);
       if (group.id === "identity") await accessibility();
       if (group.id === "identity")
         await p.screenshot({ path: join(tmpdir(), "ops-home.png") });
@@ -170,6 +176,7 @@ export async function exercise(keys, spec) {
       }
       await p.locator(".account").click();
       await p.locator("input[name=key]").waitFor();
+      assert.equal(await p.locator("#sidebar,.hamburger").count(), 0);
       await p.evaluate(() => (location.hash = "dashboard"));
       console.log(group.id, n);
     }

@@ -30,21 +30,27 @@ export default function Portal() {
       setMenu(false);
       setQuery("");
     };
+    change();
+    window.addEventListener("hashchange", change);
+    return () => {
+      window.removeEventListener("admin-expired", expire);
+      window.removeEventListener("hashchange", change);
+    };
+  }, []);
+  useEffect(() => {
+    if (!workspace) {
+      setMenu(false);
+      return;
+    }
     const search = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.key === "k") {
         e.preventDefault();
         location.hash = "guide";
       }
     };
-    change();
-    window.addEventListener("hashchange", change);
     window.addEventListener("keydown", search);
-    return () => {
-      window.removeEventListener("admin-expired", expire);
-      window.removeEventListener("hashchange", change);
-      window.removeEventListener("keydown", search);
-    };
-  }, []);
+    return () => window.removeEventListener("keydown", search);
+  }, [workspace]);
   const go = (id: string) => {
     location.hash = id;
     setMenu(false);
@@ -110,14 +116,16 @@ export default function Portal() {
   return (
     <>
       <header id="header">
-        <button
-          className="hamburger icon-btn"
-          aria-expanded={menu}
-          aria-label="Mở menu"
-          onClick={() => setMenu(!menu)}
-        >
-          ☰
-        </button>
+        {workspace && (
+          <button
+            className="hamburger icon-btn"
+            aria-expanded={menu}
+            aria-label="Mở menu"
+            onClick={() => setMenu(!menu)}
+          >
+            ☰
+          </button>
+        )}
         <div className="brand">
           <img src="/admin-brand.png" alt="enab." />
           <i className="brand-divider" />
@@ -169,62 +177,58 @@ export default function Portal() {
           </>
         )}
       </header>
-      <aside
-        id="sidebar"
-        className={"sidebar " + (menu ? "open" : "")}
-        aria-label="Menu quản trị"
-      >
-        <div className="side-label">Không gian làm việc</div>
-        {workspace && (
-          <>
-            <button
-              className={
-                "side-root " + (screen === "dashboard" ? "active" : "")
-              }
-              onClick={() => go("dashboard")}
-            >
-              <span className="nav-icon">⌂</span>Tổng quan
-            </button>
-            <div className="side-label">Quản lý nghiệp vụ</div>
-            {groups.map((g) => (
-              <div key={g.id}>
-                <button
-                  className={
-                    "side-root " + (current?.group === g.id ? "active" : "")
-                  }
-                  aria-expanded={expanded.includes(g.id)}
-                  onClick={() =>
-                    setExpanded(
-                      expanded.includes(g.id)
-                        ? expanded.filter((x) => x !== g.id)
-                        : [...expanded, g.id],
-                    )
-                  }
-                >
-                  <span className="nav-icon">{g.icon}</span>
-                  {g.label}
-                  <span className="arrow">
-                    {expanded.includes(g.id) ? "⌃" : "⌄"}
-                  </span>
-                </button>
-                {expanded.includes(g.id) && (
-                  <div className="side-sub">
-                    {screens
-                      .filter((s) => s.group === g.id)
-                      .map((s) => link(s.id))}
-                  </div>
-                )}
-              </div>
-            ))}
-            <div className="side-bottom">
-              <button className="side-root" onClick={() => go("guide")}>
-                ☷ Sơ đồ chức năng
+      {workspace && (
+        <aside
+          id="sidebar"
+          className={"sidebar " + (menu ? "open" : "")}
+          aria-label="Menu quản trị"
+        >
+          <div className="side-label">Không gian làm việc</div>
+          <button
+            className={"side-root " + (screen === "dashboard" ? "active" : "")}
+            onClick={() => go("dashboard")}
+          >
+            <span className="nav-icon">⌂</span>Tổng quan
+          </button>
+          <div className="side-label">Quản lý nghiệp vụ</div>
+          {groups.map((g) => (
+            <div key={g.id}>
+              <button
+                className={
+                  "side-root " + (current?.group === g.id ? "active" : "")
+                }
+                aria-expanded={expanded.includes(g.id)}
+                onClick={() =>
+                  setExpanded(
+                    expanded.includes(g.id)
+                      ? expanded.filter((x) => x !== g.id)
+                      : [...expanded, g.id],
+                  )
+                }
+              >
+                <span className="nav-icon">{g.icon}</span>
+                {g.label}
+                <span className="arrow">
+                  {expanded.includes(g.id) ? "⌃" : "⌄"}
+                </span>
               </button>
+              {expanded.includes(g.id) && (
+                <div className="side-sub">
+                  {screens
+                    .filter((s) => s.group === g.id)
+                    .map((s) => link(s.id))}
+                </div>
+              )}
             </div>
-          </>
-        )}
-      </aside>
-      <main id="main">
+          ))}
+          <div className="side-bottom">
+            <button className="side-root" onClick={() => go("guide")}>
+              ☷ Sơ đồ chức năng
+            </button>
+          </div>
+        </aside>
+      )}
+      <main id="main" className={workspace ? undefined : "portal-login"}>
         {error && <p role="alert">{error}</p>}
         {!workspace ? (
           <form

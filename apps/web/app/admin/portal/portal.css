@@ -109,3 +109,7 @@
     padding: 14px;
   }
 }
+#main.portal-login {
+  margin-left: 0;
+  width: 100%;
+}
