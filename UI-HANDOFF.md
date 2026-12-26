@@ -24,9 +24,9 @@ Mở [trang chủ](http://localhost:3000/). Bản cập nhật giữ nhận di�
 | Thanh **Trợ năng** | Dùng nút − và + để đổi cỡ chữ qua các mức 100%, 125%, 150% và 200%. Bật **Tương phản cao** để xem chữ và đường viền đậm hơn. |
 | **Tùy chỉnh** | Bật **Giãn chữ, giãn dòng và mở rộng thẻ sản phẩm**. Mở [danh sách sản phẩm](http://localhost:3000/products) để xem thay đổi về bố cục. Tải lại trang để kiểm tra lựa chọn đã lưu. |
 | **Đặt lại mặc định** | Đưa cỡ chữ về 100% và tắt các tùy chọn trợ năng trong bảng. Chọn **Hoàn tất** để đóng bảng. |
-| Banner **Từ đôi tay người thợ** | Banner mặc định đứng yên. Người xem có thể bật trình chiếu hoặc chuyển ảnh thủ công. **Xem sản phẩm** mở danh sách sản phẩm có người khuyết tật tham gia sản xuất. |
+| Banner **Từ đôi tay người thợ** | Banner tự chuyển ảnh sau mỗi 5 giây, tạm dừng khi rê chuột hoặc đặt tiêu điểm vào banner. Khi bật giảm chuyển động trên thiết bị hoặc trong mục trợ năng, ảnh không tự chuyển. Có thể dùng nút điều hướng, phím mũi tên hoặc vuốt để đổi ảnh. **Xem sản phẩm** mở danh sách sản phẩm có người khuyết tật tham gia sản xuất. |
 | Ba lối vào dưới banner | Mỗi thẻ có biểu tượng và mô tả cho sản phẩm hòa nhập, câu chuyện người làm nghề hoặc mua hàng doanh nghiệp. |
-| Thẻ sản phẩm | Nút yêu thích có vùng bấm lớn hơn. Trình đọc màn hình có thể đọc tên sản phẩm cùng nút **Mua ngay** để phân biệt các nút trên cùng trang. |
+| Thẻ sản phẩm | Thẻ rộng hơn khoảng 5–7 px ở bố cục nhiều cột mặc định. Tên sản phẩm và giá tăng 2 px ở cỡ chữ 100%. Nút yêu thích có vùng bấm lớn hơn. Trình đọc màn hình có thể đọc tên sản phẩm cùng nút **Mua ngay** để phân biệt các nút trên cùng trang. |
 
 ## Seller Hub
 

@@ -531,9 +531,7 @@ function Hero({
   const playing = canRotate && !paused && !hovered && !focused && !hidden;
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => {
-      if (reducedMotion || media.matches) setPaused(true);
-    };
+    const sync = () => setPaused(reducedMotion || media.matches);
     const visibility = () => setHidden(document.hidden);
     sync();
     visibility();
@@ -594,7 +592,16 @@ function Hero({
       }}
     >
       <div className="campaignPhoto">
-        <img key={index} src={s[5]} alt={s[6]} fetchPriority="high" />
+        {slides.map((slide, i) => (
+          <img
+            key={slide[4]}
+            src={slide[5]}
+            alt={slide[6]}
+            aria-hidden={i !== index}
+            fetchPriority={i === 0 ? "high" : "low"}
+            style={{ transform: `translateX(${(i - index) * 100}%)` }}
+          />
+        ))}
       </div>
       <div
         className="copy"

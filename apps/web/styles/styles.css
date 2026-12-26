@@ -301,15 +301,18 @@ body:has(dialog[open]) {
 .campaignPhoto {
   position: absolute;
   inset: 0 0 0 43%;
+  overflow: hidden;
   z-index: -1;
   clip-path: ellipse(99% 135% at 100% 50%);
 }
 .campaignPhoto img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: 50% 42%;
-  animation: appear 300ms var(--ease);
+  transition: transform 480ms var(--ease);
 }
 .copy {
   width: 45%;
@@ -482,7 +485,8 @@ body:has(dialog[open]) {
 .tiles {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 16px;
+  gap: 18px 12px;
+  margin-inline: -6px;
 }
 .tile,
 .surface,
@@ -506,8 +510,8 @@ body:has(dialog[open]) {
 }
 .pLink {
   display: block;
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: 1rem;
+  font-weight: 600;
 }
 .pLink img {
   aspect-ratio: 1;
@@ -540,7 +544,7 @@ body:has(dialog[open]) {
   padding: 0 12px 12px;
 }
 .info strong {
-  font-size: 1.25rem;
+  font-size: 1.375rem;
   color: var(--teal);
   font-variant-numeric: tabular-nums;
 }
@@ -1392,7 +1396,8 @@ body:has(dialog[open]) {
   .tiles,
   .listing .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 14px 8px;
+    margin-inline: -4px;
   }
   .stories {
     grid-template-columns: 1fr;
