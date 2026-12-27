@@ -4,6 +4,7 @@ import FilePicker from "@/features/seller/FilePicker";
 import ProductHub, {GalleryEditor,VariantEditor,ProductSummary,type Variant,type LiveSku,type Photo} from "@/features/seller/ProductHub";
 import StoreManagement, {type StoreProfile,type StoreFields} from "@/features/seller/StoreManagement";
 import ReviewDetails from "@/features/admin/ReviewDetails";
+import { sellerChanges } from "@/features/admin/seller-changes";
 import SellerApplicationSummary from "./SellerApplicationSummary";
 
 import {
@@ -201,11 +202,13 @@ const statusLabel: Record<string, string> = {
 };
 
 function ApplicationHistory({
+  current,
   id,
   revision,
 }: {
   id: string;
   revision: number;
+  current?: Application;
 }) {
   const ui = useTranslation();
   const [events, setEvents] = useState<
@@ -217,6 +220,8 @@ function ApplicationHistory({
         reason?: string;
         revision?: number;
         previousRevision?: number;
+        previous?: Application;
+        evidenceIds?: string[];
         details?: { name?: string };
       };
     }[]
@@ -226,9 +231,18 @@ function ApplicationHistory({
       .then(setEvents)
       .catch(() => {});
   }, [id, revision]);
+  const diff = current && sellerChanges(id, revision, current.details, events);
   return (
     <details>
       <summary>{ui("Lịch sử hồ sơ")}</summary>
+      {diff && diff.previous !== undefined && (
+        <section>
+          <h4>Thay đổi từ bản lưu {diff.previous} đến bản {revision}</h4>
+          {diff.changes.length === 0 && <p>Không đổi các trường đối chiếu.</p>}
+          {diff.changes.map(c => <p key={c.label}><strong>{c.label}</strong> · {c.before} → {c.after}</p>)}
+        </section>
+      )}
+      {diff?.evidence && <p>Hai lần nộp gần nhất · Thêm {diff.evidence.added} tài liệu, bỏ {diff.evidence.removed} tài liệu.</p>}
       <ol>
         {events.map((event) => (
           <li key={event.id}>
@@ -1407,7 +1421,8 @@ export default function SellerManagement({
                 {item.details.description && <p>{item.details.description}</p>}
                 {item.decision_reason && <p>{ui("Lý do:")} {item.decision_reason}</p>}
                 <ApplicationHistory
-                  key={item.priority_status}
+                  current={role === "reviewer" ? item : undefined}
+                  key={item.id + ":" + item.revision + ":" + item.priority_status}
                   id={item.id}
                   revision={item.revision}
                 />

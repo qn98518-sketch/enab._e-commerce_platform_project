@@ -33,3 +33,29 @@ test("Details show required labels and revision without exposing unrelated metad
   );
   assert.equal(categorySummary(value), "Màu · Yêu cầu minh chứng xuất xứ");
 });
+
+import { sellerChanges } from "./seller-changes";
+test("Seller history isolates the application and uses the latest prior snapshot", () => {
+  const diff = sellerChanges("A", 5, { name: "New", privateId: "no" }, [
+    {
+      details: {
+        previous: { id: "B", revision: 4, details: { name: "Other" } },
+      },
+    },
+    {
+      details: { previous: { id: "A", revision: 3, details: { name: "Old" } } },
+    },
+    {
+      details: {
+        previous: { id: "A", revision: 1, details: { name: "First" } },
+      },
+    },
+    { details: { revision: 5, evidenceIds: ["a", "b"] } },
+    { details: { revision: 2, evidenceIds: ["b", "c"] } },
+  ]);
+  assert.equal(diff.previous, 3);
+  assert.deepEqual(diff.changes, [
+    { label: "Tên chủ thể", before: "Old", after: "New" },
+  ]);
+  assert.deepEqual(diff.evidence, { added: 1, removed: 1 });
+});
