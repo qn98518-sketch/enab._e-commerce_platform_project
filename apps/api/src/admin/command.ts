@@ -4,6 +4,7 @@ export async function portalCommand<T>(
   c: PoolClient,
   table:
     | "admin_command"
+    | "admin_workflow_command"
     | "academy_command"
     | "b2b_command"
     | "community_command"

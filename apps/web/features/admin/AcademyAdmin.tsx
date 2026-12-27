@@ -6,7 +6,7 @@ import {
   type AcademyRow,
   type AcademyEntity,
 } from "@enab/shared/academy";
-import { academyRequest } from "./api";
+import { adminRequest, academyRequest } from "./api";
 import styles from "./admin.module.css";
 import AcademyQuizEditor from "./AcademyQuizEditor";
 const entityMap: Record<string, { entity: AcademyEntity; kind?: string }> = {
@@ -191,6 +191,23 @@ export default function AcademyAdmin({
       courses: AcademyRow[];
       instructors: AcademyRow[];
     }>({ courses: [], instructors: [] });
+  const [categories, setCategories] = useState<string[]>([]);
+  useEffect(() => {
+    if (entity !== "courses" || editing === undefined) return;
+    const ac = new AbortController();
+    void adminRequest<{ items: { title: string }[] }>(
+      "/tables/course-categories?status=active&size=100",
+      { signal: ac.signal },
+    )
+      .then((res) => {
+        if (!ac.signal.aborted)
+          setCategories(res.items.map((x) => x.title).filter(Boolean));
+      })
+      .catch(() => {
+        if (!ac.signal.aborted) setCategories([]);
+      });
+    return () => ac.abort();
+  }, [entity, editing]);
   const dialog = useRef<HTMLDialogElement>(null),
     request = useRef({ input: "", key: "" });
   useEffect(() => {
@@ -223,7 +240,7 @@ export default function AcademyAdmin({
         .finally(() => {
           if (!ac.signal.aborted) setLoading(false);
         });
-    }, 250);
+    }, q ? 250 : 0);
     return () => {
       clearTimeout(timer);
       ac.abort();
@@ -591,6 +608,11 @@ export default function AcademyAdmin({
                       ) : (
                         <input
                           name={f.key}
+                          list={
+                            f.key === "category"
+                              ? "course-categories"
+                              : undefined
+                          }
                           type={f.type ?? "text"}
                           defaultValue={
                             value ||
@@ -606,6 +628,11 @@ export default function AcademyAdmin({
                     </label>
                   );
                 })}
+                <datalist id="course-categories">
+                  {categories.map((x) => (
+                    <option key={x} value={x} />
+                  ))}
+                </datalist>
                 {editable && (
                   <button className="cta" disabled={busy}>
                     {busy ? "Đang lưu…" : "Lưu bản nháp"}

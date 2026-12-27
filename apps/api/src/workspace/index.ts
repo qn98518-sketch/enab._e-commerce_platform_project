@@ -202,8 +202,8 @@ export function workspaceControllers(pool: Pool) {
         payout,
         ops,
       ] = await Promise.all([
-        applications.list(actor),
-        products.submissions(actor, shopId),
+        review && !canReview ? [] : applications.list(actor,false,review ? {shopId:selected} : undefined),
+        review && !canListing ? [] : products.submissions(actor, shopId, review),
         pool
           .query(
             "SELECT name,(rules->>'revision')::int AS revision,(rules->>'origin_evidence_required')::boolean AS origin_evidence_required,rules->'attributes' AS attributes FROM enab.category WHERE active=true ORDER BY name,id",

@@ -77,7 +77,7 @@ export function createAuthGuard(
       let deadline;
       try {
         deadline = await pool.query(
-          "SELECT enab.auth_session_deadline($1::uuid,$2::uuid) AS deadline",
+          "SELECT enab.auth_session_deadline($1::uuid,$2::uuid) AS deadline,to_regclass('enab.admin_visit') AS visits",
           [user.id, session],
         );
       } catch {
@@ -86,6 +86,20 @@ export function createAuthGuard(
         );
       }
       const expiresAt = requireSessionDeadline(deadline.rows[0]?.deadline);
+      if (deadline.rows[0]?.visits) {
+        const invalid = await pool
+          .query(
+            "SELECT 1 WHERE enab.admin_session_revoked($1::uuid)",
+            [session],
+          )
+          .catch(() => {
+            throw new ServiceUnavailableException(
+              "Không kiểm tra được trạng thái phiên.",
+            );
+          });
+        if (invalid.rowCount)
+          throw new UnauthorizedException("Phiên truy cập đã bị thu hồi.");
+      }
       try {
         const bound = await pool.query(
           "SELECT * FROM enab.bind_auth_account($1,$2,$3,$4)",

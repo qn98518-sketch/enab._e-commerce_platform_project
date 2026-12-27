@@ -46,6 +46,16 @@ export const categoryRule = z
   .strict();
 export const productFields = z
   .object({
+    variant:z.string().trim().max(120).optional(),
+    unit:z.string().trim().max(40).optional(),
+    gallery:z.array(z.object({image:z.string().min(1).max(1000),alt:z.string().trim().max(500)}).strict()).max(11).optional(),
+    variants:z.array(z.object({
+      sku:z.string().trim().max(80),variant:z.string().trim().max(120),
+      unit:z.string().trim().max(40).optional(),
+      price:z.number().int().min(0).max(1000000000),
+      stock:z.number().int().min(0).max(1000000),
+      madeToOrderCapacity:z.number().int().min(0).max(1000000)
+    }).strict()).max(49).optional(),
     name: z.string().trim().max(200),
     category: z.string().trim().max(120),
     businessNeeds: businessNeedsSchema.optional(),
@@ -66,7 +76,15 @@ export const productFields = z
 export const shopFields = z
   .object({
     name: text(200),
-    introduction: z.string().trim().max(2000),
+    introduction: text(2000),
+    story: z.string().trim().max(4000).default(""),
+    publishStory: z.boolean().default(true),
+    publishContact: z.boolean().default(false),
+    phone: z.string().trim().regex(/^(?:\+?[0-9][0-9 .()-]{6,18}[0-9])?$/).default(""),
+    email: z.union([z.email().max(254), z.literal("")]).default(""),
+    pickupAddress: z.string().trim().max(500).default(""),
+    returnAddress: z.string().trim().max(500).default(""),
+    policy: z.string().trim().max(2000).default(""),
     contact: z.string().trim().max(300),
     shippingPolicy: z.string().trim().max(100),
     returnPolicy: z.string().trim().max(100),
@@ -157,6 +175,9 @@ export type WorkspaceCapabilities = {
     name: string;
     status?: string;
     subjectType?: "individual" | "representative" | "organization";
+    introduction?: string;
+    banner?: string;
+    paused?: boolean;
     applicationId?: string;
   }[];
 };

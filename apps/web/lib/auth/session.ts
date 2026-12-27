@@ -1,5 +1,17 @@
+import { languageKey } from "../storage/language";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { rememberRecovery, clearRecovery } from "./recovery";
+import { accountReturnTo } from "./account-return";
+import {
+  type DeviceAccount,
+  clearSlot,
+  rememberAccount,
+  forgetLabel,
+  storageKey,
+  selectionKey,
+  selectedSlot,
+  savedAccounts,
+} from "./device-accounts";
+import { rememberRecovery, hasRecovery, clearRecovery } from "./recovery";
 import {
   accessibilitySchema,
   accessibilityDefaults,
@@ -19,6 +31,7 @@ export const sessionChanged = "enab:session-changed";
 export const accountUpdated = "enab:account-updated";
 export let authLinkError = "";
 let client: SupabaseClient | undefined;
+let activeSlot = "default";
 let account: Account | null = null;
 let accountSubject: string | undefined;
 let generation = 0;
@@ -61,6 +74,7 @@ export function updateAccountAvatar(ownerId: string, avatarUrl: string | null) {
   generation++;
   accountFlight = undefined;
   account = { ...account, avatarUrl };
+  saveCurrentLabel();
   window.dispatchEvent(new Event(accountUpdated));
 }
 export function currentAccountSubject() {
@@ -72,25 +86,44 @@ export function authConfigured() {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   );
 }
-export function authClient() {
+function createSessionClient(slot: string, active: boolean) {
   if (!authConfigured())
     throw Error("Đăng nhập chưa khả dụng. Vui lòng liên hệ quản trị viên.");
-  if (!client)
-    client = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-      {
-        auth: {
-          storage: persistentStorage,
-          persistSession: true,
-          autoRefreshToken: true,
-          detectSessionInUrl: true,
-        },
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      auth: {
+        storage: persistentStorage,
+        storageKey: storageKey(slot),
+        persistSession: true,
+        autoRefreshToken: active,
+        detectSessionInUrl: active,
       },
-    );
+    },
+  );
+}
+export function authClient() {
+  if (!client) {
+    if (typeof localStorage !== "undefined" && authConfigured())
+      activeSlot = selectedSlot();
+    client = createSessionClient(activeSlot, true);
+  }
   return client;
 }
-export function clearAccount(previousOwnerId?: string | null) {
+function saveCurrentLabel() {
+  if (!account || hasRecovery(accountSubject) || leaving) return;
+  try {
+    if (selectedSlot() === activeSlot) rememberAccount(activeSlot, account);
+  } catch {
+    /* optional device label */
+  }
+}
+export function clearAccount(
+  previousOwnerId?: string | null,
+  notify = true,
+  clearShared = true,
+) {
   if (expiryTimer) clearTimeout(expiryTimer);
   const ownerIds = new Set<string>();
   if (account?.id) ownerIds.add(account.id);
@@ -115,9 +148,12 @@ export function clearAccount(previousOwnerId?: string | null) {
   accountFlight = undefined;
   account = null;
   accountSubject = undefined;
-  for (const key of Object.keys(localStorage)) {
-    if (/^enab[.:-]/.test(key)) localStorage.removeItem(key);
-  }
+  if (clearShared)
+    for (const key of Object.keys(localStorage)) {
+      if (key === languageKey && ["vi", "en"].includes(localStorage.getItem(key) ?? "")) continue;
+      if (/^enab[.:-]/.test(key)) localStorage.removeItem(key);
+    }
+  if (!notify) return;
   window.dispatchEvent(
     new CustomEvent("enab:accessibility-changed", {
       detail: accessibilityDefaults,
@@ -126,8 +162,9 @@ export function clearAccount(previousOwnerId?: string | null) {
   window.dispatchEvent(new Event(sessionChanged));
 }
 export async function expireAccount() {
-  if (expiring) return;
+  if (expiring || leaving || activeSlot !== selectedSlot()) return;
   expiring = true;
+  forgetLabel(activeSlot);
   clearRecovery();
   clearAccount();
   try {
@@ -138,7 +175,9 @@ export async function expireAccount() {
   window.location.assign("/account?view=signin&reason=expired");
 }
 export async function syncAccount(): Promise<Account | null> {
+  if (leaving) return null;
   const { data, error } = await authClient().auth.getSession();
+  if (leaving || activeSlot !== selectedSlot()) return null;
   if (error) throw Error("Không thể kiểm tra phiên. Vui lòng thử lại.");
   if (!data.session) {
     if (account || accountFlight) clearAccount();
@@ -167,17 +206,20 @@ export async function syncAccount(): Promise<Account | null> {
     if (accountFlight?.promise === promise) accountFlight = undefined;
   }
 }
+function accountResponse(token: string) {
+  const base = process.env.NEXT_PUBLIC_API_BASE;
+  if (!base) throw Error("Dịch vụ tài khoản chưa khả dụng.");
+  return fetch(`${base.replace(/\/$/, "")}/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+    signal: AbortSignal.timeout(12000),
+  });
+}
 async function loadAccount(
   session: { access_token: string; user: { id: string } },
   ticket: number,
 ): Promise<Account | null> {
-  const base = process.env.NEXT_PUBLIC_API_BASE;
-  if (!base) throw Error("Dịch vụ tài khoản chưa khả dụng.");
-  const response = await fetch(`${base.replace(/\/$/, "")}/auth/me`, {
-    headers: { Authorization: `Bearer ${session.access_token}` },
-    cache: "no-store",
-    signal: AbortSignal.timeout(12000),
-  });
+  const response = await accountResponse(session.access_token);
   if (!response.ok) {
     if (response.status === 401 && ticket === generation) await expireAccount();
     if (response.status === 403 && ticket === generation && account)
@@ -205,6 +247,7 @@ async function loadAccount(
   if (switched) clearAccount(previousId);
   account = next;
   accountSubject = session.user.id;
+  saveCurrentLabel();
   try {
     localStorage.setItem("enab.session.owner", next.id);
   } catch {}
@@ -223,6 +266,109 @@ async function loadAccount(
   );
   window.dispatchEvent(new Event(changed ? sessionChanged : accountUpdated));
   return account;
+}
+let switching = false;
+let leaving = false;
+
+function leaveForAccount(next: string, initiatedHere = true) {
+  leaving = true;
+  clearRecovery();
+  // A suspended tab may resume after the new account has already saved data.
+  clearAccount(undefined, false, initiatedHere);
+  void client?.auth.dispose();
+  window.location.replace(next);
+}
+
+export async function forgetAccount(slot: string) {
+  if (slot === selectedSlot() || slot === activeSlot)
+    throw Error("Hãy đăng xuất tài khoản đang dùng.");
+  const other = createSessionClient(slot, false);
+  try {
+    // Only revoke the chosen browser session. A network failure must not
+    // prevent someone removing their credentials from a shared device.
+    await other.auth.signOut({ scope: "local" }).catch(() => {});
+  } finally {
+    await other.auth.dispose();
+    if (slot !== selectedSlot()) clearSlot(slot);
+  }
+}
+
+export async function switchAccount(
+  target: DeviceAccount | { email: string; password: string },
+  destination = "/seller",
+) {
+  if (switching || leaving) throw Error("Đang chuyển tài khoản.");
+  const existing = "slot" in target;
+  const slot = existing ? target.slot : crypto.randomUUID();
+  const start = selectedSlot();
+  if (start !== activeSlot || slot === start)
+    throw Error("Phiên đã thay đổi. Hãy tải lại trang.");
+  if (
+    existing &&
+    !savedAccounts().some((p) => p.slot === slot && p.id === target.id)
+  )
+    throw Error("Tài khoản đã được gỡ khỏi thiết bị.");
+  const other = createSessionClient(slot, false);
+  switching = true;
+  let discard = !existing;
+  try {
+    const result = existing
+      ? await other.auth.getSession()
+      : await other.auth.signInWithPassword(target);
+    const session = result.data.session;
+    if (
+      result.error &&
+      (!result.error.status ||
+        result.error.status >= 500 ||
+        result.error.status === 429)
+    )
+      throw Error("Chưa kết nối được dịch vụ đăng nhập. Vui lòng thử lại.");
+    if (result.error || !session) {
+      discard = true;
+      throw Error(
+        existing
+          ? "Phiên đã hết hạn. Hãy đăng nhập lại tài khoản này."
+          : "Email hoặc mật khẩu không đúng, hoặc email chưa được xác nhận.",
+      );
+    }
+    // Never select an account based on browser metadata alone.
+    const response = await accountResponse(session.access_token).catch(() => {
+      throw Error("Không thể kết nối. Vui lòng kiểm tra mạng và thử lại.");
+    });
+    if (response.status === 401 || response.status === 403) {
+      discard = true;
+      throw Error("Phiên không còn hợp lệ. Vui lòng đăng nhập lại.");
+    }
+    if (!response.ok)
+      throw Error("Không thể kiểm tra tài khoản. Hãy thử lại sau.");
+    const profile: Account = await response.json();
+    if (
+      !profile.id ||
+      (existing && profile.id !== target.id) ||
+      !(Date.parse(profile.expiresAt) > Date.now())
+    ) {
+      discard = true;
+      throw Error("Tài khoản hoặc phiên đã thay đổi. Vui lòng đăng nhập lại.");
+    }
+    if (
+      start !== selectedSlot() ||
+      (existing &&
+        !savedAccounts().some((p) => p.slot === slot && p.id === target.id))
+    )
+      throw Error("Tài khoản đã thay đổi ở thẻ khác. Hãy tải lại trang.");
+    rememberAccount(slot, profile);
+    localStorage.setItem(selectionKey(), slot);
+    discard = false;
+    leaveForAccount(
+      destination === "/account"
+        ? destination
+        : (accountReturnTo(destination) ?? "/seller"),
+    );
+  } finally {
+    await other.auth.dispose();
+    if (discard && selectedSlot() !== slot) clearSlot(slot);
+    switching = false;
+  }
 }
 export async function signOut() {
   const { error } = await authClient().auth.signOut({ scope: "global" });
@@ -244,7 +390,20 @@ export function observeAuth() {
     localStorage.setItem("auth-storage-migrated-v1", "true");
   }
   if (!authConfigured()) return () => {};
+  function changedElsewhere() {
+    if (leaving || activeSlot === selectedSlot()) return;
+    leaveForAccount(
+      window.location.pathname === "/seller" ? "/seller" : "/account",
+      false,
+    );
+  }
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === selectionKey()) changedElsewhere();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener("pageshow", changedElsewhere);
   const checkExpiry = () => {
+    if (activeSlot !== selectedSlot()) return changedElsewhere();
     if (account && Date.now() >= Date.parse(account.expiresAt))
       void expireAccount();
     else void syncAccount().catch(() => {});
@@ -257,6 +416,7 @@ export function observeAuth() {
   const { data } = authClient().auth.onAuthStateChange((event, session) => {
     if (event === "PASSWORD_RECOVERY" && session) rememberRecovery(session);
     if (event === "SIGNED_OUT") {
+      forgetLabel(activeSlot);
       clearRecovery();
       clearAccount();
       return;
@@ -278,6 +438,8 @@ export function observeAuth() {
   });
   return () => {
     data.subscription.unsubscribe();
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener("pageshow", changedElsewhere);
     window.removeEventListener("focus", checkExpiry);
     document.removeEventListener("visibilitychange", onVisibility);
     if (expiryTimer) clearTimeout(expiryTimer);

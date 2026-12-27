@@ -1,4 +1,9 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
+import FilePicker from "@/features/seller/FilePicker";
+import ProductHub, {GalleryEditor,VariantEditor,ProductSummary,type Variant,type LiveSku,type Photo} from "@/features/seller/ProductHub";
+import StoreManagement, {type StoreProfile,type StoreFields} from "@/features/seller/StoreManagement";
+import ReviewDetails from "@/features/admin/ReviewDetails";
 import SellerApplicationSummary from "./SellerApplicationSummary";
 
 import {
@@ -61,9 +66,10 @@ function SubmissionHistory({
   count: number;
   children: ReactNode;
 }) {
+  const ui = useTranslation();
   return collapsed ? (
     <details className="submission-history">
-      <summary>Lịch sử gửi duyệt ({count})</summary>
+      <summary>{ui("Lịch sử gửi duyệt (")}{count})</summary>
       {children}
     </details>
   ) : (
@@ -72,12 +78,14 @@ function SubmissionHistory({
 }
 
 type Application = SellerApplication;
-type Submission = {
+export type Submission = {
+  version?:number; updated_at?:string;
   draft_id: string;
   draft_revision: number;
   id: string;
   status: string;
   snapshot: {
+    variants?:Variant[]; gallery?:Photo[];variant?:string;unit?:string;
     origin?: string;
     name?: string;
     price?: number;
@@ -99,7 +107,8 @@ type Submission = {
   };
   decision_reason?: string;
 };
-type ProductData = {
+export type ProductData = {
+  variants?:Variant[]; gallery?:Photo[];variant?:string;unit?:string;
   businessNeeds?: BusinessNeed[];
   origin?: string;
   name: string;
@@ -120,7 +129,8 @@ const draftSteps = [
   "Giá và tồn kho",
   "Rà soát",
 ];
-type ServerDraft = {
+export type ServerDraft = {
+  version?:number;reason?:string;skus?:LiveSku[];
   assistance_pending?: boolean;
   status?: string;
   editor_step: number;
@@ -137,6 +147,7 @@ type Evidence = {
   filename: string;
 };
 function OriginReviewFiles({ submissionId }: { submissionId: string }) {
+  const ui = useTranslation();
   const [files, setFiles] = useState<Evidence[]>([]),
     [error, setError] = useState("");
   useEffect(() => {
@@ -148,7 +159,7 @@ function OriginReviewFiles({ submissionId }: { submissionId: string }) {
   }, [submissionId]);
   return (
     <div>
-      <h4>Tài liệu nguồn gốc riêng tư</h4>
+      <h4>{ui("Tài liệu nguồn gốc riêng tư")}</h4>
       {files.map((file) => (
         <button
           type="button"
@@ -163,29 +174,14 @@ function OriginReviewFiles({ submissionId }: { submissionId: string }) {
           {file.filename}
         </button>
       ))}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{ui(error)}</p>}
     </div>
   );
 }
-type ShopData = {
-  name: string;
-  introduction: string;
-  contact: string;
-  shippingPolicy: string;
-  returnPolicy: string;
-  logo: string;
-  banner: string;
-};
-type ShopProfile = {
-  pending_revision: number | null;
-  revision: number;
-  draft: ShopData;
-  published: ShopData;
-  pending: ShopData | null;
-  decision_reason: string | null;
-};
+type ShopData = StoreFields;
+type ShopProfile = StoreProfile;
 type Payout = { masked_label: string; updated_at: string };
-type SellerProduct = {
+export type SellerProduct = {
   draft_id: string;
   active: boolean;
   product: Pick<ProductData, "name" | "sku" | "price">;
@@ -211,6 +207,7 @@ function ApplicationHistory({
   id: string;
   revision: number;
 }) {
+  const ui = useTranslation();
   const [events, setEvents] = useState<
     {
       id: string;
@@ -231,15 +228,15 @@ function ApplicationHistory({
   }, [id, revision]);
   return (
     <details>
-      <summary>Lịch sử hồ sơ</summary>
+      <summary>{ui("Lịch sử hồ sơ")}</summary>
       <ol>
         {events.map((event) => (
           <li key={event.id}>
             {statusLabel[event.kind] ||
               (event.kind === "submitted"
-                ? "Đã gửi"
+                ? ui("Đã gửi")
                 : event.kind === "appealed"
-                  ? "Đã khiếu nại"
+                  ? ui("Đã khiếu nại")
                   : event.kind)}{" "}
             ·{" "}
             <time dateTime={event.created_at}>
@@ -248,7 +245,7 @@ function ApplicationHistory({
             {event.details.previousRevision && (
               <>
                 {" "}
-                · Từ bản {event.details.previousRevision}{" "}
+                {ui("· Từ bản")} {event.details.previousRevision}{" "}
                 {event.details.details?.name}
               </>
             )}
@@ -305,6 +302,7 @@ function ApplicationEvidence({
   application: Application;
   role: WorkspaceRole;
 }) {
+  const ui = useTranslation();
   const [files, setFiles] = useState<Evidence[]>([]);
   const [error, setError] = useState("");
   const [purpose, setPurpose] = useState("identity");
@@ -351,32 +349,31 @@ function ApplicationEvidence({
   }
   return (
     <div>
-      <h4>Tài liệu hồ sơ</h4>
+      <h4>{ui("Tài liệu hồ sơ")}</h4>
       <p>Chỉ tải tài liệu cần thiết cho hồ sơ.</p>
       {role === "seller" &&
         ["draft", "needs_info", "rejected"].includes(application.status) && (
           <>
             <p>Lưu thay đổi trước khi tải. Tệp gắn với thông tin đã lưu.</p>
             <label>
-              Loại bằng chứng
+              {ui("Loại bằng chứng")}
               <select
                 value={purpose}
                 onChange={(e) => setPurpose(e.target.value)}
               >
-                <option value="identity">Danh tính và quyền bán</option>
+                <option value="identity">{ui("Danh tính và quyền bán")}</option>
                 {application.seller_type !== "individual" && (
-                  <option value="authority">Giấy ủy quyền</option>
+                  <option value="authority">{ui("Giấy ủy quyền")}</option>
                 )}
                 {application.seller_type === "organization" &&
                   application.details.priority && (
-                    <option value="priority">Tài liệu ưu tiên</option>
+                    <option value="priority">{ui("Tài liệu ưu tiên")}</option>
                   )}
               </select>
             </label>
             <label>
-              Thêm tệp ảnh hoặc PDF (tối đa 2 MB)
-              <input
-                type="file"
+              {ui("Thêm tệp ảnh hoặc PDF (tối đa 2 MB)")}
+              <FilePicker
                 accept="image/jpeg,image/png,image/webp,application/pdf"
                 onChange={(event) => {
                   void upload(event.target.files?.[0]);
@@ -390,11 +387,11 @@ function ApplicationEvidence({
         <div key={file.id}>
           <span>
             {file.purpose === "priority"
-              ? "Ưu tiên"
+              ? ui("Ưu tiên")
               : file.purpose === "authority"
-                ? "Ủy quyền"
-                : "Danh tính và quyền bán"}
-            {file.current ? "" : " (thông tin cũ)"}{" "}
+                ? ui("Ủy quyền")
+                : ui("Danh tính và quyền bán")}
+            {file.current ? "" : " " + ui("(thông tin cũ)")}{" "}
           </span>
           <button
             type="button"
@@ -409,7 +406,7 @@ function ApplicationEvidence({
           </button>
         </div>
       ))}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{ui(error)}</p>}
     </div>
   );
 }
@@ -417,18 +414,23 @@ function ApplicationEvidence({
 export default function SellerManagement({
   role,
   focus,
+  onReviewed,
   caps,
   view = "all",
   applicationId,
+  panel,
   shopId,
 }: {
   role: WorkspaceRole;
   focus?: string | null;
+  onReviewed?:()=>void;
   view?: "all" | "products" | "shop" | "onboarding";
   applicationId?: string;
+  panel?: string;
   shopId?: string;
   caps: WorkspaceCapabilities & { payoutConfigured: boolean };
 }) {
+  const ui = useTranslation();
   const {
     simple,
     setSimple,
@@ -515,7 +517,7 @@ export default function SellerManagement({
             ? "review"
             : view === "onboarding"
               ? "onboarding"
-              : "seller"),
+              : "seller") + (view==="shop" && shopId ? "&shopId="+encodeURIComponent(shopId) : ""),
       );
       setApplications(data.applications);
       setSubmissions(data.submissions);
@@ -622,7 +624,7 @@ export default function SellerManagement({
               : prev,
           );
           setDrafts((items) =>
-            items.map((item) => (item.id === current.id ? next : item)),
+            items.map((item) => (item.id === current.id ? {...item,...next} : item)),
           );
           if (activeDraft.current === current.id) setNotice("");
           return;
@@ -639,7 +641,7 @@ export default function SellerManagement({
           },
         );
         setDrafts((items) =>
-          items.map((d) => (d.id === updated.id ? updated : d)),
+          items.map((d) => (d.id === updated.id ? {...d,...updated} : d)),
         );
         setEditor((previous) =>
           previous?.id === current.id
@@ -684,7 +686,7 @@ export default function SellerManagement({
     }, delay);
     return () => window.clearTimeout(timer);
   }, [editor, editData, saving, saveFailed, conflict, saveNonce]);
-  async function action(path: string, body: unknown) {
+  async function action(path: string, body: unknown, inline=false) {
     if (mutating.current) return;
     mutating.current = true;
     try {
@@ -694,8 +696,11 @@ export default function SellerManagement({
       });
       setNotice("");
       setReason("");
+      onReviewed?.();
       await load();
+      if(path.startsWith("/drafts/")&&path.endsWith("/submit")){setEditor(null);activeDraft.current="";setNotice("Đã gửi phiên bản để duyệt.")}
     } catch (error) {
+      if(inline) throw error;
       setNotice(
         error instanceof Error
           ? error.message
@@ -752,7 +757,7 @@ export default function SellerManagement({
     if (mutating.current) return;
     mutating.current = true;
     try {
-      const saved = await workspaceRequest<Payout>("/payout-settings", {
+      const saved = await workspaceRequest<Payout>("/payout-settings" + (shopId ? "?shopId=" + encodeURIComponent(shopId) : ""), {
         method: "POST",
         body: JSON.stringify({
           bankName: bank,
@@ -771,7 +776,13 @@ export default function SellerManagement({
       mutating.current = false;
     }
   }
-  function openServerDraft(item: ServerDraft) {
+  function openServerDraft(item: ServerDraft, step?:number) {
+    if(item.status==="submitted"){setNotice("Phiên bản này đang chờ duyệt.");return}
+    if(step)item={...item,editor_step:step};
+    if(item.skus?.length && item.status==="approved"){
+      const stockFor=(code:string,stock:number)=>item.skus?.find(k=>k.sku===code)?.stock??stock;
+      item={...item,data:{...item.data,stock:stockFor(item.data.sku,item.data.stock),variants:item.data.variants?.map(v=>({...v,stock:stockFor(v.sku,v.stock)}))}}
+    }
     activeDraft.current = item.id;
     setNotice("");
 
@@ -858,7 +869,7 @@ export default function SellerManagement({
       );
       setEditor((prev) =>
         prev?.id === editor.id
-          ? { ...prev, data: { ...prev.data, image: uploaded.image } }
+          ? { ...prev, data: prev.data.image ? {...prev.data,gallery:[...(prev.data.gallery??[]),{image:uploaded.image,alt:""}]} : { ...prev.data, image: uploaded.image } }
           : prev,
       );
       setNotice("Đã tải ảnh riêng tư của bản nháp.");
@@ -939,9 +950,24 @@ export default function SellerManagement({
     document.getElementById("draft-step-" + step)?.focus();
     return true;
   }
+  async function stock(sku:string,qty:number){
+    if(!editor||!sku||!Number.isInteger(qty)||qty<0)return;
+    const id=editor.id;
+    if(!confirm("Cập nhật tồn thực tế của "+sku+" thành "+qty+"?"))return;
+    try{
+      await workspaceRequest("/products/"+id+"/stock",{method:"PATCH",body:JSON.stringify({sku,stock:qty})});
+      setDrafts(items=>items.map(d=>d.id!==id?d:{...d,skus:d.skus?.map(k=>k.sku===sku?{...k,stock:qty}:k)}));
+      setNotice("Đã cập nhật tồn kho của "+sku+".");
+    }catch(e){setNotice(e instanceof Error?e.message:"Không cập nhật được tồn kho.")}
+  }
   async function submitEditor() {
     if (!goStep(4)) return;
     if (!editor) return;
+    const codes=[editor.data.sku,...(editor.data.variants??[]).map(v=>v.sku)].map(x=>x.trim());
+    if(new Set(codes).size!==codes.length||editor.data.variants?.some(v=>!v.sku.trim()||!v.variant.trim()||v.price<1000)){
+      setNotice("Kiểm tra tên biến thể, mã SKU không trùng và giá từ 1.000 ₫.");return;
+    }
+    if(editor.data.gallery?.some(p=>!p.alt.trim())){setNotice("Nhập mô tả cho từng ảnh.");return}
     const rule = categories.find((item) => item.name === editor.data.category);
     if (!rule) {
       setNotice("Chọn danh mục  trước khi gửi duyệt.");
@@ -984,7 +1010,7 @@ export default function SellerManagement({
   if (role !== "seller" && role !== "reviewer")
     return (
       <section className="shell surface blank">
-        <h1>Khu vực </h1>
+        <h1>{ui("Khu vực")} </h1>
         <p>Đăng nhập bằng vai trò người bán hoặc người duyệt để tiếp tục.</p>
       </section>
     );
@@ -993,25 +1019,97 @@ export default function SellerManagement({
       <section className="lam-workspace">
         <h1>
           {view === "products"
-            ? "Quản lý sản phẩm"
+            ? ui("Quản lý sản phẩm")
             : view === "shop"
-              ? "Quản lý gian hàng"
+              ? ui("Quản lý gian hàng")
               : view === "onboarding"
-                ? "Hồ sơ bán hàng"
-                : "Hồ sơ và sản phẩm"}
+                ? ui("Hồ sơ bán hàng")
+                : ui("Hồ sơ và sản phẩm")}
         </h1>
         {loading ? (
-          <p role="status">Đang tải dữ liệu gian hàng…</p>
+          <p role="status">{ui("Đang tải dữ liệu gian hàng…")}</p>
         ) : (
           <div role="alert">
-            <p>{loadError || "Chưa tải được dữ liệu."}</p>
+            <p>{loadError || ui("Chưa tải được dữ liệu.")}</p>
             <button type="button" className="cta" onClick={() => void load()}>
-              Thử lại
+              {ui("Thử lại")}
             </button>
           </div>
         )}
       </section>
     );
+  if(view==="products"&&role==="seller"&&!editor){
+    if(!shopId||shopProfile?.shopId!==shopId||!caps.shops.some(x=>x.id===shopId))
+      return <p role="alert">{ui("Vui lòng chọn lại gian hàng.")}</p>;
+    return <ProductHub shopId={shopId} paused={shopProfile.paused} drafts={drafts} submissions={submissions} published={sellerProducts} add={createServerDraft} edit={openServerDraft} toggle={setAvailability} notice={loadError||notice}/>;
+  }
+  const payoutForm = role==="seller" && hasShop && caps.payoutConfigured && (
+    <form
+            className="surface review-card"
+            id="review-payout"
+            tabIndex={-1}
+            onSubmit={savePayout}
+          >
+            <h2>{ui("Thông tin nhận tiền")}</h2>
+            <p>
+              Cần xác thực lại bằng mật khẩu hiện tại. Thông tin được mã hóa và
+              chưa được xác minh với ngân hàng.
+            </p>
+            {payout && <p>{ui("Đã lưu:")} {payout.masked_label}</p>}
+            <label>
+              {ui("Tên ngân hàng")}
+              <input
+                value={bank}
+                onChange={(event) => setBank(event.target.value)}
+                required
+                maxLength={100}
+              />
+            </label>
+            <label>
+              {ui("Số tài khoản")}
+              <input
+                value={accountNumber}
+                onChange={(event) => setAccountNumber(event.target.value)}
+                required
+                inputMode="numeric"
+                pattern="[0-9]{6,30}"
+              />
+            </label>
+            <label>
+              {ui("Mật khẩu hiện tại")}
+              <input
+                value={confirmation}
+                onChange={(event) => setConfirmation(event.target.value)}
+                type="password"
+                autoComplete="current-password"
+                required
+              />
+            </label>
+            <button className="cta" type="submit">
+              {ui("Lưu thông tin nhận tiền")}
+            </button>
+          </form>
+  );
+  if(role==="seller"&&view==="onboarding"&&panel&&panel!=="flow"){
+ const item=applications.find(a=>a.id===applicationId&&(!a.shop_id||a.shop_id===shopId))
+ if(!item)return <p role="status">Tài khoản chưa có hồ sơ liên kết với gian hàng này.</p>
+ return <section className="lam-workspace"><article className="review-card">
+ <h2>{item.details.name} · {item.code||item.id}</h2>
+ <p>{statusLabel[item.status]||item.status} {ui("· Phiên bản")} {item.revision}</p>
+ {item.decision_reason&&<p>{item.decision_reason}</p>}
+ {panel==="documents"&&<ApplicationEvidence application={item} role="seller"/>}
+ {panel==="checklist"&&<p>{item.status==="needs_info"?"Mở quy trình đăng ký để bổ sung theo yêu cầu xét duyệt.":ui("Không có yêu cầu bổ sung đang chờ.")}</p>}
+ {["decisions","appeals"].includes(panel)&&<ApplicationHistory id={item.id} revision={item.revision}/>}
+ {panel==="status"&&item.updated_at&&<p>{ui("Cập nhật")} {new Date(item.updated_at).toLocaleString("vi-VN")}</p>}
+ </article></section>
+ }
+  if(role==="seller" && view==="shop"){
+    const selected=caps.shops.find(item=>item.id===shopId);
+    if (!selected || !shopProfile || shopProfile.shopId!==selected.id)
+      return <p role="alert">Không thể mở hồ sơ của gian hàng này. Vui lòng chọn lại gian hàng.</p>;
+    return <StoreManagement key={selected.id} shop={selected} shops={caps.shops} initial={shopProfile}
+      focus={focus} payout={payoutForm && <div className="lam-workspace">{notice&&<p role="status">{ui(notice)}</p>}{payoutForm}</div>}/>;
+  }
   return (
     <section
       ref={workspaceRoot}
@@ -1027,28 +1125,26 @@ export default function SellerManagement({
     >
       <h1>
         {view === "products"
-          ? "Quản lý sản phẩm"
-          : view === "shop"
-            ? "Quản lý gian hàng"
-            : view === "onboarding"
-              ? "Hồ sơ bán hàng"
+          ? ui("Quản lý sản phẩm")
+          : view === "onboarding"
+              ? ui("Hồ sơ bán hàng")
               : role === "reviewer"
-                ? "Duyệt hồ sơ và sản phẩm"
-                : "Hồ sơ và sản phẩm đã gửi"}
+                ? ui("Duyệt hồ sơ và sản phẩm")
+                : ui("Hồ sơ và sản phẩm đã gửi")}
       </h1>
       <p>
         Hồ sơ, bản nháp và kết quả được lưu theo tài khoản và quyền của bạn.
       </p>
-      {notice && <p role="alert">{notice}</p>}
+      {notice && <p role="alert">{ui(notice)}</p>}
       {loadError && (
         <div role="alert">
           <p>{loadError}</p>
           <button type="button" className="cta" onClick={() => void load()}>
-            Tải lại dữ liệu
+            {ui("Tải lại dữ liệu")}
           </button>
         </div>
       )}
-      {loading && <p role="status">Đang cập nhật dữ liệu…</p>}
+      {loading && <p role="status">{ui("Đang cập nhật dữ liệu…")}</p>}
       {role === "seller" && hasShop && view === "all" && (
         <Overview
           ops={ops}
@@ -1094,19 +1190,19 @@ export default function SellerManagement({
           )}
         />
       )}
-      {role === "reviewer" && (
+      {role === "reviewer" && view !== "products" && (
         <label className="review-reason">
-          Lý do khi yêu cầu bổ sung hoặc từ chối{" "}
+          {onReviewed ? "Lý do xử lý ưu tiên hoặc quyền bán của gian hàng" : "Lý do khi yêu cầu bổ sung hoặc từ chối"}{" "}
           <textarea
             value={reason}
             onChange={(event) => setReason(event.target.value)}
           />
         </label>
       )}
-      {role === "reviewer" && caps.applicationReview && shopProfile && (
+      {role === "reviewer" && view !== "products" && caps.applicationReview && shopProfile && (
         <section className="surface review-card">
-          <h2>Quyền bán của gian hàng đang chọn</h2>
-          <p>Trạng thái: {statusLabel[shopStatus] || shopStatus}</p>
+          <h2>{ui("Quyền bán của gian hàng đang chọn")}</h2>
+          <p>{ui("Trạng thái:")} {statusLabel[shopStatus] || shopStatus}</p>
           <p>Dùng lý do ở trên khi thay đổi quyền bán.</p>
           <div className="review-actions">
             {(
@@ -1128,14 +1224,14 @@ export default function SellerManagement({
                   })
                 }
               >
-                {label}
+                {ui(label)}
               </button>
             ))}
           </div>
         </section>
       )}
       {role === "seller" &&
-        (view === "all" || view === "shop") &&
+        view === "all" &&
         shopProfile &&
         shopForm && (
           <form
@@ -1144,14 +1240,14 @@ export default function SellerManagement({
             id="review-shop"
             tabIndex={-1}
           >
-            <h2>Hồ sơ gian hàng</h2>
-            <p>Quyền bán · {statusLabel[shopStatus] || shopStatus}</p>
+            <h2>{ui("Hồ sơ gian hàng")}</h2>
+            <p>{ui("Quyền bán ·")} {statusLabel[shopStatus] || shopStatus}</p>
             <p>
               Bản xem trước riêng tư. Nội dung mới chỉ công khai sau khi được
               duyệt và phải phù hợp chính sách nền tảng.
             </p>
             {shopProfile.decision_reason && (
-              <p>Lý do từ người duyệt: {shopProfile.decision_reason}</p>
+              <p>{ui("Lý do từ người duyệt:")} {shopProfile.decision_reason}</p>
             )}
             <ShopFields
               data={shopForm}
@@ -1162,7 +1258,7 @@ export default function SellerManagement({
             />
             <div className="review-actions">
               <button className="cta" type="submit">
-                Lưu hồ sơ gian hàng
+                {ui("Lưu hồ sơ gian hàng")}
               </button>
               <button
                 className="cta"
@@ -1178,22 +1274,25 @@ export default function SellerManagement({
                 }
               >
                 {shopProfile.pending
-                  ? "Đang chờ duyệt"
-                  : "Gửi hồ sơ gian hàng để duyệt"}
+                  ? ui("Đang chờ duyệt")
+                  : ui("Gửi hồ sơ gian hàng để duyệt")}
               </button>
             </div>
           </form>
         )}
-      {role === "reviewer" &&
+      {role === "reviewer" && view !== "products" &&
         caps.applicationReview &&
         shopProfile?.pending && (
           <section className="surface review-card">
-            <h2>Hồ sơ gian hàng đang chờ duyệt</h2>
+            <h2>{ui("Hồ sơ gian hàng đang chờ duyệt")}</h2>
             <h3>{shopProfile.pending.name}</h3>
             <p>{shopProfile.pending.introduction}</p>
-            <p>Liên hệ: {shopProfile.pending.contact}</p>
-            <p>Vận chuyển: {shopProfile.pending.shippingPolicy}</p>
-            <p>Đổi trả: {shopProfile.pending.returnPolicy}</p>
+            {shopProfile.pending.publishStory!==false && <p>{shopProfile.pending.story}</p>}
+            {shopProfile.pending.publishContact && <p>{ui("Liên hệ công khai:")} {shopProfile.pending.phone} · {shopProfile.pending.email}</p>}
+            <p>{shopProfile.pending.policy}</p>
+            <p>{ui("Liên hệ:")} {shopProfile.pending.contact}</p>
+            <p>{ui("Vận chuyển:")} {shopProfile.pending.shippingPolicy}</p>
+            <p>{ui("Đổi trả:")} {shopProfile.pending.returnPolicy}</p>
             {shopProfile.pending.banner && (
               <WorkspaceImage
                 className="shop-profile-banner"
@@ -1218,7 +1317,7 @@ export default function SellerManagement({
                   })
                 }
               >
-                Duyệt hồ sơ gian hàng
+                {ui("Duyệt hồ sơ gian hàng")}
               </button>
               <button
                 className="cta"
@@ -1231,65 +1330,16 @@ export default function SellerManagement({
                   })
                 }
               >
-                Từ chối hồ sơ gian hàng
+                {ui("Từ chối hồ sơ gian hàng")}
               </button>
             </div>
           </section>
         )}
-      {role === "seller" &&
-        (view === "all" || view === "shop") &&
-        hasShop &&
-        caps.payoutConfigured && (
-          <form
-            className="surface review-card"
-            id="review-payout"
-            tabIndex={-1}
-            onSubmit={savePayout}
-          >
-            <h2>Thông tin nhận tiền</h2>
-            <p>
-              Cần xác thực lại bằng mật khẩu hiện tại. Thông tin được mã hóa và
-              chưa được xác minh với ngân hàng.
-            </p>
-            {payout && <p>Đã lưu: {payout.masked_label}</p>}
-            <label>
-              Tên ngân hàng
-              <input
-                value={bank}
-                onChange={(event) => setBank(event.target.value)}
-                required
-                maxLength={100}
-              />
-            </label>
-            <label>
-              Số tài khoản
-              <input
-                value={accountNumber}
-                onChange={(event) => setAccountNumber(event.target.value)}
-                required
-                inputMode="numeric"
-                pattern="[0-9]{6,30}"
-              />
-            </label>
-            <label>
-              Mật khẩu hiện tại
-              <input
-                value={confirmation}
-                onChange={(event) => setConfirmation(event.target.value)}
-                type="password"
-                autoComplete="current-password"
-                required
-              />
-            </label>
-            <button className="cta" type="submit">
-              Lưu thông tin nhận tiền
-            </button>
-          </form>
-        )}
+      {view === "all" && payoutForm}
       {role === "reviewer" && (view === "all" || view === "onboarding") && (
         <>
-          <h2>Hồ sơ người bán</h2>
-          {applications.length === 0 && <p>Chưa có hồ sơ.</p>}
+          <h2>{ui("Hồ sơ người bán")}</h2>
+          {applications.length === 0 && <p>{ui("Chưa có hồ sơ.")}</p>}
           {applications
             .filter(
               (item) =>
@@ -1302,22 +1352,22 @@ export default function SellerManagement({
                 className="surface review-card"
                 key={item.id}
               >
-                <h3>{item.details.name || "Hồ sơ "}</h3>
+                <h3>{item.details.name || ui("Hồ sơ") + " "}</h3>
                 <SellerApplicationSummary application={item} />
                 <p>
                   {item.seller_type === "organization"
-                    ? "Tổ chức " + (item.details.registration || "")
+                    ? ui("Tổ chức") + " " + (item.details.registration || "")
                     : item.seller_type === "individual"
-                      ? "Cá nhân"
-                      : "Người đại diện"}{" "}
+                      ? ui("Cá nhân")
+                      : ui("Người đại diện")}{" "}
                   {item.details.representative}{" "}
-                  {item.details.scope === "sell" ? "· Được bán hàng" : " "}{" "}
+                  {item.details.scope === "sell" ? ui("· Được bán hàng") : " "}{" "}
                   {item.details.expires}
                 </p>
                 {item.priority_status && (
                   <div>
                     <p>
-                      Xét ưu tiên riêng · {statusLabel[item.priority_status]}{" "}
+                      {ui("Xét ưu tiên riêng ·")} {statusLabel[item.priority_status]}{" "}
                       {item.priority_reason}
                     </p>
                     {role === "reviewer" &&
@@ -1345,8 +1395,8 @@ export default function SellerManagement({
                               }
                             >
                               {a === "approved"
-                                ? "Chấp thuận ưu tiên"
-                                : "Từ chối ưu tiên"}
+                                ? ui("Chấp thuận ưu tiên")
+                                : ui("Từ chối ưu tiên")}
                             </button>
                           ))}
                         </div>
@@ -1355,7 +1405,7 @@ export default function SellerManagement({
                 )}
                 <ApplicationPrivateDetails application={item} />
                 {item.details.description && <p>{item.details.description}</p>}
-                {item.decision_reason && <p>Lý do: {item.decision_reason}</p>}
+                {item.decision_reason && <p>{ui("Lý do:")} {item.decision_reason}</p>}
                 <ApplicationHistory
                   key={item.priority_status}
                   id={item.id}
@@ -1368,6 +1418,7 @@ export default function SellerManagement({
                 />
                 {role === "reviewer" &&
                   ["pending", "appealed"].includes(item.status) && (
+                    onReviewed ? <ReviewDetails key={item.revision} title={item.details.name || item.id} revision={item.revision} submit={body=>action("/seller-applications/"+item.id+"/decision", body,true)} /> :
                     <div className="review-actions">
                       <button
                         className="cta"
@@ -1378,7 +1429,7 @@ export default function SellerManagement({
                           })
                         }
                       >
-                        Duyệt
+                        {ui("Duyệt")}
                       </button>
                       <button
                         className="cta"
@@ -1391,7 +1442,7 @@ export default function SellerManagement({
                           })
                         }
                       >
-                        Yêu cầu bổ sung
+                        {ui("Yêu cầu bổ sung")}
                       </button>
                       <button
                         className="cta"
@@ -1404,7 +1455,7 @@ export default function SellerManagement({
                           })
                         }
                       >
-                        Từ chối
+                        {ui("Từ chối")}
                       </button>
                     </div>
                   )}
@@ -1414,12 +1465,12 @@ export default function SellerManagement({
       )}
       {(view === "all" || view === "products") && (
         <>
-          <SubmissionHistory
-            collapsed={role === "seller" && view === "products"}
+          {(view==="all" || role==="reviewer") && <SubmissionHistory
+            collapsed={false}
             count={submissions.length}
           >
-            <h2>Sản phẩm đã gửi</h2>
-            {submissions.length === 0 && <p>Chưa có sản phẩm gửi duyệt.</p>}
+            <h2>{ui("Sản phẩm đã gửi")}</h2>
+            {submissions.length === 0 && <p>{ui("Chưa có sản phẩm gửi duyệt.")}</p>}
             {submissions.map((item) => (
               <article
                 id={"review-submission-" + item.id}
@@ -1427,36 +1478,37 @@ export default function SellerManagement({
                 className="surface review-card"
                 key={item.id}
               >
-                <h3>{item.snapshot.name || "Sản phẩm"}</h3>
-                <p>Trạng thái: {statusLabel[item.status] || item.status}</p>
+                <h3>{item.snapshot.name || ui("Sản phẩm")}</h3>
+                <p>{ui("Trạng thái:")} {statusLabel[item.status] || item.status}</p>
                 <p>
-                  Danh mục: {item.snapshot.category || "Chưa lưu"} · SKU:{" "}
-                  {item.snapshot.sku || "Chưa lưu"} · Giá:{" "}
-                  {item.snapshot.price === undefined
-                    ? "Chưa lưu"
+                  {ui("Danh mục:")} {item.snapshot.category || ui("Chưa lưu")} · SKU:{" "}
+                  {item.snapshot.sku || ui("Chưa lưu")} {ui("· Giá:")}{" "}
+                  {item.snapshot.price == null
+                    ? ui("Chưa lưu")
                     : item.snapshot.price.toLocaleString("vi-VN") + " ₫"}{" "}
-                  · Tồn kho: {item.snapshot.stock ?? "Chưa lưu"}
+                  {ui("· Tồn kho:")} {item.snapshot.stock ?? ui("Chưa lưu")}
                 </p>
                 <p>{item.snapshot.description}</p>
                 <p>
-                  Nhu cầu B2B ·{" "}
+                  {ui("Nhu cầu B2B ·")}{" "}
                   {businessNeedOptions
                     .filter((need) =>
                       item.snapshot.businessNeeds?.includes(need.key),
                     )
                     .map((need) => need.title)
-                    .join(", ") || "Chưa phân nhóm"}
+                    .join(", ") || ui("Chưa phân nhóm")}
                 </p>
+                <ProductSummary data={item.snapshot}/>
                 {item.snapshot.origin && (
-                  <p>Nguồn gốc · {item.snapshot.origin}</p>
+                  <p>{ui("Nguồn gốc ·")} {item.snapshot.origin}</p>
                 )}
                 {item.snapshot.categoryRule && (
                   <p>
-                    Quy tắc danh mục phiên bản{" "}
+                    {ui("Quy tắc danh mục phiên bản")}{" "}
                     {item.snapshot.categoryRule.revision} ·{" "}
                     {item.snapshot.categoryRule.origin_evidence_required
-                      ? "Cần tài liệu nguồn gốc"
-                      : "Không bắt buộc tài liệu nguồn gốc"}
+                      ? ui("Cần tài liệu nguồn gốc")
+                      : ui("Không bắt buộc tài liệu nguồn gốc")}
                   </p>
                 )}
                 {item.snapshot.attributes &&
@@ -1483,13 +1535,14 @@ export default function SellerManagement({
                   item.snapshot.image && (
                     <ReviewImage
                       image={item.snapshot.image}
-                      alt={item.snapshot.alt || "Ảnh sản phẩm chờ duyệt"}
+                      alt={item.snapshot.alt || ui("Ảnh sản phẩm chờ duyệt")}
                     />
                   )}
-                {item.decision_reason && <p>Lý do: {item.decision_reason}</p>}
+                {item.decision_reason && <p>{ui("Lý do:")} {item.decision_reason}</p>}
                 {role === "reviewer" &&
                   caps.listingReview &&
                   item.status === "pending" && (
+                    onReviewed ? <ReviewDetails key={item.draft_revision} title={item.snapshot.name || item.id} revision={item.draft_revision} submit={body=>action("/submissions/"+item.id+"/decision",body,true)}/> :
                     <div className="review-actions">
                       <button
                         className="cta"
@@ -1501,7 +1554,7 @@ export default function SellerManagement({
                           })
                         }
                       >
-                        Duyệt sản phẩm
+                        {ui("Duyệt sản phẩm")}
                       </button>
                       <button
                         className="cta"
@@ -1514,7 +1567,7 @@ export default function SellerManagement({
                           })
                         }
                       >
-                        Từ chối sản phẩm
+                        {ui("Từ chối sản phẩm")}
                       </button>
                       <button
                         className="cta"
@@ -1527,21 +1580,22 @@ export default function SellerManagement({
                           })
                         }
                       >
-                        Yêu cầu sửa sản phẩm
+                        {ui("Yêu cầu sửa sản phẩm")}
                       </button>
                     </div>
                   )}
               </article>
             ))}
-          </SubmissionHistory>
+          </SubmissionHistory>}
           {role === "seller" && hasShop && (
             <>
+              {view==="all" ? <>
               <h2 id="review-drafts" tabIndex={-1}>
-                Bản nháp đã lưu trên máy chủ
+                {ui("Bản nháp đã lưu trên máy chủ")}
               </h2>
               <div className="ws-toolbar">
                 <label>
-                  Tìm theo tên hoặc SKU
+                  {ui("Tìm theo tên hoặc SKU")}
                   <input
                     type="search"
                     value={query}
@@ -1549,13 +1603,13 @@ export default function SellerManagement({
                   />
                 </label>
                 <label>
-                  Trạng thái sản phẩm
+                  {ui("Trạng thái sản phẩm")}
                   <select
-                    aria-label="Trạng thái sản phẩm"
+                    aria-label={ui("Trạng thái sản phẩm")}
                     value={filter}
                     onChange={(e) => setFilter(e.target.value)}
                   >
-                    <option value="">Tất cả</option>
+                    <option value="">{ui("Tất cả")}</option>
                     {Object.entries(stages).map(([key, text]) => (
                       <option key={key} value={key}>
                         {text}
@@ -1563,11 +1617,14 @@ export default function SellerManagement({
                     ))}
                   </select>
                 </label>
-                <button className="cta" onClick={() => void createServerDraft()}>
-                  Tạo bản nháp sản phẩm trên máy chủ
+                <button
+                  className="cta"
+                  onClick={() => void createServerDraft()}
+                >
+                  {ui("Tạo bản nháp sản phẩm trên máy chủ")}
                 </button>
               </div>
-              {drafts.length === 0 && <p>Chưa có bản nháp trên máy chủ.</p>}
+              {drafts.length === 0 && <p>{ui("Chưa có bản nháp trên máy chủ.")}</p>}
               <div data-inventory="">
                 {drafts.map((item) => {
                   const published = sellerProducts.find(
@@ -1576,7 +1633,7 @@ export default function SellerManagement({
                   const state = stage(item, submissions, sellerProducts);
                   const matches = (data: Pick<ProductData, "name" | "sku">) =>
                     [data.name, data.sku].some((v) =>
-                      v.toLowerCase().includes(query.trim().toLowerCase()),
+                      String(v ?? "").toLowerCase().includes(query.trim().toLowerCase()),
                     );
                   const inEditor =
                     (!filter || filter === state) && matches(item.data);
@@ -1589,16 +1646,21 @@ export default function SellerManagement({
                   const row =
                     inStore && !inEditor ? published.product : item.data;
                   return (
-                    <article className="surface review-card" key={item.id}>
-                      <h3>{row.name || "Bản nháp"}</h3>
+                    <article
+                      className="surface review-card ws-product-card"
+                      key={item.id}
+                    >
+                      <h3>{row.name || ui("Bản nháp")}</h3>
                       <p>
                         {row.sku} · {stages[inEditor ? state : liveState]}
                       </p>
                       {published && inEditor && state !== liveState && (
                         <p>
-                          {stages[liveState]} · {published.product.name} ·{" "}
+                          {ui(stages[liveState])} · {published.product.name} ·{" "}
                           {published.product.sku} ·{" "}
-                          {published.product.price.toLocaleString("vi-VN")} ₫
+                          {published.product.price == null
+                            ? ui("Chưa lưu giá")
+                            : published.product.price.toLocaleString("vi-VN") + " ₫"}
                         </p>
                       )}
                       <div className="review-actions">
@@ -1606,7 +1668,7 @@ export default function SellerManagement({
                           className="cta"
                           onClick={() => openServerDraft(item)}
                         >
-                          Chỉnh sửa bản nháp
+                          {ui("Chỉnh sửa bản nháp")}
                         </button>
                         {published && (
                           <button
@@ -1615,7 +1677,7 @@ export default function SellerManagement({
                               void setAvailability(item.id, !published.active)
                             }
                           >
-                            {published.active ? "Ngừng bán" : "Mở bán lại"}
+                            {published.active ? ui("Ngừng bán") : ui("Mở bán lại")}
                           </button>
                         )}
                       </div>
@@ -1623,13 +1685,17 @@ export default function SellerManagement({
                   );
                 })}
               </div>
+              </> : <button type="button" className="cta outline" disabled={saving||uploading} onClick={()=>{
+                if(editor&&(saveFailed||conflict||editData!==editor.saved||unsavedStep)&&!confirm("Bản nháp chưa đồng bộ. Trở về danh sách?"))return;
+                activeDraft.current="";setEditor(null);setConflict(null);setNotice("");
+              }}>{ui("← Danh sách sản phẩm")}</button>}
               {editor && (
                 <section
                   id="edit-product"
                   tabIndex={-1}
                   className="surface review-card"
                 >
-                  <h3>Chỉnh sửa {editor.data.name}</h3>
+                  <h3>{editor.data.name ? ui("Chỉnh sửa") + " " + editor.data.name : ui("Thêm sản phẩm")}</h3>
                   <label>
                     <input
                       type="checkbox"
@@ -1643,7 +1709,7 @@ export default function SellerManagement({
                     />
                     Chế độ đơn giản · chỉ hiển thị bước đang làm
                   </label>
-                  <nav className="review-actions" aria-label="Các bước nháp">
+                  <nav className="review-actions" aria-label={ui("Các bước nháp")}>
                     {draftSteps.map((label, i) => (
                       <button
                         key={label}
@@ -1653,7 +1719,7 @@ export default function SellerManagement({
                         }
                         onClick={() => activateStep(i + 1)}
                       >
-                        {i + 1}. {label}
+                        {i + 1}. {ui(label)}
                       </button>
                     ))}
                   </nav>
@@ -1666,19 +1732,19 @@ export default function SellerManagement({
                       }).toString()
                     }
                   >
-                    Mời và quản lý người hỗ trợ
+                    {ui("Mời và quản lý người hỗ trợ")}
                   </a>
                   <p>
-                    Bước {currentStep} · {draftSteps[currentStep - 1]}
+                    {ui("Bước")} {currentStep} · {draftSteps[currentStep - 1]}
                   </p>
                   <p role="status">
                     {saving
-                      ? "Đang lưu…"
+                      ? ui("Đang lưu…")
                       : saveFailed || conflict
-                        ? "Chưa lưu"
+                        ? ui("Chưa lưu")
                         : !unsavedStep && editData === editor.saved
-                          ? "Đã lưu trên máy chủ"
-                          : "Có thay đổi chưa lưu"}
+                          ? ui("Đã lưu trên máy chủ")
+                          : ui("Có thay đổi chưa lưu")}
                   </p>
                   {saveFailed && (
                     <button
@@ -1688,7 +1754,7 @@ export default function SellerManagement({
                         setSaveFailed(false);
                       }}
                     >
-                      Thử lưu lại
+                      {ui("Thử lưu lại")}
                     </button>
                   )}
                   {conflict && (
@@ -1697,9 +1763,9 @@ export default function SellerManagement({
                         Bản lưu trên máy chủ khác với thay đổi của bạn. Đối
                         chiếu hai bản trước khi chọn nội dung cần giữ.
                       </p>
-                      <h4>Thay đổi của bạn</h4>
+                      <h4>{ui("Thay đổi của bạn")}</h4>
                       <pre>{JSON.stringify(editor.data, null, 2)}</pre>
-                      <h4>Bản trên máy chủ</h4>
+                      <h4>{ui("Bản trên máy chủ")}</h4>
                       <pre>{JSON.stringify(conflict.data, null, 2)}</pre>
                       <div className="review-actions">
                         <button
@@ -1713,7 +1779,7 @@ export default function SellerManagement({
                             setNotice("");
                           }}
                         >
-                          Dùng bản trên máy chủ
+                          {ui("Dùng bản trên máy chủ")}
                         </button>
                         <button
                           type="button"
@@ -1729,12 +1795,10 @@ export default function SellerManagement({
                               editData !== JSON.stringify(conflict.data) ||
                                 currentStep !== conflict.editor_step,
                             );
-                            setNotice(
-                              "Bấm Lưu bản nháp để xác nhận thay đổi.",
-                            );
+                            setNotice("Bấm Lưu bản nháp để xác nhận thay đổi.");
                           }}
                         >
-                          Giữ bản của tôi để lưu lại
+                          {ui("Giữ bản của tôi để lưu lại")}
                         </button>
                       </div>
                     </div>
@@ -1748,9 +1812,9 @@ export default function SellerManagement({
                     tabIndex={-1}
                     style={{ minWidth: 0 }}
                   >
-                    <legend>1. Thông tin sản phẩm</legend>
+                    <legend>{ui("1. Thông tin sản phẩm")}</legend>
                     <label>
-                      Tên sản phẩm
+                      {ui("Tên sản phẩm")}
                       <input
                         value={editor.data.name}
                         onChange={(event) =>
@@ -1765,7 +1829,7 @@ export default function SellerManagement({
                       />
                     </label>
                     <label>
-                      Mô tả
+                      {ui("Mô tả")}
                       <textarea
                         value={editor.data.description}
                         onChange={(event) =>
@@ -1780,7 +1844,7 @@ export default function SellerManagement({
                       />
                     </label>
                     <label>
-                      Nguồn gốc sản phẩm
+                      {ui("Nguồn gốc sản phẩm")}
                       <input
                         value={editor.data.origin || ""}
                         onChange={(e) =>
@@ -1792,9 +1856,9 @@ export default function SellerManagement({
                       />
                     </label>
                     <label>
-                      Danh mục
+                      {ui("Danh mục")}
                       <select
-                        aria-label="Danh mục"
+                        aria-label={ui("Danh mục")}
                         value={editor.data.category}
                         onChange={(event) =>
                           setEditor({
@@ -1807,16 +1871,16 @@ export default function SellerManagement({
                           })
                         }
                       >
-                        <option value="">Chọn danh mục </option>
+                        <option value="">{ui("Chọn danh mục")} </option>
                         {categories.map((rule) => (
                           <option key={rule.name} value={rule.name}>
-                            {rule.name}
+                            {ui(rule.name)}
                           </option>
                         ))}
                       </select>
                     </label>
                     <fieldset className="ws-business-needs">
-                      <legend>Nhu cầu mua hàng B2B</legend>
+                      <legend>{ui("Nhu cầu mua hàng B2B")}</legend>
                       <p>
                         Chọn các nhu cầu phù hợp. Một sản phẩm có thể thuộc
                         nhiều nhóm; thông tin được công bố cùng phiên bản đã
@@ -1854,7 +1918,7 @@ export default function SellerManagement({
                       .find((rule) => rule.name === editor.data.category)
                       ?.attributes.map((field) => (
                         <label key={field.key}>
-                          {field.label}
+                          {ui(field.label)}
                           {field.required ? " *" : ""}
                           <input
                             value={editor.data.attributes?.[field.key] || ""}
@@ -1882,7 +1946,7 @@ export default function SellerManagement({
                       )
                       .map(([key, value]) => (
                         <p key={key}>
-                          Thuộc tính cũ {key}: {value}{" "}
+                          {ui("Thuộc tính cũ")} {key}: {value}{" "}
                           <button
                             type="button"
                             onClick={() => {
@@ -1896,7 +1960,7 @@ export default function SellerManagement({
                               });
                             }}
                           >
-                            Xóa thuộc tính cũ
+                            {ui("Xóa thuộc tính cũ")}
                           </button>
                         </p>
                       ))}
@@ -1907,8 +1971,7 @@ export default function SellerManagement({
                     )}
                     <label>
                       Tài liệu nguồn gốc (ảnh hoặc PDF, tối đa 2 MB)
-                      <input
-                        type="file"
+                      <FilePicker
                         accept="image/jpeg,image/png,image/webp,application/pdf"
                         disabled={uploading}
                         onChange={(event) => {
@@ -1941,7 +2004,7 @@ export default function SellerManagement({
                             })
                           }
                         />{" "}
-                        Đính kèm {file.filename}
+                        {ui("Đính kèm")} {file.filename}
                       </label>
                     ))}
                     <button
@@ -1949,7 +2012,7 @@ export default function SellerManagement({
                       className="cta outline"
                       onClick={() => goStep(2)}
                     >
-                      Tiếp theo · Ảnh sản phẩm
+                      {ui("Tiếp theo · Ảnh sản phẩm")}
                     </button>
                   </fieldset>
                   <fieldset
@@ -1960,45 +2023,15 @@ export default function SellerManagement({
                     onFocus={() => activateStep(2)}
                     tabIndex={-1}
                   >
-                    <legend>2. Ảnh sản phẩm</legend>
-                    <label>
-                      Ảnh chính (JPG, PNG hoặc WebP, tối đa 2 MB)
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        disabled={uploading}
-                        onChange={(event) => {
-                          void uploadDraftImage(event.target.files?.[0]);
-                          event.target.value = "";
-                        }}
-                      />
-                    </label>
-                    <label>
-                      Mô tả ảnh
-                      <input
-                        value={editor.data.alt || ""}
-                        onChange={(e) =>
-                          setEditor({
-                            ...editor,
-                            data: { ...editor.data, alt: e.target.value },
-                          })
-                        }
-                      />
-                    </label>
-                    {editor.data.image && (
-                      <ReviewImage
-                        image={editor.data.image}
-                        alt={editor.data.alt || "Ảnh bản nháp"}
-                        mode="draft"
-                      />
-                    )}
+                    <legend>{ui("2. Ảnh sản phẩm")}</legend>
+                    <GalleryEditor data={editor.data} busy={uploading} upload={uploadDraftImage} update={patch=>setEditor(prev=>prev&&({...prev,data:{...prev.data,...patch}}))}/>
                     <p>Ảnh sản phẩm được lưu riêng tư trong bản nháp.</p>
                     <button
                       type="button"
                       className="cta outline"
                       onClick={() => goStep(3)}
                     >
-                      Tiếp theo · Giá và tồn kho
+                      {ui("Tiếp theo · Giá và tồn kho")}
                     </button>
                   </fieldset>
                   <fieldset
@@ -2009,10 +2042,11 @@ export default function SellerManagement({
                     onFocus={() => activateStep(3)}
                     tabIndex={-1}
                   >
-                    <legend>3. Giá và tồn kho</legend>
+                    <legend>{ui("3. Giá và tồn kho")}</legend>
                     <label>
                       SKU
                       <input
+                        readOnly={!!editor.skus?.length}
                         value={editor.data.sku || ""}
                         onChange={(e) =>
                           setEditor({
@@ -2030,7 +2064,7 @@ export default function SellerManagement({
                       ] as const
                     ).map(([field, label]) => (
                       <label key={field}>
-                        {label}
+                        {ui(label)}
                         <input
                           type="number"
                           min={field === "price" ? 1000 : 0}
@@ -2048,12 +2082,13 @@ export default function SellerManagement({
                         />
                       </label>
                     ))}
+                    <VariantEditor data={editor.data} busy={saving||uploading} stock={stock} skus={editor.skus??[]} update={patch=>setEditor(prev=>prev&&({...prev,data:{...prev.data,...patch}}))}/>
                     <button
                       type="button"
                       className="cta outline"
                       onClick={() => goStep(4)}
                     >
-                      Tiếp theo · Rà soát
+                      {ui("Tiếp theo · Rà soát")}
                     </button>
                   </fieldset>
                   <fieldset
@@ -2064,7 +2099,7 @@ export default function SellerManagement({
                     onFocus={() => activateStep(4)}
                     tabIndex={-1}
                   >
-                    <legend>4. Rà soát</legend>
+                    <legend>{ui("4. Rà soát")}</legend>
                     {editor.assistance_pending && (
                       <div>
                         <p>
@@ -2132,20 +2167,20 @@ export default function SellerManagement({
                       ),
                     )}
                     <p>
-                      Nhu cầu B2B ·{" "}
+                      {ui("Nhu cầu B2B ·")}{" "}
                       {businessNeedOptions
                         .filter((need) =>
                           editor.data.businessNeeds?.includes(need.key),
                         )
                         .map((need) => need.title)
-                        .join(", ") || "Chưa phân nhóm"}
+                        .join(", ") || ui("Chưa phân nhóm")}
                     </p>
                     <p>
-                      Chứng từ riêng tư ·{" "}
+                      {ui("Chứng từ riêng tư ·")}{" "}
                       {editor.data.originEvidenceIds?.length || 0}
                     </p>
                     <p>
-                      {editor.data.name} · {editor.data.category} ·{" "}
+                      {editor.data.name} · {ui(editor.data.category)} ·{" "}
                       {editor.data.description}
                     </p>
                     <p>
@@ -2153,8 +2188,8 @@ export default function SellerManagement({
                       {editor.data.sku}
                     </p>
                     <p>
-                      {editor.data.price.toLocaleString("vi-VN")} đ · Có sẵn{" "}
-                      {editor.data.stock} · Làm theo đơn{" "}
+                      {editor.data.price?.toLocaleString("vi-VN") ?? "—"} {ui("đ · Có sẵn")}{" "}
+                      {editor.data.stock} {ui("· Làm theo đơn")}{" "}
                       {editor.data.madeToOrderCapacity}
                     </p>
                   </fieldset>
@@ -2163,8 +2198,9 @@ export default function SellerManagement({
                     aria-labelledby="preview-title"
                     className="draft-preview"
                   >
-                    <h2 id="preview-title">Xem trước bản gửi duyệt</h2>
+                    <h2 id="preview-title">{ui("Xem trước bản gửi duyệt")}</h2>
                     <h3>{editor.data.name}</h3>
+                    <ProductSummary data={editor.data}/>
                     {editor.data.image && (
                       <ReviewImage
                         image={editor.data.image}
@@ -2172,14 +2208,14 @@ export default function SellerManagement({
                         mode="draft"
                       />
                     )}
-                    <p>Mô tả ảnh · {editor.data.alt}</p>
+                    <p>{ui("Mô tả ảnh ·")} {editor.data.alt}</p>
                     <p>{editor.data.description}</p>
                     <p>
-                      {editor.data.category} · SKU {editor.data.sku}
+                      {ui(editor.data.category)} · SKU {editor.data.sku}
                     </p>
                     <p>
-                      {editor.data.price.toLocaleString("vi-VN")} ₫ · Có sẵn{" "}
-                      {editor.data.stock} · Làm theo đơn{" "}
+                      {editor.data.price?.toLocaleString("vi-VN") ?? "—"} {ui("₫ · Có sẵn")}{" "}
+                      {editor.data.stock} {ui("· Làm theo đơn")}{" "}
                       {editor.data.madeToOrderCapacity}
                     </p>
                     {Object.entries(editor.data.attributes || {}).map(
@@ -2193,31 +2229,31 @@ export default function SellerManagement({
                         </p>
                       ),
                     )}
-                    <p>Nguồn gốc · {editor.data.origin || "Chưa khai"}</p>
+                    <p>{ui("Nguồn gốc ·")} {editor.data.origin || "Chưa khai"}</p>
                     <p>
-                      Nhu cầu B2B ·{" "}
+                      {ui("Nhu cầu B2B ·")}{" "}
                       {businessNeedOptions
                         .filter((need) =>
                           editor.data.businessNeeds?.includes(need.key),
                         )
                         .map((need) => need.title)
-                        .join(", ") || "Chưa phân nhóm"}
+                        .join(", ") || ui("Chưa phân nhóm")}
                     </p>
                     <p>
-                      Chứng từ riêng tư ·{" "}
+                      {ui("Chứng từ riêng tư ·")}{" "}
                       {originFiles
                         .filter((f) =>
                           editor.data.originEvidenceIds?.includes(f.id),
                         )
                         .map((f) => f.filename)
-                        .join(", ") || "Không có"}
+                        .join(", ") || ui("Không có")}
                     </p>
                     <div className="review-actions">
                       <button
                         className="cta outline"
                         onClick={() => preview.current?.close()}
                       >
-                        Quay lại chỉnh sửa
+                        {ui("Quay lại chỉnh sửa")}
                       </button>
                       <button
                         className="cta"
@@ -2236,14 +2272,14 @@ export default function SellerManagement({
                           });
                         }}
                       >
-                        Xác nhận gửi duyệt
+                        {ui("Xác nhận gửi duyệt")}
                       </button>
                     </div>
                   </dialog>
                   <a
                     href={`/support?draft=${encodeURIComponent(editor.id)}&step=${encodeURIComponent(draftSteps[currentStep - 1])}`}
                   >
-                    Yêu cầu hỗ trợ bản nháp này
+                    {ui("Yêu cầu hỗ trợ bản nháp này")}
                   </a>
                   <div className="review-actions">
                     <button
@@ -2260,7 +2296,7 @@ export default function SellerManagement({
                         setSaveNonce((value) => value + 1);
                       }}
                     >
-                      Lưu bản nháp
+                      {ui("Lưu bản nháp")}
                     </button>
                     <button
                       className="cta"
@@ -2273,27 +2309,9 @@ export default function SellerManagement({
                       }
                       onClick={() => void submitEditor()}
                     >
-                      Gửi phiên bản đã lưu để duyệt
+                      {ui("Gửi phiên bản đã lưu để duyệt")}
                     </button>
-                    <button
-                      className="cta"
-                      onClick={() =>
-                        void workspaceRequest(`/products/${editor.id}/stock`, {
-                          method: "PATCH",
-                          body: JSON.stringify({ stock: editor.data.stock }),
-                        })
-                          .then(() =>
-                            setNotice("Đã cập nhật tồn kho đang bán."),
-                          )
-                          .catch(() =>
-                            setNotice(
-                              "Chưa có sản phẩm đang bán để cập nhật tồn kho.",
-                            ),
-                          )
-                      }
-                    >
-                      Cập nhật tồn kho đang bán
-                    </button>
+                    {editor.skus?.length ? <button className="cta" onClick={()=>void stock(editor.data.sku,editor.data.stock)}>{ui("Cập nhật tồn kho SKU chính")}</button>:null}
                   </div>
                 </section>
               )}

@@ -1,4 +1,6 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
+import FilePicker from "@/features/seller/FilePicker";
 import { recipientAddress } from "@enab/shared/checkout";
 import {
   useEffect,
@@ -50,6 +52,7 @@ const date = (v: string) => new Date(v).toLocaleString("vi-VN");
 const errorText = (e: unknown) =>
   e instanceof Error ? e.message : "Chưa thể tải dữ liệu.";
 function Access({ children }: { children: ReactNode }) {
+  const ui = useTranslation();
   const [identity, setIdentity] = useState(currentAccount()?.id),
     [error, setError] = useState("");
   useEffect(() => {
@@ -75,9 +78,9 @@ function Access({ children }: { children: ReactNode }) {
     <div key={identity}>{children}</div>
   ) : (
     <section className="fl-panel">
-      <h1>Kiểm tra tài khoản</h1>
-      <p role="status">{error || "Đang kiểm tra đăng nhập…"}</p>
-      {error && <a href="/account?view=signin">Đăng nhập</a>}
+      <h1>{ui("Kiểm tra tài khoản")}</h1>
+      <p role="status">{error || ui("Đang kiểm tra đăng nhập…")}</p>
+      {error && <a href="/account?view=signin">{ui("Đăng nhập")}</a>}
     </section>
   );
 }
@@ -132,14 +135,28 @@ function SellerOrdersBody({
   shopId: string;
   summaryOnly: boolean;
 }) {
+  const ui = useTranslation();
   const [offset, setOffset] = useState(0),
     [selected, setSelected] = useState<string | null>(() =>
       new URLSearchParams(location.search).get("order"),
     );
+  const params = new URLSearchParams(location.search);
+  const queue =
+    params.get("queue") ||
+    (params.get("section") === "shipping" ? (params.get("panel")==="packing"?"packing":"delivery") : "");
+  const initialQueue = [
+    "awaiting",
+    "pending",
+    "packing",
+    "delivery",
+    "overdue",
+  ].includes(queue)
+    ? queue
+    : "";
   const [filters, setFilters] = useState({
       q: "",
-      status: "",
-      days: "7",
+      status: initialQueue,
+      days: initialQueue ? "0" : "7",
       from: "",
       to: "",
     }),
@@ -170,15 +187,17 @@ function SellerOrdersBody({
       <div className="fl-heading">
         <div>
           <h1 ref={heading} tabIndex={-1}>
-            Đơn hàng của gian hàng
+            {params.get("section") === "shipping"
+              ? ui("Giao nhận")
+              : ui("Đơn hàng của gian hàng")}
           </h1>
           <p>Theo dõi và xử lý đơn được lưu trên hệ thống.</p>
         </div>
         <div className="fl-actions">
           <button className="fl-secondary" onClick={page.reload}>
-            Tải lại
+            {ui("Tải lại")}
           </button>
-          <a href="/admin?section=fulfilment">Khu vực đối soát độc lập</a>
+          {!["shipping","orders"].includes(params.get("section")||"")&&<a href="/admin?section=fulfilment">{ui("Khu vực đối soát độc lập")}</a>}
         </div>
       </div>
       <form
@@ -191,7 +210,7 @@ function SellerOrdersBody({
         }}
       >
         <label>
-          Mã đơn
+          {ui("Mã đơn")}
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -201,7 +220,7 @@ function SellerOrdersBody({
           />
         </label>
         <label>
-          Trạng thái
+          {ui("Trạng thái")}
           <select
             value={filters.status}
             onChange={(e) => {
@@ -210,8 +229,11 @@ function SellerOrdersBody({
               setSelected(null);
             }}
           >
-            <option value="">Tất cả</option>
-            <option value="awaiting">Cần xử lý</option>
+            <option value="">{ui("Tất cả")}</option>
+            <option value="packing">{ui("Cần đóng gói")}</option>
+            <option value="delivery">{ui("Giao nhận")}</option>
+            <option value="overdue">{ui("Quá hạn")}</option>
+            <option value="awaiting">{ui("Cần xử lý")}</option>
             {Object.entries(orderNames).map(([id, name]) => (
               <option key={id} value={id}>
                 {name}
@@ -220,7 +242,7 @@ function SellerOrdersBody({
           </select>
         </label>
         <label>
-          Khoảng ngày
+          {ui("Khoảng ngày")}
           <select
             value={filters.days}
             onChange={(e) => {
@@ -233,13 +255,13 @@ function SellerOrdersBody({
               setOffset(0);
             }}
           >
-            <option value="7">7 ngày qua</option>
-            <option value="30">30 ngày qua</option>
-            <option value="0">Tất cả / khoảng ngày riêng</option>
+            <option value="7">{ui("7 ngày qua")}</option>
+            <option value="30">{ui("30 ngày qua")}</option>
+            <option value="0">{ui("Tất cả / khoảng ngày riêng")}</option>
           </select>
         </label>
         <label>
-          Từ ngày
+          {ui("Từ ngày")}
           <input
             type="date"
             value={filters.from}
@@ -250,7 +272,7 @@ function SellerOrdersBody({
           />
         </label>
         <label>
-          Đến trước ngày
+          {ui("Đến trước ngày")}
           <input
             type="date"
             value={filters.to}
@@ -260,7 +282,7 @@ function SellerOrdersBody({
             }}
           />
         </label>
-        <button>Tìm đơn</button>
+        <button>{ui("Tìm đơn")}</button>
       </form>
       {fullOrder.error && (
         <p role="alert">
@@ -278,7 +300,7 @@ function SellerOrdersBody({
         </p>
       )}
       {selected && !order && !fullOrder.error && !wrongShop && (
-        <p role="status">Đang tải chi tiết đơn…</p>
+        <p role="status">{ui("Đang tải chi tiết đơn…")}</p>
       )}
       {page.error ? (
         <div className="fl-alert" role="alert">
@@ -286,12 +308,12 @@ function SellerOrdersBody({
             ? "Bạn không có quyền xử lý đơn của gian hàng này."
             : page.error}
           <button className="fl-secondary" onClick={page.reload}>
-            Thử lại
+            {ui("Thử lại")}
           </button>
         </div>
       ) : !page.data ? (
         <div className="fl-panel" role="status">
-          Đang tải đơn hàng…
+          {ui("Đang tải đơn hàng…")}
         </div>
       ) : (
         <>
@@ -303,7 +325,7 @@ function SellerOrdersBody({
               ["Đã giao, chưa thu đủ COD", page.data.summary.unpaidDelivered],
             ].map(([label, value]) => (
               <article className="fl-panel" key={label}>
-                <span>{label}</span>
+                <span>{ui(String(label))}</span>
                 <strong>{value}</strong>
               </article>
             ))}
@@ -320,7 +342,7 @@ function SellerOrdersBody({
             />
           ) : (
             <div className="fl-panel">
-              <h2>{summaryOnly ? "Đơn hàng gần đây" : "Danh sách đơn hàng"}</h2>
+              <h2>{summaryOnly ? ui("Đơn hàng gần đây") : ui("Danh sách đơn hàng")}</h2>
               {page.data.items.length === 0 ? (
                 <p>
                   Chưa có đơn hàng trong gian hàng này. Đơn mới sẽ xuất hiện khi
@@ -343,8 +365,8 @@ function SellerOrdersBody({
                         </span>
                         <p>
                           {o.paymentStatus === "succeeded"
-                            ? "Đã đối soát đủ tiền"
-                            : "Chưa xác nhận thu tiền"}
+                            ? ui("Đã đối soát đủ tiền")
+                            : ui("Chưa xác nhận thu tiền")}
                         </p>
                       </div>
                       <div>
@@ -353,7 +375,7 @@ function SellerOrdersBody({
                           className="fl-secondary"
                           onClick={() => setSelected(o.id)}
                         >
-                          Xem đơn EN-{o.number}
+                          {ui("Xem đơn EN-")}{o.number}
                         </button>
                       </div>
                     </li>
@@ -367,14 +389,14 @@ function SellerOrdersBody({
                     disabled={offset === 0}
                     onClick={() => setOffset((n) => Math.max(0, n - 25))}
                   >
-                    Trang trước
+                    {ui("Trang trước")}
                   </button>
                   <button
                     className="fl-secondary"
                     disabled={!page.data.hasMore}
                     onClick={() => setOffset((n) => n + 25)}
                   >
-                    Trang sau
+                    {ui("Trang sau")}
                   </button>
                 </div>
               )}
@@ -394,6 +416,7 @@ function OrderDetail({
   reload: () => void;
   back: () => void;
 }) {
+  const ui = useTranslation();
   const [target, setTarget] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -450,11 +473,11 @@ function OrderDetail({
   return (
     <article className="fl-panel">
       <button className="fl-secondary fl-back" onClick={back}>
-        Về danh sách
+        {ui("Về danh sách")}
       </button>
       <div className="fl-heading">
         <h2 ref={detailHeading} tabIndex={-1}>
-          Đơn EN-{o.number}
+          {ui("Đơn EN-")}{o.number}
         </h2>
         <strong className="fl-status-badge">
           {orderNames[o.status] ?? o.status}
@@ -464,9 +487,9 @@ function OrderDetail({
         {o.recipient.name} · {o.recipient.phone}
       </p>
       <p>{recipientAddress(o.recipient)}</p>
-      {o.confirmBy && <p>Hạn xác nhận: {date(o.confirmBy)}</p>}
-      {o.handoverBy && <p>Hạn bàn giao: {date(o.handoverBy)}</p>}
-      {o.cancelReason && <p>Lý do hủy: {o.cancelReason}</p>}
+      {o.confirmBy && <p>{ui("Hạn xác nhận:")} {date(o.confirmBy)}</p>}
+      {o.handoverBy && <p>{ui("Hạn bàn giao:")} {date(o.handoverBy)}</p>}
+      {o.cancelReason && <p>{ui("Lý do hủy:")} {o.cancelReason}</p>}
       <ul className="fl-lines">
         {o.lines.map((l) => (
           <li key={l.skuId}>
@@ -480,60 +503,60 @@ function OrderDetail({
       </ul>
       <dl className="fl-totals">
         <div>
-          <dt>Tiền hàng</dt>
+          <dt>{ui("Tiền hàng")}</dt>
           <dd>{money(o.subtotal)}</dd>
         </div>
         <div>
-          <dt>Giảm giá</dt>
+          <dt>{ui("Giảm giá")}</dt>
           <dd>−{money(o.discount)}</dd>
         </div>
         <div>
-          <dt>Vận chuyển</dt>
+          <dt>{ui("Vận chuyển")}</dt>
           <dd>{money(o.shipping)}</dd>
         </div>
         <div>
-          <dt>Thuế/phí bổ sung</dt>
+          <dt>{ui("Thuế/phí bổ sung")}</dt>
           <dd>{money(o.extraFees)}</dd>
         </div>
         <div>
-          <dt>Tổng đơn</dt>
+          <dt>{ui("Tổng đơn")}</dt>
           <dd>{money(o.total)}</dd>
         </div>
       </dl>
       <p>
         {o.paymentStatus === "succeeded"
-          ? "Đã đối soát đủ tiền COD"
+          ? ui("Đã đối soát đủ tiền COD")
           : "COD chưa được xác nhận thu/đối soát đủ tiền"}
       </p>
       <SellerParcels orderId={o.id} reload={reload} />
       {o.shipments.map((p) => (
         <p key={p.id}>
-          Vận chuyển: {p.carrier} · {p.tracking} ·{" "}
+          {ui("Vận chuyển:")} {p.carrier} · {p.tracking} ·{" "}
           {p.status === "delivered"
-            ? "Đã giao"
+            ? ui("Đã giao")
             : p.status === "shipping"
-              ? "Đang giao"
+              ? ui("Đang giao")
               : p.status}
         </p>
       ))}
       {error && (
         <p className="fl-alert" role="alert">
-          {error}
+          {ui(error)}
         </p>
       )}
       {!target ? (
         <div className="fl-actions">
           {o.status === "pending" && (
-            <button onClick={() => setTarget("confirmed")}>Xác nhận đơn</button>
+            <button onClick={() => setTarget("confirmed")}>{ui("Xác nhận đơn")}</button>
           )}
           {o.status === "confirmed" && (
             <button onClick={() => setTarget("processing")}>
-              Bắt đầu chuẩn bị
+              {ui("Bắt đầu chuẩn bị")}
             </button>
           )}
           {o.status === "processing" && o.shipments.length === 0 && (
             <button onClick={() => setTarget("shipping")}>
-              Bàn giao vận chuyển
+              {ui("Bàn giao vận chuyển")}
             </button>
           )}
           {["pending", "confirmed", "processing"].includes(o.status) && (
@@ -541,7 +564,7 @@ function OrderDetail({
               className="fl-secondary"
               onClick={() => setTarget("cancelled")}
             >
-              Hủy đơn
+              {ui("Hủy đơn")}
             </button>
           )}
         </div>
@@ -549,21 +572,21 @@ function OrderDetail({
         <form className="fl-form" onSubmit={command}>
           <h3>
             {target === "cancelled"
-              ? "Xác nhận hủy đơn"
+              ? ui("Xác nhận hủy đơn")
               : target === "shipping"
-                ? "Thông tin bàn giao"
+                ? ui("Thông tin bàn giao")
                 : target === "confirmed"
-                  ? "Xác nhận nhận xử lý đơn"
-                  : "Xác nhận bắt đầu chuẩn bị"}
+                  ? ui("Xác nhận nhận xử lý đơn")
+                  : ui("Xác nhận bắt đầu chuẩn bị")}
           </h3>
           <p>
-            Đơn EN-{o.number} · {money(o.total)}. Hệ thống kiểm tra lại trạng
+            {ui("Đơn EN-")}{o.number} · {money(o.total)}. Hệ thống kiểm tra lại trạng
             thái trước khi lưu.
           </p>
           {target === "shipping" && (
             <>
               <label>
-                Đơn vị vận chuyển
+                {ui("Đơn vị vận chuyển")}
                 <input
                   name="carrier"
                   maxLength={100}
@@ -572,7 +595,7 @@ function OrderDetail({
                 />
               </label>
               <label>
-                Mã vận đơn / biên bản bàn giao
+                {ui("Mã vận đơn / biên bản bàn giao")}
                 <input
                   name="tracking"
                   maxLength={100}
@@ -586,7 +609,7 @@ function OrderDetail({
             </>
           )}
           <label>
-            {target === "cancelled" ? "Lý do hủy" : "Ghi chú"}
+            {target === "cancelled" ? ui("Lý do hủy") : ui("Ghi chú")}
             <input
               name="reason"
               maxLength={500}
@@ -596,7 +619,7 @@ function OrderDetail({
           </label>
           <div className="fl-actions">
             <button disabled={busy}>
-              {busy ? "Đang lưu…" : "Xác nhận lưu"}
+              {busy ? ui("Đang lưu…") : ui("Xác nhận lưu")}
             </button>
             <button
               className="fl-secondary"
@@ -604,13 +627,13 @@ function OrderDetail({
               disabled={busy}
               onClick={() => setTarget("")}
             >
-              Quay lại
+              {ui("Quay lại")}
             </button>
           </div>
         </form>
       )}
       <section>
-        <h3>Chứng từ giao hàng và COD</h3>
+        <h3>{ui("Chứng từ giao hàng và COD")}</h3>
         <p>
           Gửi chứng từ để người đối soát độc lập kiểm tra. Giao hàng và thu tiền
           được xác nhận riêng.
@@ -644,32 +667,33 @@ function ProofRecord({
   download: () => void;
   busy: boolean;
 }) {
+  const ui = useTranslation();
   return (
     <article className="fl-proof">
       <strong>
         {p.kind === "delivery"
-          ? "Chứng từ giao hàng"
-          : "Biên nhận/đối soát COD"}{" "}
+          ? ui("Chứng từ giao hàng")
+          : ui("Biên nhận/đối soát COD")}{" "}
         ·{" "}
         {p.status === "approved"
-          ? "Đã duyệt"
+          ? ui("Đã duyệt")
           : p.status === "rejected"
-            ? "Cần gửi lại"
-            : "Chờ đối soát"}
+            ? ui("Cần gửi lại")
+            : ui("Chờ đối soát")}
       </strong>
       <p>
         {p.reference} · {date(p.occurredAt)}
         {p.amount !== null ? " · " + money(p.amount) : ""}
       </p>
       <p>{p.note}</p>
-      {p.reason && <p>Kết quả: {p.reason}</p>}
+      {p.reason && <p>{ui("Kết quả:")} {p.reason}</p>}
       <button
         type="button"
         className="fl-secondary"
         onClick={download}
         disabled={busy}
       >
-        Tải chứng từ {p.fileName}
+        {ui("Tải chứng từ")} {p.fileName}
       </button>
     </article>
   );
@@ -681,6 +705,7 @@ function ProofForm({
   order: SellerOrder;
   reload: () => void;
 }) {
+  const ui = useTranslation();
   const kind = o.status === "shipping" ? "delivery" : "cod_receipt";
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -732,22 +757,22 @@ function ProofForm({
     <form className="fl-form" onSubmit={submit}>
       <h3>
         {kind === "delivery"
-          ? "Gửi xác nhận giao hàng để đối soát"
+          ? ui("Gửi xác nhận giao hàng để đối soát")
           : "Gửi chứng từ đã nhận/đối soát đủ COD"}
       </h3>
       {kind === "cod_receipt" && (
         <p>
-          Số tiền cần đối soát: <strong>{money(o.total)}</strong>. Chỉ gửi khi
+          {ui("Số tiền cần đối soát:")} <strong>{money(o.total)}</strong>. Chỉ gửi khi
           có chứng từ nhận đủ tiền, không dùng trạng thái giao hàng thay cho
           biên nhận tiền.
         </p>
       )}
       <label>
-        Số biên bản / tham chiếu chứng từ
+        {ui("Số biên bản / tham chiếu chứng từ")}
         <input name="reference" maxLength={150} required disabled={busy} />
       </label>
       <label>
-        Thời điểm ghi trên chứng từ
+        {ui("Thời điểm ghi trên chứng từ")}
         <input
           name="occurredAt"
           type="datetime-local"
@@ -756,14 +781,13 @@ function ProofForm({
         />
       </label>
       <label>
-        Nội dung chứng từ
+        {ui("Nội dung chứng từ")}
         <textarea name="note" maxLength={500} required disabled={busy} />
       </label>
       <label>
         Tệp chứng từ (PDF, PNG, JPEG; tối đa 2 MB)
-        <input
+        <FilePicker
           name="file"
-          type="file"
           accept="application/pdf,image/png,image/jpeg"
           required
           disabled={busy}
@@ -771,11 +795,11 @@ function ProofForm({
       </label>
       {error && (
         <p className="fl-alert" role="alert">
-          {error}
+          {ui(error)}
         </p>
       )}
       <button disabled={busy}>
-        {busy ? "Đang gửi…" : "Gửi chứng từ để đối soát"}
+        {busy ? ui("Đang gửi…") : ui("Gửi chứng từ để đối soát")}
       </button>
     </form>
   );
@@ -791,37 +815,38 @@ export function ManualFulfilmentReview() {
   );
 }
 function ReviewBody() {
+  const ui = useTranslation();
   const [offset, setOffset] = useState(0);
   const page = usePage<ManualReviewPage>("/review?offset=" + offset);
   return (
     <section className="fl-workspace">
-      <a href="/account">Tài khoản</a>
+      <a href="/account">{ui("Tài khoản")}</a>
       <div className="fl-heading">
         <div>
-          <h1>Đối soát giao hàng và COD</h1>
+          <h1>{ui("Đối soát giao hàng và COD")}</h1>
           <p>
             Chỉ người có quyền đối soát, độc lập với chủ shop, nhân viên, người
             mua và người nộp chứng từ mới được duyệt.
           </p>
         </div>
         <button className="fl-secondary" onClick={page.reload}>
-          Tải lại
+          {ui("Tải lại")}
         </button>
       </div>
       {page.error ? (
         <div className="fl-alert" role="alert">
           {page.error}
           <button className="fl-secondary" onClick={page.reload}>
-            Thử lại
+            {ui("Thử lại")}
           </button>
         </div>
       ) : !page.data ? (
-        <p role="status">Đang tải hàng chờ đối soát…</p>
+        <p role="status">{ui("Đang tải hàng chờ đối soát…")}</p>
       ) : (
         <>
           {!page.data.items.length && (
             <section className="fl-panel">
-              <h2>Không có chứng từ chờ bạn đối soát</h2>
+              <h2>{ui("Không có chứng từ chờ bạn đối soát")}</h2>
               <p>
                 Các chứng từ phù hợp với quyền và tính độc lập của bạn sẽ xuất
                 hiện tại đây.
@@ -837,14 +862,14 @@ function ReviewBody() {
               disabled={!offset}
               onClick={() => setOffset((n) => Math.max(0, n - 25))}
             >
-              Trang trước
+              {ui("Trang trước")}
             </button>
             <button
               className="fl-secondary"
               disabled={!page.data.hasMore}
               onClick={() => setOffset((n) => n + 25)}
             >
-              Trang sau
+              {ui("Trang sau")}
             </button>
           </div>
         </>
@@ -859,6 +884,7 @@ function ReviewItem({
   item: ManualReviewPage["items"][number];
   reload: () => void;
 }) {
+  const ui = useTranslation();
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const lock = useRef(false);
@@ -900,7 +926,7 @@ function ReviewItem({
         EN-{p.orderNumber} · {p.shopName}
       </h2>
       <p>
-        {orderNames[p.orderStatus] ?? p.orderStatus} · Tổng đơn {money(p.total)}
+        {orderNames[p.orderStatus] ?? p.orderStatus} {ui("· Tổng đơn")} {money(p.total)}
       </p>
       <ProofRecord
         proof={p}
@@ -920,7 +946,7 @@ function ReviewItem({
       />
       <form className="fl-form" onSubmit={submit}>
         <label>
-          Lý do/kết quả đối soát
+          {ui("Lý do/kết quả đối soát")}
           <textarea name="reason" maxLength={500} required disabled={busy} />
         </label>
         <label className="fl-check">
@@ -934,15 +960,15 @@ function ReviewItem({
         </p>
         {error && (
           <p className="fl-alert" role="alert">
-            {error}
+            {ui(error)}
           </p>
         )}
         <div className="fl-actions">
           <button value="approved" disabled={busy}>
-            Duyệt chứng từ
+            {ui("Duyệt chứng từ")}
           </button>
           <button className="fl-secondary" value="rejected" disabled={busy}>
-            Từ chối, yêu cầu gửi lại
+            {ui("Từ chối, yêu cầu gửi lại")}
           </button>
         </div>
       </form>

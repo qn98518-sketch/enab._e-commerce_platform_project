@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useState, type FormEvent } from "react";
 import { labelDefinitions, type ClaimKind } from "@enab/shared/verification";
 import { currentAccount } from "@/lib/auth/session";
@@ -44,6 +45,7 @@ type Queue = {
   }[];
 };
 export default function VerificationReview() {
+  const ui = useTranslation();
   const validation = useVerificationValidation();
   const [data, setData] = useState<Queue>(),
     [error, setError] = useState(""),
@@ -151,7 +153,7 @@ export default function VerificationReview() {
               setRevision((x) => x + 1);
             }}
           >
-            Thử lại
+            {ui("Thử lại")}
           </button>
         </div>
       )}
@@ -290,7 +292,7 @@ export default function VerificationReview() {
                     onSubmit={(e) => submit(e, c.id)}
                   >
                     <label>
-                      Quyết định
+                      {ui("Quyết định")}
                       <select
                         name="decision"
                         defaultValue={
@@ -348,7 +350,7 @@ export default function VerificationReview() {
                       {validation.error("reason", c.id)}
                     </label>
                     <button className="verification-button" disabled={busy}>
-                      {busy ? "Đang lưu…" : "Lưu quyết định"}
+                      {busy ? ui("Đang lưu…") : "Lưu quyết định"}
                     </button>
                   </form>
                 )}
@@ -383,11 +385,11 @@ export default function VerificationReview() {
                   onSubmit={(e) => submit(e, r.id, true)}
                 >
                   <label>
-                    Trạng thái
+                    {ui("Trạng thái")}
                     <select name="decision">
-                      <option value="processing">Đang xử lý</option>
-                      <option value="needs_info">Cần bổ sung</option>
-                      <option value="closed">Đã đóng</option>
+                      <option value="processing">{ui("Đang xử lý")}</option>
+                      <option value="needs_info">{ui("Cần bổ sung")}</option>
+                      <option value="closed">{ui("Đã đóng")}</option>
                     </select>
                   </label>
                   <label>
@@ -401,7 +403,7 @@ export default function VerificationReview() {
                     {validation.error("resolution", r.id)}
                   </label>
                   <button className="verification-button" disabled={busy}>
-                    Lưu phản hồi
+                    {ui("Lưu phản hồi")}
                   </button>
                 </form>
               </li>

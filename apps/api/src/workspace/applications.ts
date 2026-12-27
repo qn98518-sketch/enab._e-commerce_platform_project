@@ -77,7 +77,7 @@ export class WorkspaceApplications {
         `SELECT a.*,a.id=$3::uuid AS is_current,
       (SELECT s.id FROM enab.shop s WHERE s.application_id=a.id ORDER BY CASE WHEN s.status='active' THEN 0 ELSE 1 END,s.id LIMIT 1) AS shop_id
       FROM enab.application a JOIN enab.account owner ON owner.id=a.applicant_id
-      WHERE (a.applicant_id=$1 OR (a.status IN ('approved','submitted','appealed') AND $4)) AND
+      WHERE a.retired_at IS NULL AND (a.applicant_id=$1 OR (a.status IN ('approved','submitted','appealed') AND $4)) AND
       CASE WHEN a.subject_type='individual' THEN 'person:'||lower(owner.email)
         WHEN a.subject_type='organization' OR (a.subject_type='representative' AND a.details->>'representedType'='organization')
           THEN 'organization:'||upper(regexp_replace(coalesce(a.registration_ref,''),'[^A-Za-z0-9]','','g'))
@@ -97,16 +97,17 @@ export class WorkspaceApplications {
   private duplicateError(row: Record<string, any>) {
     return new ConflictException({
       message:
-        "Chủ thể này đã có hồ sơ. Mở lại hồ sơ hiện có để tiếp tục hoặc theo dõi.",
+        "Tài khoản đã có hồ sơ bán hàng. Hãy tiếp tục hồ sơ hiện tại. Chỉ có thể đăng ký mới sau khi xóa gian hàng đủ điều kiện.",
       code: "APPLICATION_EXISTS",
       applicationId: row.id,
     });
   }
   async accessible(c: Client, actor: string, id: unknown, write = false) {
     const row = (
-      await c.query(`SELECT * FROM enab.application WHERE id=$1 FOR UPDATE`, [
-        this.ctx.id(id),
-      ])
+      await c.query(
+        `SELECT * FROM enab.application WHERE id=$1 AND retired_at IS NULL FOR UPDATE`,
+        [this.ctx.id(id)],
+      )
     ).rows[0];
     if (
       !row ||
@@ -127,6 +128,19 @@ export class WorkspaceApplications {
     )
       throw new ConflictException(
         "Hồ sơ đã đổi phiên bản hoặc không còn được chỉnh sửa.",
+      );
+  }
+  private async checkSingle(c: Client, row: Record<string, any>) {
+    if (
+      (
+        await c.query(
+          "SELECT 1 FROM enab.application WHERE applicant_id=$1 AND id<>$2 AND retired_at IS NULL AND (status NOT IN ('draft','rejected') OR (created_at,id) < ($3::timestamptz,$2::uuid)) LIMIT 1",
+          [row.applicant_id, row.id, row.created_at],
+        )
+      ).rowCount
+    )
+      throw new ConflictException(
+        "Tài khoản đã có hồ sơ khác. Hãy liên hệ hỗ trợ để xử lý hồ sơ trùng.",
       );
   }
   async check(c: Client, r: Record<string, any>) {
@@ -183,14 +197,19 @@ export class WorkspaceApplications {
       );
     return rows.map((x) => x.id);
   }
-  list(actor: string, ownOnly = false) {
+  list(actor: string, ownOnly = false, queue?:{shopId?:string}) {
     return this.ctx.tx(actor, async (c) => {
       const review =
         !ownOnly && (await this.ctx.permission(c, actor, "application.review"));
       return (
         await c.query(
-          `SELECT a.*,(SELECT s.id FROM enab.shop s WHERE s.application_id=a.id ORDER BY CASE WHEN s.status='active' THEN 0 ELSE 1 END,s.id LIMIT 1) AS shop_id FROM enab.application a WHERE a.applicant_id=$1 OR ($2 AND a.status<>'draft' AND a.applicant_id<>$1) ORDER BY a.updated_at DESC,a.id LIMIT 100`,
-          [actor, review],
+          `SELECT a.*,selected.id AS shop_id FROM enab.application a
+           LEFT JOIN LATERAL (SELECT s.id FROM enab.shop s WHERE s.application_id=a.id AND ($3::uuid IS NULL OR s.id=$3)
+             ORDER BY CASE WHEN s.status='active' THEN 0 ELSE 1 END,s.id LIMIT 1) selected ON true
+           WHERE a.retired_at IS NULL AND ($3::uuid IS NULL OR selected.id IS NOT NULL)
+           AND ((NOT $4::boolean AND a.applicant_id=$1) OR ($2 AND a.status<>'draft' AND a.applicant_id<>$1))
+           ORDER BY CASE WHEN $4 AND a.status IN ('submitted','appealed') THEN 0 ELSE 1 END,a.updated_at DESC,a.id LIMIT 100`,
+          [actor, review,queue?.shopId ?? null,!!queue],
         )
       ).rows.map(view);
     });
@@ -215,6 +234,10 @@ export class WorkspaceApplications {
           [actor, d.requestKey],
         )
       ).rows[0];
+      if (old?.retired_at)
+        throw new ConflictException(
+          "Hồ sơ cũ đã được lưu trữ. Hãy tải lại trang để đăng ký mới.",
+        );
       if (old) {
         if (
           !isDeepStrictEqual(
@@ -226,6 +249,20 @@ export class WorkspaceApplications {
             "Mã tạo hồ sơ đã dùng cho thông tin khác.",
           );
         return view(old);
+      }
+      const existing = (
+        await c.query(
+          "SELECT * FROM enab.application WHERE applicant_id=$1 AND retired_at IS NULL ORDER BY (status='approved') DESC, (status IN ('submitted','appealed')) DESC, created_at,id LIMIT 1",
+          [actor],
+        )
+      ).rows[0];
+      if (existing) {
+        if (
+          existing.status === "draft" &&
+          existing.subject_type === d.sellerType
+        )
+          return { ...view(existing), resumed: true };
+        throw this.duplicateError(existing);
       }
       const duplicate = await this.duplicate(c, actor, d);
       if (duplicate) return { ...view(duplicate), resumed: true };
@@ -264,6 +301,10 @@ export class WorkspaceApplications {
       await this.lockApplicant(c, actor);
       const old = await this.accessible(c, actor, id, true);
       await this.canEdit(old, d.revision);
+      if (old.subject_type !== d.sellerType)
+        throw new ConflictException(
+          "Không thể đổi vai trò đã đăng ký của hồ sơ bán hàng.",
+        );
       const duplicate = await this.duplicate(c, actor, d, old.id);
       if (duplicate) throw this.duplicateError(duplicate);
       const { revision: rev, ...details } = d;
@@ -303,6 +344,7 @@ export class WorkspaceApplications {
       await this.lockApplicant(c, actor);
       const row = await this.accessible(c, actor, id, true);
       await this.canEdit(row, d.revision);
+      await this.checkSingle(c, row);
       const evidence = await this.check(c, row);
       await requirePolicyReceipts(c, actor);
       await c.query(
@@ -334,6 +376,7 @@ export class WorkspaceApplications {
         throw new ConflictException(
           "Chỉ kháng nghị bản đã bị từ chối và chưa chỉnh sửa.",
         );
+      await this.checkSingle(c, row);
       const fields = validate(applicationFields, {
         ...row.details,
         sellerType: row.subject_type,
@@ -387,28 +430,52 @@ export class WorkspaceApplications {
           [row.id, d.action, d.reason],
         );
       } else {
-        if (d.action === "approved") await this.check(c, row);
+        if (d.action === "approved") {
+          await this.lockApplicant(c, row.applicant_id);
+          await this.checkSingle(c, row);
+          await this.check(c, row);
+        }
         await c.query(
           "UPDATE enab.application SET status=$2,reason=$3,reviewed_by=$4,reviewed_at=clock_timestamp(),revision=revision+1 WHERE id=$1",
           [row.id, d.action, d.reason, actor],
         );
-        if (
-          d.action === "approved" &&
-          !(
-            await c.query("SELECT id FROM enab.shop WHERE application_id=$1", [
-              row.id,
-            ])
-          ).rowCount
-        )
-          await c.query(
-            "INSERT INTO enab.shop(owner_id,application_id,name,description,status,published_at) VALUES($1,$2,$3,$4,'active',clock_timestamp())",
-            [
-              row.applicant_id,
-              row.id,
-              row.legal_name,
-              row.details.description ?? "",
-            ],
-          );
+        if (d.action === "approved") {
+          const existing = (
+            await c.query(
+              "SELECT id,status FROM enab.shop WHERE application_id=$1 AND owner_id=$2 FOR UPDATE",
+              [row.id, row.applicant_id],
+            )
+          ).rows[0];
+          if (existing) {
+            if (existing.status !== "pending")
+              throw new ConflictException(
+                "Gian hàng không ở trạng thái chờ xác minh.",
+              );
+            await c.query(
+              "UPDATE enab.shop SET status='active',published_at=clock_timestamp(),workspace_revision=workspace_revision+1 WHERE id=$1",
+              [existing.id],
+            );
+            await this.ctx.audit(
+              c,
+              actor,
+              "shop",
+              existing.id,
+              "workspace.shop.reverified",
+              { applicationId: row.id },
+              existing.id,
+            );
+          } else {
+            await c.query(
+              "INSERT INTO enab.shop(owner_id,application_id,name,description,status,published_at) VALUES($1,$2,$3,$4,'active',clock_timestamp())",
+              [
+                row.applicant_id,
+                row.id,
+                row.legal_name,
+                row.details.description ?? "",
+              ],
+            );
+          }
+        }
       }
       await this.ctx.audit(
         c,

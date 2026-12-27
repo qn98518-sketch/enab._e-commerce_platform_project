@@ -1,5 +1,7 @@
 # Admin V1.3 · local acceptance guide
 
+**Bản tích hợp /admin** · [Theo dõi 214 yêu cầu](outputs/R00-aa61644/Admin-integrated.xlsx) · [Đối chiếu nhánh](integration-status.vi.md). Bản tích hợp dùng tài khoản enab và quyền máy chủ. Thử nghiệm riêng ở cổng 4320 dùng mã tạm và dữ liệu giả.
+
 [Kế hoạch triển khai R01–R15](r01-plan.vi.md) · [Phân đợt 214 yêu cầu](r01-work-items.vi.md) · [Ma trận theo dõi](outputs/R01-59ad6da/Admin-R01.xlsx)
 
 **Fresh clone or merge:** [Start the self-contained Admin demo](khoi-dong-nhanh.vi.md) with Docker Desktop, Node.js 24 and pnpm 12.25.1. Run `pnpm install --frozen-lockfile` then `pnpm admin:demo`. Open http://127.0.0.1:4320/admin/portal and use a role key from that terminal. Press Enter to discard the demo.

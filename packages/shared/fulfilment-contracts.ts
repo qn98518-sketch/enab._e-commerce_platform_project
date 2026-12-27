@@ -24,6 +24,9 @@ export const fulfilmentPage = z
       .enum([
         "",
         "awaiting",
+        "packing",
+        "delivery",
+        "overdue",
         "pending",
         "confirmed",
         "processing",

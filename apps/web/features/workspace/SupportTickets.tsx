@@ -1,4 +1,17 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
+import dynamic from "next/dynamic";
+const MyRequests=dynamic(()=>import("@/features/admin/CasePanel").then(m=>m.MyRequests));
+function RequestsBox({ caseId }: { caseId: string | null }) {
+  const [opened, show] = useState(Boolean(caseId));
+  return (
+    <details className="surface review-card" open={opened} onToggle={e => show(e.currentTarget.open)}>
+      <summary>Yêu cầu chuyên biệt · Hỗ trợ gian hàng, B2B, báo cáo vi phạm và quyền riêng tư</summary>
+      {opened && <MyRequests caseId={caseId} />}
+    </details>
+  );
+}
+import FilePicker from "@/features/seller/FilePicker";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { workspaceRequest, downloadWorkspaceAttachment } from "./api";
 import { currentAccount } from "@/lib/auth/session";
@@ -31,19 +44,23 @@ const ticketStatus: Record<string, string> = {
 const problem = "Chưa thể tải yêu cầu hỗ trợ. Vui lòng thử lại.";
 export function SupportTickets({
   role,
-  params,
+  params,storeId,
 }: {
+ storeId?: string;
   role: WorkspaceRole;
   params: URLSearchParams;
 }) {
+  const ui = useTranslation();
   const createKey = useRef(crypto.randomUUID()),
     replyKey = useRef(crypto.randomUUID());
+  const storePrefix=storeId?"["+storeId+"] ":"";
+  const preset=storeId?({pickup:"Yêu cầu lấy hàng",recovery:"Đề nghị xét lại quyền B2B",appeal:"Kháng nghị hồ sơ bán hàng"} as Record<string,string>)[params.get("topic")||""]:""
+  const visible=(items:Ticket[])=>storeId?items.filter(item=>item.topic.startsWith(storePrefix+(typeof preset==="string"?preset:""))):items
   const listPath = role === "reviewer" ? "/tickets?queue=1" : "/tickets";
   const [orderId, setOrderId] = useState(params.get("order") || "");
   const [available, setAvailable] = useState<LocalOrder[]>([]);
   const [busy, setBusy] = useState(false);
   const [loading,setLoading]=useState(true);
-  const fileInput = useRef<HTMLInputElement>(null);
   const current = useRef("");
   const [tickets, setTickets] = useState<Ticket[]>([]),
     [messages, setMessages] = useState<Message[]>([]);
@@ -53,7 +70,7 @@ export function SupportTickets({
   const [selected, setSelected] = useState(""),
     [topic, setTopic] = useState(
       new Map([
-        ["shipping", "Giao hàng thất bại"],
+        ["pickup","Yêu cầu lấy hàng"],["recovery","Đề nghị xét lại quyền B2B"],["appeal","Kháng nghị hồ sơ bán hàng"],["shipping", "Giao hàng thất bại"],
         ["return", "Đổi trả và hoàn tiền"],
         ["report", "Báo cáo vấn đề"],
         ["dispute", "Tranh chấp đơn hàng"],
@@ -66,7 +83,7 @@ export function SupportTickets({
     [reply, setReply] = useState(""),
     [error, setError] = useState("");
   async function load() {
-    setTickets(await workspaceRequest<Ticket[]>(listPath));
+    setTickets(visible(await workspaceRequest<Ticket[]>(listPath)));
   }
   async function loadMessages(id: string) {
     const [nextMessages, nextAttachments, nextEvents] = await Promise.all([
@@ -96,16 +113,16 @@ export function SupportTickets({
     setError("");
   }
   useEffect(() => {
-    if (role !== "reviewer")
+    if (role === "buyer")
       void workspaceRequest<LocalOrder[]>("/support-orders")
         .then(setAvailable)
         .catch(() => setError(problem));
     const id = params.get("ticket");
     void workspaceRequest<Ticket[]>(listPath)
       .then((list) => {
-        setTickets(list);setLoading(false);
+        setTickets(visible(list));setLoading(false);
         if (id) {
-          if (list.some((t) => t.id === id)) selectTicket(id);
+          if (visible(list).some((t) => t.id === id)) selectTicket(id);
           else setError("Không thể xem phiếu này.");
         }
       })
@@ -145,7 +162,7 @@ export function SupportTickets({
         method: "POST",
         body: JSON.stringify({
           requestKey: createKey.current,
-          topic,
+          topic:storePrefix+topic,
           body: text,
           context,
           attachment,
@@ -156,11 +173,10 @@ export function SupportTickets({
         ...items.filter((t) => t.id !== ticket.id),
       ]);
       createKey.current = crypto.randomUUID();
-      setTopic("");
+      setTopic(typeof preset==="string"?preset:"");
       setText("");
       setFile(null);
       setOrderId("");
-      if (fileInput.current) fileInput.current.value = "";
       selectTicket(ticket.id);
     } catch {
       setError(
@@ -216,27 +232,28 @@ export function SupportTickets({
   }
   return (
     <section className="shell review-workspace lam-workspace">
-      <h1>Yêu cầu hỗ trợ</h1>
+      <h1>{ui("Yêu cầu hỗ trợ")}</h1>{storeId&&<p>Phiếu của bạn tại gian hàng đang chọn. <a href="/support">{ui("Xem tất cả phiếu của tài khoản")}</a></p>}
+      {role!=="reviewer"&&<RequestsBox key={params.get("case")} caseId={params.get("case")}/>}
       <p>Theo dõi phiếu hỗ trợ và bổ sung thông tin bằng tài khoản của bạn.</p>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{ui(error)}</p>}
       {role !== "reviewer" && (
         <form className="surface review-card" onSubmit={create}>
-          <h2>Tạo yêu cầu</h2>
+          <h2>{ui("Tạo yêu cầu")}</h2>
           {params.get("draft") && (
             <p>
-              Yêu cầu này tham chiếu bản nháp {params.get("draft")} · bước{" "}
-              {params.get("step") || "sản phẩm"}. Không tự động cấp quyền xem
+              {ui("Yêu cầu này tham chiếu bản nháp")} {params.get("draft")} {ui("· bước")}{" "}
+              {params.get("step") || ui("sản phẩm")}. Không tự động cấp quyền xem
               hay chỉnh sửa bản nháp.
             </p>
           )}
           {role === "buyer" && (
             <label>
-              Đơn hàng liên quan (tùy chọn)
+              {ui("Đơn hàng liên quan (tùy chọn)")}
               <select
                 value={orderId}
                 onChange={(e) => setOrderId(e.target.value)}
               >
-                <option value="">Không liên kết đơn hàng</option>
+                <option value="">{ui("Không liên kết đơn hàng")}</option>
                 {available.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.id}
@@ -246,8 +263,9 @@ export function SupportTickets({
             </label>
           )}
           <label>
-            Chủ đề
+            {ui("Chủ đề")}
             <input
+              readOnly={typeof preset==="string"&&!!preset}
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
               required
@@ -255,9 +273,9 @@ export function SupportTickets({
             />
           </label>
           <label>
-            Nội dung
+            {ui("Nội dung")}
             <textarea
-              aria-label="Nội dung"
+              aria-label={ui("Nội dung")}
               value={text}
               onChange={(e) => setText(e.target.value)}
               required
@@ -266,9 +284,8 @@ export function SupportTickets({
           </label>
           <label>
             Tệp đính kèm tùy chọn (ảnh hoặc PDF, tối đa 2 MB)
-            <input
-              ref={fileInput}
-              type="file"
+            <FilePicker
+              key={createKey.current}
               accept="image/jpeg,image/png,image/webp,application/pdf"
               onChange={(e) => setFile(e.target.files?.[0] || null)}
             />
@@ -277,14 +294,14 @@ export function SupportTickets({
             className="cta"
             disabled={busy || !topic.trim() || !text.trim()}
           >
-            Gửi yêu cầu
+            {ui("Gửi yêu cầu")}
           </button>
         </form>
       )}
       <div className="communication-layout">
-        <nav className="surface review-card" aria-label="Danh sách yêu cầu">
-          {loading&&<p role="status">Đang tải yêu cầu…</p>}
-          {!loading&&!error&&tickets.length === 0 && <p>Chưa có yêu cầu.</p>}
+        <nav className="surface review-card" aria-label={ui("Danh sách yêu cầu")}>
+          {loading&&<p role="status">{ui("Đang tải yêu cầu…")}</p>}
+          {!loading&&!error&&tickets.length === 0 && <p>{ui("Chưa có yêu cầu.")}</p>}
           {tickets.map((ticket) => (
             <button
               key={ticket.id}
@@ -294,7 +311,7 @@ export function SupportTickets({
                 if (ticket.id !== selected) selectTicket(ticket.id);
               }}
             >
-              {ticket.topic}
+              {ticket.topic.slice(storePrefix.length)}
               <small style={{ display: "block", overflowWrap: "anywhere" }}>
                 {ticket.id}
               </small>{" "}
@@ -304,7 +321,7 @@ export function SupportTickets({
         </nav>
         {selected && (
           <div className="surface review-card">
-            <h2>Chi tiết yêu cầu</h2>
+            <h2>{ui("Chi tiết yêu cầu")}</h2>
             {tickets
               .filter((t) => t.id === selected)
               .map((t) => (
@@ -313,10 +330,10 @@ export function SupportTickets({
                     {t.topic} · {ticketStatus[t.status]}
                   </strong>
                   <p style={{ overflowWrap: "anywhere" }}>
-                    Mã phiếu <code>{t.id}</code>
+                    {ui("Mã phiếu")} <code>{t.id}</code>
                   </p>
                   <p>
-                    Tiếp nhận lúc{" "}
+                    {ui("Tiếp nhận lúc")}{" "}
                     <time dateTime={t.created_at}>
                       {new Date(t.created_at).toLocaleString("vi-VN")}
                     </time>
@@ -325,7 +342,7 @@ export function SupportTickets({
               ))}
             {role === "reviewer" && (
               <label>
-                Trạng thái
+                {ui("Trạng thái")}
                 <select
                   value={
                     tickets.find((ticket) => ticket.id === selected)?.status ||
@@ -333,16 +350,16 @@ export function SupportTickets({
                   }
                   onChange={(e) => void changeStatus(e.target.value)}
                 >
-                  <option value="received">Đã tiếp nhận</option>
-                  <option value="in_progress">Đang xử lý</option>
-                  <option value="waiting_customer">Chờ khách hàng</option>
-                  <option value="resolved">Đã giải quyết</option>
+                  <option value="received">{ui("Đã tiếp nhận")}</option>
+                  <option value="in_progress">{ui("Đang xử lý")}</option>
+                  <option value="waiting_customer">{ui("Chờ khách hàng")}</option>
+                  <option value="resolved">{ui("Đã giải quyết")}</option>
                 </select>
               </label>
             )}
             {tickets.find((ticket) => ticket.id === selected)?.context && (
               <p>
-                Tham chiếu:{" "}
+                {ui("Tham chiếu:")}{" "}
                 {tickets.find((ticket) => ticket.id === selected)?.context?.id}{" "}
                 ·{" "}
                 {tickets.find((ticket) => ticket.id === selected)?.context
@@ -350,7 +367,7 @@ export function SupportTickets({
               </p>
             )}
             <details>
-              <summary>Lịch sử trạng thái</summary>
+              <summary>{ui("Lịch sử trạng thái")}</summary>
               <ol>
                 {events.map((event) => (
                   <li key={event.id}>
@@ -366,14 +383,14 @@ export function SupportTickets({
               className="communication-messages"
               role="region"
               tabIndex={0}
-              aria-label="Nội dung yêu cầu hỗ trợ"
+              aria-label={ui("Nội dung yêu cầu hỗ trợ")}
             >
               {messages.map((message) => (
                 <p key={message.id}>
                   <strong>
                     {message.sender_id === currentAccount()?.id
-                      ? "Bạn"
-                      : "Hỗ trợ"}
+                      ? ui("Bạn")
+                      : ui("Hỗ trợ")}
                     :
                   </strong>{" "}
                   {message.body}
@@ -382,7 +399,7 @@ export function SupportTickets({
             </div>
             {attachments.length > 0 && (
               <div>
-                <h3>Tệp đính kèm</h3>
+                <h3>{ui("Tệp đính kèm")}</h3>
                 <div className="review-actions">
                   {attachments.map((attachment) => (
                     <button
@@ -402,7 +419,7 @@ export function SupportTickets({
               </div>
             )}
             <form className="communication-compose" onSubmit={sendReply}>
-              <label htmlFor="ticket-reply">Phản hồi</label>
+              <label htmlFor="ticket-reply">{ui("Phản hồi")}</label>
               <textarea
                 id="ticket-reply"
                 value={reply}
@@ -411,7 +428,7 @@ export function SupportTickets({
                 maxLength={5000}
               />
               <button disabled={busy || !reply.trim()} className="cta">
-                Gửi phản hồi
+                {ui("Gửi phản hồi")}
               </button>
             </form>
           </div>

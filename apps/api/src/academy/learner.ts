@@ -27,6 +27,21 @@ const courseDto = (r: any) => ({
     coverImage: r.data.coverImage ?? null,
     outcomes: r.data.outcomes ?? [],
   },
+  instructorName:
+    typeof r.instructor_name === "string" && r.instructor_name.trim()
+      ? r.instructor_name.trim()
+      : null,
+  lessonCount: Number.isFinite(Number(r.lesson_count))
+    ? Number(r.lesson_count)
+    : undefined,
+  totalDurationMinutes: Number.isFinite(Number(r.total_duration_minutes))
+    ? Number(r.total_duration_minutes)
+    : undefined,
+  isFree: r.data?.isFree !== false && !(Number(r.data?.price) > 0),
+  featured: r.data?.featured === true,
+  featuredRank: Number.isFinite(Number(r.data?.featuredRank))
+    ? Number(r.data.featuredRank)
+    : null,
 });
 const unitDto = (r: any, full = false) => ({
   id: r.id,
@@ -74,26 +89,74 @@ export class AcademyLearner {
   catalog(raw: unknown) {
     const q = validate(academyBrowse, raw);
     return this.publicRead(async (c) => {
-      const where = `kind='courses' AND status='published' AND ($1='' OR strpos(lower(title||' '||coalesce(data->>'description','')),lower($1))>0) AND ($2='' OR data->>'category'=$2) AND ($3='' OR data->>'level'=$3)`;
-      const args = [q.q, q.category, q.level];
+      // Search only public course fields and the same instructor details as overview().
+      const catalog = `
+        FROM enab.academy_resource AS course
+        LEFT JOIN enab.academy_resource AS teacher
+          ON teacher.id::text = course.data->>'instructorId'
+          AND teacher.kind = 'instructors' AND teacher.status = 'published'
+        WHERE course.kind = 'courses' AND course.status = 'published'
+          AND ($1 = '' OR strpos(lower(course.data->>'description'), lower($4)) > 0 OR strpos(
+            translate(lower(concat_ws(' ', course.title,
+              course.data->>'category', course.data->>'outcomes',
+              teacher.title, teacher.data->>'expertise')),
+              'àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ',
+              'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd'), $1
+          ) > 0)
+          AND ($2 = '' OR course.data->>'category' = $2)
+          AND ($3 = '' OR course.data->>'level' = $3)`;
+      const term = q.q
+        .toLocaleLowerCase("vi")
+        .normalize("NFD")
+        .replace(/\p{M}/gu, "")
+        .replaceAll("đ", "d");
+      // Preserve accents in free text so “cơ bản” does not match “có bản chữ”.
+      const args = [term, q.category, q.level, q.q];
       const total = (
-        await c.query(
-          `SELECT count(*)::integer AS n FROM enab.academy_resource WHERE ${where}`,
-          args,
-        )
+        await c.query(`SELECT count(*)::integer AS n ${catalog}`, args)
       ).rows[0].n;
       const rows = (
         await c.query(
-          `SELECT id,title,status,data,updated_at FROM enab.academy_resource WHERE ${where} ORDER BY ${q.sort === "title" ? "title ASC,id" : "updated_at DESC,id"} LIMIT 12 OFFSET $4`,
+          `SELECT course.id, course.title, course.status, course.data, course.updated_at,
+                  teacher.title AS instructor_name,
+                  (
+                    SELECT count(*)::integer
+                    FROM enab.academy_resource u
+                    WHERE u.course_id = course.id
+                      AND u.kind = 'units'
+                      AND u.status = 'published'
+                      AND coalesce(u.data->>'kind', '') <> 'chapter'
+                  ) AS lesson_count,
+                  (
+                    SELECT coalesce(sum(GREATEST(0, coalesce((u.data->>'durationMinutes')::integer, 0))), 0)::integer
+                    FROM enab.academy_resource u
+                    WHERE u.course_id = course.id
+                      AND u.kind = 'units'
+                      AND u.status = 'published'
+                      AND coalesce(u.data->>'kind', '') <> 'chapter'
+                  ) AS total_duration_minutes
+            ${catalog}
+            ORDER BY ${q.sort === "title" ? "course.title ASC, course.id" : "course.updated_at DESC, course.id"}
+            LIMIT 12 OFFSET $5`,
           [...args, (q.page - 1) * 12],
         )
       ).rows;
-      const categories = (
-        await c.query(
-          `SELECT DISTINCT data->>'category' AS name FROM enab.academy_resource WHERE kind='courses' AND status='published' ORDER BY name`,
+      // The skill cards describe the entire public catalog, independent of filters and pagination.
+      const groups = (
+        await c.query<{ name: string; count: number }>(
+          `SELECT data->>'category' AS name, count(*)::integer AS count
+            FROM enab.academy_resource
+            WHERE kind = 'courses' AND status = 'published' AND data->>'category' IS NOT NULL
+            GROUP BY data->>'category' ORDER BY name`,
         )
-      ).rows.map((r) => r.name);
-      return { items: rows.map(courseDto), total, page: q.page, categories };
+      ).rows;
+      return {
+        items: rows.map(courseDto),
+        total,
+        page: q.page,
+        categories: groups.map((group) => group.name),
+        categoryCounts: Object.fromEntries(groups.map(({ name, count }) => [name, count])),
+      };
     });
   }
   overview(id: string) {
@@ -209,7 +272,29 @@ export class AcademyLearner {
     return this.ctx.tx(actor, async (c) => {
       const courses = (
         await c.query(
-          `SELECT e.id AS enrollment_id,e.course_id,e.required_units,e.passing_score,e.created_at,r.id,r.title,r.status,r.data FROM enab.academy_enrollment e LEFT JOIN enab.academy_resource r ON r.id=e.course_id AND r.status='published' WHERE e.account_id=$1 ORDER BY e.created_at DESC`,
+          `SELECT e.id AS enrollment_id,e.course_id,e.required_units,e.passing_score,e.created_at,
+                  r.id,r.title,r.status,r.data,
+                  teacher.title AS instructor_name,
+                  coalesce(unit_stats.lesson_count, 0)::integer AS lesson_count,
+                  coalesce(unit_stats.total_duration_minutes, 0)::integer AS total_duration_minutes
+           FROM enab.academy_enrollment e
+           LEFT JOIN enab.academy_resource r
+             ON r.id=e.course_id AND r.status='published'
+           LEFT JOIN enab.academy_resource teacher
+             ON teacher.id::text = r.data->>'instructorId'
+             AND teacher.kind = 'instructors'
+             AND teacher.status IN ('approved', 'published')
+           LEFT JOIN LATERAL (
+             SELECT count(*)::integer AS lesson_count,
+                    coalesce(sum(GREATEST(0, coalesce((u.data->>'durationMinutes')::integer, 0))), 0)::integer AS total_duration_minutes
+             FROM enab.academy_resource u
+             WHERE u.course_id = e.course_id
+               AND u.kind = 'units'
+               AND u.status = 'published'
+               AND coalesce(u.data->>'kind', '') <> 'chapter'
+           ) unit_stats ON true
+           WHERE e.account_id=$1
+           ORDER BY e.created_at DESC`,
           [actor],
         )
       ).rows;
@@ -225,10 +310,16 @@ export class AcademyLearner {
           [actor],
         )
       ).rows;
+      const states = (
+        await c.query(
+          `SELECT st.enrollment_id,st.unit_id,st.updated_at FROM enab.academy_learning_state st JOIN enab.academy_enrollment e ON e.id=st.enrollment_id WHERE e.account_id=$1 ORDER BY st.updated_at DESC`,
+          [actor],
+        )
+      ).rows;
       return {
         items: courses.map((r) => {
-          const required = r.required_units as any[];
-          const completed = required.filter((u) =>
+          const required = (r.required_units as any[]) ?? [];
+          const isUnitDone = (u: any) =>
             ["exercise", "question"].includes(u.kind)
               ? submissions.some(
                   (s) =>
@@ -240,16 +331,34 @@ export class AcademyLearner {
               : events.some(
                   (e) =>
                     e.enrollment_id === r.enrollment_id && e.unit_id === u.id,
-                ),
-          ).length;
+                );
+          const completed = required.filter(isUnitDone).length;
+          const incompleteIds = new Set(
+            required.filter((u) => !isUnitDone(u)).map((u) => u.id),
+          );
+          const recentState = states.find(
+            (st) =>
+              st.enrollment_id === r.enrollment_id &&
+              incompleteIds.has(st.unit_id),
+          );
+          const firstIncomplete = required.find((u) => incompleteIds.has(u.id));
+          const resumeUnitId =
+            recentState?.unit_id ??
+            firstIncomplete?.id ??
+            required[0]?.id ??
+            null;
           return {
             ...courseDto({
               id: r.course_id,
               title: r.title ?? "Khóa học tạm ẩn",
               status: r.status ?? "hidden",
               data: r.data ?? {},
+              instructor_name: r.instructor_name,
+              lesson_count: r.lesson_count,
+              total_duration_minutes: r.total_duration_minutes,
             }),
             enrollmentId: r.enrollment_id,
+            resumeUnitId,
             required: required.length,
             completed,
             progress: required.length
@@ -348,7 +457,14 @@ export class AcademyLearner {
     return this.publicRead(async (c) => ({
       items: (
         await c.query(
-          `SELECT id,title,data-'joinUrl' AS data FROM enab.academy_resource WHERE kind='workshops' AND status='published' AND (data->>'endsAt')::timestamptz>clock_timestamp() ORDER BY (data->>'startsAt')::timestamptz,id LIMIT 100`,
+          `SELECT id,title,data-'joinUrl' AS data
+           FROM enab.academy_resource
+           WHERE kind='workshops'
+             AND status='published'
+             AND coalesce(data->>'cancelled', 'false') <> 'true'
+             AND (data->>'startsAt')::timestamptz > clock_timestamp()
+           ORDER BY (data->>'startsAt')::timestamptz ASC, id
+           LIMIT 100`,
         )
       ).rows,
     }));

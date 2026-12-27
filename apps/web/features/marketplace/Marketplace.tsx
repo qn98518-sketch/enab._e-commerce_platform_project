@@ -1,5 +1,5 @@
 "use client";
-import SellerFinance from "@/features/workspace/SellerFinance";
+import dynamic from "next/dynamic";
 import WorkspacePage from "@/features/workspace/WorkspacePage";
 import { WorkspacePolicyPage } from "@/features/workspace/Policies";
 import { workspaceRequest } from "@/features/workspace/api";
@@ -57,7 +57,7 @@ import {
 import { publicCatalog, resolveShop } from "@/features/catalog/shops";
 import { shoppingNeeds } from "@/features/discovery/shoppingNeeds";
 import SellerEntry from "@/features/seller/SellerEntry";
-import { ManualFulfilmentReview } from "@/features/fulfilment/Fulfilment";
+const AdminPortal = dynamic(() => import("@/features/admin/AdminPortal"));
 import Checkout from "@/features/checkout/Checkout";
 import CloudCheckout from "@/features/checkout/CloudCheckout";
 import {
@@ -92,7 +92,7 @@ import {
   VerificationDirectory,
 } from "@/features/verification/PublicVerification";
 import { VerificationReport } from "@/features/verification/VerificationReport";
-import VerificationReview from "@/features/verification/VerificationReview";
+
 import { needs } from "@/features/business/businessCatalog";
 import {
   type Go,
@@ -1081,7 +1081,7 @@ export default function Marketplace({
       publicCatalog([result, ...old.filter((x) => x.id !== result.id)]),
     );
   }
-  const Wrapper = checkout || path === "/seller" ? "div" : "main";
+  const Wrapper = checkout || path === "/seller" || path === "/admin" ? "div" : "main";
   return (
     <Market.Provider
       key={sessionRevision}
@@ -1110,7 +1110,7 @@ export default function Marketplace({
           }
         }}
       >
-        {path !== "/seller" && (
+        {path !== "/seller" && path !== "/admin" && (
           <>
             <ServiceSwitcher path={path} />
             <Header
@@ -1245,14 +1245,8 @@ export default function Marketplace({
               <h1>Báo cáo thông tin xác minh</h1>
               <VerificationReport params={params} />
             </section>
-          ) : path === "/admin" && params.get("section") === "finance" ? (
-            <div className="shell">
-              <SellerFinance key={sessionRevision} review />
-            </div>
-          ) : path === "/admin" && params.get("section") === "fulfilment" ? (
-            <ManualFulfilmentReview />
-          ) : path === "/admin" && params.get("section") === "verify" ? (
-            <VerificationReview />
+          ) : path === "/admin" ? (
+            <AdminPortal params={params} openAccessibility={() => open("access")} />
           ) : [
               "/messages",
               "/business",
@@ -1314,7 +1308,7 @@ export default function Marketplace({
             <Empty />
           )}
         </Wrapper>
-        {path !== "/seller" && (
+        {path !== "/seller" && path !== "/admin" && (
           <footer className="sitefoot">
             <div className="shell">
               <img src="/reverse.svg" alt="enab." />

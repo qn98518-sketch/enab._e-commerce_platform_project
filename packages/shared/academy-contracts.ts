@@ -4,6 +4,13 @@ const url = z.url().refine((v) => {
   const u = new URL(v);
   return u.protocol === "https:" && !u.username && !u.password;
 }, "Cần URL HTTPS công khai.");
+const coverMedia = z.union([
+  url,
+  z
+    .string()
+    .trim()
+    .regex(/^\/(?!\/)[^\s\\]{1,500}$/, "Cần URL HTTPS hoặc đường dẫn ảnh hợp lệ."),
+]);
 export const academyInstructor = z
   .object({
     name: text(160),
@@ -32,7 +39,7 @@ export const academyCourse = z
     level: z.enum(["beginner", "intermediate", "advanced"]),
     passingScore: z.number().int().min(0).max(100),
     certificateEnabled: z.boolean(),
-    coverImage: url.nullable().optional(),
+    coverImage: coverMedia.nullable().optional(),
     outcomes: z.array(text(500)).max(20).optional(),
   })
   .strict();
@@ -121,12 +128,17 @@ export const academyUnit = z
 export const academyWorkshop = z
   .object({
     title: text(),
+    sourceRef: z.string().trim().min(1).max(200).optional(),
     description: text(10000),
     courseId: z.uuid().nullable(),
     startsAt: z.iso.datetime({ offset: true }),
     endsAt: z.iso.datetime({ offset: true }),
     capacity: z.number().int().min(1).max(100000),
     location: text(500),
+    format: z.enum(["online", "offline", "hybrid"]).optional(),
+    organizer: text(160).optional(),
+    coverImage: coverMedia.nullable().optional(),
+    cancelled: z.boolean().optional(),
     joinUrl: url.nullable(),
   })
   .strict()
