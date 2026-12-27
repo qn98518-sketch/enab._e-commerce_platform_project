@@ -220,6 +220,14 @@ async function context({ auth = true, restricted = false } = {}) {
         ],
         at: now,
       });
+    if (path === "/admin/tables/taxonomy") {
+      return json({
+        columns: [{ key: "name", label: "Ngành hàng" }, {key:"rules", label:"Thuộc tính và quy tắc"}],
+        items: [{ ...row, name: "Thủ công", parent_id:null, status:"true",
+          rules:{revision:2,attributes:[],origin_evidence_required:false} }],
+        total:1,page:1,size:12,statuses:["true","false"],
+      });
+    }
     if (path.startsWith("/admin/tables/")) {
       return json({
         columns,
@@ -343,6 +351,18 @@ try {
     ok(s.id + " mobile");
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(base + "/admin?section=taxonomy");
+  await page.getByText("Chưa thiết lập thuộc tính · Không yêu cầu minh chứng xuất xứ", {exact:true}).waitFor();
+  assert.equal(await page.getByText(/origin_evidence_required/).count(),0);
+  await button("Chi tiết").click();
+  await page.locator("dialog[open]").getByText(/Phiên bản 2/).waitFor();
+  await page.goto(base + "/admin?section=reviews");
+  await button("Chi tiết").waitFor();
+  assert.equal(await page.getByText("Màn liên quan",{exact:true}).count(),0);
+  await page.goto(base + "/admin?section=permissions");
+  await button("Chi tiết").waitFor();
+  assert.equal(await page.getByText(/Xuất trang CSV/).count(),0);
+  ok("Category summary and details, related strip and permission matrix CSV");
   await page.goto(base + "/admin?section=course-categories");
   await button("Tạo hồ sơ").click();
   await page.locator("[name=title]").fill("Danh mục QA");

@@ -1,3 +1,4 @@
+import { showRelatedScreens } from "@/features/admin/presentation";
 import { useState, useEffect, useRef } from "react";
 import { request, type Screen } from "./transport";
 import {
@@ -113,12 +114,11 @@ export default function Records({
           <p>{s.desc}</p>
         </div>
         <div className="actions">
-          <button
-            className="btn secondary"
-            onClick={() => download(s, filtered)}
-          >
-            Xuất CSV
-          </button>
+          {s.id !== "permissions" && (
+            <button className="btn secondary" onClick={() => download(s, filtered)}>
+              Xuất CSV
+            </button>
+          )}
           {s.create && (
             <button className="btn" onClick={() => open()}>
               + Tạo mới
@@ -245,7 +245,7 @@ export default function Records({
           </div>
         </div>
       </section>
-      {related.length > 0 && (
+      {showRelatedScreens && related.length > 0 && (
         <div className="card card-pad section-gap">
           <h3>Màn liên quan</h3>
           <div className="actions" style={{ marginTop: 10 }}>

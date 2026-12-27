@@ -41,12 +41,13 @@ import {
 } from "@enab/shared/admin";
 import { currentAccount, sessionChanged, signOut } from "@/lib/auth/session";
 import AccountMenuAvatar from "@/features/account/AccountAvatar";
+import { categorySummary, showRelatedScreens } from "./presentation";
 import { adminRequest, csvCell } from "./api";
 import styles from "./admin.module.css";
 const CasePanel = dynamic(() => import("./CasePanel").then((m) => m.CasePanel));
 const Practice = dynamic(() => import("./Practice"));
 const CmsAdmin = dynamic(() => import("./CmsAdmin"));
-const CategoryForm = dynamic(() => import("./CategoryForm"));
+
 const AdminCreate = dynamic(() => import("./AdminCreate"));
 const AdminWorkflow = dynamic(() => import("./AdminWorkflow"));
 const AcademyAdmin = dynamic(() => import("./AcademyAdmin"));
@@ -145,7 +146,9 @@ const labelStatus: Record<string, string> = {
   true: "Có",
   false: "Không",
 };
-function display(v: unknown, key = "") {
+function display(v: unknown, key = "", detail = false) {
+  if (key === "rules") return categorySummary(v, detail);
+  if (typeof v === "boolean") return v ? "Có" : "Không";
   if (v === null || v === undefined || v === "") return "—";
   if (key === "status") return labelStatus[String(v)] ?? String(v);
   if (/(_at|_on)$/.test(key) && Number.isFinite(Date.parse(String(v))))
@@ -479,7 +482,7 @@ export default function AdminPortal({
               params={params}
               permissions={access.permissions}
             />
-            {relatedScreens(screen, active).length > 0 && (
+            {showRelatedScreens && relatedScreens(screen, active).length > 0 && (
               <nav className={styles.links} aria-label="Màn liên quan">
                 <strong>Màn liên quan</strong>
                 {relatedScreens(screen, active).map((s) => (
@@ -846,7 +849,7 @@ function AdminDataTable({
       [
         data.columns.map((c) => csvCell(c.label)).join(","),
         ...data.items.map((r) =>
-          data.columns.map((c) => csvCell(r[c.key])).join(","),
+          data.columns.map((c) => csvCell(c.key === "rules" ? categorySummary(r[c.key], true) : r[c.key])).join(","),
         ),
       ].join("\r\n");
     const u = URL.createObjectURL(
@@ -1099,7 +1102,7 @@ function AdminDataTable({
               {data?.columns.map((c) => (
                 <div key={c.key}>
                   <dt>{c.label}</dt>
-                  <dd>{display(row[c.key], c.key)}</dd>
+                  <dd>{display(row[c.key], c.key, true)}</dd>
                 </div>
               ))}
             </dl>
