@@ -141,11 +141,12 @@ export const sourceTables: Record<string, AdminTable> = {
   refunds: {
     reference: "order_id",
     permission: "admin.finance.read",
-    select: `SELECT r.id,r.order_id,o.order_no,r.amount,r.status,r.approved_at,r.settled_at,r.failure_code FROM enab.refund r JOIN enab.sales_order o ON o.id=r.order_id`,
+    select: `SELECT r.id,r.order_id,o.order_no,r.amount,o.currency,r.status,r.approved_at,r.settled_at,r.failure_code FROM enab.refund r JOIN enab.sales_order o ON o.id=r.order_id`,
     key: "id",
     columns: [
       ["order_no", "Đơn hàng"],
       ["amount", "Số tiền"],
+      ["currency", "Tiền tệ"],
       ["status", "Trạng thái"],
       ["approved_at", "Duyệt lúc"],
       ["settled_at", "Hoàn tiền lúc"],

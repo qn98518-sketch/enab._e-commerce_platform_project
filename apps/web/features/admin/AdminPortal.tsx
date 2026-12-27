@@ -42,7 +42,7 @@ import {
 import { currentAccount, sessionChanged, signOut } from "@/lib/auth/session";
 import AccountMenuAvatar from "@/features/account/AccountAvatar";
 import { assessmentSummary } from "./b2b-summary";
-import { adminTime, categorySummary, showRelatedScreens, validRules } from "./presentation";
+import { decimalAmount, adminTime, categorySummary, showRelatedScreens, validRules } from "./presentation";
 import { adminRequest, csvCell } from "./api";
 import styles from "./admin.module.css";
 const CasePanel = dynamic(() => import("./CasePanel").then((m) => m.CasePanel));
@@ -161,7 +161,9 @@ function display(v: unknown, key = "", detail = false) {
   if (/(_at|_on)$/.test(key) || key === "confirm_by" || key === "handover_by")
     return adminTime(String(v));
   if (["price", "total", "unit_price", "line_total"].includes(key))
-    return Number(v).toLocaleString("vi-VN") + " đ";
+    return decimalAmount(v) + (key === "total" ? "" : " đ");
+  if (["amount", "paid", "refunded", "net", "order_total"].includes(key))
+    return decimalAmount(v);
   return typeof v === "object" ? JSON.stringify(v) : String(v);
 }
 function Notice({

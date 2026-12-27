@@ -68,3 +68,11 @@ test("Shipping deadlines use Vietnam time without shifting date-only deadlines",
  assert.equal(adminTime("2026-12-31"),"31/12/2026");
  assert.equal(adminTime("invalid"),"—");
 });
+
+import {decimalAmount} from "./presentation";
+test("Finance keeps exact PostgreSQL amounts and never rounds to binary floats",()=>{
+  assert.equal(decimalAmount("9007199254740993.05"),"9.007.199.254.740.993,05");
+  assert.equal(decimalAmount("-12.50"),"-12,50");
+  assert.equal(decimalAmount(0),"0");
+  assert.equal(decimalAmount(null),"—");
+});

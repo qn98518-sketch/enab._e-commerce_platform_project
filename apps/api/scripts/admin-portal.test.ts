@@ -1299,3 +1299,11 @@ test("Audit projects only account status transitions, never private reasons", as
   assert.deepEqual(result.items.map(r=>[r.before_status,r.after_status]),[["active","locked"],[null,null],[null,null]]);
   assert.doesNotMatch(JSON.stringify(result),/private|status_change/);
 });
+
+test("Finance exceptions include value and currency mismatches without modifying orders", async () => {
+  const t = operationTables["payment-exceptions"];
+  assert.match(t.select,/p.amount <> o.total/);
+  assert.match(t.select,/p.currency <> o.currency/);
+  assert.doesNotMatch(t.select,/\b(update|delete|insert)\b/i);
+  await assert.rejects(new AdminService(fake(["admin.orders.read"]).ctx).list(actor,"payment-exceptions",{}),denied(403));
+});

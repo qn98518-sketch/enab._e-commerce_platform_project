@@ -65,3 +65,11 @@ export function adminTime(value: string) {
   const date = new Date(value);
   return Number.isFinite(date.getTime()) ? vietnamTime.format(date) : "—";
 }
+
+// PostgreSQL can return amounts as numeric strings beyond JavaScript's safe integer range.
+export function decimalAmount(value: unknown) {
+  const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(String(value));
+  if (!match) return "—";
+  const [, sign,whole,fraction] = match;
+  return sign + BigInt(whole).toLocaleString("vi-VN") + (fraction ? "," + fraction : "");
+}
