@@ -1,6 +1,9 @@
 {
   "compilerOptions": {
-    "paths": { "@/*": ["./*"] },
+    "paths": {
+      "@/*": ["./*"],
+      "@enab/shared/*": ["../../packages/shared/*-contracts.ts"]
+    },
     "target": "ES2022",
     "lib": [
       "dom",

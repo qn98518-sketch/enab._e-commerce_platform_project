@@ -30,7 +30,14 @@ export type Course = {
     coverImage?: string | null;
     outcomes?: string[];
   };
+  instructorName?: string | null;
+  lessonCount?: number;
+  totalDurationMinutes?: number;
+  isFree?: boolean;
+  featured?: boolean;
+  featuredRank?: number | null;
   enrollmentId?: string;
+  resumeUnitId?: string | null;
   progress?: number;
   completed?: number;
   required?: number;
@@ -93,6 +100,10 @@ export type Workshop = {
     endsAt: string;
     capacity: number;
     location: string;
+    format?: "online" | "offline" | "hybrid";
+    organizer?: string | null;
+    coverImage?: string | null;
+    cancelled?: boolean;
     courseId: string | null;
   };
 };
@@ -119,6 +130,53 @@ export function safeLink(raw: string | null | undefined) {
   } catch {
     return null;
   }
+}
+export function safeCoverImage(raw: string | null | undefined) {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (/^\/(?!\/)[^\s\\]{1,500}$/.test(trimmed)) return trimmed;
+  return safeLink(trimmed);
+}
+export function formatDuration(minutes?: number) {
+  if (!minutes || !Number.isFinite(minutes) || minutes <= 0)
+    return "Tự học linh hoạt";
+  const rounded = Math.round(minutes);
+  if (rounded < 60) return `${rounded} phút`;
+  const hours = Math.floor(rounded / 60);
+  const rem = rounded % 60;
+  return rem ? `${hours} giờ ${String(rem).padStart(2, "0")} phút` : `${hours} giờ`;
+}
+export function workshopFormatLabel(w: Workshop["data"]) {
+  if (w.format === "online") return "Trực tuyến";
+  if (w.format === "offline") return "Trực tiếp";
+  if (w.format === "hybrid") return "Kết hợp";
+  const loc = (w.location ?? "").toLowerCase();
+  if (loc.includes("kết hợp")) return "Kết hợp";
+  if (
+    loc.includes("trực tuyến") ||
+    loc.includes("online") ||
+    loc.includes("zoom") ||
+    loc.includes("meet")
+  )
+    return "Trực tuyến";
+  return "Trực tiếp";
+}
+export function formatWorkshopDateTime(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const time = new Intl.DateTimeFormat("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Ho_Chi_Minh",
+  }).format(date);
+  const day = new Intl.DateTimeFormat("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "Asia/Ho_Chi_Minh",
+  }).format(date);
+  return `${time} · ${day}`;
 }
 export function progressOf(d: Detail) {
   const required = d.enrollment?.required_units ?? [];

@@ -1,8 +1,8 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   applicationFields,
-  applicationSubjectKey,
   applicationReady,
   applicationCta,
   applicationStateLabels,
@@ -72,12 +72,13 @@ export function ApplicationPrivateDetails({
 }: {
   application: SellerApplication;
 }) {
+  const ui = useTranslation();
   const d = application.details;
   return (
     <div className="seller-private-summary">
       <h4>Thông tin hồ sơ riêng tư</h4>
       <dl>
-        <dt>Chủ thể</dt>
+        <dt>{ui("Chủ thể")}</dt>
         <dd>
           {sellerSubjectLabels[
             application.seller_type as keyof typeof sellerSubjectLabels
@@ -91,7 +92,7 @@ export function ApplicationPrivateDetails({
             <dd>{d.contact?.birthDate || "Chưa bổ sung"}</dd>
           </>
         )}
-        <dt>Điện thoại</dt>
+        <dt>{ui("Điện thoại")}</dt>
         <dd>{d.contact?.phone || "Chưa bổ sung"}</dd>
         <dt>Email</dt>
         <dd>{d.contact?.email || "Chưa bổ sung"}</dd>
@@ -109,7 +110,7 @@ export function ApplicationPrivateDetails({
         )}
         <dt>Sản phẩm dự định</dt>
         <dd>{d.business?.productTypes || "Chưa bổ sung"}</dd>
-        <dt>Ngành hàng</dt>
+        <dt>{ui("Ngành hàng")}</dt>
         <dd>{d.business?.categories?.join(", ") || "Chưa bổ sung"}</dd>
         <dt>Kinh nghiệm bán</dt>
         <dd>
@@ -158,6 +159,7 @@ export default function SellerRegistration({
   renderHistory: (a: SellerApplication) => ReactNode;
   initialApplicationId?: string;
 }) {
+  const ui = useTranslation();
   const touchedContact = useRef(new Set<string>());
   const owner = currentAccount()?.id;
   const own = applications.filter((a) => a.seller_id === owner);
@@ -187,26 +189,6 @@ export default function SellerRegistration({
     loaded = useRef(""),
     prefill = useRef<Partial<ApplicationFields["contact"]>>({});
   const active = own.find((a) => a.id === selectedId);
-  const subjectKey = applicationSubjectKey(form, currentAccount()?.email ?? "");
-  const pendingSubject = subjectKey.split(":")[1]
-    ? own.find((a) => {
-        if (
-          a.id === active?.id ||
-          !["pending", "submitted", "appealed"].includes(a.status)
-        )
-          return false;
-        const value = applicationFields.safeParse({
-          ...a.details,
-          sellerType: a.seller_type,
-          name: a.details.name || "Hồ sơ",
-        });
-        return (
-          value.success &&
-          applicationSubjectKey(value.data, currentAccount()?.email ?? "") ===
-            subjectKey
-        );
-      })
-    : undefined;
   useEffect(() => {
     let live = true;
     void accountRequest<AccountSnapshot>()
@@ -271,6 +253,7 @@ export default function SellerRegistration({
     remember(a.id, a.details.editorStep ?? 1);
   }
   function start() {
+    if (own.length || caps.shops.length) return;
     const q = new URLSearchParams(location.search);
     q.delete("application");
     q.delete("step");
@@ -284,11 +267,7 @@ export default function SellerRegistration({
     setOpen(true);
     setStep(1);
     setForm((old) => ({
-      ...empty(
-        own.some((a) => a.seller_type === "individual")
-          ? "representative"
-          : old.sellerType,
-      ),
+      ...empty(old.sellerType),
       contact: { ...empty().contact, ...prefill.current },
     }));
     setError("");
@@ -317,12 +296,9 @@ export default function SellerRegistration({
     }
   };
   async function save(nextStep = step) {
-    if (pendingSubject) {
-      setError(
-        "Chủ thể này đang có hồ sơ chờ xét duyệt. Mở hồ sơ hiện có để theo dõi.",
-      );
-      setOtherId(pendingSubject.id);
-      return undefined;
+    if (!active && (own.length || caps.shops.length)) {
+      setError("Tài khoản đã có hồ sơ bán hàng. Hãy tải lại trang.");
+      return;
     }
     if (working.current) return undefined;
     working.current = true;
@@ -370,7 +346,7 @@ export default function SellerRegistration({
       key.current = crypto.randomUUID();
       setNotice(
         saved.resumed
-          ? "Đã mở lại hồ sơ của cùng chủ thể; không tạo bản trùng."
+          ? "Đã mở lại bản nháp hiện có của tài khoản."
           : "Đã lưu bản nháp. Bạn có thể quay lại bằng mã hồ sơ này.",
       );
       await onSaved();
@@ -507,6 +483,11 @@ export default function SellerRegistration({
       )}
       <section className="surface review-card">
         <h2>Hồ sơ đăng ký của bạn</h2>
+        <p>
+          Mỗi tài khoản chỉ được có một hồ sơ bán hàng. Vai trò được cố định khi
+          lưu lần đầu. Bạn chỉ có thể đăng ký lại sau khi tự xóa gian hàng đủ
+          điều kiện trong Cài đặt.
+        </p>
         {!own.length ? (
           <p>
             Bạn chưa có hồ sơ bán hàng. Đọc điều kiện, chọn đúng chủ thể và bắt
@@ -516,21 +497,17 @@ export default function SellerRegistration({
           own.map((a) => (
             <article className="seller-registration-status" key={a.id}>
               <div>
-                <h3>{a.details.name || "Hồ sơ người bán"}</h3>
+                <h3>{a.details.name || ui("Hồ sơ người bán")}</h3>
                 <SellerApplicationSummary application={a} />
-                {a.decision_reason && <p>Phản hồi: {a.decision_reason}</p>}
+                {a.decision_reason && <p>{ui("Phản hồi:")} {a.decision_reason}</p>}
               </div>
               {a.status === "approved" ? (
-                (a.shop_id ??
-                caps.shops.find((s) => s.applicationId === a.id)?.id) ? (
+                caps.shops.some((s) => s.applicationId === a.id) ? (
                   <a
                     className="cta"
                     href={
                       "/seller?section=overview&shopId=" +
-                      encodeURIComponent(
-                        a.shop_id ??
-                          caps.shops.find((s) => s.applicationId === a.id)!.id,
-                      )
+                      caps.shops.find((s) => s.applicationId === a.id)!.id
                     }
                   >
                     {applicationCta(a.status)}
@@ -551,14 +528,14 @@ export default function SellerRegistration({
             </article>
           ))
         )}
-        {(!open || active) && (
+        {!open && !own.length && !caps.shops.length && (
           <button
             className="cta outline"
             type="button"
             disabled={busy}
             onClick={start}
           >
-            {own.length ? "Đăng ký chủ thể khác" : "Bắt đầu đăng ký bán hàng"}
+            Bắt đầu đăng ký bán hàng
           </button>
         )}
       </section>
@@ -622,23 +599,6 @@ export default function SellerRegistration({
             </div>
           )}
           {notice && <p role="status">{notice}</p>}
-          {pendingSubject && (
-            <div className="seller-application-duplicate" role="alert">
-              <p>
-                Chủ thể này đang có hồ sơ {pendingSubject.code || "đã gửi"} chờ
-                xét duyệt. Theo dõi hồ sơ hiện có; chỉ đăng ký mới cho chủ thể
-                khác.
-              </p>
-              <button
-                type="button"
-                className="cta outline"
-                disabled={busy}
-                onClick={() => choose(pendingSubject)}
-              >
-                Theo dõi hồ sơ đang chờ
-              </button>
-            </div>
-          )}
           <h3 ref={heading} tabIndex={-1}>
             {steps[step - 1]}
           </h3>
@@ -659,6 +619,7 @@ export default function SellerRegistration({
                         <input
                           type="radio"
                           name="seller-subject"
+                          disabled={!!active}
                           checked={form.sellerType === k}
                           onChange={() =>
                             patch(
@@ -707,7 +668,7 @@ export default function SellerRegistration({
                             )
                           }
                         >
-                          <option value="individual">Cá nhân</option>
+                          <option value="individual">{ui("Cá nhân")}</option>
                           <option value="organization">
                             Tổ chức/doanh nghiệp
                           </option>
@@ -1016,24 +977,18 @@ export default function SellerRegistration({
                   className="cta outline"
                   type="button"
                   disabled={busy || step === 1}
-                  onClick={() =>
-                    pendingSubject ? setStep(step - 1) : void save(step - 1)
-                  }
+                  onClick={() => void save(step - 1)}
                 >
                   Quay lại bước trước
                 </button>
-                <button
-                  className="cta outline"
-                  type="submit"
-                  disabled={busy || !!pendingSubject}
-                >
-                  {busy ? "Đang lưu…" : "Lưu bản nháp"}
+                <button className="cta outline" type="submit" disabled={busy}>
+                  {busy ? ui("Đang lưu…") : ui("Lưu bản nháp")}
                 </button>
                 {step < 4 ? (
                   <button
                     className="cta"
                     type="button"
-                    disabled={busy || !!pendingSubject}
+                    disabled={busy}
                     onClick={() => void next()}
                   >
                     Lưu và tiếp tục
@@ -1042,7 +997,7 @@ export default function SellerRegistration({
                   <button
                     className="cta"
                     type="button"
-                    disabled={busy || !!pendingSubject || !complete.success}
+                    disabled={busy || !complete.success}
                     onClick={() => void sendApplication()}
                   >
                     Gửi hồ sơ để duyệt

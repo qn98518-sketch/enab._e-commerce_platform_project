@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
@@ -169,13 +170,14 @@ function usePolling<T>(
 }
 
 function InboxSkeleton() {
+  const ui = useTranslation();
   return (
     <section
       className="pt-card pt-inbox pt-inbox-loading"
       role="status"
-      aria-label="Đang tải tin nhắn"
+      aria-label={ui("Đang tải tin nhắn")}
     >
-      <span className="pt-sr-only">Đang tải tin nhắn…</span>
+      <span className="pt-sr-only">{ui("Đang tải tin nhắn…")}</span>
       <div className="pt-loading-sidebar" aria-hidden="true">
         {[0, 1, 2].map((i) => (
           <div key={i} className="pt-loading-thread">
@@ -200,7 +202,9 @@ export default function Inbox(props: {
   go: Go;
   products: Product[];
   params: URLSearchParams;
+  embedded?: boolean;
 }) {
+  const ui = useTranslation();
   const [identity, setIdentity] = useState<string | null | undefined>(() => {
     const verified = currentAccount();
     return verified && Date.parse(verified.expiresAt) > Date.now()
@@ -238,7 +242,7 @@ export default function Inbox(props: {
   if (error)
     return (
       <EmptyState
-        title="Chưa thể kiểm tra tài khoản"
+        title={ui("Chưa thể kiểm tra tài khoản")}
         description={error}
         icon={MessageCircle}
         actions={[{ label: "Thử lại", onClick: () => retry((v) => v + 1) }]}
@@ -247,18 +251,18 @@ export default function Inbox(props: {
   if (identity === undefined)
     return (
       <>
-        <Heading
-          title="Tin nhắn"
+        {!props.embedded && <Heading
+          title={ui("Tin nhắn")}
           description="Trao đổi trực tiếp với gian hàng của bạn."
           go={props.go}
-        />
+        />}
         <InboxSkeleton />
       </>
     );
   return (
     <EmptyState
-      title="Đăng nhập để xem tin nhắn và thông báo"
-      description="Các cuộc trò chuyện và thông báo được lưu riêng cho tài khoản của bạn."
+      title={ui("Đăng nhập để xem tin nhắn và thông báo")}
+      description={ui("Các cuộc trò chuyện và thông báo được lưu riêng cho tài khoản của bạn.")}
       icon={MessageCircle}
       actions={[
         { label: "Đăng nhập", onClick: () => props.go("/account?view=signin") },
@@ -269,6 +273,7 @@ export default function Inbox(props: {
 }
 
 function CloudInbox({
+  embedded,
   accountId,
   go,
   products,
@@ -278,7 +283,9 @@ function CloudInbox({
   go: Go;
   products: Product[];
   params: URLSearchParams;
+  embedded?: boolean;
 }) {
+  const ui = useTranslation();
   const notifications = params.get("tab") === "notifications";
   const requested = params.get("conversation");
   const targetShop =
@@ -628,8 +635,8 @@ function CloudInbox({
     ownShopNotice || openError?.code === "INBOX_SHOP_UNAVAILABLE";
   return (
     <>
-      <Heading
-        title={notifications ? "Thông báo" : "Tin nhắn"}
+      {!embedded && <Heading
+        title={notifications ? ui("Thông báo") : ui("Tin nhắn")}
         description={
           notifications
             ? "Theo dõi các cập nhật dành cho tài khoản của bạn."
@@ -644,13 +651,13 @@ function CloudInbox({
             }
           >
             {notifications ? <MessageCircle size={18} /> : <Bell size={18} />}{" "}
-            {notifications ? "Tin nhắn" : "Thông báo"}
+            {notifications ? ui("Tin nhắn") : ui("Thông báo")}
             {!notifications && unread > 0 && (
               <span className="pt-count">{unread}</span>
             )}
           </button>
         }
-      />
+      />}
       {error && (
         <div className="pt-cloud-error" role="alert">
           <p>{error}</p>
@@ -664,24 +671,29 @@ function CloudInbox({
               if (targetShop) retryOpen((n) => n + 1);
             }}
           >
-            Thử lại
+            {ui("Thử lại")}
           </button>
         </div>
       )}
       {notifications ? (
-        <section className="pt-card pt-notice-list" aria-label="Thông báo">
+        <section className="pt-card pt-notice-list" aria-label={ui("Thông báo")}>
           <div className="pt-section-top">
-            <h2>Cập nhật gần đây</h2>
+            <h2>{ui("Cập nhật gần đây")}{embedded && unread>0 && <span className="pt-count">{unread} {ui("chưa đọc")}</span>}</h2>
+            {embedded && (
+              <button className="pt-button pt-outline" onClick={() => go("/messages")}>
+                <MessageCircle size={17} /> {ui("Tin nhắn")}
+              </button>
+            )}
             <button
               className="pt-button pt-outline"
               disabled={!unread || reading}
               onClick={() => void readNotices()}
             >
-              Đánh dấu đã đọc tất cả
+              {ui("Đánh dấu đã đọc tất cả")}
             </button>
           </div>
           {!notices.data && !notices.error && (
-            <p role="status">Đang tải thông báo…</p>
+            <p role="status">{ui("Đang tải thông báo…")}</p>
           )}
           {notices.data?.items.map((n) => (
             <button
@@ -710,14 +722,14 @@ function CloudInbox({
                 <small>{n.body}</small>
               </span>
               <span className="pt-notice-time">
-                {!n.readAt && <span className="pt-count">Mới</span>}
+                {!n.readAt && <span className="pt-count">{ui("Mới")}</span>}
                 <time dateTime={n.createdAt}>{time(n.createdAt)}</time>
               </span>
             </button>
           ))}
           {notices.data?.items.length === 0 && !notices.error && (
             <EmptyState
-              title="Bạn chưa có thông báo"
+              title={ui("Bạn chưa có thông báo")}
               description="Các cập nhật mới sẽ xuất hiện tại đây khi có hoạt động liên quan đến tài khoản."
               icon={Bell}
             />
@@ -727,7 +739,7 @@ function CloudInbox({
               className="pt-button pt-outline"
               onClick={() => setNoticePages((n) => n + 1)}
             >
-              Tải thêm thông báo
+              {ui("Tải thêm thông báo")}
             </button>
           )}
         </section>
@@ -737,7 +749,7 @@ function CloudInbox({
             <EmptyState
               title={
                 ownShopNotice
-                  ? "Đây là gian hàng của bạn"
+                  ? ui("Đây là gian hàng của bạn")
                   : "Gian hàng chưa sẵn sàng nhận tin nhắn"
               }
               description={
@@ -752,7 +764,7 @@ function CloudInbox({
               ]}
             />
           )}
-          {opening && <p role="status">Đang mở cuộc trò chuyện…</p>}
+          {opening && <p role="status">{ui("Đang mở cuộc trò chuyện…")}</p>}
           {!threads.data && !threads.error ? (
             <InboxSkeleton />
           ) : openNotice &&
@@ -763,7 +775,7 @@ function CloudInbox({
             !opening &&
             !error ? (
             <EmptyState
-              title="Chưa có cuộc trò chuyện"
+              title={ui("Chưa có cuộc trò chuyện")}
               description="Mở một gian hàng hoặc sản phẩm và chọn nhắn tin để bắt đầu trao đổi."
               icon={MessageCircle}
               actions={[
@@ -776,12 +788,12 @@ function CloudInbox({
             >
               <aside
                 className="pt-chat-sidebar"
-                aria-label="Danh sách hội thoại"
+                aria-label={ui("Danh sách hội thoại")}
               >
                 <div className="pt-chat-search">
-                  <h2>Hội thoại</h2>
+                  <h2>{ui("Hội thoại")}</h2>
                   <label htmlFor="pt-chat-query" className="pt-sr-only">
-                    Tìm cuộc trò chuyện
+                    {ui("Tìm cuộc trò chuyện")}
                   </label>
                   <div className="pt-search">
                     <Search size={18} />
@@ -789,7 +801,7 @@ function CloudInbox({
                       id="pt-chat-query"
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
-                      placeholder="Tìm cuộc trò chuyện"
+                      placeholder={ui("Tìm cuộc trò chuyện")}
                     />
                   </div>
                 </div>
@@ -807,7 +819,7 @@ function CloudInbox({
                     />
                     <span className="pt-thread-copy">
                       <strong>{t.name}</strong>
-                      <small>{t.lastBody ?? "Bắt đầu cuộc trò chuyện"}</small>
+                      <small>{t.lastBody ?? ui("Bắt đầu cuộc trò chuyện")}</small>
                     </span>
                     <span className="pt-thread-meta">
                       <time>{time(t.lastAt)}</time>
@@ -826,7 +838,7 @@ function CloudInbox({
                   <p className="pt-empty">
                     {query
                       ? "Không tìm thấy cuộc trò chuyện phù hợp."
-                      : "Chưa có hội thoại."}
+                      : ui("Chưa có hội thoại.")}
                   </p>
                 )}
                 {threads.data?.hasMore && (
@@ -834,20 +846,20 @@ function CloudInbox({
                     className="pt-button pt-outline"
                     onClick={() => setPages((n) => n + 1)}
                   >
-                    Tải thêm hội thoại
+                    {ui("Tải thêm hội thoại")}
                   </button>
                 )}
               </aside>
               <section
                 className="pt-chat"
                 aria-label={
-                  chat ? `Hội thoại với ${chat.name}` : "Nội dung hội thoại"
+                  chat ? `Hội thoại với ${chat.name}` : ui("Nội dung hội thoại")
                 }
               >
                 <header className="pt-chat-head">
                   <button
                     className="pt-icon-button pt-chat-back"
-                    aria-label="Danh sách hội thoại"
+                    aria-label={ui("Danh sách hội thoại")}
                     onClick={() => setMobileOpen(false)}
                   >
                     <ArrowLeft size={20} />
@@ -864,12 +876,12 @@ function CloudInbox({
                     <h2>
                       {chat?.name ??
                         selectedThread?.name ??
-                        "Chọn cuộc trò chuyện"}
+                        ui("Chọn cuộc trò chuyện")}
                     </h2>
                     {chat && (
                       <small>
                         <Store size={14} />
-                        {chat.side === "buyer" ? "Gian hàng" : "Khách hàng"}
+                        {chat.side === "buyer" ? ui("Gian hàng") : ui("Khách hàng")}
                       </small>
                     )}
                   </div>
@@ -877,7 +889,7 @@ function CloudInbox({
                 {chat?.productName && (
                   <div className="pt-chat-product">
                     <div>
-                      <small>Sản phẩm đang trao đổi</small>
+                      <small>{ui("Sản phẩm đang trao đổi")}</small>
                       <strong>{chat.productName}</strong>
                     </div>
                   </div>
@@ -886,11 +898,11 @@ function CloudInbox({
                   ref={log}
                   className="pt-messages"
                   role="log"
-                  aria-label="Nội dung tin nhắn"
+                  aria-label={ui("Nội dung tin nhắn")}
                   aria-live="polite"
                 >
                   {active && !history.data && !history.error && (
-                    <p role="status">Đang tải tin nhắn…</p>
+                    <p role="status">{ui("Đang tải tin nhắn…")}</p>
                   )}
                   {history.data?.hasMore && (
                     <button
@@ -898,7 +910,7 @@ function CloudInbox({
                       disabled={olderBusy}
                       onClick={() => void older()}
                     >
-                      {olderBusy ? "Đang tải…" : "Xem tin nhắn trước"}
+                      {olderBusy ? ui("Đang tải…") : ui("Xem tin nhắn trước")}
                     </button>
                   )}
                   {history.data?.items.map((m) => (
@@ -912,7 +924,7 @@ function CloudInbox({
                           <small className="pt-muted">
                             {m.senderName
                               ? `Gian hàng · ${m.senderName}`
-                              : "Nhân viên gian hàng"}
+                              : ui("Nhân viên gian hàng")}
                           </small>
                         )}
                       <div className="pt-bubble">{m.body}</div>
@@ -934,7 +946,7 @@ function CloudInbox({
                 </div>
                 {chat && !history.error && (
                   <div className="pt-chat-compose">
-                    <div className="pt-replies" aria-label="Gợi ý trả lời">
+                    <div className="pt-replies" aria-label={ui("Gợi ý trả lời")}>
                       {(chat.side === "shop"
                         ? shopReplies.map((r) => r.body)
                         : replies
@@ -959,13 +971,13 @@ function CloudInbox({
                           sửa trước khi gửi.
                         </p>
                         <a href="/seller?section=finance">
-                          Quản lý mẫu trả lời
+                          {ui("Quản lý mẫu trả lời")}
                         </a>
                       </>
                     )}
                     <form onSubmit={send}>
                       <label htmlFor="pt-chat-draft" className="pt-sr-only">
-                        Tin nhắn của bạn
+                        {ui("Tin nhắn của bạn")}
                       </label>
                       <input
                         ref={composer}
@@ -974,7 +986,7 @@ function CloudInbox({
                         value={draft}
                         disabled={sending}
                         onChange={(e) => setDraft(e.target.value)}
-                        placeholder="Nhập tin nhắn…"
+                        placeholder={ui("Nhập tin nhắn…")}
                       />
                       <button
                         className="pt-button pt-primary"
@@ -982,7 +994,7 @@ function CloudInbox({
                         type="submit"
                       >
                         <Send size={18} />
-                        <span>{sending ? "Đang gửi…" : "Gửi"}</span>
+                        <span>{sending ? ui("Đang gửi…") : ui("Gửi")}</span>
                       </button>
                     </form>
                   </div>

@@ -1,3 +1,4 @@
+import { adminSection } from "../../features/admin/navigation";
 import { shoppingReturnTo } from "./shopping-return";
 const uuid =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -61,10 +62,21 @@ export function accountReturnTo(value: string | null): string | null {
         )
           return null;
       }
+    } else if (u.pathname === "/community") {
+      allowed = ["view", "id", "post", "group", "tab", "author"];
+      for (const key of ["id", "group", "post", "author"])
+        if (q.has(key) && !uuid.test(q.get(key)!)) return null;
+      for (const key of ["view", "tab"])
+        if (q.has(key) && !/^[a-z-]{1,32}$/.test(q.get(key)!)) return null;
     } else if (u.pathname === "/admin") {
-      if (!["finance", "fulfilment"].includes(q.get("section") ?? ""))
-        return null;
-      allowed = ["section"];
+      const section = adminSection(q.get("section"));
+      if (!section) return null;
+      allowed = ["section", "ref"];
+      if (["seller-app", "product-review"].includes(section))
+        allowed.push("shopId");
+      if (section === "variants") allowed.push("productId");
+      for (const k of ["ref", "shopId", "productId"])
+        if (q.has(k) && !uuid.test(q.get(k)!)) return null;
     } else if (u.pathname === "/support") {
       allowed = ["ticket", "draft", "order", "step", "queue"];
       for (const k of ["ticket", "draft", "order"])

@@ -21,6 +21,10 @@
     "buyer-contracts.ts",
     "workspace-contracts.ts",
     "seller-tools-contracts.ts",
-    "academy-contracts.ts"
+    "admin-contracts.ts",
+    "academy-contracts.ts",
+    "b2b-contracts.ts",
+    "community-contracts.ts",
+    "cms-contracts.ts"
   ]
 }

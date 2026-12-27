@@ -1,4 +1,6 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
+import FilePicker from "@/features/seller/FilePicker";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { labelDefinitions, type ClaimKind } from "@enab/shared/verification";
 import {
@@ -27,7 +29,8 @@ type SellerData = {
   claims: Claim[];
   policy: { id: string; body: string; version: number } | null;
 };
-export default function SellerVerification({ shopId }: { shopId: string }) {
+export default function SellerVerification({ shopId,panel }: { shopId: string;panel?:string }) {
+  const ui = useTranslation();
   const validation = useVerificationValidation();
   const [data, setData] = useState<SellerData>(),
     [error, setError] = useState(""),
@@ -146,7 +149,8 @@ export default function SellerVerification({ shopId }: { shopId: string }) {
         !error && <p role="status">Đang tải hồ sơ gian hàng…</p>
       ) : (
         <>
-          <form
+          {panel==="consent"&&data.policy&&<p>{data.policy.body} {ui("· Phiên bản")} {data.policy.version}</p>}
+          {(!panel||panel==="evidence"||panel==="renew")&&<form
             className="verification-card verification-form"
             onSubmit={submit}
             onChange={() => {
@@ -222,10 +226,9 @@ export default function SellerVerification({ shopId }: { shopId: string }) {
             </p>
             <label>
               Bằng chứng cho hồ sơ
-              <input
+              <FilePicker
                 name="evidence"
                 {...validation.field("evidence")}
-                type="file"
                 accept="image/jpeg,image/png,application/pdf"
                 required
               />
@@ -238,7 +241,7 @@ export default function SellerVerification({ shopId }: { shopId: string }) {
             {data.policy && (
               <>
                 <p>
-                  {data.policy.body} Phiên bản {data.policy.version}.
+                  {data.policy.body} {ui("Phiên bản")} {data.policy.version}.
                 </p>
                 <label className="verification-check">
                   <input name="publishConsent" type="checkbox" />
@@ -252,13 +255,13 @@ export default function SellerVerification({ shopId }: { shopId: string }) {
                 busy || !data.policy || (kind === "made" && !data.skus.length)
               }
             >
-              {busy ? "Đang gửi…" : "Gửi yêu cầu xét duyệt"}
+              {busy ? ui("Đang gửi…") : "Gửi yêu cầu xét duyệt"}
             </button>
-          </form>
-          <h2>Hồ sơ đã gửi</h2>
+          </form>}
+          <h2>Hồ sơ đã gửi · {data.claims.length}</h2>
           {!data.claims.length && <p>Chưa có yêu cầu xác minh.</p>}
           <ul className="verification-list">
-            {data.claims.map((c) => (
+            {data.claims.filter(c=>panel!=="renew"||!["pending","submitted"].includes(c.status)).map((c) => (
               <li className="verification-card" key={c.id}>
                 <h3>{labelDefinitions[c.kind].name}</h3>
                 <p>Mã hồ sơ · {c.id}</p>
@@ -283,7 +286,7 @@ export default function SellerVerification({ shopId }: { shopId: string }) {
                 {c.reason && <p>Kết quả xét duyệt: {c.reason}</p>}
                 {c.validUntil && (
                   <p>
-                    Hiệu lực đến{" "}
+                    {ui("Hiệu lực đến")}{" "}
                     {new Date(c.validUntil).toLocaleString("vi-VN")}.
                   </p>
                 )}
@@ -341,7 +344,7 @@ export default function SellerVerification({ shopId }: { shopId: string }) {
                 {["rejected", "needs_info", "revoked"].includes(c.status) && (
                   <p>
                     {c.status === "needs_info"
-                      ? "Bổ sung đầy đủ tài liệu rồi gửi hồ sơ thay thế ở biểu mẫu trên."
+                      ? "Bổ sung tài liệu trong mục Hồ sơ minh chứng rồi gửi hồ sơ thay thế."
                       : "Bạn có thể gửi hồ sơ mới với bằng chứng đã bổ sung."}
                   </p>
                 )}

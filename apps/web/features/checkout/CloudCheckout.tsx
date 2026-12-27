@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import {
   useEffect,
   useRef,
@@ -66,28 +67,29 @@ const emptyPricing: Pricing = {
   total: 0,
 };
 function Totals({ value, children }: { value: Pricing; children?: ReactNode }) {
+  const ui = useTranslation();
   return (
     <aside className="ck-summary ck-panel">
-      <h2>Tóm tắt thanh toán</h2>
+      <h2>{ui("Tóm tắt thanh toán")}</h2>
       <dl className="ck-totals">
         <div>
-          <dt>Tiền hàng</dt>
+          <dt>{ui("Tiền hàng")}</dt>
           <dd>{money(value.subtotal)}</dd>
         </div>
         <div>
-          <dt>Giảm giá</dt>
+          <dt>{ui("Giảm giá")}</dt>
           <dd>−{money(value.discount)}</dd>
         </div>
         <div>
-          <dt>Giao hàng ({value.groups.length} gian hàng)</dt>
+          <dt>{ui("Giao hàng (")}{value.groups.length} {ui("gian hàng)")}</dt>
           <dd>{money(value.shipping)}</dd>
         </div>
         <div>
-          <dt>Thuế/phí bổ sung</dt>
+          <dt>{ui("Thuế/phí bổ sung")}</dt>
           <dd>{money(value.extraFees)}</dd>
         </div>
         <div className="ck-grand">
-          <dt>Tổng phải trả</dt>
+          <dt>{ui("Tổng phải trả")}</dt>
           <dd>{money(value.total)}</dd>
         </div>
       </dl>
@@ -96,10 +98,11 @@ function Totals({ value, children }: { value: Pricing; children?: ReactNode }) {
   );
 }
 function Empty({ title, children }: { title: string; children: ReactNode }) {
+  const ui = useTranslation();
   return (
     <section className="ck-panel ck-empty">
       <ShoppingBag aria-hidden="true" />
-      <h2>{title}</h2>
+      <h2>{ui(title)}</h2>
       {children}
     </section>
   );
@@ -111,6 +114,7 @@ function OrderCards({
   orders: BuyerOrder[];
   reload: () => Promise<void>;
 }) {
+  const ui = useTranslation();
   const [cancel, setCancel] = useState(""),
     [reason, setReason] = useState(""),
     [error, setError] = useState(""),
@@ -136,7 +140,7 @@ function OrderCards({
     <div className="ck-stack">
       {error && (
         <p className="ck-alert" role="alert">
-          {error}
+          {ui(error)}
         </p>
       )}
       {orders.map((o) => (
@@ -146,19 +150,19 @@ function OrderCards({
             <span className="ck-chip">{statusName[o.status] ?? o.status}</span>
           </div>
           <p>
-            Mã đơn EN-{o.number} ·{" "}
+            {ui("Mã đơn EN-")}{o.number} ·{" "}
             {new Date(o.createdAt).toLocaleString("vi-VN")}
           </p>
           <p className="ck-payment-state">
             {o.paymentStatus === "succeeded"
-              ? "Đã thanh toán"
+              ? ui("Đã thanh toán")
               : o.paymentStatus === "pending"
-                ? "Thanh toán đang xử lý"
+                ? ui("Thanh toán đang xử lý")
                 : o.paymentStatus === "failed"
-                  ? "Thanh toán thất bại"
+                  ? ui("Thanh toán thất bại")
                   : o.method === "cod"
-                    ? "COD · Thanh toán khi nhận hàng"
-                    : "Chưa thanh toán"}
+                    ? ui("COD · Thanh toán khi nhận hàng")
+                    : ui("Chưa thanh toán")}
           </p>
           <ul className="ck-order-items">
             {o.lines.map((l) => (
@@ -173,40 +177,40 @@ function OrderCards({
           </ul>
           <dl className="ck-totals">
             <div>
-              <dt>Tiền hàng</dt>
+              <dt>{ui("Tiền hàng")}</dt>
               <dd>{money(o.subtotal)}</dd>
             </div>
             <div>
-              <dt>Giảm giá</dt>
+              <dt>{ui("Giảm giá")}</dt>
               <dd>−{money(o.discount)}</dd>
             </div>
             <div>
-              <dt>Giao hàng</dt>
+              <dt>{ui("Giao hàng")}</dt>
               <dd>{money(o.shipping)}</dd>
             </div>
             <div>
-              <dt>Thuế/phí bổ sung</dt>
+              <dt>{ui("Thuế/phí bổ sung")}</dt>
               <dd>{money(o.extraFees)}</dd>
             </div>
             <div className="ck-grand">
-              <dt>Tổng đơn</dt>
+              <dt>{ui("Tổng đơn")}</dt>
               <dd>{money(o.total)}</dd>
             </div>
           </dl>
           <p>
-            Người nhận: {o.recipient.name} · {o.recipient.phone}
+            {ui("Người nhận:")} {o.recipient.name} · {o.recipient.phone}
           </p>
           <p>{recipientAddress(o.recipient)}</p>
           {o.invoice && (
             <p>
-              Yêu cầu hóa đơn: {o.invoice.name} · {o.invoice.email}
+              {ui("Yêu cầu hóa đơn:")} {o.invoice.name} · {o.invoice.email}
             </p>
           )}
           {o.status === "pending" &&
             (cancel === o.id ? (
               <form onSubmit={cancelOrder} className="ck-cancel-form">
                 <label>
-                  Lý do hủy
+                  {ui("Lý do hủy")}
                   <input
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
@@ -216,7 +220,7 @@ function OrderCards({
                   />
                 </label>
                 <button className="ck-button" disabled={busy}>
-                  Xác nhận hủy đơn
+                  {ui("Xác nhận hủy đơn")}
                 </button>
                 <button
                   className="ck-button ck-outline"
@@ -224,7 +228,7 @@ function OrderCards({
                   onClick={() => setCancel("")}
                   disabled={busy}
                 >
-                  Giữ đơn
+                  {ui("Giữ đơn")}
                 </button>
               </form>
             ) : (
@@ -232,7 +236,7 @@ function OrderCards({
                 className="ck-text-action"
                 onClick={() => setCancel(o.id)}
               >
-                Hủy đơn chờ xác nhận
+                {ui("Hủy đơn chờ xác nhận")}
               </button>
             ))}
         </article>
@@ -261,6 +265,7 @@ function CloudPurchase({
   purchase,
   go,
 }: CloudCheckoutProps) {
+  const ui = useTranslation();
   const sharedId = params.get("shared");
   const [sharedScope, setSharedScope] = useState<SharedCartSnapshot>();
   const cartHref = sharedId
@@ -307,7 +312,7 @@ function CloudPurchase({
   const checkoutId = params.get("checkout");
   const button = (url: string, label: string) => (
     <button className="ck-button" onClick={() => go(url)}>
-      {label}
+      {ui(label)}
       <ArrowRight size={18} />
     </button>
   );
@@ -757,7 +762,7 @@ function CloudPurchase({
   ) => (
     <div className="ck-cloud-field">
       <label>
-        {label}
+        {ui(label)}
         <input
           type={type}
           disabled={busy}
@@ -794,31 +799,31 @@ function CloudPurchase({
         onClick={() => go(path === "/cart" ? "/" : cartHref)}
       >
         <ArrowLeft size={18} />
-        {path === "/cart" ? "Tiếp tục mua sắm" : "Về giỏ hàng"}
+        {path === "/cart" ? ui("Tiếp tục mua sắm") : ui("Về giỏ hàng")}
       </button>
       <div className="ck-heading">
         <h1>
           {path === "/cart"
-            ? "Giỏ hàng"
+            ? ui("Giỏ hàng")
             : path === "/orders"
-              ? "Đơn hàng của tôi"
+              ? ui("Đơn hàng của tôi")
               : path === "/success"
-                ? "Kết quả đặt hàng"
+                ? ui("Kết quả đặt hàng")
                 : path === "/shared"
-                  ? "Giỏ hàng chia sẻ"
+                  ? ui("Giỏ hàng chia sẻ")
                   : review
-                    ? "Rà soát trước khi đặt"
-                    : "Thông tin đặt hàng"}
+                    ? ui("Rà soát trước khi đặt")
+                    : ui("Thông tin đặt hàng")}
         </h1>
         {path !== "/orders" && (
           <button className="ck-text-action" onClick={() => go("/orders")}>
-            Xem đơn hàng
+            {ui("Xem đơn hàng")}
           </button>
         )}
       </div>
       {error && (
         <div className="ck-alert" role="alert">
-          <p>{error}</p>
+          <p>{ui(error)}</p>
           {loading
             ? null
             : !review && (
@@ -842,18 +847,18 @@ function CloudPurchase({
                     })
                   }
                 >
-                  Tải lại trạng thái
+                  {ui("Tải lại trạng thái")}
                 </button>
               )}
         </div>
       )}
       {loading ? (
-        <p role="status">Đang tải dữ liệu từ máy chủ…</p>
+        <p role="status">{ui("Đang tải dữ liệu từ máy chủ…")}</p>
       ) : error &&
         (((path === "/cart" || path === "/checkout") && !cart) ||
           ((path === "/orders" || path === "/success") && !orders.length)) ? (
         <section className="ck-panel ck-section">
-          <h2>Chưa thể tải dữ liệu</h2>
+          <h2>{ui("Chưa thể tải dữ liệu")}</h2>
           <p>
             Sử dụng “Tải lại trạng thái” để kiểm tra lại kết nối với máy chủ.
           </p>
@@ -862,7 +867,7 @@ function CloudPurchase({
       ) : path === "/orders" ? (
         <>
           {!orders.length ? (
-            <Empty title="Bạn chưa có đơn hàng">
+            <Empty title={ui("Bạn chưa có đơn hàng")}>
               <p>Các đơn được tạo thành công sẽ xuất hiện tại đây.</p>
               {button("/products", "Khám phá sản phẩm")}
             </Empty>
@@ -877,7 +882,7 @@ function CloudPurchase({
               <section className="ck-panel ck-section">
                 <h2>
                   <PackageCheck />
-                  Đã tạo {orders.length} đơn hàng
+                  {ui("Đã tạo")} {orders.length} {ui("đơn hàng")}
                 </h2>
                 <p>
                   Thanh toán COD khi nhận hàng. Đơn đã tạo không có nghĩa là đã
@@ -892,7 +897,7 @@ function CloudPurchase({
               />
             </>
           ) : (
-            <Empty title="Chưa có kết quả đặt hàng">
+            <Empty title={ui("Chưa có kết quả đặt hàng")}>
               <p>
                 Không có đơn thành công nào được xác nhận ở màn hình này. Trạng
                 thái được lấy từ máy chủ.
@@ -903,7 +908,7 @@ function CloudPurchase({
                   className="ck-button ck-outline"
                   onClick={() => void run(() => checkResult())}
                 >
-                  Kiểm tra trạng thái
+                  {ui("Kiểm tra trạng thái")}
                 </button>
               )}
             </Empty>
@@ -912,8 +917,8 @@ function CloudPurchase({
       ) : path === "/cart" ? (
         <>
           {!cart?.lines.length ? (
-            <Empty title="Giỏ hàng đang trống">
-              <p>Chọn sản phẩm để bắt đầu mua sắm.</p>
+            <Empty title={ui("Giỏ hàng đang trống")}>
+              <p>{ui("Chọn sản phẩm để bắt đầu mua sắm.")}</p>
               {button("/products", "Khám phá sản phẩm")}
             </Empty>
           ) : (
@@ -933,7 +938,7 @@ function CloudPurchase({
                             <input
                               type="checkbox"
                               aria-label={
-                                "Chọn " +
+                                ui("Chọn") + " " +
                                 l.name +
                                 (l.variant ? " · " + l.variant : "")
                               }
@@ -975,7 +980,7 @@ function CloudPurchase({
                                 }
                               >
                                 {!l.purchasable
-                                  ? "Không còn được bán"
+                                  ? ui("Không còn được bán")
                                   : `Còn ${l.available} sản phẩm`}
                               </p>
                             </div>
@@ -983,7 +988,7 @@ function CloudPurchase({
                               <div className="ck-quantity">
                                 <button
                                   disabled={busy || l.quantity <= 1}
-                                  aria-label={"Giảm số lượng " + l.name}
+                                  aria-label={ui("Giảm số lượng") + " " + l.name}
                                   onClick={() =>
                                     void change(l.skuId, {
                                       quantity: l.quantity - 1,
@@ -1001,7 +1006,7 @@ function CloudPurchase({
                                   max={999}
                                   step={1}
                                   defaultValue={l.quantity}
-                                  aria-label={"Số lượng " + l.name}
+                                  aria-label={ui("Số lượng") + " " + l.name}
                                   disabled={busy}
                                   onBlur={(e) => {
                                     if (e.target.value !== String(l.quantity))
@@ -1020,7 +1025,7 @@ function CloudPurchase({
                                     l.quantity >= l.available ||
                                     l.quantity >= 999
                                   }
-                                  aria-label={"Tăng số lượng " + l.name}
+                                  aria-label={ui("Tăng số lượng") + " " + l.name}
                                   onClick={() =>
                                     void change(l.skuId, {
                                       quantity: l.quantity + 1,
@@ -1034,7 +1039,7 @@ function CloudPurchase({
                               <button
                                 className="ck-remove"
                                 disabled={busy}
-                                aria-label={"Xóa " + l.name}
+                                aria-label={ui("Xóa") + " " + l.name}
                                 onClick={() => void change(l.skuId, {}, true)}
                               >
                                 <Trash2 size={18} />
@@ -1071,7 +1076,7 @@ function CloudPurchase({
                   className="ck-voucher-form"
                 >
                   <label>
-                    Mã giảm giá
+                    {ui("Mã giảm giá")}
                     <input
                       value={code}
                       maxLength={40}
@@ -1083,10 +1088,10 @@ function CloudPurchase({
                     className="ck-button ck-outline"
                     disabled={busy || !cart.lines.some((l) => l.selected)}
                   >
-                    Áp dụng
+                    {ui("Áp dụng")}
                   </button>
                 </form>
-                {applied && <p role="status">Đã áp dụng {applied}</p>}
+                {applied && <p role="status">{ui("Đã áp dụng")} {applied}</p>}
                 <button
                   className="ck-button"
                   disabled={
@@ -1101,7 +1106,7 @@ function CloudPurchase({
                     )
                   }
                 >
-                  Tiếp tục đặt hàng <ArrowRight size={18} />
+                  {ui("Tiếp tục đặt hàng")} <ArrowRight size={18} />
                 </button>
                 <p className="ck-muted">
                   Chỉ mua các dòng được chọn. Mỗi gian hàng có một đơn và phí
@@ -1119,7 +1124,7 @@ function CloudPurchase({
       ) : (
         <>
           {uncertain ? (
-            <Empty title="Đang kiểm tra kết quả xác nhận">
+            <Empty title={ui("Đang kiểm tra kết quả xác nhận")}>
               <p>
                 Chưa xác định yêu cầu trước đã tạo đơn hay chưa. Kiểm tra máy
                 chủ trước khi gửi lại.
@@ -1129,7 +1134,7 @@ function CloudPurchase({
                 disabled={busy}
                 onClick={() => void run(() => checkResult())}
               >
-                Kiểm tra trạng thái
+                {ui("Kiểm tra trạng thái")}
               </button>
               <button
                 type="button"
@@ -1143,7 +1148,7 @@ function CloudPurchase({
                   setError("");
                 }}
               >
-                Quay lại tạo báo giá mới
+                {ui("Quay lại tạo báo giá mới")}
               </button>
             </Empty>
           ) : review && quote ? (
@@ -1152,16 +1157,16 @@ function CloudPurchase({
                 <section className="ck-panel ck-section">
                   <h2>
                     <Check />
-                    Kiểm tra lần cuối
+                    {ui("Kiểm tra lần cuối")}
                   </h2>
                   <p>
-                    Báo giá có hiệu lực đến{" "}
+                    {ui("Báo giá có hiệu lực đến")}{" "}
                     {new Date(quote.expiresAt).toLocaleTimeString("vi-VN")}. Máy
                     chủ sẽ kiểm tra lại trước khi ghi đơn.
                   </p>
                   {changes.length > 0 && (
                     <div className="ck-quote-changes" role="status">
-                      <strong>Báo giá mới cần bạn xác nhận lại</strong>
+                      <strong>{ui("Báo giá mới cần bạn xác nhận lại")}</strong>
                       <ul>
                         {changes.map((c, i) => (
                           <li key={i}>{c}</li>
@@ -1188,16 +1193,16 @@ function CloudPurchase({
                       ))}
                     </ul>
                     <p>
-                      Giao hàng: {money(g.shipping)} · Giảm giá:{" "}
+                      {ui("Giao hàng:")} {money(g.shipping)} {ui("· Giảm giá:")}{" "}
                       {money(g.discount)}
                     </p>
-                    <strong>Tổng đơn: {money(g.total)}</strong>
+                    <strong>{ui("Tổng đơn:")} {money(g.total)}</strong>
                   </section>
                 ))}
                 <section className="ck-panel ck-section">
                   <h2>
                     <Truck />
-                    Thông tin nhận hàng
+                    {ui("Thông tin nhận hàng")}
                   </h2>
                   <p>
                     {quote.input.recipient.name} · {quote.input.recipient.phone}
@@ -1206,12 +1211,12 @@ function CloudPurchase({
                   <p>
                     {quote.input.delivery === "express"
                       ? "Giao nhanh"
-                      : "Giao tiêu chuẩn"}{" "}
-                    · Thanh toán khi nhận hàng (COD)
+                      : ui("Giao tiêu chuẩn")}{" "}
+                    {ui("· Thanh toán khi nhận hàng (COD)")}
                   </p>
                   {quote.input.invoice && (
                     <p>
-                      Yêu cầu hóa đơn: {quote.input.invoice.name} ·{" "}
+                      {ui("Yêu cầu hóa đơn:")} {quote.input.invoice.name} ·{" "}
                       {quote.input.invoice.email}
                     </p>
                   )}
@@ -1223,14 +1228,14 @@ function CloudPurchase({
                       setError("");
                     }}
                   >
-                    Chỉnh sửa thông tin
+                    {ui("Chỉnh sửa thông tin")}
                   </button>
                 </section>
               </div>
               <Totals value={quote}>
                 {!!quote.policies?.length && (
                   <section>
-                    <h3>Chính sách áp dụng</h3>
+                    <h3>{ui("Chính sách áp dụng")}</h3>
                     {quote.policies.map((p) => (
                       <details key={p.id}>
                         <summary>
@@ -1242,7 +1247,7 @@ function CloudPurchase({
                           target="_blank"
                           rel="noopener noreferrer"
                         >
-                          Xem phiên bản
+                          {ui("Xem phiên bản")}
                         </a>
                       </details>
                     ))}
@@ -1267,10 +1272,10 @@ function CloudPurchase({
                   onClick={() => void place()}
                 >
                   {busy
-                    ? "Đang xác nhận…"
+                    ? ui("Đang xác nhận…")
                     : pending.current
-                      ? "Gửi lại cùng yêu cầu"
-                      : "Xác nhận đặt " + quote.groups.length + " đơn COD"}
+                      ? ui("Gửi lại cùng yêu cầu")
+                      : ui("Xác nhận đặt") + " " + quote.groups.length + " " + ui("đơn COD")}
                 </button>
                 <p className="ck-muted">
                   Chỉ xóa khỏi giỏ những dòng máy chủ đã ghi vào đơn thành công.
@@ -1281,9 +1286,9 @@ function CloudPurchase({
             <form onSubmit={preview} className="ck-layout" noValidate>
               <div className="ck-stack">
                 <section className="ck-panel ck-section ck-cloud-form">
-                  <h2>Địa chỉ nhận hàng</h2>
+                  <h2>{ui("Địa chỉ nhận hàng")}</h2>
                   <div className="ck-cloud-field">
-                    <label htmlFor="ck-saved-address">Địa chỉ đã lưu</label>
+                    <label htmlFor="ck-saved-address">{ui("Địa chỉ đã lưu")}</label>
                     <select
                       id="ck-saved-address"
                       value={addressId}
@@ -1303,14 +1308,14 @@ function CloudPurchase({
                         invalidateQuote();
                       }}
                     >
-                      <option value="">Nhập địa chỉ mới</option>
+                      <option value="">{ui("Nhập địa chỉ mới")}</option>
                       {addresses.map((a) => (
                         <option value={a.id} key={a.id}>
                           {a.label || a.recipient} ·{" "}
                           {[a.detail, a.ward, a.city]
                             .filter(Boolean)
                             .join(", ")}
-                          {a.isDefault ? " (Mặc định)" : ""}
+                          {a.isDefault ? " " + ui("(Mặc định)") : ""}
                         </option>
                       ))}
                     </select>
@@ -1352,7 +1357,7 @@ function CloudPurchase({
                         onChange={(e) => setSaveAddress(e.target.checked)}
                       />
                       {addressId
-                        ? "Cập nhật thay đổi vào sổ địa chỉ"
+                        ? ui("Cập nhật thay đổi vào sổ địa chỉ")
                         : "Lưu địa chỉ cho lần mua hàng tiếp theo"}
                     </label>
                     <p className="ck-muted">
@@ -1368,18 +1373,18 @@ function CloudPurchase({
                           checked={makeDefault}
                           onChange={(e) => setMakeDefault(e.target.checked)}
                         />
-                        Đặt làm địa chỉ mặc định
+                        {ui("Đặt làm địa chỉ mặc định")}
                       </label>
                     )}
                     <a href="/account?view=addresses">
-                      Quản lý sổ địa chỉ trong Tài khoản
+                      {ui("Quản lý sổ địa chỉ trong Tài khoản")}
                     </a>
                   </div>
                 </section>
                 <section className="ck-panel ck-section ck-cloud-form">
-                  <h2>Giao hàng và thanh toán</h2>
+                  <h2>{ui("Giao hàng và thanh toán")}</h2>
                   <div className="ck-cloud-field">
-                    <label htmlFor="ck-delivery">Hình thức giao hàng</label>
+                    <label htmlFor="ck-delivery">{ui("Hình thức giao hàng")}</label>
                     <select
                       id="ck-delivery"
                       disabled={busy}
@@ -1392,10 +1397,10 @@ function CloudPurchase({
                       }}
                     >
                       <option value="standard">
-                        Tiêu chuẩn — 25.000 ₫/gian hàng
+                        {ui("Tiêu chuẩn — 25.000 ₫/gian hàng")}
                       </option>
                       <option value="express">
-                        Giao nhanh — 40.000 ₫/gian hàng
+                        {ui("Giao nhanh — 40.000 ₫/gian hàng")}
                       </option>
                     </select>
                   </div>
@@ -1404,7 +1409,7 @@ function CloudPurchase({
                     nhận.
                   </p>
                   <label>
-                    Mã giảm giá
+                    {ui("Mã giảm giá")}
                     <input
                       value={code}
                       disabled={busy}
@@ -1431,7 +1436,7 @@ function CloudPurchase({
                         invalidateQuote();
                       }}
                     />
-                    Yêu cầu hóa đơn
+                    {ui("Yêu cầu hóa đơn")}
                   </label>
                   {invoiceEnabled && (
                     <>
@@ -1469,7 +1474,7 @@ function CloudPurchase({
                 </section>
               </div>
               <aside className="ck-panel ck-summary">
-                <h2>Xác nhận theo báo giá máy chủ</h2>
+                <h2>{ui("Xác nhận theo báo giá máy chủ")}</h2>
                 <p>
                   Tiền hàng, voucher, tồn và phí của từng gian hàng được tính
                   lại khi rà soát. Đổi địa chỉ hoặc hình thức giao hàng phải lấy
@@ -1482,10 +1487,10 @@ function CloudPurchase({
                     busy || (!purchase && !cart?.lines.some((l) => l.selected))
                   }
                 >
-                  {busy ? "Đang lấy báo giá…" : "Rà soát đơn hàng"}
+                  {busy ? ui("Đang lấy báo giá…") : ui("Rà soát đơn hàng")}
                 </button>
                 {!purchase && !cart?.lines.some((l) => l.selected) && (
-                  <p className="ck-error">Giỏ trống hoặc chưa chọn dòng mua.</p>
+                  <p className="ck-error">{ui("Giỏ trống hoặc chưa chọn dòng mua.")}</p>
                 )}
               </aside>
             </form>

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import {
   useRef,
   useEffect,
@@ -12,15 +13,7 @@ import {
   Heart,
   Store,
   Search,
-  Shirt,
-  Lamp,
-  Gift,
-  BookOpen,
-  Monitor,
-  Flower2,
-  Coffee,
   X,
-  Palette,
 } from "lucide-react";
 import { money, type Product } from "@/features/catalog/model";
 import { storeUrl, hasValidClaim } from "@/features/catalog/shops";
@@ -56,11 +49,20 @@ const cats = [
   "Văn phòng phẩm",
   "Quà tặng",
 ];
-const icons = [Palette, Shirt, Lamp, Flower2, Monitor, Coffee, BookOpen, Gift];
+const catImages = [
+  "/categories/thu-cong.webp",
+  "/categories/thoi-trang.webp",
+  "/categories/gia-dung.webp",
+  "/categories/lam-dep.webp",
+  "/categories/cong-nghe.webp",
+  "/categories/thuc-pham.webp",
+  "/categories/van-phong-pham.webp",
+  "/categories/qua-tang.webp",
+];
 export const activeCats = cats
   .map((name, i) => ({
     name,
-    Icon: icons[i],
+    image: catImages[i],
     id: marketplaceCategoryId(name),
   }))
   .filter(({ id }) => categoryNode(id));
@@ -82,11 +84,12 @@ export function Badge({ made = false, p }: { made?: boolean; p?: Product }) {
   );
 }
 export function Like({ p }: { p: Product }) {
+  const ui = useTranslation();
   const { fav, like } = useMarket();
   const on = fav.includes(p.id);
   return (
     <button
-      aria-label={"Yêu thích " + p.name}
+      aria-label={ui("Yêu thích") + " " + ui(p.name)}
       className="heart"
       aria-pressed={on}
       onClick={() => like(p.id)}
@@ -103,6 +106,7 @@ export function Cards({
   items: Product[];
   sampleIds?: readonly string[];
 }) {
+  const ui = useTranslation();
   const { add } = useMarket();
   return (
     <div className="tiles">
@@ -110,16 +114,16 @@ export function Cards({
         <article className="tile" key={p.id}>
           <a className="pLink" href={"/product/" + p.id}>
             <img loading="lazy" alt="" src={p.image} />
-            <span>{p.name}</span>
+            <span>{ui(p.name)}</span>
           </a>
           <Like p={p} />
           <div className="info">
             {sampleIds.includes(p.id) && (
-              <span className="inclusion-sample-tag">Sản phẩm mẫu</span>
+              <span className="inclusion-sample-tag">{ui("Sản phẩm mẫu")}</span>
             )}
             <strong>{money(p.price)}</strong>
             {hasValidClaim(p, "made") && <Badge made p={p} />}
-            <a href={storeUrl(p.shopId!)}>{p.shop}</a>
+            <a href={storeUrl(p.shopId!)}>{ui(p.shop)}</a>
             {hasValidClaim(p, "verified") && <Badge p={p} />}
           </div>
           <button
@@ -127,13 +131,18 @@ export function Cards({
             disabled={
               !p.stock || p.shopStatus === "suspended" || p.discontinued
             }
+            aria-label={
+              p.stock && p.shopStatus !== "suspended" && !p.discontinued
+                ? ui("Mua ngay") + " " + ui(p.name)
+                : undefined
+            }
             onClick={() => add(p, 1, true)}
           >
             {p.shopStatus === "suspended"
-              ? "Tạm ngừng bán"
+              ? ui("Tạm ngừng bán")
               : p.stock
-                ? "Mua ngay"
-                : "Hết hàng"}
+                ? ui("Mua ngay")
+                : ui("Hết hàng")}
           </button>
         </article>
       ))}
@@ -141,12 +150,13 @@ export function Cards({
   );
 }
 export function Heading({ title, href }: { title: string; href?: string }) {
+  const ui = useTranslation();
   return (
     <div className="sectionTitle">
-      <h2>{title}</h2>
+      <h2>{ui(title)}</h2>
       {href && (
         <a href={href}>
-          Xem tất cả <ChevronRight size={18} />
+          {ui("Xem tất cả")} <ChevronRight size={18} />
         </a>
       )}
     </div>
@@ -154,6 +164,7 @@ export function Heading({ title, href }: { title: string; href?: string }) {
 }
 
 export function Stores({ names }: { names: string[] }) {
+  const ui = useTranslation();
   const { products } = useMarket();
   return names.length ? (
     <div className="stories">
@@ -165,14 +176,24 @@ export function Stores({ names }: { names: string[] }) {
                 .filter((i) => i.shopId === n)
                 .slice(0, 3)
                 .map((p) => (
-                  <img key={p.id} alt="" src={p.image} />
+                  <img
+                    key={p.id}
+                    alt=""
+                    src={p.image}
+                    loading="lazy"
+                    decoding="async"
+                  />
                 ))}
             </div>
             <strong>
-              {shopName(products, n)}
+              {ui(shopName(products, n))}
               {products.some(
                 (p) => p.shopId !== n && p.shop === shopName(products, n),
-              ) && <small>Mã · {n}</small>}
+              ) && (
+                <small>
+                  {ui("Mã ·")} {n}
+                </small>
+              )}
               <ChevronRight size={18} />
             </strong>
           </a>
@@ -185,8 +206,10 @@ export function Stores({ names }: { names: string[] }) {
   ) : (
     <EmptyState
       icon={Store}
-      title="Chưa có gian hàng phù hợp"
-      description="Bạn có thể thử từ khóa khác hoặc tiếp tục khám phá những sản phẩm đang có trên enab."
+      title={ui("Chưa có gian hàng phù hợp")}
+      description={ui(
+        "Bạn có thể thử từ khóa khác hoặc tiếp tục khám phá những sản phẩm đang có trên enab.",
+      )}
       actions={[
         { label: "Khám phá sản phẩm", href: "/products" },
         { label: "Xem tất cả gian hàng", href: "/stores" },
@@ -195,11 +218,14 @@ export function Stores({ names }: { names: string[] }) {
   );
 }
 export function Empty() {
+  const ui = useTranslation();
   return (
     <EmptyState
       icon={Search}
-      title="Chưa tìm thấy nội dung phù hợp"
-      description="Bạn có thể tiếp tục khám phá sản phẩm hoặc ghé thăm các gian hàng trên enab."
+      title={ui("Chưa tìm thấy nội dung phù hợp")}
+      description={ui(
+        "Bạn có thể tiếp tục khám phá sản phẩm hoặc ghé thăm các gian hàng trên enab.",
+      )}
       actions={[
         { label: "Khám phá sản phẩm", href: "/products" },
         { label: "Xem gian hàng", href: "/stores" },
@@ -216,25 +242,26 @@ export function Crumb({
   categoryId?: string;
   categoryPage?: boolean;
 }) {
+  const ui = useTranslation();
   const chain = categoryPath(categoryId);
   const parents = categoryPage ? chain.slice(0, -1) : chain;
   return (
-    <nav className="crumb" aria-label="Đường dẫn">
-      <a href="/">Trang chủ</a>
+    <nav className="crumb" aria-label={ui("Đường dẫn")}>
+      <a href="/">{ui("Trang chủ")}</a>
       <ChevronRight aria-hidden="true" size={15} />
       {(categoryId || categoryPage) && (
         <>
-          <a href="/categories">Danh mục</a>
+          <a href="/categories">{ui("Danh mục")}</a>
           <ChevronRight aria-hidden="true" size={15} />
         </>
       )}
       {parents.map(([id, label]) => (
         <Fragment key={id}>
-          <a href={categoryHref(id)}>{label}</a>
+          <a href={categoryHref(id)}>{ui(label)}</a>
           <ChevronRight aria-hidden="true" size={15} />
         </Fragment>
       ))}
-      <span aria-current="page">{name}</span>
+      <span aria-current="page">{ui(name)}</span>
     </nav>
   );
 }
@@ -247,7 +274,37 @@ export function Sheet({
   close: () => void;
   children: ReactNode;
 }) {
+  const ui = useTranslation();
   const ref = useRef<HTMLDialogElement>(null);
+  const leaving = useRef<Animation | null>(null);
+  function dismiss() {
+    const dialog = ref.current;
+    if (!dialog || leaving.current) return;
+    if (
+      !dialog.animate ||
+      document.body.classList.contains("still") ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      close();
+      return;
+    }
+    const exit = dialog.animate(
+      [
+        { opacity: 1, translate: "0 0" },
+        { opacity: 0, translate: "0 5px" },
+      ],
+      {
+        duration: 125,
+        easing: "ease-in",
+        fill: "forwards",
+        id: "enab-sheet-exit",
+      },
+    );
+    leaving.current = exit;
+    exit.onfinish = () => {
+      if (dialog.isConnected) close();
+    };
+  }
   useEffect(() => {
     const el = ref.current!;
     const opener =
@@ -256,6 +313,8 @@ export function Sheet({
         : null;
     el.showModal();
     return () => {
+      leaving.current?.cancel();
+      leaving.current = null;
       el.close();
       // React can remove the dialog before the native close action restores focus.
       if (opener?.isConnected) opener.focus({ preventScroll: true });
@@ -265,16 +324,19 @@ export function Sheet({
     <dialog
       className="sheet"
       ref={ref}
-      onCancel={close}
-      onClick={(e) => {
-        if (e.target === ref.current) close();
+      onCancel={(event) => {
+        event.preventDefault();
+        dismiss();
       }}
-      aria-label={title}
+      onClick={(e) => {
+        if (e.target === ref.current) dismiss();
+      }}
+      aria-label={ui(title)}
     >
       <div>
         <div className="sheethead">
-          <h2>{title}</h2>
-          <button onClick={close} aria-label="Đóng">
+          <h2>{ui(title)}</h2>
+          <button onClick={dismiss} aria-label={ui("Đóng")}>
             <X />
           </button>
         </div>

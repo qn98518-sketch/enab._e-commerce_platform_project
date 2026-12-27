@@ -58,7 +58,7 @@ const fail = (
 ) => new ConflictException({ code, message, fields });
 export const lineSelect = `SELECT k.id AS "skuId",coalesce(k.legacy_id,k.id::text) AS "productId",k.shop_id AS "shopId",s.name AS "shopName",
  coalesce(c.title,k.code) AS name,k.variant,coalesce(c.object_key,k.image_key) AS image,
- k.price AS "unitPrice",greatest(k.stock-k.held,0) AS available,(c.id IS NOT NULL) AS purchasable
+ k.price AS "unitPrice",greatest(k.stock-k.held,0) AS available,(c.id IS NOT NULL AND s.profile->>'sellerPaused' IS DISTINCT FROM 'true') AS purchasable
  FROM enab.sku k JOIN enab.shop s ON s.id=k.shop_id LEFT JOIN enab.catalog c ON c.id=k.id`;
 const iso = (v: unknown) => new Date(v as string).toISOString();
 function image(v: unknown): string | null {
@@ -409,7 +409,7 @@ export class CommerceService {
       );
     const rows = (
       await c.query<Row>(
-        lineSelect + " WHERE k.id=ANY($1::uuid[]) ORDER BY k.shop_id,k.id",
+        lineSelect + " WHERE k.id=ANY($1::uuid[]) ORDER BY k.shop_id,k.id" + (lock ? " FOR SHARE OF s" : ""),
         [ids],
       )
     ).rows;

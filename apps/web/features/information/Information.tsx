@@ -1,3 +1,4 @@
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { VerificationCenter } from "@/features/verification/PublicVerification";
 const labels = [
   [
@@ -82,6 +83,7 @@ export default function Information({
   path: string;
   id: string;
 }) {
+  const ui = useTranslation();
   if (path === "/trust")
     return <VerificationCenter params={new URLSearchParams({ id })} />;
   const trust = path === "/trust",
@@ -98,109 +100,100 @@ export default function Information({
   const current = entries.find((x) => x[0] === id);
   return (
     <div className="shell browse">
-      <nav className="crumb" aria-label="Đường dẫn">
-        <a href="/">Trang chủ</a> / {title}
+      <nav className="crumb" aria-label={ui("Đường dẫn")}>
+        <a href="/">{ui("Trang chủ")}</a> / {ui(title)}
       </nav>
-      <h1>{title}</h1>
+      <h1>{ui(title)}</h1>
       {trust || path === "/policy" ? (
         <>
           <p>
             {trust
-              ? "NKT là người khuyết tật. Các nhãn dưới đây là ví dụ minh họa. Việc công khai thông tin là tự nguyện."
-              : "Hướng dẫn dành cho người dùng bản trải nghiệm."}
+              ? ui("NKT là người khuyết tật. Các nhãn dưới đây là ví dụ minh họa. Việc công khai thông tin là tự nguyện.")
+              : ui("Hướng dẫn dành cho người dùng bản trải nghiệm.")}
           </p>
-          <nav className="ds-rail" aria-label={title}>
+          <nav className="ds-rail" aria-label={ui(title)}>
             {entries.map(([key, name]) => (
               <a
                 key={key}
                 href={path + "?id=" + key}
                 aria-current={id === key ? "page" : undefined}
               >
-                {name}
+                {ui(name)}
               </a>
             ))}
           </nav>
           {(current ? [current] : entries).map(([key, name, body, href]) => (
             <section key={key} className="ds-review">
-              <h2>{name}</h2>
-              <p>{body}</p>
+              <h2>{ui(name)}</h2>
+              <p>{ui(body)}</p>
               <a className="ds-link" href={href}>
-                {trust ? "Khám phá trên Marketplace" : "Mở mục liên quan"}
+                {trust ? ui("Khám phá trên Marketplace") : ui("Mở mục liên quan")}
               </a>
             </section>
           ))}
           {trust && (
             <div className="ds-review">
-              <h2>Thông tin chưa chính xác?</h2>
+              <h2>{ui("Thông tin chưa chính xác?")}</h2>
               <p>
-                Cho biết tên gian hàng hoặc mã sản phẩm và nhãn cần kiểm tra.
-                Không gửi giấy tờ cá nhân.
+                {ui("Cho biết tên gian hàng hoặc mã sản phẩm và nhãn cần kiểm tra. Không gửi giấy tờ cá nhân.")}
               </p>
               <a className="cta" href="/help?view=new&topic=verification">
-                Báo cáo thông tin xác minh sai
+                {ui("Báo cáo thông tin xác minh sai")}
               </a>
             </div>
           )}
         </>
       ) : path === "/impact" ? (
         <section className="ds-article">
-          <h2>Phương pháp đo lường</h2>
+          <h2>{ui("Phương pháp đo lường")}</h2>
           <p>
-            Chưa có dữ liệu tác động đã kiểm chứng để công bố. Các chỉ số dưới
-            đây mô tả cách dự kiến đo lường khi có giao dịch thực.
+            {ui("Chưa có dữ liệu tác động đã kiểm chứng để công bố. Các chỉ số dưới đây mô tả cách dự kiến đo lường khi có giao dịch thực.")}
           </p>
-          <h2>Cơ hội kinh doanh</h2>
+          <h2>{ui("Cơ hội kinh doanh")}</h2>
           <p>
-            Đếm người bán có giao dịch hoàn tất trong kỳ. Mỗi người chỉ được
-            tính một lần, kể cả khi có nhiều đơn hàng.
+            {ui("Đếm người bán có giao dịch hoàn tất trong kỳ. Mỗi người chỉ được tính một lần, kể cả khi có nhiều đơn hàng.")}
           </p>
-          <h2>Sản phẩm được bán</h2>
+          <h2>{ui("Sản phẩm được bán")}</h2>
           <p>
-            Đối chiếu sản phẩm đã giao với số lượng hoàn trả. Chỉ phân loại sản
-            phẩm NKT sản xuất khi có hồ sơ xác minh cho đúng mã hàng.
+            {ui("Đối chiếu sản phẩm đã giao với số lượng hoàn trả. Chỉ phân loại sản phẩm NKT sản xuất khi có hồ sơ xác minh cho đúng mã hàng.")}
           </p>
-          <h2>Thu nhập người bán</h2>
+          <h2>{ui("Thu nhập người bán")}</h2>
           <p>
-            Đối chiếu tiền thực nhận sau phí, hoàn tiền và các khoản khấu trừ.
-            Cần biết chi phí sản xuất trước khi ước tính thu nhập. Dữ liệu cá
-            nhân chỉ được sử dụng khi có sự đồng thuận.
+            {ui("Đối chiếu tiền thực nhận sau phí, hoàn tiền và các khoản khấu trừ. Cần biết chi phí sản xuất trước khi ước tính thu nhập. Dữ liệu cá nhân chỉ được sử dụng khi có sự đồng thuận.")}
           </p>
           <a href="/trust" className="cta">
-            Tìm hiểu các nhãn xác minh
+            {ui("Tìm hiểu các nhãn xác minh")}
           </a>
         </section>
       ) : (
         <section className="ds-article">
           {path === "/contact" ? (
             <>
-              <h2>Đề xuất hợp tác</h2>
+              <h2>{ui("Đề xuất hợp tác")}</h2>
               <p>
-                Giới thiệu tổ chức và nhu cầu đào tạo, cung ứng hoặc hỗ trợ
-                người bán trong biểu mẫu. Yêu cầu mẫu chỉ lưu trên thiết bị này.
+                {ui("Giới thiệu tổ chức và nhu cầu đào tạo, cung ứng hoặc hỗ trợ người bán trong biểu mẫu. Yêu cầu mẫu chỉ lưu trên thiết bị này.")}
               </p>
               <div className="ds-row">
                 <a href="/help?view=new" className="cta">
-                  Gửi yêu cầu hỗ trợ
+                  {ui("Gửi yêu cầu hỗ trợ")}
                 </a>
                 <a href="/business?view=new" className="cta outline">
-                  Yêu cầu báo giá
+                  {ui("Yêu cầu báo giá")}
                 </a>
               </div>
             </>
           ) : (
             <>
-              <h2>Học tập, kết nối và kinh doanh</h2>
+              <h2>{ui("Học tập, kết nối và kinh doanh")}</h2>
               <p>
-                enab. kết nối người bán khuyết tật với người mua và doanh
-                nghiệp. Người bán có thể học kỹ năng tại Academy, tìm cố vấn ở
-                Community và giới thiệu sản phẩm trên Marketplace.
+                {ui("enab. kết nối người bán khuyết tật với người mua và doanh nghiệp. Người bán có thể học kỹ năng tại Academy, tìm cố vấn ở Community và giới thiệu sản phẩm trên Marketplace.")}
               </p>
               <div className="ds-row">
                 <a className="ds-link" href="/impact">
-                  Cách đo tác động xã hội
+                  {ui("Cách đo tác động xã hội")}
                 </a>
                 <a className="ds-link" href="/contact">
-                  Liên hệ và hợp tác
+                  {ui("Liên hệ và hợp tác")}
                 </a>
               </div>
             </>

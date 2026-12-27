@@ -100,16 +100,33 @@ export class LibraryService {
       };
     });
   }
+  saveVoucher(actor: string, raw: string) {
+    const id = this.ctx.id(raw);
+    return this.ctx.tx(actor, async (c) => {
+      const result = await c.query(
+        `INSERT INTO enab.wallet(user_id,voucher_id)
+         SELECT $1,v.id FROM enab.voucher v
+         WHERE v.id=$2 AND v.published_at IS NOT NULL AND v.enabled
+         AND v.suspended_reason IS NULL AND v.starts_at<=now() AND now()<v.ends_at
+         AND (v.shop_id IS NULL OR EXISTS(SELECT FROM enab.catalog k WHERE k.shop_id=v.shop_id))
+         ON CONFLICT (user_id,voucher_id) DO UPDATE SET saved_at=now()`,
+        [actor, id],
+      );
+      if (!result.rowCount) throw new NotFoundException("Mã không còn khả dụng.");
+      return { ok: true };
+    });
+  }
   wallet(actor: string) {
     return this.ctx.tx(
       actor,
       async (c) =>
         (
           await c.query(
-            `SELECT v.id,v.code,v.percent_off AS percent,v.min_spend::text AS minimum,v.max_discount::text AS cap,v.starts_at,v.ends_at,
+            `SELECT v.id,v.code,w.voucher_id IS NOT NULL AS saved,v.percent_off AS percent,v.min_spend::text AS minimum,v.max_discount::text AS cap,v.starts_at,v.ends_at,
  CASE WHEN coalesce(u.uses,0)>=v.per_user_limit THEN 'used' WHEN clock_timestamp()>=v.ends_at THEN 'expired' WHEN clock_timestamp()<v.starts_at THEN 'upcoming' WHEN NOT v.enabled OR v.suspended_reason IS NOT NULL THEN 'paused' ELSE 'available' END AS status,u.order_id
  FROM enab.voucher v LEFT JOIN LATERAL(SELECT count(DISTINCT coalesce(o.checkout_quote_id,o.id))::int AS uses,min(o.id::text) AS order_id FROM enab.voucher_use x JOIN enab.sales_order o ON o.id=x.order_id WHERE x.voucher_id=v.id AND x.buyer_id=$1 AND x.status IN('held','redeemed'))u ON true
- WHERE (EXISTS(SELECT FROM enab.wallet w WHERE w.user_id=$1 AND w.voucher_id=v.id) OR u.uses>0 OR (v.published_at IS NOT NULL AND (v.shop_id IS NULL OR EXISTS(SELECT FROM enab.catalog k WHERE k.shop_id=v.shop_id)))) ORDER BY v.ends_at DESC,v.id LIMIT 100`,
+ LEFT JOIN enab.wallet w ON w.user_id=$1 AND w.voucher_id=v.id
+ WHERE (w.voucher_id IS NOT NULL OR u.uses>0 OR (v.published_at IS NOT NULL AND (v.shop_id IS NULL OR EXISTS(SELECT FROM enab.catalog k WHERE k.shop_id=v.shop_id)))) ORDER BY saved DESC,v.ends_at DESC,v.id LIMIT 100`,
             [actor],
           )
         ).rows,

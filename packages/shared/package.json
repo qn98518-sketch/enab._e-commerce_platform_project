@@ -43,9 +43,25 @@
       "types": "./dist/seller-tools-contracts.d.ts",
       "default": "./dist/seller-tools-contracts.js"
     },
+    "./admin": {
+      "types": "./dist/admin-contracts.d.ts",
+      "default": "./dist/admin-contracts.js"
+    },
     "./academy": {
       "types": "./dist/academy-contracts.d.ts",
       "default": "./dist/academy-contracts.js"
+    },
+    "./b2b": {
+      "types": "./dist/b2b-contracts.d.ts",
+      "default": "./dist/b2b-contracts.js"
+    },
+    "./community": {
+      "types": "./dist/community-contracts.d.ts",
+      "default": "./dist/community-contracts.js"
+    },
+    "./cms": {
+      "types": "./dist/cms-contracts.d.ts",
+      "default": "./dist/cms-contracts.js"
     }
   },
   "scripts": {

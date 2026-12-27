@@ -5,7 +5,7 @@ import { businessNeedsSchema } from "@enab/shared/workspace";
 export const catalogQuery = (made = false) => sql`
  SELECT c.*,g.name AS category_name,sh.description AS shop_bio,k.code AS sku_code,
    l.attributes AS approved_attributes,g.rules->'attributes' AS attribute_definitions,l.origin AS approved_origin,l.draft_data->'businessNeeds' AS business_needs,
-   sh.logo_key AS shop_logo,sh.profile->>'shippingPolicy' AS shipping_policy,sh.profile->>'returnPolicy' AS return_policy,
+   (sh.profile->>'sellerPaused'='true') AS seller_paused,sh.logo_key AS shop_logo,sh.profile->>'shippingPolicy' AS shipping_policy,sh.profile->>'returnPolicy' AS return_policy,
    (sh.profile->>'is_sample'='true') AS is_sample,
    coalesce((SELECT jsonb_agg(jsonb_build_object('key',im.object_key,'alt',im.alt) ORDER BY im.position) FROM
     (SELECT object_key,alt,position FROM enab.listing_image WHERE listing_id=l.id AND position>0 ORDER BY position LIMIT 11) im),'[]'::jsonb) AS approved_images,
@@ -169,6 +169,7 @@ export function catalogProduct(r: Record<string, unknown>, base?: string) {
     images,
     alt,
     shop: String(r.shop_name),
+    ...(r.seller_paused === true ? {shopStatus: "suspended" as const} : {}),
     category: String(r.category_name),
     businessNeeds: businessNeedsSchema.safeParse(r.business_needs).data ?? [],
     made: Boolean(r.made),

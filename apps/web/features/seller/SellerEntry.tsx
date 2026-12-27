@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useState } from "react";
 import type { Product } from "@/features/catalog/model";
 import {
@@ -11,6 +12,7 @@ import type { WorkspaceCapabilities } from "@enab/shared/workspace";
 import WorkspacePage from "@/features/workspace/WorkspacePage";
 import SellerDelegations from "@/features/workspace/SellerDelegations";
 import { workspaceRequest } from "@/features/workspace/api";
+import { SwitchAccount } from "./SellerAccountActions";
 import SellerHub from "./SellerHub";
 import SellerRegistrationInfo from "@/features/workspace/SellerRegistrationInfo";
 import "@/features/workspace/workspace.css";
@@ -21,6 +23,7 @@ import { accountReturnTo } from "@/lib/auth/account-return";
 // Resolve a restored session before deciding to send a visitor to sign-in.
 // Cached/current users keep the existing scoped capability checks in SellerEntry.
 function SellerSignIn({ destination }: { destination: string }) {
+  const ui = useTranslation();
   const [error, setError] = useState("");
   const [attempt, retry] = useState(0);
   useEffect(() => {
@@ -50,17 +53,17 @@ function SellerSignIn({ destination }: { destination: string }) {
   }, [destination, attempt]);
   return error ? (
     <section className={styles.gateCard} role="alert">
-      <h1>Chưa thể kiểm tra đăng nhập</h1>
+      <h1>{ui("Chưa thể kiểm tra đăng nhập")}</h1>
       <p>{error}</p>
       <button
         className={styles.primary}
         onClick={() => retry((value) => value + 1)}
       >
-        Thử lại
+        {ui("Thử lại")}
       </button>
     </section>
   ) : (
-    <p role="status">Đang kiểm tra tài khoản…</p>
+    <p role="status">{ui("Đang kiểm tra tài khoản…")}</p>
   );
 }
 
@@ -79,6 +82,7 @@ export default function SellerEntry({
   replace: (path: string) => void;
   openAccess: () => void;
 }) {
+  const ui = useTranslation();
   const [user, setUser] = useState<Account | null>(),
     [snapshot, setSnapshot] = useState<{ actor: string; caps: Capabilities }>(),
     [error, setError] = useState(""),
@@ -134,25 +138,25 @@ export default function SellerEntry({
     <div className={styles.gate}>
       <header>
         <a href="/">
-          <img src="/logo.svg" alt="enab. Trang chủ" />
+          <img src="/logo.svg" alt={ui("enab. Trang chủ")} />
         </a>
         <span>Seller Hub</span>
-        <a href="/help">Trợ giúp</a>
+        <a href="/help">{ui("Trợ giúp")}</a>
       </header>
       <main>{children}</main>
     </div>
   );
   if (incoming) return gate(<SellerDelegations />);
   if (user === undefined)
-    return gate(<p role="status">Đang kiểm tra tài khoản…</p>);
+    return gate(<p role="status">{ui("Đang kiểm tra tài khoản…")}</p>);
   if (!user && start === "onboarding")
     return gate(
       <div className="lam-workspace">
-        <h1>Đăng ký bán hàng trên enab.</h1>
+        <h1>{ui("Đăng ký bán hàng trên enab.")}</h1>
         <SellerRegistrationInfo />
         <section className={styles.gateCard}>
-          <h2>Bắt đầu hoặc tiếp tục hồ sơ</h2>
-          <p>Đăng nhập để mở hồ sơ đã lưu theo đúng tài khoản.</p>
+          <h2>{ui("Bắt đầu hoặc tiếp tục hồ sơ")}</h2>
+          <p>{ui("Đăng nhập để mở hồ sơ đã lưu theo đúng tài khoản.")}</p>
           <a
             className={styles.primary}
             href={
@@ -171,7 +175,7 @@ export default function SellerEntry({
               })
             }
           >
-            Đăng nhập để tiếp tục đăng ký bán
+            {ui("Đăng nhập để tiếp tục đăng ký bán")}
           </a>
         </section>
       </div>,
@@ -189,7 +193,7 @@ export default function SellerEntry({
   if (error)
     return gate(
       <section className={styles.gateCard} role="alert">
-        <h1>Chưa tải được Seller Hub</h1>
+        <h1>{ui("Chưa tải được Seller Hub")}</h1>
         <p>{error}</p>
         <button
           className={styles.primary}
@@ -198,14 +202,22 @@ export default function SellerEntry({
             setRetry((v) => v + 1);
           }}
         >
-          Thử lại
+          {ui("Thử lại")}
         </button>
       </section>,
     );
   if (!caps || (shop && requested === null))
-    return gate(<p role="status">Đang mở gian hàng của bạn…</p>);
+    return gate(<p role="status">{ui("Đang mở gian hàng của bạn…")}</p>);
   if (!caps.shops.length && !invalid)
-    return gate(<WorkspacePage mode="seller" params={params} />);
+    return gate(
+      <>
+        <details className={styles.gateCard}>
+          <summary>{ui("Chuyển tài khoản")}</summary>
+          <SwitchAccount user={user} />
+        </details>
+        <WorkspacePage mode="seller" params={params} />
+      </>,
+    );
   return (
     <SellerHub
       key={user.id + ":" + (shop?.id ?? "invalid")}

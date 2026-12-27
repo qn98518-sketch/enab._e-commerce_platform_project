@@ -96,8 +96,20 @@ try {
     await byName("Trợ năng").click();
     await page.locator("dialog[open] .preferences").waitFor();
     await page.keyboard.press("Escape");
-    await byName(width > 1023 ? "Danh mục B2B" : "Mở menu").click();
-    await page.locator("dialog[open] .menuLinks").waitFor();
+    if (width <= 1023) await byName("Mở menu").click();
+    await byName("Danh mục B2B").click();
+    const dialog = page.getByRole("dialog", { name: "Danh mục sản phẩm" });
+    await dialog.locator(".catrow").waitFor();
+    assert.deepEqual(await dialog.locator(".catrow a").allTextContents(), [
+      "Quà tặng",
+      "Văn phòng phẩm",
+      "Sự kiện & hội nghị",
+      "Thiết bị & vật tư",
+      "Hàng bán lại",
+    ]);
+    assert.equal(await dialog.locator("a").count(), 6);
+    assert.equal(await dialog.locator(".catrow svg").count(), 5);
+    assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
     if (width !== 320) {
       await page.screenshot({
         path:
@@ -115,7 +127,18 @@ try {
   }
   await shot("business");
   await byName("Danh mục B2B").click();
-  await page.locator('dialog a[href*="need=office"]').click();
+  const popup = page.getByRole("dialog", { name: "Danh mục sản phẩm" });
+  for (const key of ["gift", "office", "event", "equipment", "wholesale"]) {
+    const choice = popup.locator(`a[href="/business?view=catalog&need=${key}"]`);
+    const name = await choice.innerText();
+    await choice.click();
+    assert.equal(await page.locator(".biz-need-picker [aria-pressed=true]").innerText(), name);
+    assert.equal(await page.locator(".biz-industry select").inputValue(), "");
+    await byName("Danh mục B2B").click();
+  }
+  await popup.getByRole("link", { name: "Tất cả sản phẩm B2B" }).click();
+  assert.equal(page.url(), base + "/business?view=catalog");
+  await page.locator(".biz-need-picker").getByText("Văn phòng phẩm", { exact: true }).click();
   await page
     .locator(".biz-need-picker [aria-pressed=true]")
     .filter({ hasText: "Văn phòng phẩm" })

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useState } from "react";
 import type { Product } from "@/features/catalog/model";
 import { currentAccount, sessionChanged } from "@/lib/auth/session";
@@ -16,13 +17,16 @@ type Caps = WorkspaceCapabilities & {
 };
 export default function WorkspacePage({
   mode,
+  onReviewed,
   params = new URLSearchParams(),
   products = [],
 }: {
   mode: string;
+  onReviewed?: () => void;
   params?: URLSearchParams;
   products?: Product[];
 }) {
+  const ui = useTranslation();
   const [actor, setActor] = useState<string | null | undefined>(),
     [caps, setCaps] = useState<Caps>(),
     [error, setError] = useState(""),
@@ -54,14 +58,14 @@ export default function WorkspacePage({
   if (actor === undefined)
     return (
       <p role="status" className="shell">
-        Đang kiểm tra tài khoản…
+        {ui("Đang kiểm tra tài khoản…")}
       </p>
     );
   if (!actor)
     return (
       <section className="shell lam-workspace">
         <div className="surface review-card ws-guest-card">
-          <h1>Đăng nhập để tiếp tục</h1>
+          <h1>{ui("Đăng nhập để tiếp tục")}</h1>
           <p>
             Đăng nhập tài khoản enab. để gửi yêu cầu hỗ trợ và theo dõi tiến độ
             xử lý.
@@ -73,7 +77,7 @@ export default function WorkspacePage({
               encodeURIComponent(location.pathname + location.search)
             }
           >
-            Đăng nhập
+            {ui("Đăng nhập")}
           </a>
         </div>
       </section>
@@ -88,7 +92,7 @@ export default function WorkspacePage({
             setRetry((n) => n + 1);
           }}
         >
-          Thử lại
+          {ui("Thử lại")}
         </button>
       </section>
     );
@@ -99,24 +103,29 @@ export default function WorkspacePage({
       </p>
     );
   const staff = mode === "support-admin",
-    review = mode === "review";
+    review = mode === "review",
+    section = params.get("section"),
+    inPortal = review && !!onReviewed && !!section,
+    productQueue = section === "product-review";
   return (
     <div key={actor} className="lam-workspace">
-      <nav className="shell review-actions" aria-label="Tiện ích tài khoản">
-        <a href="/support">Phiếu hỗ trợ</a>
-        <a href="/history">Đã xem</a>
-        <a href="/wallet">Ví ưu đãi</a>
-        {caps.supportManage && <a href="/support?queue=1">Xử lý hỗ trợ</a>}
-        {caps.contentManage && (
-          <>
-            <a href="/policies/admin">Quản lý chính sách</a>
-            <a href="/help/admin">Quản lý trợ giúp</a>
-          </>
-        )}
-        {(caps.applicationReview || caps.listingReview) && (
-          <a href="/review">Xét duyệt bán hàng</a>
-        )}
-      </nav>
+      {!params.has("section") && (
+        <nav className="shell review-actions" aria-label="Tiện ích tài khoản">
+          <a href="/support">{ui("Phiếu hỗ trợ")}</a>
+          <a href="/history">Đã xem</a>
+          <a href="/wallet">Ví ưu đãi</a>
+          {caps.supportManage && <a href="/support?queue=1">Xử lý hỗ trợ</a>}
+          {caps.contentManage && (
+            <>
+              <a href="/policies/admin">Quản lý chính sách</a>
+              <a href="/help/admin">Quản lý trợ giúp</a>
+            </>
+          )}
+          {(caps.applicationReview || caps.listingReview) && (
+            <a href="/review">Xét duyệt bán hàng</a>
+          )}
+        </nav>
+      )}
       {mode === "history" ? (
         <History products={products} />
       ) : mode === "wallet" ? (
@@ -142,8 +151,14 @@ export default function WorkspacePage({
                 value={params.get("shopId") ?? ""}
                 onChange={(e) =>
                   location.assign(
-                    "/review" +
-                      (e.target.value ? "?shopId=" + e.target.value : ""),
+                    (inPortal
+                      ? "/admin?section=" + encodeURIComponent(section!)
+                      : "/review") +
+                      (e.target.value
+                        ? (inPortal ? "&" : "?") +
+                          "shopId=" +
+                          encodeURIComponent(e.target.value)
+                        : ""),
                   )
                 }
               >
@@ -159,7 +174,16 @@ export default function WorkspacePage({
           <SellerManagement
             key={params.get("shopId") ?? "own"}
             role={review ? "reviewer" : "seller"}
-            view={review ? "all" : "onboarding"}
+            view={
+              inPortal
+                ? productQueue
+                  ? "products"
+                  : "onboarding"
+                : review
+                  ? "all"
+                  : "onboarding"
+            }
+            onReviewed={onReviewed}
             caps={caps}
           />
         </>

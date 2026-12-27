@@ -1,5 +1,7 @@
 # Prompt tiếp nhận agent
 
+> **Đang triển khai Admin V1.3 (25/12/2026):** đã áp sáu migration và mười binding QA bảy ngày theo phê duyệt. Mã Admin vẫn local, chưa commit/deploy và chưa hoàn tất 214 mục. Đọc [CURRENT_STATE](CURRENT_STATE.md), [IMPLEMENTATION](../admin/IMPLEMENTATION.md), [biên bản DB](../admin/DATABASE_APPLIED.md) trước; không chạy lại provisioning/migration hoặc tự gia hạn quyền.
+
 Bạn tiếp tục dự án enab. tại `C:/Users/Admin/Downloads/enab/source`. Đối chiếu bản phát hành trên `main` và nhánh tích hợp `codex/test-merge-minh-quan`. Kiểm tra nhánh và thay đổi cục bộ trước khi sửa.
 
 Đọc theo thứ tự:

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/features/language/LanguageProvider";
 import {
   ArrowDownToLine,
   ArrowLeft,
@@ -186,6 +187,7 @@ function OrderTable({
   orders: Order[];
   onOrder: (order: Order) => void;
 }) {
+  const ui = useTranslation();
   return (
     <div
       className="seller-table-wrap"
@@ -197,12 +199,12 @@ function OrderTable({
         <thead>
           <tr>
             <th scope="col">Mã đơn hàng</th>
-            <th scope="col">Khách hàng</th>
-            <th scope="col">Ngày đặt</th>
-            <th scope="col">Tổng tiền</th>
-            <th scope="col">Trạng thái</th>
+            <th scope="col">{ui("Khách hàng")}</th>
+            <th scope="col">{ui("Ngày đặt")}</th>
+            <th scope="col">{ui("Tổng tiền")}</th>
+            <th scope="col">{ui("Trạng thái")}</th>
             <th scope="col">
-              <span className="seller-sr">Chi tiết</span>
+              <span className="seller-sr">{ui("Chi tiết")}</span>
             </th>
           </tr>
         </thead>
@@ -263,6 +265,7 @@ export default function Seller({
   shopName: string;
   focusOnMount?: boolean;
 }) {
+  const ui = useTranslation();
   const [section, setSection] = useState<Section>(
     nav.find((item) => item.id === start)?.id || "overview",
   );
@@ -629,7 +632,7 @@ export default function Seller({
               <span>{shopName}</span>
             </div>
           </div>
-          <nav className="seller-nav" aria-label="Điều hướng Seller Hub">
+          <nav className="seller-nav" aria-label={ui("Điều hướng Seller Hub")}>
             {nav.map((item) => (
               <button
                 key={item.id}
@@ -651,7 +654,7 @@ export default function Seller({
               onClick={() => go("/business?view=inbox")}
             >
               <FileText size={19} />
-              <span>Yêu cầu báo giá</span>
+              <span>{ui("Yêu cầu báo giá")}</span>
             </button>
           </nav>
           <div className="seller-sidebar-foot">
@@ -660,10 +663,10 @@ export default function Seller({
               onClick={() => go("/messages")}
               disabled={helperMode}
             >
-              <MessageCircle size={18} /> Tin nhắn
+              <MessageCircle size={18} /> {ui("Tin nhắn")}
             </button>
             <button type="button" disabled={helperMode} onClick={() => go("/")}>
-              <ShoppingBag size={18} /> Về Marketplace{" "}
+              <ShoppingBag size={18} /> {ui("Về Marketplace")}{" "}
               <ArrowUpRight className="seller-nav-arrow" size={15} />
             </button>
           </div>
@@ -732,7 +735,7 @@ export default function Seller({
               <div className="seller-heading">
                 <div>
                   <h1 ref={heading} tabIndex={-1}>
-                    Sản phẩm
+                    {ui("Sản phẩm")}
                   </h1>
                   <p>Quản lý bản nháp và các sản phẩm đã đăng.</p>
                 </div>
@@ -748,7 +751,7 @@ export default function Seller({
               {draft && (
                 <section className="seller-panel seller-tasks">
                   <div className="seller-panel-heading">
-                    <h2>Bản nháp</h2>
+                    <h2>{ui("Bản nháp")}</h2>
                   </div>
                   <div className="seller-task-row">
                     <span className="seller-task-icon">
@@ -757,7 +760,7 @@ export default function Seller({
                     <div>
                       <strong>{draft.name || "Sản phẩm chưa có tên"}</strong>
                       <p>
-                        Bước {draft.step + 1}/4 · Lưu lần cuối{" "}
+                        {ui("Bước")} {draft.step + 1}/4 · Lưu lần cuối{" "}
                         {dateTime.format(draft.updated)}
                       </p>
                     </div>
@@ -795,12 +798,12 @@ export default function Seller({
                         </p>
                         {productDetails[product.id]?.capacity && (
                           <p>
-                            Công suất {productDetails[product.id].capacity} sản
+                            {ui("Công suất")} {productDetails[product.id].capacity} sản
                             phẩm/tuần
                           </p>
                         )}
                         {productDetails[product.id]?.origin && (
-                          <p>Nguồn gốc {productDetails[product.id].origin}</p>
+                          <p>{ui("Nguồn gốc")} {productDetails[product.id].origin}</p>
                         )}
                       </div>
                       <strong className="seller-numeric">
@@ -829,7 +832,7 @@ export default function Seller({
                     onClick={() => open(helperMode ? "helper" : "products")}
                   >
                     <ArrowLeft size={17} />{" "}
-                    {helperMode ? "Trợ năng & hỗ trợ" : "Danh sách sản phẩm"}
+                    {helperMode ? "Trợ năng & hỗ trợ" : ui("Danh sách sản phẩm")}
                   </button>
                   <h1 ref={heading} tabIndex={-1}>
                     Đăng sản phẩm
@@ -869,7 +872,7 @@ export default function Seller({
                         {steps[currentStep]}
                       </h2>
                       <p>
-                        Bước {currentStep + 1} trong {steps.length}
+                        {ui("Bước")} {currentStep + 1} trong {steps.length}
                         {readonly ? " · Chỉ xem" : ""}
                       </p>
                     </div>
@@ -881,7 +884,7 @@ export default function Seller({
                     {currentStep === 0 && (
                       <>
                         <label htmlFor="seller-field-name">
-                          Tên sản phẩm <span aria-hidden="true">*</span>
+                          {ui("Tên sản phẩm")} <span aria-hidden="true">*</span>
                         </label>
                         <input
                           {...fieldProps("name")}
@@ -894,7 +897,7 @@ export default function Seller({
                           placeholder="Ví dụ: Giỏ lục bình đan thủ công"
                         />
                         <label htmlFor="seller-field-category">
-                          Danh mục <span aria-hidden="true">*</span>
+                          {ui("Danh mục")} <span aria-hidden="true">*</span>
                         </label>
                         <select
                           {...fieldProps("category")}
@@ -904,13 +907,13 @@ export default function Seller({
                             change("category", event.target.value)
                           }
                         >
-                          <option value="">Chọn danh mục</option>
+                          <option value="">{ui("Chọn danh mục")}</option>
                           {categories.map((category) => (
                             <option key={category}>{category}</option>
                           ))}
                         </select>
                         <label htmlFor="seller-field-description">
-                          Mô tả sản phẩm <span aria-hidden="true">*</span>
+                          {ui("Mô tả sản phẩm")} <span aria-hidden="true">*</span>
                         </label>
                         <textarea
                           {...fieldProps("description")}
@@ -939,7 +942,7 @@ export default function Seller({
                     {currentStep === 1 && (
                       <>
                         <label htmlFor="seller-field-image">
-                          Ảnh chính <span aria-hidden="true">*</span>
+                          {ui("Ảnh chính")} <span aria-hidden="true">*</span>
                         </label>
                         <div className="seller-upload">
                           {draft.image ? (
@@ -971,7 +974,7 @@ export default function Seller({
                           )}
                         </div>
                         <label htmlFor="seller-field-alt">
-                          Mô tả ảnh <span aria-hidden="true">*</span>
+                          {ui("Mô tả ảnh")} <span aria-hidden="true">*</span>
                         </label>
                         <input
                           {...fieldProps("alt")}
@@ -1057,12 +1060,12 @@ export default function Seller({
                             {money.format(Number(draft.price))}
                           </strong>
                           <p>{draft.description}</p>
-                          <p>Còn {draft.stock} sản phẩm</p>
-                          {draft.sku && <p>Mã sản phẩm {draft.sku}</p>}
+                          <p>{ui("Còn")} {draft.stock} {ui("sản phẩm")}</p>
+                          {draft.sku && <p>{ui("Mã sản phẩm")} {draft.sku}</p>}
                           {draft.capacity && (
-                            <p>Công suất {draft.capacity} sản phẩm/tuần</p>
+                            <p>{ui("Công suất")} {draft.capacity} sản phẩm/tuần</p>
                           )}
-                          {draft.origin && <p>Nguồn gốc {draft.origin}</p>}
+                          {draft.origin && <p>{ui("Nguồn gốc")} {draft.origin}</p>}
                         </div>
                       </div>
                     )}
@@ -1095,7 +1098,7 @@ export default function Seller({
                           disabled={reading || submitting}
                           onClick={() => setStep(currentStep - 1)}
                         >
-                          <ArrowLeft size={17} /> Quay lại
+                          <ArrowLeft size={17} /> {ui("Quay lại")}
                         </button>
                       )}
                       <button
@@ -1104,7 +1107,7 @@ export default function Seller({
                         disabled={readonly || reading || submitting}
                         onClick={() => updateDraft({})}
                       >
-                        Lưu bản nháp
+                        {ui("Lưu bản nháp")}
                       </button>
                       {!(currentStep === 3 && helperMode) && (
                         <button
@@ -1116,7 +1119,7 @@ export default function Seller({
                             ? "Đang đăng…"
                             : currentStep === 3
                               ? "Đăng sản phẩm"
-                              : "Tiếp tục"}
+                              : ui("Tiếp tục")}
                           <ArrowRight size={17} />
                         </button>
                       )}

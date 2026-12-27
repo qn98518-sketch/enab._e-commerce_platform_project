@@ -4,6 +4,7 @@ import "@fontsource/be-vietnam-pro/600.css";
 import "@fontsource/be-vietnam-pro/700.css";
 import "@fontsource/be-vietnam-pro/800.css";
 import "@/styles/styles.css";
+import "@/styles/motion.css";
 import type { ReactNode } from "react";
 export const metadata = {
   title: "enab. Marketplace | Mua sắm hòa nhập",

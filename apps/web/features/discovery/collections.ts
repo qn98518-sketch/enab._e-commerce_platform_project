@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useManagedContent } from "@/features/cms/useManagedContent";
 import { remote, type Product } from "@/features/catalog/model";
 
 type Collection = {
@@ -7,8 +8,9 @@ type Collection = {
   legacyCategory: string;
   image: string;
   productIds: readonly string[];
+  shopIds?: readonly string[];
   startsAt: string;
-  endsAt: string;
+  endsAt: string | null;
 };
 
 // The frontend demo has no editorial calendar feed yet.
@@ -98,13 +100,15 @@ export function publicCollections(now = Date.now()) {
     : catalog.filter(
         (collection) =>
           Date.parse(collection.startsAt) <= now &&
-          now < Date.parse(collection.endsAt),
+          (!collection.endsAt || now < Date.parse(collection.endsAt)),
       );
 }
 
-export function usePublicCollections() {
+export function usePublicCollections(enabled = true) {
+  const feed = useManagedContent("collection", "marketplace", enabled);
   const [now, setNow] = useState<number>();
   useEffect(() => {
+    if (!enabled || remote) return;
     let timer: number | undefined;
     function refresh() {
       window.clearTimeout(timer);
@@ -113,7 +117,7 @@ export function usePublicCollections() {
       const next = catalog
         .flatMap(({ startsAt, endsAt }) => [
           Date.parse(startsAt),
-          Date.parse(endsAt),
+          endsAt ? Date.parse(endsAt) : NaN,
         ])
         .filter((time) => time > current);
       if (next.length) {
@@ -131,8 +135,28 @@ export function usePublicCollections() {
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, []);
-  return now === undefined ? undefined : publicCollections(now);
+  }, [enabled]);
+  const items: Collection[] | undefined = remote
+    ? feed.loading
+      ? undefined
+      : feed.items.map((entry): Collection => ({
+          id: entry.slug,
+          title: entry.title,
+          legacyCategory: "",
+          image: entry.data.image,
+          productIds: entry.data.skuIds,
+          shopIds: entry.data.shopIds,
+          startsAt: entry.publishedAt,
+          endsAt: entry.endsAt,
+        }))
+    : now === undefined
+      ? undefined
+      : publicCollections(now);
+  return {
+    items,
+    error: feed.error,
+    loading: remote ? feed.loading : now === undefined,
+  };
 }
 
 export function collectionProducts(
@@ -140,10 +164,26 @@ export function collectionProducts(
   products: Product[],
 ) {
   const available = new Map(
-    products.filter((p) => !p.discontinued).map((p) => [p.id, p]),
+    products
+      .filter((p) => !p.discontinued)
+      .flatMap((p): [string, Product][] => [
+        [p.id, p],
+        ...(p.skuId ? [[p.skuId, p] as [string, Product]] : []),
+      ]),
   );
-  return collection.productIds.flatMap((id) => {
+  const selected = collection.productIds.flatMap((id) => {
     const product = available.get(id);
     return product ? [product] : [];
   });
+  const ids = new Set(selected.map((p) => p.id));
+  return [
+    ...selected,
+    ...products.filter(
+      (p) =>
+        !p.discontinued &&
+        p.shopId &&
+        collection.shopIds?.includes(p.shopId) &&
+        !ids.has(p.id),
+    ),
+  ];
 }

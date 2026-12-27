@@ -1,0 +1,170 @@
+.switcher {
+  position: relative;
+  margin-inline-start: auto;
+  flex: none;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+}
+.switcher button.trigger,
+.switcher .panel button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  color: var(--teal, #00574f);
+  font-size: 0.875rem;
+  border-radius: 8px;
+  padding: 0 11px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease;
+}
+.switcher button.trigger[aria-expanded="true"],
+.switcher button.trigger:hover {
+  background: var(--aqua, #e5f5f3);
+}
+.trigger[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.trigger svg:last-child {
+  margin-inline-start: 4px;
+  transition: transform 0.22s var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+@keyframes languagePanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.flyout {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  padding-top: 6px;
+  z-index: 40;
+  min-width: max(184px, 100%);
+}
+.panel {
+  background: var(--white, #fff);
+  border: 1px solid var(--line, #d8e5e1);
+  box-shadow:
+    0 14px 36px rgba(16, 44, 42, 0.16),
+    0 2px 8px rgba(16, 44, 42, 0.06);
+  padding: 6px;
+  border-radius: 12px;
+  display: grid;
+  gap: 4px;
+  transform-origin: top right;
+  animation: languagePanelIn 0.2s var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+.switcher .panel button {
+  justify-content: space-between;
+  font-weight: 500;
+  min-height: 42px;
+  color: var(--ink, #102c2a);
+}
+.switcher .panel button:hover,
+.switcher .panel button:focus-visible {
+  background: var(--wash, #f3f8f7);
+}
+.switcher .panel button[aria-checked="true"] {
+  background: var(--aqua, #e5f5f3);
+  color: var(--teal, #00574f);
+  font-weight: 700;
+}
+.switcher button:focus-visible,
+.choices label:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+:global(.shopnav) :global(.shell):has(.switcher) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.choices {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  color: var(--ink, #102c2a);
+}
+.choices legend {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 700;
+  padding: 0;
+}
+.choices legend svg {
+  color: var(--teal, #00574f);
+}
+.choices > div {
+  margin: 12px 0 5px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.choices > div > label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 128px;
+  min-height: 46px;
+  border: 1px solid var(--line, #d8e5e1);
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.choices label:has(input:checked) {
+  background: var(--aqua, #e5f5f3);
+  color: var(--teal, #00574f);
+  border-color: currentColor;
+}
+.choices label input {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--teal, #00574f);
+}
+.choices label svg {
+  margin-inline-start: auto;
+}
+.choices.choices p {
+  color: var(--muted, #536864);
+  margin-block: 8px 16px;
+}
+:global(.menuLinks) .choices {
+  padding-block: 10px 14px;
+  border-bottom: 1px solid var(--line, #d8e5e1);
+}
+@media (min-width: 1024px) and (max-width: 1230px) {
+  :global(.shopnav) :global(.shell):has(.switcher) {
+    column-gap: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .switcher button.trigger,
+  .switcher .panel button,
+  .trigger svg:last-child {
+    transition: none;
+  }
+  .panel {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .switcher button,
+  .choices label {
+    border-color: ButtonText;
+  }
+}

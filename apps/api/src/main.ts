@@ -1,4 +1,8 @@
+import { cmsControllers } from "./cms";
+import { communityController, publicCommunityController } from "./community";
+import { b2bController } from "./b2b";
 import { academyController, academyPublicController } from "./academy";
+import { adminController } from "./admin";
 import "reflect-metadata";
 import { catalogQuery, catalogProduct } from "./catalog-presentation";
 import { workspaceControllers } from "./workspace";
@@ -65,8 +69,12 @@ async function main() {
   @Module({
     controllers: [
       CatalogController,
+      adminController(pool),
+      ...cmsControllers(pool),
       academyController(pool),
       academyPublicController(pool),
+      b2bController(pool),
+      communityController(pool),publicCommunityController(pool),
       ...workspaceControllers(pool),
       authController(pool),
       accountController(pool),

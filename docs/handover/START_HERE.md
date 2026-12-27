@@ -1,5 +1,7 @@
 # Bắt đầu bàn giao enab.
 
+> **Đang triển khai Admin V1.3 (25/12/2026):** đã áp sáu migration và mười binding QA bảy ngày theo phê duyệt. Mã Admin vẫn local, chưa commit/deploy và chưa hoàn tất 214 mục. Đọc [CURRENT_STATE](CURRENT_STATE.md), [IMPLEMENTATION](../admin/IMPLEMENTATION.md), [biên bản DB](../admin/DATABASE_APPLIED.md) trước; không chạy lại provisioning/migration hoặc tự gia hạn quyền.
+
 **Academy đã lên [Production](https://enab-e-commerce-platform.vercel.app/academy) ngày 25/12/2026.** Vercel chạy mã `96f493e`. Bản trên `main` kèm tài liệu bàn giao. Xem [kết quả kiểm tra với tài khoản thật](releases/2026-12-25-academy/verification.md).
 
 1. Mở `C:/Users/Admin/Downloads/enab/source`, branch `codex/test-merge-minh-quan`. Cwd OneDrive không phải source thật.

@@ -37,8 +37,10 @@ export function useSellerSimple(enabled = true) {
     const changed = () => {
       if (currentAccount()?.id !== actor) load();
     };
+    window.addEventListener("seller-simple", load);
     window.addEventListener(sessionChanged, changed);
     return () => {
+      window.removeEventListener("seller-simple", load);
       live = false;
       window.removeEventListener(sessionChanged, changed);
     };
@@ -56,6 +58,7 @@ export function useSellerSimple(enabled = true) {
         method: "PATCH",
         body: JSON.stringify({ simple: next }),
       });
+      window.dispatchEvent(new Event("seller-simple"));
     } catch (e) {
       if (currentAccount()?.id === actor && ticket === version.current)
         setValue(previous);

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { workspaceRequest } from "./api";
@@ -84,6 +85,7 @@ export function PolicyArticles({
   policies: DisplayPolicy[];
   order?: string;
 }) {
+  const ui = useTranslation();
   return (
     <>
       {policies.map((policy) => (
@@ -92,13 +94,13 @@ export function PolicyArticles({
           key={policy.key}
           data-policy={policy.key}
         >
-          <summary>{policy.title}</summary>
+          <summary>{ui(policy.title)}</summary>
           <p>
-            Phiên bản {policy.version} · {policy.owner}{" "}
+            {ui("Phiên bản")} {policy.version} · {ui(policy.owner)}{" "}
             {policy.effectiveAt &&
               new Date(policy.effectiveAt).toLocaleDateString("vi-VN")}
           </p>
-          <p className="policy-body">{policy.body}</p>
+          <p className="policy-body">{ui(policy.body)}</p>
           <div className="review-actions">
             {links[policy.key]?.map(([topic, label]) => (
               <a
@@ -109,7 +111,7 @@ export function PolicyArticles({
                   new URLSearchParams({ topic, ...(order ? { order } : {}) })
                 }
               >
-                {label}
+                {ui(label)}
               </a>
             ))}
             {policy.key === "protection" && (
@@ -130,6 +132,7 @@ export function PolicyArticles({
 }
 
 export function WorkspacePolicyPage({ id }: { id?: string }) {
+  const ui = useTranslation();
   const [policies, setPolicies] = useState<DisplayPolicy[]>([]);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -141,15 +144,14 @@ export function WorkspacePolicyPage({ id }: { id?: string }) {
   }, [id]);
   return (
     <section className="shell review-workspace lam-workspace">
-      <h1>Chính sách của enab.</h1>
+      <h1>{ui("Chính sách của enab.")}</h1>
       <p>
-        Phiên bản, ngày hiệu lực và đơn vị phụ trách được ghi tại từng chính
-        sách.
+        {ui("Phiên bản, ngày hiệu lực và đơn vị phụ trách được ghi tại từng chính sách.")}
       </p>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{ui(error)}</p>}
       {!error && !policies.length && (
         <p role="status">
-          Chưa có chính sách chính thức được công bố trong mục này.
+          {ui("Chưa có chính sách chính thức được công bố trong mục này.")}
         </p>
       )}
       <PolicyArticles policies={policies} />
@@ -169,6 +171,7 @@ type PolicyRow = {
   sample?: boolean;
 };
 export function WorkspacePolicyAdmin({ allowed }: { allowed: boolean }) {
+  const ui = useTranslation();
   const [items, setItems] = useState<PolicyRow[]>([]),
     [policyKey, setPolicyKey] = useState("purchase"),
     [title, setTitle] = useState(""),
@@ -250,7 +253,7 @@ export function WorkspacePolicyAdmin({ allowed }: { allowed: boolean }) {
         Nội dung mẫu được giữ ở nháp. Chỉ công bố phiên bản chính thức sau khi
         được người phụ trách rà soát.
       </p>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{ui(error)}</p>}
       <form className="surface review-card" onSubmit={create}>
         <h2>Tạo phiên bản chính thức ở nháp</h2>
         <label>
@@ -261,7 +264,7 @@ export function WorkspacePolicyAdmin({ allowed }: { allowed: boolean }) {
           >
             {policyLabels.map(([id, label]) => (
               <option value={id} key={id}>
-                {label}
+                {ui(label)}
               </option>
             ))}
           </select>
@@ -276,7 +279,7 @@ export function WorkspacePolicyAdmin({ allowed }: { allowed: boolean }) {
           />
         </label>
         <label>
-          Nội dung
+          {ui("Nội dung")}
           <textarea
             value={body}
             onChange={(event) => setBody(event.target.value)}
@@ -316,7 +319,7 @@ export function WorkspacePolicyAdmin({ allowed }: { allowed: boolean }) {
             {item.title} · {item.version}
           </h3>
           <p>
-            {item.status === "approved" ? "Đã duyệt " : "Bản nháp"} ·{" "}
+            {item.status === "approved" ? ui("Đã duyệt") + " " : ui("Bản nháp")} ·{" "}
             {item.owner} · Hiệu lực{" "}
             {new Date(item.effective_at).toLocaleString("vi-VN")}
           </p>
@@ -346,6 +349,7 @@ export function PolicyGate({
   onAccept: (receipt: Receipt) => void;
   onCancel: () => void;
 }) {
+  const ui = useTranslation();
   const [read, setRead] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -408,23 +412,23 @@ export function PolicyGate({
           }}
         >
           <summary>
-            {policy.title}{" "}
+            {ui(policy.title)}{" "}
             {read.includes(policy.key) ? "— Đã xem đến cuối" : "— Chưa xem hết"}
           </summary>
           <div
             className="policy-scroll"
             tabIndex={0}
-            aria-label={policy.title}
+            aria-label={ui(policy.title)}
             onScroll={(event) => atEnd(policy.key, event.currentTarget)}
           >
-            <h3>{policy.title}</h3>
+            <h3>{ui(policy.title)}</h3>
             <p>
-              Phiên bản: {policy.version} · {policy.owner}
+              Phiên bản: {policy.version} · {ui(policy.owner)}
               {policy.effectiveAt
                 ? ` · ${new Date(policy.effectiveAt).toLocaleString("vi-VN")}`
                 : ""}
             </p>
-            <p className="policy-body">{policy.body}</p>
+            <p className="policy-body">{ui(policy.body)}</p>
             <p>Vui lòng đọc nội dung trước khi xác nhận.</p>
             <p>Bạn đã đến cuối phần nội dung này.</p>
           </div>
@@ -434,14 +438,14 @@ export function PolicyGate({
         Chọn Tiếp tục để đồng ý với điều khoản. Hệ thống ghi tài khoản, phiên
         bản và thời điểm. Tuyên bố trợ năng chỉ cần đọc.
       </p>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{ui(error)}</p>}
       <div className="review-actions">
         <button
           className="cta"
           disabled={read.length !== policies.length || saving}
           onClick={() => void accept()}
         >
-          Tiếp tục
+          {ui("Tiếp tục")}
         </button>
         <button type="button" disabled={saving} onClick={onCancel}>
           Từ chối và quay lại

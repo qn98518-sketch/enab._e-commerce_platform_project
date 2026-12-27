@@ -23,6 +23,7 @@ export const publicOffersSql = `WITH now AS (
  AND (v.budget_vnd IS NULL OR coalesce(u.spent,0)<v.budget_vnd)
 ), catalog AS (
  SELECT c.* FROM enab.catalog c WHERE c.available>0
+ AND NOT EXISTS (SELECT 1 FROM enab.shop s WHERE s.id=c.shop_id AND s.profile->>'sellerPaused'='true')
  AND EXISTS (SELECT 1 FROM active v WHERE
  (v.shop_id IS NULL OR v.shop_id=c.shop_id) AND
  (NOT EXISTS(SELECT 1 FROM enab.voucher_sku t WHERE t.voucher_id=v.id)

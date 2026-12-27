@@ -3,16 +3,95 @@ const uuid =
 const routes: [string, RegExp, boolean][] = [
   ["GET", /^academy\/public\/(catalog|workshops)$/, true],
   ["GET", new RegExp(`^academy/public/courses/${uuid}$`), true],
-  ["GET", /^academy\/(mine|schedule|support|catalog)$/, false],
-  ["GET", new RegExp(`^academy/(learn|courses)/${uuid}$`), false],
+  ["GET", /^academy\/(mine|schedule|support)$/, false],
+  ["GET", new RegExp(`^academy/learn/${uuid}$`), false],
   ["POST", /^academy\/support$/, false],
-  ["POST", new RegExp(`^academy/registrations/${uuid}/(cancel|transition)$`), false],
-  ["PATCH", new RegExp(`^academy/enrollments/${uuid}/units/${uuid}/state$`), false],
-  ["POST", new RegExp(`^academy/enrollments/${uuid}/units/${uuid}/quiz$`), false],
+  ["POST", new RegExp(`^academy/registrations/${uuid}/cancel$`), false],
+  [
+    "PATCH",
+    new RegExp(`^academy/enrollments/${uuid}/units/${uuid}/state$`),
+    false,
+  ],
+  [
+    "POST",
+    new RegExp(`^academy/enrollments/${uuid}/units/${uuid}/quiz$`),
+    false,
+  ],
+  ["GET", /^cms\/public$/, true],
+  ["GET", /^cms\/(entries|subjects|consents)$/, false],
+  ["GET", new RegExp(`^cms/entries/${uuid}(/history)?$`), false],
+  ["POST", /^cms\/entries$/, false],
+  ["PATCH", new RegExp(`^cms/entries/${uuid}$`), false],
+  [
+    "POST",
+    new RegExp(
+      `^cms/(entries/${uuid}/(decision|consents)|consents/${uuid}/withdraw)$`,
+    ),
+    false,
+  ],
+  ["POST", /^admin\/catalog\/categories$/, false],
+  ["PATCH", new RegExp(`^admin/catalog/categories/${uuid}$`), false],
+  [
+    "POST",
+    new RegExp(
+      `^admin/catalog/((products|skus|reviews|categories)/${uuid}/state|skus/${uuid}/stock)$`,
+    ),
+    false,
+  ],
+  ["POST", new RegExp(`^b2b/orders/${uuid}/cancel$`), false],
+  [
+    "POST",
+    new RegExp(
+      `^academy/(registrations/${uuid}/transition|certificates/${uuid}/revoke|feedback/${uuid}/transition)$`,
+    ),
+    false,
+  ],
+  ["GET", /^community\/public\/board$/,true],
+  ["GET", /^community\/(feed|board|mine|queue)$/,false],
+  ["POST",new RegExp(`^community/posts/${uuid}/react$`),false],
+  ["POST", /^community\/(records|tags|sanctions|lives)$/, false],
+  [
+    "POST",
+    new RegExp(
+      `^community/(records/${uuid}/moderate|groups/${uuid}/membership|tags/${uuid}/decision|sanctions/${uuid}/revoke|lives/${uuid}/(decision|start))$`,
+    ),
+    false,
+  ],
+  ["GET", /^b2b\/mine$/, false],
+  ["POST", /^b2b\/(policies|assessments|grants|offers|rfqs|quotes)$/, false],
+  ["PATCH", new RegExp(`^b2b/policies/${uuid}$`), false],
+  [
+    "POST",
+    new RegExp(
+      `^b2b/((policies|grants|offers)/${uuid}/transition|assessments/${uuid}/gates|quotes/${uuid}/respond)$`,
+    ),
+    false,
+  ],
+  ["GET", /^academy\/catalog$/, false],
+  ["GET", new RegExp(`^academy/courses/${uuid}$`), false],
   ["GET", /^academy\/manage\/(instructors|courses|units|workshops)$/, false],
   ["POST", /^academy\/manage\/(instructors|courses|units|workshops)$/, false],
-  ["PATCH", new RegExp(`^academy/manage/(instructors|courses|units|workshops)/${uuid}$`), false],
-  ["POST", new RegExp(`^academy/(courses/${uuid}/enroll|workshops/${uuid}/register|resources/${uuid}/transition|submissions/${uuid}/grade|certificates/${uuid}/revoke|feedback/${uuid}/transition|enrollments/${uuid}/(feedback|certificate|units/${uuid}/(complete|submit)))$`), false],
+  [
+    "PATCH",
+    new RegExp(
+      `^academy/manage/(instructors|courses|units|workshops)/${uuid}$`,
+    ),
+    false,
+  ],
+  [
+    "POST",
+    new RegExp(
+      `^academy/(courses/${uuid}/enroll|workshops/${uuid}/register|resources/${uuid}/transition|submissions/${uuid}/grade|enrollments/${uuid}/(feedback|certificate|units/${uuid}/(complete|submit)))$`,
+    ),
+    false,
+  ],
+  ["GET", /^admin\/(access|summary|people|requests|practice)$/, false],
+  ["GET", /^admin\/tables\/[a-z][a-z0-9-]{0,63}$/, false],
+  ["POST", new RegExp(`^admin/accounts/${uuid}/status$`), false],
+  ["GET", /^admin\/options\/(physical|b2b-invitations|ai-photo)$/,false],
+  ["POST", /^admin\/(workflows|practice)$/, false],
+  ["POST", /^admin\/role-grants$/, false],
+  ["POST", new RegExp(`^admin/role-grants/${uuid}/revoke$`), false],
   [
     "GET",
     new RegExp(
@@ -40,12 +119,12 @@ const routes: [string, RegExp, boolean][] = [
   ["PATCH", /^seller-tools\/preferences$/, false],
   [
     "GET",
-    /^seller-tools\/(delegations|expenses|analytics|promotions|reviews|templates|preferences|skus)$/,
+    /^seller-tools\/(delegations|expenses|operations|header|dashboard|analytics|promotions|reviews|templates|preferences|skus)$/,
     false,
   ],
   [
     "POST",
-    /^seller-tools\/(delegations|expenses|promotions|templates)$/,
+    /^seller-tools\/(delegations|expenses|operations|promotions|templates)$/,
     false,
   ],
   [
@@ -71,7 +150,7 @@ const routes: [string, RegExp, boolean][] = [
   ["GET", new RegExp(`^workspace/(media/${uuid}|shops/${uuid}/public)$`), true],
   [
     "GET",
-    /^workspace\/(capabilities|bootstrap|seller-applications|drafts|submissions|seller\/products|shops\/(profile|status|operations)|payout-settings|preferences\/(history|favorites|follows|vouchers)|tickets|support-orders|policies\/(drafts|acceptances)|help\/admin)$/,
+    /^workspace\/(capabilities|bootstrap|seller-applications|drafts|submissions|seller\/products|shops\/(profile|status|operations|closure)|payout-settings|preferences\/(history|favorites|follows|vouchers)|tickets|support-orders|policies\/(drafts|acceptances)|help\/admin)$/,
     false,
   ],
   [
@@ -83,13 +162,13 @@ const routes: [string, RegExp, boolean][] = [
   ],
   [
     "POST",
-    /^workspace\/(seller-applications|drafts|product-images|payout-settings|tickets|policies\/(drafts|acceptances)|help\/admin|shops\/(profile\/(submit|decision)|status))$/,
+    /^workspace\/(seller-applications|drafts|product-images|payout-settings|tickets|policies\/(drafts|acceptances)|help\/admin|shops\/(profile\/(submit|decision)|status|operations|closure))$/,
     false,
   ],
   [
     "POST",
     new RegExp(
-      `^workspace/(seller-applications/${uuid}/(submit|appeal|decision|priority|evidence)|drafts/${uuid}/(submit|origin-evidence)|submissions/${uuid}/decision|preferences/(history|favorites|follows)/${uuid}|tickets/${uuid}/messages|policies/${uuid}/approve|help/admin/${uuid}/publish)$`,
+      `^workspace/(seller-applications/${uuid}/(submit|appeal|decision|priority|evidence)|drafts/${uuid}/(submit|origin-evidence)|submissions/${uuid}/decision|preferences/(history|favorites|follows|vouchers)/${uuid}|tickets/${uuid}/messages|policies/${uuid}/approve|help/admin/${uuid}/publish)$`,
     ),
     false,
   ],

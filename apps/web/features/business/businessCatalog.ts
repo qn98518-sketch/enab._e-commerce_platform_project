@@ -89,6 +89,7 @@ export function filterBusinessProducts(
     verified: boolean;
     query: string;
   },
+  translate: (s: string) => string = (s) => s,
 ) {
   const verifiedShops = new Set(
     products
@@ -101,7 +102,7 @@ export function filterBusinessProducts(
       matchesNeed(p, filters.need) &&
       (!filters.category || belongsToCategory(p, filters.category)) &&
       (!filters.verified || Boolean(p.shopId && verifiedShops.has(p.shopId))) &&
-      normalize([p.name, p.shop, p.category].join(" ")).includes(query),
+      normalize([p.name, p.shop, p.category].flatMap(s=>[s,translate(s)]).join(" ")).includes(query),
   );
 }
 export const businessPageSize = 12;

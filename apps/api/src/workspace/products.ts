@@ -11,6 +11,7 @@ import { productFields, revision } from "@enab/shared/workspace";
 import { validate } from "../account";
 import { WorkspaceContext, type Client } from "./context";
 import { WorkspaceFiles } from "./files";
+import {listingReviewScope} from "./review-scope";
 const defaults = {
   name: "",
   category: "",
@@ -60,7 +61,12 @@ export class WorkspaceProducts {
     return l;
   }
   async data(c: Client, p: Record<string, any>, l: Record<string, any>) {
-    if (Object.keys(l.draft_data ?? {}).length) return l.draft_data;
+    // Older approved listings may store only businessNeeds. Keep explicitly
+    // saved values (including empty strings and zero) over the listing and SKU.
+    if (productFields.safeParse(l.draft_data).success && (l.status!=="approved" || l.draft_data.gallery)) return l.draft_data;
+    const partial = Object.fromEntries(
+      Object.entries(l.draft_data ?? {}).filter(([, value]) => value != null),
+    );
     const k = (
         await c.query(
           "SELECT * FROM enab.sku WHERE product_id=$1 ORDER BY id LIMIT 1",
@@ -74,10 +80,10 @@ export class WorkspaceProducts {
       ).rows[0],
       image = (
         await c.query(
-          "SELECT object_key,alt FROM enab.listing_image WHERE listing_id=$1 AND position=0",
+          "SELECT object_key,alt FROM enab.listing_image WHERE listing_id=$1 ORDER BY position LIMIT 12",
           [l.id],
         )
-      ).rows[0];
+      ).rows;
     return {
       ...defaults,
       name: l.title ?? "",
@@ -88,9 +94,12 @@ export class WorkspaceProducts {
       price: Number(k?.price ?? 0),
       stock: k?.stock ?? 0,
       madeToOrderCapacity: k?.capacity ?? 0,
-      image: k?.image_key ?? image?.object_key ?? "",
-      alt: k?.image_alt ?? image?.alt ?? "",
+      image: k?.image_key ?? image[0]?.object_key ?? "",
+      alt: k?.image_alt ?? image[0]?.alt ?? "",
+      ...(k?.variant ? {variant:k.variant}:{}),
+      ...(image.length>1?{gallery:image.slice(1).map(row=>({image:row.object_key,alt:row.alt}))}:{}),
       attributes: l.attributes ?? {},
+      ...partial,
     };
   }
   async dto(c: Client, p: Record<string, any>, l: Record<string, any>) {
@@ -98,6 +107,7 @@ export class WorkspaceProducts {
       id: p.id,
       listing_id: l.id,
       status: l.status,
+      version: l.version,
       assistance_pending:
         l.assistance_revision !== l.assistance_reviewed_revision,
       revision: p.workspace_revision,
@@ -111,7 +121,14 @@ export class WorkspaceProducts {
       const s = await this.ctx.shop(c, actor, shopId, "catalog.edit");
       return (
         await c.query(
-          `SELECT p.id,l.status,(l.assistance_revision<>l.assistance_reviewed_revision) AS assistance_pending,l.id AS listing_id,p.workspace_revision AS revision,l.step+1 AS editor_step,l.updated_at,coalesce(nullif(l.draft_data,'{}'::jsonb),jsonb_build_object('name',coalesce(l.title,''),'description',coalesce(l.description,''),'origin',coalesce(l.origin,''),'category',g.name,'sku',coalesce(k.code,''),'price',coalesce(k.price,0),'stock',coalesce(k.stock,0),'madeToOrderCapacity',coalesce(k.capacity,0),'image',coalesce(k.image_key,i.object_key,''),'alt',coalesce(k.image_alt,i.alt,''),'attributes',l.attributes,'originEvidenceIds','[]'::jsonb)) AS data FROM enab.product p JOIN LATERAL(SELECT * FROM enab.listing WHERE product_id=p.id ORDER BY version DESC LIMIT 1)l ON true JOIN enab.category g ON g.id=p.category_id LEFT JOIN LATERAL(SELECT * FROM enab.sku WHERE product_id=p.id ORDER BY id LIMIT 1)k ON true LEFT JOIN enab.listing_image i ON i.listing_id=l.id AND i.position=0 WHERE p.shop_id=$1 ORDER BY l.updated_at DESC,p.id LIMIT 200`,
+          `SELECT p.id,l.version,l.status,l.reason,
+ (SELECT jsonb_agg(jsonb_build_object('sku',sk.code,'stock',sk.stock,'held',sk.held,'price',sk.price,
+ 'variant',sk.variant,'active',sk.active,'capacity',sk.capacity,'productId',coalesce(sk.legacy_id,sk.id::text),
+ 'offer',(SELECT jsonb_build_object('status',o.status,'price',o.price,'moq',o.moq,'enabled',g.status IN ('active','pilot') AND g.expires_at>now() AND pol.status='active')
+ FROM enab.b2b_offer o JOIN enab.b2b_grant g ON g.id=o.grant_id JOIN enab.b2b_policy pol ON pol.id=g.policy_id
+ WHERE o.sku_id=sk.id AND o.shop_id=p.shop_id ORDER BY (o.status='approved') DESC,o.updated_at DESC LIMIT 1))
+ ORDER BY sk.code) FROM enab.sku sk WHERE sk.product_id=p.id) AS skus,
+ (l.assistance_revision<>l.assistance_reviewed_revision) AS assistance_pending,l.id AS listing_id,p.workspace_revision AS revision,l.step+1 AS editor_step,l.updated_at,jsonb_build_object('name',coalesce(l.title,''),'description',coalesce(l.description,''),'origin',coalesce(l.origin,''),'category',g.name,'sku',coalesce(k.code,''),'price',coalesce(k.price,0),'stock',coalesce(k.stock,0),'madeToOrderCapacity',coalesce(k.capacity,0),'image',coalesce(k.image_key,i.object_key,''),'alt',coalesce(k.image_alt,i.alt,''),'variant',coalesce(k.variant,''),'gallery',coalesce((SELECT jsonb_agg(jsonb_build_object('image',ii.object_key,'alt',ii.alt) ORDER BY ii.position) FROM enab.listing_image ii WHERE ii.listing_id=l.id AND ii.position>0),'[]'::jsonb),'attributes',l.attributes,'originEvidenceIds','[]'::jsonb) || coalesce(jsonb_strip_nulls(l.draft_data),'{}'::jsonb) AS data FROM enab.product p JOIN LATERAL(SELECT * FROM enab.listing WHERE product_id=p.id ORDER BY version DESC LIMIT 1)l ON true JOIN enab.category g ON g.id=p.category_id LEFT JOIN LATERAL(SELECT * FROM enab.sku WHERE product_id=p.id ORDER BY id LIMIT 1)k ON true LEFT JOIN enab.listing_image i ON i.listing_id=l.id AND i.position=0 WHERE p.shop_id=$1 ORDER BY l.updated_at DESC,p.id LIMIT 200`,
           [s.id],
         )
       ).rows;
@@ -309,43 +326,32 @@ export class WorkspaceProducts {
         [p.id],
       )
     ).rows[0];
-    let image: string;
-    if (d.image.startsWith("image:")) {
-      const fid = this.ctx.id(d.image.slice(6));
-      if (
-        !(
-          await c.query(
-            "SELECT id FROM enab.workspace_file WHERE id=$1 AND target_id=$2 AND purpose='product_image'",
-            [fid, p.id],
-          )
-        ).rowCount
-      )
-        throw new ConflictException("Ảnh không thuộc sản phẩm.");
-      image = "/api/backend/workspace/media/" + fid;
-    } else {
-      const oldSku = (
-        await c.query(
-          "SELECT image_key FROM enab.sku WHERE product_id=$1 ORDER BY id LIMIT 1",
-          [p.id],
-        )
-      ).rows[0];
-      if (
-        !published ||
-        ![published.object_key, oldSku?.image_key].includes(d.image)
-      )
-        throw new ConflictException("Tải ảnh sản phẩm lên trước khi gửi.");
-      image = d.image;
+    const photos = [{image:d.image,alt:d.alt},...(d.gallery??[])];
+    if(new Set(photos.map(x=>x.image)).size!==photos.length || photos.some(x=>!x.alt.trim()))
+      throw new ConflictException("Ảnh không được trùng và cần có mô tả.");
+    const paths:string[]=[];
+    for(const photo of photos){
+      if(photo.image.startsWith("image:")){
+        const fid=this.ctx.id(photo.image.slice(6));
+        if(!(await c.query("SELECT id FROM enab.workspace_file WHERE id=$1 AND target_id=$2 AND purpose='product_image'",[fid,p.id])).rowCount)
+          throw new ConflictException("Ảnh không thuộc sản phẩm.");
+        paths.push("/api/backend/workspace/media/"+fid);
+      }else{
+        if(!published || !(await c.query("SELECT 1 FROM enab.listing_image WHERE listing_id=$1 AND object_key=$2 UNION ALL SELECT 1 FROM enab.sku WHERE product_id=$3 AND image_key=$2",[published.id,photo.image,p.id])).rowCount)
+          throw new ConflictException("Ảnh chưa được tải lên cho sản phẩm này.");
+        paths.push(photo.image);
+      }
     }
-    if (
-      (
-        await c.query(
-          "SELECT id FROM enab.sku WHERE shop_id=$1 AND code=$2 AND product_id<>$3",
-          [p.shop_id, d.sku, p.id],
-        )
-      ).rowCount
-    )
+    const codes=[d.sku,...(d.variants??[]).map(v=>v.sku)];
+    if(new Set(codes).size!==codes.length || d.variants?.some(v=>!v.sku || !v.variant || v.price<1000))
+      throw new ConflictException("Mỗi biến thể cần tên, SKU riêng và giá từ 1.000 ₫.");
+    const current=(await c.query("SELECT code,product_id FROM enab.sku WHERE shop_id=$1 AND (product_id=$2 OR code=ANY($3::text[]))",[p.shop_id,p.id,codes])).rows;
+    if(current.some(k=>k.product_id!==p.id))
       throw new ConflictException("SKU đã tồn tại trong gian hàng.");
-    return { data: d, category: g.id, image };
+    const primary=published?.draft_data?.sku || current[0]?.code;
+    if((primary && d.sku!==primary) || current.some(k=>!codes.includes(k.code)))
+      throw new ConflictException("Không được thay đổi hoặc bỏ mã SKU đã cấp.");
+    return {data:d,category:g.id,image:paths[0],paths};
   }
   submit(actor: string, id: unknown, raw: unknown) {
     const d = validate(z.object({ revision }).strict(), raw);
@@ -391,13 +397,13 @@ export class WorkspaceProducts {
       return { ok: true };
     });
   }
-  submissions(actor: string, shopId: unknown) {
+  submissions(actor: string, shopId: unknown, reviewOnly = false) {
     return this.ctx.tx(actor, async (c) => {
       const review = await this.ctx.permission(c, actor, "listing.review");
       return (
         await c.query(
-          "SELECT s.owner_id,l.created_by,l.updated_by,l.id,l.product_id AS draft_id,p.workspace_revision AS draft_revision,l.status,(jsonb_build_object('name',l.title,'description',l.description,'origin',l.origin,'attributes',l.attributes)||coalesce(l.draft_data,'{}'::jsonb)||jsonb_build_object('categoryRule',l.category_snapshot)) AS snapshot,l.reason AS decision_reason FROM enab.listing l JOIN enab.product p ON p.id=l.product_id JOIN enab.shop s ON s.id=p.shop_id WHERE l.status<>'draft' AND (enab.has_permission($1,'catalog.edit',p.shop_id) OR ($2 AND s.owner_id<>$1 AND l.created_by IS DISTINCT FROM $1 AND l.updated_by IS DISTINCT FROM $1 AND l.status='submitted' AND NOT EXISTS(SELECT FROM enab.shop_role sr WHERE sr.shop_id=p.shop_id AND sr.user_id=$1 AND sr.revoked_at IS NULL AND (sr.expires_at IS NULL OR sr.expires_at>clock_timestamp())) AND NOT EXISTS(SELECT FROM enab.draft_grant dg JOIN enab.listing dl ON dl.id=dg.listing_id WHERE dl.product_id=p.id AND dg.helper_id=$1 AND dg.accepted_at IS NOT NULL))) AND ($3::uuid IS NULL OR p.shop_id=$3) ORDER BY l.updated_at DESC,l.id LIMIT 200",
-          [actor, review, shopId ? this.ctx.id(shopId) : null],
+          `SELECT s.owner_id,l.created_by,l.updated_by,l.id,l.version,l.updated_at,l.product_id AS draft_id,p.workspace_revision AS draft_revision,l.status,(jsonb_build_object('name',l.title,'description',l.description,'origin',l.origin,'attributes',l.attributes)||coalesce(l.draft_data,'{}'::jsonb)||jsonb_build_object('categoryRule',l.category_snapshot)) AS snapshot,l.reason AS decision_reason FROM enab.listing l JOIN enab.product p ON p.id=l.product_id JOIN enab.shop s ON s.id=p.shop_id WHERE l.status<>'draft' AND ((NOT $4::boolean AND enab.has_permission($1,'catalog.edit',p.shop_id)) OR ($2 AND ${listingReviewScope})) AND ($3::uuid IS NULL OR p.shop_id=$3) ORDER BY l.updated_at DESC,l.id LIMIT 200`,
+          [actor, review, shopId ? this.ctx.id(shopId) : null,reviewOnly],
         )
       ).rows.map((r) => ({
         ...r,
@@ -476,45 +482,19 @@ export class WorkspaceProducts {
           "UPDATE enab.listing SET status='approved',reason=$2,reviewed_by=$3 WHERE id=$1",
           [l.id, d.reason, actor],
         );
-        const k = (
-          await c.query(
-            "SELECT * FROM enab.sku WHERE product_id=$1 ORDER BY id LIMIT 1 FOR UPDATE",
-            [p.id],
-          )
-        ).rows[0];
-        if (k)
-          await c.query(
-            "UPDATE enab.sku SET code=$2,price=$3,capacity=$4,image_key=$5,image_alt=$6 WHERE id=$1",
-            [
-              k.id,
-              v.data.sku,
-              v.data.price,
-              v.data.madeToOrderCapacity,
-              v.image,
-              v.data.alt,
-            ],
-          );
-        else {
-          const inserted = (
-            await c.query(
-              "INSERT INTO enab.sku(product_id,shop_id,code,price,stock,capacity,image_key,image_alt) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id",
-              [
-                p.id,
-                p.shop_id,
-                v.data.sku,
-                v.data.price,
-                v.data.stock,
-                v.data.madeToOrderCapacity,
-                v.image,
-                v.data.alt,
-              ],
-            )
-          ).rows[0];
-          if (v.data.stock)
-            await c.query(
-              "INSERT INTO enab.inventory_event(sku_id,actor_id,event_key,action,stock_delta,held_delta,reason) VALUES($1,$2,gen_random_uuid()::text,'adjust',$3,0,'Duyệt phiên bản sản phẩm')",
-              [inserted.id, actor, v.data.stock],
-            );
+        for(const [index,photo] of (v.data.gallery??[]).entries()){
+          await c.query("INSERT INTO enab.listing_image(listing_id,position,object_key,alt) VALUES($1,$2,$3,$4)",[l.id,index+1,v.paths[index+1],photo.alt]);
+          if(photo.image.startsWith("image:"))
+            await c.query("UPDATE enab.workspace_file SET published_at=coalesce(published_at,clock_timestamp()) WHERE id=$1 AND target_id=$2 AND purpose='product_image'",[photo.image.slice(6),p.id]);
+        }
+        for(const item of [v.data,...(v.data.variants??[])]){
+          const k=(await c.query("SELECT id FROM enab.sku WHERE product_id=$1 AND code=$2 FOR UPDATE",[p.id,item.sku])).rows[0];
+          if(k){
+            await c.query("UPDATE enab.sku SET price=$2,capacity=$3,image_key=$4,image_alt=$5,variant=coalesce($6,variant) WHERE id=$1",[k.id,item.price,item.madeToOrderCapacity,v.image,v.data.alt,item.variant]);
+          }else{
+            const inserted=(await c.query("INSERT INTO enab.sku(product_id,shop_id,code,price,stock,capacity,image_key,image_alt,variant) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id",[p.id,p.shop_id,item.sku,item.price,item.stock,item.madeToOrderCapacity,v.image,v.data.alt,item.variant])).rows[0];
+            if(item.stock) await c.query("INSERT INTO enab.inventory_event(sku_id,actor_id,event_key,action,stock_delta,held_delta,reason) VALUES($1,$2,gen_random_uuid()::text,'adjust',$3,0,'Duyệt phiên bản sản phẩm')",[inserted.id,actor,item.stock]);
+          }
         }
         await c.query(
           "UPDATE enab.product SET category_id=$2,status='live',published_at=coalesce(published_at,clock_timestamp()) WHERE id=$1",
@@ -581,7 +561,7 @@ export class WorkspaceProducts {
       const s = await this.ctx.shop(c, actor, shopId, "catalog.edit");
       return (
         await c.query(
-          `SELECT p.id AS draft_id,(p.status='live') AS active,coalesce(nullif(l.draft_data,'{}'::jsonb),jsonb_build_object('name',l.title,'sku',k.code,'price',k.price)) AS product FROM enab.product p JOIN enab.listing l ON l.product_id=p.id AND l.status='approved' LEFT JOIN LATERAL(SELECT * FROM enab.sku WHERE product_id=p.id ORDER BY id LIMIT 1)k ON true WHERE p.shop_id=$1 ORDER BY p.id LIMIT 200`,
+          `SELECT p.id AS draft_id,(p.status='live') AS active,jsonb_build_object('name',coalesce(l.title,''),'sku',coalesce(k.code,''),'price',coalesce(k.price,0)) || coalesce(jsonb_strip_nulls(l.draft_data),'{}'::jsonb) AS product FROM enab.product p JOIN enab.listing l ON l.product_id=p.id AND l.status='approved' LEFT JOIN LATERAL(SELECT * FROM enab.sku WHERE product_id=p.id ORDER BY id LIMIT 1)k ON true WHERE p.shop_id=$1 ORDER BY p.id LIMIT 200`,
           [s.id],
         )
       ).rows;
@@ -589,7 +569,7 @@ export class WorkspaceProducts {
   }
   stock(actor: string, id: unknown, raw: unknown) {
     const d = validate(
-      z.object({ stock: z.number().int().min(0).max(1000000) }).strict(),
+      z.object({ sku:z.string().trim().min(1).max(80).optional(),stock: z.number().int().min(0).max(1000000) }).strict(),
       raw,
     );
     return this.ctx.tx(actor, async (c) => {
@@ -597,8 +577,8 @@ export class WorkspaceProducts {
       await this.ctx.require(c, actor, "stock.manage", p.shop_id);
       const k = (
         await c.query(
-          "SELECT * FROM enab.sku WHERE product_id=$1 ORDER BY id LIMIT 1 FOR UPDATE",
-          [p.id],
+          "SELECT * FROM enab.sku WHERE product_id=$1 AND (code=$2 OR ($2::text IS NULL AND (SELECT count(*) FROM enab.sku WHERE product_id=$1)=1)) FOR UPDATE",
+          [p.id,d.sku??null],
         )
       ).rows[0];
       if (!k || d.stock < k.held)

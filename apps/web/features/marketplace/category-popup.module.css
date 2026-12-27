@@ -10,7 +10,7 @@
   color: #fff;
 }
 
-.actions::after {
+.actions:has(a + a)::after {
   content: "";
   position: absolute;
   inset-block: 25%;
@@ -39,6 +39,24 @@
   border-radius: 0 999px 999px 0;
 }
 
+.actions a:only-child {
+  grid-column: 1 / -1;
+  border-radius: inherit;
+}
+
+.needs:global(.catrow) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.needs a {
+  flex: 0 1 max(4.75rem, calc((100% - 16px) / 3));
+  min-width: 0;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
 .actions a:hover {
   background: rgb(255 255 255 / 12%);
 }
@@ -46,4 +64,11 @@
 .actions a:focus-visible {
   outline: 3px solid var(--amber);
   outline-offset: -5px;
+}
+
+.menuTrigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
 }

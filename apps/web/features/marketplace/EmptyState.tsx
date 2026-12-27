@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useId, type ReactNode } from "react";
 import { PackageOpen, ArrowRight, type LucideIcon } from "lucide-react";
 import styles from "./empty-state.module.css";
@@ -18,6 +19,7 @@ export default function EmptyState({
   actions?: Action[];
   children?: ReactNode;
 }) {
+  const ui = useTranslation();
   const id = useId();
   return (
     <section
@@ -30,17 +32,17 @@ export default function EmptyState({
       </div>
       <div className={styles.content}>
         <h2 id={`${id}-title`} className={styles.title}>
-          {title}
+          {ui(title)}
         </h2>
         <p id={`${id}-description`} className={styles.description} role="status">
-          {description}
+          {typeof description==="string"?ui(description):description}
         </p>
         {actions.length > 0 && (
           <div className={styles.actions}>
             {actions.map((action, index) => {
               const content = (
                 <>
-                  {action.label}
+                  {ui(action.label)}
                   {index === 0 && <ArrowRight size={18} aria-hidden="true" />}
                 </>
               );

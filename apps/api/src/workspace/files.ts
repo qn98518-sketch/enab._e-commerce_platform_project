@@ -154,7 +154,7 @@ export class WorkspaceFiles {
       return { shop_id: null };
     if (purpose === "application") {
       const a = (
-        await c.query("SELECT * FROM enab.application WHERE id=$1", [target])
+        await c.query("SELECT * FROM enab.application WHERE id=$1 AND retired_at IS NULL", [target])
       ).rows[0];
       if (
         a &&

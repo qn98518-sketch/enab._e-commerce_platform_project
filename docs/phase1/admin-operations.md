@@ -2,7 +2,9 @@
 
 Cập nhật 22/12/2026, đối chiếu source ứng dụng commit **c252e9b**. Xem [trạng thái bàn giao](../handover/CURRENT_STATE.md). Lượt này kiểm kê source/quyền, không cấp quyền, sửa nghiệp vụ hoặc UAT ghi dữ liệu.
 
-## Kết luận
+> Cập nhật local 25/12/2026: Admin V1.3 đã có shell/dashboard và backend mới đang phát triển, đã áp 6 migration và 10 binding QA có hạn theo phê duyệt; chưa deploy application. Phần dưới là kiểm kê bản Production cũ; không dùng để kết luận mã local chưa có Admin. Xem [triển khai đang làm](../admin/IMPLEMENTATION.md) và [214 yêu cầu](../admin/TRACEABILITY.md).
+
+## Kết luận bản Production được kiểm kê
 
 Có các màn quản trị dùng API/Supabase thật, phân quyền theo nghiệp vụ; **chưa có Admin Dashboard thống nhất**. `/admin` và `/admin?section=login` chỉ render card Quản trị/yêu cầu quyền/Đăng nhập. Link footer Quản trị không phải một cơ chế cấp quyền.
 

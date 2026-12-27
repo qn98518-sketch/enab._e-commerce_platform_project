@@ -1,0 +1,156 @@
+.list {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  color: #123331;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.row,
+.current {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 15px 16px;
+  gap: 14px;
+  border: 1px solid #d7e5e0;
+  background: white;
+  border-radius: 12px;
+}
+.current {
+  background: #ecf8f5;
+  border-color: #b9ded5;
+}
+.avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #d4ece7;
+  color: #005b50;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.text span,
+.text small,
+.note {
+  font-size: 0.86rem;
+  color: #4d6661;
+}
+.text small {
+  font-size: 0.8rem;
+}
+.badge,
+.actions,
+.list button,
+.saved summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.badge {
+  color: #005b50;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.list button {
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: #005b50;
+  background: white;
+  border: 1px solid #a6c6c1;
+  cursor: pointer;
+  padding: 9px 14px;
+  border-radius: 8px;
+  min-height: 42px;
+  justify-content: center;
+}
+.list button:hover {
+  background: #e5f4f0;
+}
+.actions button:last-child {
+  border-color: transparent;
+  color: #536a66;
+  padding: 10px;
+}
+.actions button:last-child:hover,
+.confirm button:last-child {
+  background: #fff1ed;
+  color: #972e22;
+}
+.list .add {
+  background: #005d54;
+  color: #fff;
+  border-color: #005d54;
+  min-height: 46px;
+  margin-top: 5px;
+  width: 100%;
+}
+.list .add:hover {
+  background: #004b43;
+}
+.list button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+.confirm {
+  grid-column: 1/-1;
+  padding-top: 12px;
+  border-top: 1px solid #d7e5e0;
+  font-size: 0.9rem;
+}
+.confirm button {
+  margin-top: 10px;
+  margin-right: 8px;
+}
+.list p {
+  margin: 0;
+}
+.list .error {
+  color: #95291e;
+}
+.saved {
+  margin: 0 0 18px;
+}
+.saved summary {
+  cursor: pointer;
+  color: #005b50;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding-block: 10px;
+}
+.saved .row {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.saved .actions {
+  grid-column: 2;
+  flex-wrap: wrap;
+}
+@media (max-width: 600px) {
+  .row,
+  .current {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 12px;
+    gap: 10px;
+  }
+  .avatar {
+    width: 38px;
+    height: 38px;
+  }
+  .badge,
+  .actions {
+    grid-column: 2;
+    flex-wrap: wrap;
+  }
+  .actions {
+    justify-content: space-between;
+  }
+}

@@ -47,8 +47,10 @@
   min-height: 110px;
   resize: vertical;
 }
-.portal select {
-  padding-right: 32px;
+@supports not (appearance: base-select) {
+  .portal select {
+    padding-right: 38px;
+  }
 }
 .portal button,
 .outline {
@@ -203,9 +205,14 @@
   gap: 10px;
   cursor: pointer;
   padding: 10px 12px;
+  border-radius: 8px;
   font-weight: 600;
   font-size: 0.875rem;
   list-style: none;
+  transition: background-color 0.16s ease;
+}
+.sidebar summary:hover {
+  background: #f0f8f6;
 }
 .sidebar summary::-webkit-details-marker {
   display: none;
@@ -215,6 +222,7 @@
 }
 .sidebar summary svg:last-child {
   margin-left: auto;
+  transition: transform 0.22s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .sidebar details[open] summary svg:last-child {
   transform: rotate(180deg);
@@ -223,6 +231,12 @@
   margin-left: 24px;
   padding-left: 8px;
   border-left: 2px solid #d8e5e1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar summary,
+  .sidebar summary svg:last-child {
+    transition: none;
+  }
 }
 .navLabel {
   margin: 20px 10px 8px;
@@ -947,4 +961,90 @@
   gap: 12px;
   flex-wrap: wrap;
   align-items: center;
+}
+
+.links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-block: 1rem;
+  padding: 1rem;
+  background: #edf6f3;
+  border: 1px solid var(--admin-line);
+  border-radius: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  color: var(--admin-teal);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.pending {
+  margin-inline-start: auto;
+  background: #00574f;
+  color: white;
+  font-weight: 600;
+  padding: 0.125rem 0.5rem;
+  border-radius: 1rem;
+}
+
+.requestBox {
+  --admin-teal: #00574f;
+  --admin-line: #d8e5e1;
+  --admin-ink: #102c2a;
+  --admin-muted: #536864;
+  display: grid;
+  gap: 16px;
+  margin-block: 20px;
+  overflow-wrap: anywhere;
+}
+.requestBox details {
+  border: 1px solid var(--admin-line);
+  border-radius: 12px;
+  padding: 16px;
+}
+.requestBox summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.requestBox > * {
+  min-width: 0;
+}
+.requestBox select {
+  max-width: 100%;
+}
+
+.flow {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--admin-line);
+  overflow-wrap: anywhere;
+}
+.flow summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.trialForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: end;
+  margin: 12px 0;
+}
+.trialForm > label {
+  flex: 1 1 165px;
+  max-width: 100%;
+}
+.trialForm button {
+  max-width: 100%;
+  white-space: normal;
+}
+.portal .editorFields {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }

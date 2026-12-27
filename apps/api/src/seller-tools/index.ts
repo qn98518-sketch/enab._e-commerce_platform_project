@@ -17,6 +17,8 @@ import type { Pool } from "pg";
 import { createAuthGuard, type AuthRequest } from "../auth-context";
 import { WorkspaceContext } from "../workspace/context";
 import { SellerDelegations } from "./delegations";
+import {operations,submitOperation} from "./operations";
+import { dashboard } from "./dashboard";
 import { SellerGrowth } from "./growth";
 export function sellerToolsController(pool: Pool) {
   const ctx = new WorkspaceContext(pool),
@@ -27,7 +29,9 @@ export function sellerToolsController(pool: Pool) {
   @Controller("seller-tools")
   @UseGuards(createAuthGuard(pool))
   class SellerToolsController {
-    @Get("finance/options") financeOptions(
+    @Get("operations") operations(@Req() r:AuthRequest,@Query() q:unknown){return operations(ctx,r.auth.id,q)}
+ @Post("operations") submitOperation(@Req() r:AuthRequest,@Body() b:unknown){return submitOperation(ctx,r.auth.id,b)}
+ @Get("finance/options") financeOptions(
       @Req() r: AuthRequest,
       @Query() q: unknown,
     ) {
@@ -222,6 +226,21 @@ export function sellerToolsController(pool: Pool) {
     }
     @Get("expenses") expenses(@Req() r: AuthRequest, @Query() q: unknown) {
       return growth.expenses(r.auth.id, q);
+    }
+    @Get("header") header(@Req() r: AuthRequest, @Query("shopId") id: string) {
+      return ctx.tx(r.auth.id, async (c) => {
+        const shop = await ctx.shop(c, r.auth.id, id);
+        const notices = (
+          await c.query(
+            "SELECT count(*)::int AS n FROM enab.notification WHERE recipient_id=$1 AND read_at IS NULL AND created_at<=now()",
+            [r.auth.id],
+          )
+        ).rows[0].n;
+        return { logo: shop.logo_key, status: shop.status, notices };
+      });
+    }
+    @Get("dashboard") dashboard(@Req() r: AuthRequest, @Query() q: unknown) {
+      return dashboard(ctx, r.auth.id, q);
     }
     @Get("analytics") analytics(@Req() r: AuthRequest, @Query() q: unknown) {
       return growth.analytics(r.auth.id, q);

@@ -1,0 +1,134 @@
+.history {
+  --accent: var(--hub-teal, var(--teal, #00574f));
+  --border: var(--hub-line, var(--line, #d8e5e1));
+  --subtle: var(--hub-muted, var(--muted, #536864));
+  container-type: inline-size;
+  min-width: 0;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  overflow-wrap: anywhere;
+}
+.history summary {
+  padding: 6px 0;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+.history summary span {
+  display: inline-block;
+  padding: 1px 8px;
+  margin-inline-start: 4px;
+  font-size: 0.8125rem;
+  border-radius: 20px;
+  background: var(--aqua, #e5f5f3);
+}
+.history ol {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.history ol > li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  position: relative;
+  padding: 0;
+  margin: 0;
+}
+.history li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset: 34px auto 0 16px;
+  width: 2px;
+  background: var(--border);
+}
+.history .icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--aqua, #e5f5f3);
+  color: var(--accent);
+}
+.entry {
+  min-width: 0;
+  padding-top: 4px;
+}
+.history li:not(:last-child) .entry {
+  padding-bottom: 22px;
+}
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  align-items: baseline;
+}
+.heading strong {
+  font-size: 0.95rem;
+}
+.heading time {
+  font-size: 0.8125rem;
+  color: var(--subtle);
+  font-variant-numeric: tabular-nums;
+}
+.history .entry p {
+  margin: 2px 0 0;
+  color: var(--subtle);
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+}
+.history .entry .info {
+  color: var(--hub-ink, var(--ink, #102c2a));
+  margin-top: 4px;
+}
+.change {
+  margin-top: 12px;
+  font-size: 0.875rem;
+}
+.history .change dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 6px 0 0;
+}
+.change dl > div {
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--canvas, #f5f8f7);
+}
+.change dl > div:last-child {
+  background: var(--aqua, #e5f5f3);
+}
+.change dt {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--subtle);
+}
+.change dl > div:last-child dt {
+  color: var(--accent);
+}
+.change dd {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+}
+@container (max-width:600px) {
+  .history .change dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .history .heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .history ol > li {
+    gap: 8px;
+  }
+  .change dl > div {
+    padding: 9px 10px;
+  }
+}

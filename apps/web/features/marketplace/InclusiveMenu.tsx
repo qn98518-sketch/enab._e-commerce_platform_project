@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import styles from "./inclusive-menu.module.css";
@@ -21,6 +22,7 @@ export default function InclusiveMenu({
   made?: boolean;
   compact?: boolean;
 }) {
+  const ui = useTranslation();
   const [open, setOpen] = useState(false);
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -97,13 +99,13 @@ export default function InclusiveMenu({
           aria-current={path === "/inclusive" ? "page" : undefined}
           onClick={() => setOpen(false)}
         >
-          Mua sắm hòa nhập
+          {ui("Mua sắm hòa nhập")}
         </a>
         <button
           ref={trigger}
           type="button"
           className={styles.trigger}
-          aria-label="Danh mục Mua sắm hòa nhập"
+          aria-label={ui("Danh mục Mua sắm hòa nhập")}
           aria-expanded={open}
           aria-controls={id}
           onClick={() => {
@@ -123,7 +125,7 @@ export default function InclusiveMenu({
         id={id}
         className={styles.panel}
         hidden={!open}
-        aria-label="Khám phá mua sắm hòa nhập"
+        aria-label={ui("Khám phá mua sắm hòa nhập")}
       >
         {links.map(([name, href]) => (
           <a
@@ -133,7 +135,7 @@ export default function InclusiveMenu({
             aria-current={current === href ? "page" : undefined}
             onClick={() => setOpen(false)}
           >
-            {name}
+            {ui(name)}
           </a>
         ))}
       </nav>

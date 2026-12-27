@@ -1,4 +1,6 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
+import FilePicker from "@/features/seller/FilePicker";
 import { useEffect, useRef, useState } from "react";
 import { currentAccount, sessionChanged } from "@/lib/auth/session";
 import {
@@ -99,6 +101,7 @@ function FinanceEntryFields({
   shop: string;
   entryKind: string;
 }) {
+  const ui = useTranslation();
   const [q, setQ] = useState(""),
     [offset, setOffset] = useState(0),
     [order, setOrder] = useState(""),
@@ -154,7 +157,7 @@ function FinanceEntryFields({
   return (
     <>
       <label>
-        Tìm theo mã đơn
+        {ui("Tìm theo mã đơn")}
         <input
           value={q}
           onChange={(e) => {
@@ -167,28 +170,28 @@ function FinanceEntryFields({
           maxLength={40}
         />
       </label>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{ui(error)}</p>}
       <label>
-        Đơn liên quan
+        {ui("Đơn liên quan")}
         <select
           name="orderId"
           required
           value={order}
           onChange={(e) => setOrder(e.target.value)}
         >
-          <option value="">Chọn đơn của gian hàng</option>
+          <option value="">{ui("Chọn đơn của gian hàng")}</option>
           {data?.orders.map((o) => (
             <option value={o.id} key={o.id}>
-              EN-{o.order_no} · Tiền hàng {money(o.merchandise)}
+              EN-{o.order_no} {ui("· Tiền hàng")} {money(o.merchandise)}
             </option>
           ))}
         </select>
       </label>
       {entryKind === "adjustment" && (
         <label>
-          Dòng sổ gốc cần tra soát
+          {ui("Dòng sổ gốc cần tra soát")}
           <select name="sourceEntryId" required key={order}>
-            <option value="">Chọn dòng sổ gốc của đơn</option>
+            <option value="">{ui("Chọn dòng sổ gốc của đơn")}</option>
             {data?.entries
               .filter((l) => l.order_id === order)
               .map((l) => (
@@ -201,14 +204,14 @@ function FinanceEntryFields({
       )}
       {entryKind === "refund" && (
         <label>
-          Khoản hoàn tiền thực tế
+          {ui("Khoản hoàn tiền thực tế")}
           <select name="refundId" required key={order}>
-            <option value="">Chọn khoản hoàn đã được xác nhận</option>
+            <option value="">{ui("Chọn khoản hoàn đã được xác nhận")}</option>
             {data?.refunds
               .filter((r) => r.order_id === order)
               .map((r) => (
                 <option value={r.id} key={r.id}>
-                  {r.external_ref ?? "Khoản hoàn đã đối soát"} ·{" "}
+                  {r.external_ref ?? ui("Khoản hoàn đã đối soát")} ·{" "}
                   {money(r.amount)}
                 </option>
               ))}
@@ -221,14 +224,14 @@ function FinanceEntryFields({
           disabled={!offset}
           onClick={() => setOffset(Math.max(0, offset - 50))}
         >
-          Đơn trước
+          {ui("Đơn trước")}
         </button>
         <button
           type="button"
           disabled={!data?.hasMore}
           onClick={() => setOffset(offset + 50)}
         >
-          Đơn sau
+          {ui("Đơn sau")}
         </button>
       </div>
     </>
@@ -236,11 +239,12 @@ function FinanceEntryFields({
 }
 export default function SellerFinance({
   shopId,
-  review = false,
+  review = false, panel,
 }: {
   shopId?: string;
-  review?: boolean;
+  review?: boolean; panel?: string;
 }) {
+  const ui = useTranslation();
   const [actor, setActor] = useState<string | null | undefined>(),
     [shops, setShops] = useState<{ id: string; name: string; own: boolean }[]>(
       [],
@@ -255,7 +259,7 @@ export default function SellerFinance({
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false),
     [offset, setOffset] = useState(0),
-    [filter, setFilter] = useState(""),
+    [filter, setFilter] = useState(()=>panel==="reconcile"||new URLSearchParams(location.search).get("filter")==="disputed"?"disputed":""),
     [from, setFrom] = useState(""),
     [to, setTo] = useState(""),
     [period, setPeriod] = useState(""),
@@ -440,18 +444,18 @@ export default function SellerFinance({
       setBusy(false);
     }
   }
-  if (actor === undefined) return <p role="status">Đang kiểm tra tài khoản…</p>;
+  if (actor === undefined) return <p role="status">{ui("Đang kiểm tra tài khoản…")}</p>;
   if (!actor)
     return (
       <section className="lam-workspace">
-        <h1>Tài chính gian hàng</h1>
+        <h1>{ui("Tài chính gian hàng")}</h1>
         <a
           href={
             "/account?view=signin&next=" +
             encodeURIComponent(location.pathname + location.search)
           }
         >
-          Đăng nhập để tiếp tục
+          {ui("Đăng nhập để tiếp tục")}
         </a>
       </section>
     );
@@ -459,12 +463,12 @@ export default function SellerFinance({
     return <p role="alert">Bạn không có quyền đối soát tài chính.</p>;
   return (
     <section className="lam-workspace cuong-tools">
-      <h1>{review ? "Đối soát tài chính độc lập" : "Doanh thu và đối soát"}</h1>
+      <h1>{review ? ui("Đối soát tài chính độc lập") : ui("Doanh thu và đối soát")}</h1>
       <p>
         Đối soát và ghi nhận thủ công có chứng từ. Chức năng này không thực hiện
         chuyển tiền ngân hàng.
       </p>
-      <nav className="review-actions">
+      {!panel && <nav className="review-actions">
         <a
           href={
             "/seller?" +
@@ -474,9 +478,9 @@ export default function SellerFinance({
             }).toString()
           }
         >
-          Thông tin và nơi nhận tiền
+          {ui("Thông tin và nơi nhận tiền")}
         </a>
-        <a href="/admin?section=finance">Khu vực đối soát độc lập</a>
+        <a href="/admin?section=finance">{ui("Khu vực đối soát độc lập")}</a>
         <a
           href={
             "/seller?" +
@@ -486,11 +490,11 @@ export default function SellerFinance({
             }).toString()
           }
         >
-          Tài chính gian hàng
+          {ui("Tài chính gian hàng")}
         </a>
-      </nav>
+      </nav>}
       <label>
-        Gian hàng
+        {ui("Gian hàng")}
         <select
           value={shop}
           disabled={busy || shopsLoading || Boolean(shopId && !review)}
@@ -510,20 +514,20 @@ export default function SellerFinance({
         <div role="alert">
           <p>{loadError || error}</p>
           <button type="button" onClick={() => void load()} disabled={loading}>
-            Tải lại dữ liệu
+            {ui("Tải lại dữ liệu")}
           </button>
           <p>
             {loadError
               ? "Sửa bộ lọc để tải lại. Kết quả lần tải trước có thể chưa khớp bộ lọc hiện tại; các thao tác ghi tạm khóa."
-              : "Nội dung đang nhập được giữ nguyên."}
+              : ui("Nội dung đang nhập được giữ nguyên.")}
           </p>
         </div>
       )}
-      {notice && <p role="status">{notice}</p>}
+      {notice && <p role="status">{ui(notice)}</p>}
       {!!shops.length && (
         <div className="review-actions finance-filters">
           <label>
-            Từ ngày
+            {ui("Từ ngày")}
             <input
               type="date"
               disabled={busy}
@@ -535,7 +539,7 @@ export default function SellerFinance({
             />
           </label>
           <label>
-            Đến trước ngày
+            {ui("Đến trước ngày")}
             <input
               type="date"
               disabled={busy}
@@ -547,7 +551,7 @@ export default function SellerFinance({
             />
           </label>
           <label>
-            Trạng thái hiển thị
+            {ui("Trạng thái hiển thị")}
             <select
               value={filter}
               disabled={busy}
@@ -556,7 +560,7 @@ export default function SellerFinance({
                 setOffset(0);
               }}
             >
-              <option value="">Tất cả</option>
+              <option value="">{ui("Tất cả")}</option>
               {["open", "disputed", "approved", "paid"].map((v) => (
                 <option key={v} value={v}>
                   {names[v]}
@@ -574,11 +578,11 @@ export default function SellerFinance({
               setOffset(0);
             }}
           >
-            Xóa bộ lọc
+            {ui("Xóa bộ lọc")}
           </button>
         </div>
       )}
-      {loading && <p role="status">Đang tải dữ liệu tài chính…</p>}
+      {loading && <p role="status">{ui("Đang tải dữ liệu tài chính…")}</p>}
       {shopsLoading ? (
         <p role="status">Đang kiểm tra gian hàng và quyền truy cập…</p>
       ) : !shops.length ? (
@@ -594,10 +598,10 @@ export default function SellerFinance({
         <>
           <p>{data.method}</p>
           <p>
-            Cập nhật: {new Date(data.serverNow).toLocaleString("vi-VN")} ·{" "}
+            {ui("Cập nhật:")} {new Date(data.serverNow).toLocaleString("vi-VN")} ·{" "}
             {data.currency}
           </p>
-          <div className="cuong-metrics">
+          {(!panel||panel==="overview")&&<><div className="cuong-metrics ws-finance-metrics">
             {(
               [
                 ["Doanh thu hàng hóa trước mã", data.gross, "gross"],
@@ -608,7 +612,7 @@ export default function SellerFinance({
               ] as const
             ).map(([label, value, metric]) => (
               <article className="review-card" data-metric={metric} key={label}>
-                <h2>{label}</h2>
+                <h2>{ui(label)}</h2>
                 <strong>{money(value)}</strong>
               </article>
             ))}
@@ -616,23 +620,23 @@ export default function SellerFinance({
           {data.orders === 0 && (
             <p>Chưa có đơn hoàn tất đã thu đủ tiền trong kỳ đã chọn.</p>
           )}
-          <section className="review-card">
-            <h2>Nơi nhận tiền</h2>
+          </>} {(!panel||panel==="bank")&&<section className="review-card">
+            <h2>{ui("Nơi nhận tiền")}</h2>
             {!data.destinations.length ? (
-              <p>Chưa lưu thông tin nhận tiền.</p>
+              <p>{ui("Chưa lưu thông tin nhận tiền.")}</p>
             ) : (
               data.destinations.map((d) => (
                 <p key={d.id}>
                   {d.masked_label} ·{" "}
-                  {d.verified_at ? "Đã đối chiếu độc lập" : "Chưa đối chiếu"} ·
-                  mã {d.id}
+                  {d.verified_at ? ui("Đã đối chiếu độc lập") : ui("Chưa đối chiếu")} {ui("· mã")} {d.id}
                 </p>
               ))
             )}
-          </section>
-          {!review && (
+          </section>}
+          {(!panel||panel==="settlement"||panel==="reconcile")&&<>
+          {!review && panel!=="reconcile" && (
             <form
-              className="review-card"
+              className="review-card ws-finance-form"
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
@@ -653,34 +657,34 @@ export default function SellerFinance({
                 }, "Đã mở kỳ để lập sổ. Chưa phải xác nhận chi.");
               }}
             >
-              <h2>Lập kỳ đối soát</h2>
+              <h2>{ui("Lập kỳ đối soát")}</h2>
               <p>
                 Kỳ không chồng lấn; ngày kết thúc không bao gồm trong kỳ và
                 không vượt ngày hiện tại.
               </p>
               <label>
-                Ngày bắt đầu
+                {ui("Ngày bắt đầu")}
                 <input name="from" type="date" required />
               </label>
               <label>
-                Đến trước ngày
+                {ui("Đến trước ngày")}
                 <input name="to" type="date" required />
               </label>
-              <button disabled={busy || loading || !!loadError}>Mở kỳ</button>
+              <button disabled={busy || loading || !!loadError}>{ui("Mở kỳ")}</button>
             </form>
           )}
           <section className="review-card">
-            <h2>Lịch sử đối soát và chi trả</h2>
+            <h2>{ui("Lịch sử đối soát và chi trả")}</h2>
             {data.settlements
               .filter((s) => !filter || s.status === filter)
               .map((s) => (
                 <article key={s.id}>
                   <h3>
-                    {String(s.starts_on).slice(0, 10)} → trước{" "}
+                    {String(s.starts_on).slice(0, 10)} {ui("→ trước")}{" "}
                     {String(s.ends_on).slice(0, 10)}
                   </h3>
                   <p>
-                    {names[s.status]} · Sổ dự kiến {money(s.net_vnd)}
+                    {names[s.status]} {ui("· Sổ dự kiến")} {money(s.net_vnd)}
                   </p>
                   <button
                     onClick={() => {
@@ -688,21 +692,21 @@ export default function SellerFinance({
                       setLineOffset(0);
                     }}
                   >
-                    Chi tiết kỳ và dòng hàng
+                    {ui("Chi tiết kỳ và dòng hàng")}
                   </button>
                   {data.payouts
                     .filter((p) => p.settlement_id === s.id)
                     .map((p) => (
                       <div key={p.id}>
                         <p>
-                          Khoản {p.id} · {money(p.amount)} · {names[p.status]}
+                          {ui("Khoản")} {p.id} · {money(p.amount)} · {names[p.status]}
                         </p>
                         <p>
-                          {p.masked_label} · Ngày chi:{" "}
+                          {p.masked_label} {ui("· Ngày chi:")}{" "}
                           {p.paid_at
                             ? new Date(p.paid_at).toLocaleString("vi-VN")
-                            : "Chưa xác nhận"}{" "}
-                          · Tham chiếu: {p.external_ref ?? "Chưa có"}
+                            : ui("Chưa xác nhận")}{" "}
+                          {ui("· Tham chiếu:")} {p.external_ref ?? ui("Chưa có")}
                         </p>
                         {p.status === "pending" && (
                           <p>
@@ -722,26 +726,26 @@ export default function SellerFinance({
                 disabled={!offset}
                 onClick={() => setOffset(Math.max(0, offset - 25))}
               >
-                Trang trước
+                {ui("Trang trước")}
               </button>
               <button
                 disabled={!data.hasMore}
                 onClick={() => setOffset(offset + 25)}
               >
-                Trang sau
+                {ui("Trang sau")}
               </button>
             </div>
           </section>
           {detail && (
             <section className="review-card">
-              <h2>Chi tiết kỳ</h2>
+              <h2>{ui("Chi tiết kỳ")}</h2>
               <p>
-                Mã {detail.period.id} · {names[detail.period.status]} · Tổng sổ{" "}
+                {ui("Mã")} {detail.period.id} · {names[detail.period.status]} {ui("· Tổng sổ")}{" "}
                 {money(detail.period.net_vnd)}
               </p>
-              <h3>Dòng sổ chính thức</h3>
+              <h3>{ui("Dòng sổ chính thức")}</h3>
               {!detail.entries.length ? (
-                <p>Chưa có dòng sổ được duyệt.</p>
+                <p>{ui("Chưa có dòng sổ được duyệt.")}</p>
               ) : (
                 detail.entries.map((l) => (
                   <article key={l.id}>
@@ -750,16 +754,16 @@ export default function SellerFinance({
                     </p>
                     <p>{l.reason}</p>
                     <p>
-                      Dòng {l.id} · Đơn {l.order_id}
+                      {ui("Dòng")} {l.id} {ui("· Đơn")} {l.order_id}
                     </p>
                   </article>
                 ))
               )}
-              <h3>Đơn hoàn tất trong kỳ</h3>
+              <h3>{ui("Đơn hoàn tất trong kỳ")}</h3>
               {detail.orders.map((o) => (
                 <article key={o.id}>
                   <p>
-                    EN-{o.order_no} · Tiền hàng {money(o.merchandise)} · mã{" "}
+                    EN-{o.order_no} {ui("· Tiền hàng")} {money(o.merchandise)} {ui("· mã")}{" "}
                     {o.id}
                   </p>
                   {o.items.map((i, n) => (
@@ -774,13 +778,13 @@ export default function SellerFinance({
                   disabled={!lineOffset}
                   onClick={() => setLineOffset(Math.max(0, lineOffset - 50))}
                 >
-                  Dòng trước
+                  {ui("Dòng trước")}
                 </button>
                 <button
                   disabled={!detail.hasMore}
                   onClick={() => setLineOffset(lineOffset + 50)}
                 >
-                  Dòng sau
+                  {ui("Dòng sau")}
                 </button>
               </div>
               {!review && detail.period.status === "approved" && (
@@ -802,9 +806,9 @@ export default function SellerFinance({
                   }}
                 >
                   <label>
-                    Nơi nhận đã đối chiếu
+                    {ui("Nơi nhận đã đối chiếu")}
                     <select name="destination" required>
-                      <option value="">Chọn nơi nhận</option>
+                      <option value="">{ui("Chọn nơi nhận")}</option>
                       {data.destinations
                         .filter((d) => d.verified_at)
                         .map((d) => (
@@ -815,7 +819,7 @@ export default function SellerFinance({
                     </select>
                   </label>
                   <button disabled={busy || loading || !!loadError}>
-                    Ghi yêu cầu chi thủ công
+                    {ui("Ghi yêu cầu chi thủ công")}
                   </button>
                 </form>
               )}
@@ -823,7 +827,7 @@ export default function SellerFinance({
           )}
           {!review && (
             <form
-              className="review-card"
+              className="review-card ws-finance-form"
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget),
@@ -880,9 +884,9 @@ export default function SellerFinance({
                 }, "Đã gửi chứng từ. Chờ người đối soát độc lập kiểm tra.");
               }}
             >
-              <h2>Gửi chứng từ / yêu cầu tra soát</h2>
+              <h2>{ui("Gửi chứng từ / yêu cầu tra soát")}</h2>
               <label>
-                Loại chứng từ
+                {ui("Loại chứng từ")}
                 <select value={kind} onChange={(e) => setKind(e.target.value)}>
                   {["destination", "entry", "settlement", "payout"].map((k) => (
                     <option key={k} value={k}>
@@ -893,7 +897,7 @@ export default function SellerFinance({
               </label>
               {kind === "destination" ? (
                 <label>
-                  Nơi nhận
+                  {ui("Nơi nhận")}
                   <select name="destinationId" required>
                     {data.destinations.map((d) => (
                       <option key={d.id} value={d.id}>
@@ -904,7 +908,7 @@ export default function SellerFinance({
                 </label>
               ) : (
                 <label>
-                  Kỳ đối soát
+                  {ui("Kỳ đối soát")}
                   <select
                     name="settlementId"
                     required
@@ -914,7 +918,7 @@ export default function SellerFinance({
                       setLineOffset(0);
                     }}
                   >
-                    <option value="">Chọn kỳ</option>
+                    <option value="">{ui("Chọn kỳ")}</option>
                     {data.settlements.map((s) => (
                       <option key={s.id} value={s.id}>
                         {String(s.starts_on).slice(0, 10)} · {names[s.status]} ·{" "}
@@ -927,16 +931,16 @@ export default function SellerFinance({
               {kind === "entry" && (
                 <>
                   <label>
-                    Loại dòng sổ
+                    {ui("Loại dòng sổ")}
                     <select
                       name="entryKind"
                       value={entryKind}
                       onChange={(e) => setEntryKind(e.target.value)}
                     >
-                      <option value="sale">Tiền hàng đã thu</option>
-                      <option value="fee">Phí thực tế (số âm)</option>
-                      <option value="refund">Phần hoàn thực tế (số âm)</option>
-                      <option value="adjustment">Tra soát / bút toán bù</option>
+                      <option value="sale">{ui("Tiền hàng đã thu")}</option>
+                      <option value="fee">{ui("Phí thực tế (số âm)")}</option>
+                      <option value="refund">{ui("Phần hoàn thực tế (số âm)")}</option>
+                      <option value="adjustment">{ui("Tra soát / bút toán bù")}</option>
                     </select>
                   </label>
                   <FinanceEntryFields shop={shop} entryKind={entryKind} />
@@ -948,7 +952,7 @@ export default function SellerFinance({
               )}
               {kind === "payout" && (
                 <label>
-                  Khoản đang chờ đối soát
+                  {ui("Khoản đang chờ đối soát")}
                   <select name="payoutId" required>
                     {data.payouts
                       .filter(
@@ -964,8 +968,8 @@ export default function SellerFinance({
                 </label>
               )}
               <label>
-                Số tiền VND{" "}
-                {kind === "destination" ? "(0 cho xác minh nơi nhận)" : ""}
+                {ui("Số tiền VND")}{" "}
+                {kind === "destination" ? ui("(0 cho xác minh nơi nhận)") : ""}
                 <input
                   name="amount"
                   type="number"
@@ -977,11 +981,11 @@ export default function SellerFinance({
                 />
               </label>
               <label>
-                Tham chiếu chứng từ / sự kiện
+                {ui("Tham chiếu chứng từ / sự kiện")}
                 <input name="reference" maxLength={150} required />
               </label>
               <label>
-                Thời điểm trên chứng từ
+                {ui("Thời điểm trên chứng từ")}
                 <input type="datetime-local" name="occurredAt" required />
               </label>
               <label>
@@ -989,23 +993,22 @@ export default function SellerFinance({
                 <textarea name="note" minLength={3} maxLength={2000} required />
               </label>
               <label>
-                Tệp chứng từ riêng tư
-                <input
-                  type="file"
+                {ui("Tệp chứng từ riêng tư")}
+                <FilePicker
                   name="file"
                   accept="image/jpeg,image/png,image/webp,application/pdf"
                   required
                 />
               </label>
               <button disabled={busy || loading || !!loadError}>
-                Gửi để đối soát độc lập
+                {ui("Gửi để đối soát độc lập")}
               </button>
             </form>
           )}
           <section className="review-card">
-            <h2>Chứng từ và kết quả xử lý</h2>
+            <h2>{ui("Chứng từ và kết quả xử lý")}</h2>
             {!data.proofs.length ? (
-              <p>Chưa có chứng từ.</p>
+              <p>{ui("Chưa có chứng từ.")}</p>
             ) : (
               data.proofs.map((f) => (
                 <article key={f.id}>
@@ -1015,7 +1018,7 @@ export default function SellerFinance({
                   <p>
                     {money(f.amount)} · {f.reference} · {f.note}
                   </p>
-                  {f.decision_reason && <p>Phản hồi: {f.decision_reason}</p>}
+                  {f.decision_reason && <p>{ui("Phản hồi:")} {f.decision_reason}</p>}
                   <div className="review-actions">
                     <button
                       onClick={() =>
@@ -1031,13 +1034,13 @@ export default function SellerFinance({
                           .catch((e) => setError(e.message))
                       }
                     >
-                      Tải chứng từ riêng tư
+                      {ui("Tải chứng từ riêng tư")}
                     </button>
                     {review &&
                       f.status === "submitted" &&
                       f.submitted_by !== actor && (
                         <button onClick={() => setProof(f)}>
-                          Đối chiếu và quyết định
+                          {ui("Đối chiếu và quyết định")}
                         </button>
                       )}
                   </div>
@@ -1045,9 +1048,9 @@ export default function SellerFinance({
               ))
             )}
           </section>
-          {proof && review && (
+          </>} {proof && review && (
             <form
-              className="review-card"
+              className="review-card ws-finance-form"
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget),
@@ -1078,15 +1081,15 @@ export default function SellerFinance({
                 }, "Đã ghi quyết định. Các thay đổi sổ/chi trả được ghi một lần.");
               }}
             >
-              <h2>Đối chiếu chứng từ {proof.reference}</h2>
+              <h2>{ui("Đối chiếu chứng từ")} {proof.reference}</h2>
               <p>
                 {proof.note} · {money(proof.amount)}
               </p>
               <label>
-                Quyết định
+                {ui("Quyết định")}
                 <select name="decision">
-                  <option value="rejected">Từ chối / yêu cầu nộp lại</option>
-                  <option value="approved">Đã kiểm tra, đồng ý</option>
+                  <option value="rejected">{ui("Từ chối / yêu cầu nộp lại")}</option>
+                  <option value="approved">{ui("Đã kiểm tra, đồng ý")}</option>
                 </select>
               </label>
               {proof.kind === "destination" && (
@@ -1102,7 +1105,7 @@ export default function SellerFinance({
                 </label>
               )}
               <label>
-                Căn cứ quyết định
+                {ui("Căn cứ quyết định")}
                 <textarea
                   required
                   minLength={3}
@@ -1111,10 +1114,10 @@ export default function SellerFinance({
                 />
               </label>
               <button disabled={busy || loading || !!loadError}>
-                Ghi quyết định
+                {ui("Ghi quyết định")}
               </button>
               <button type="button" onClick={() => setProof(undefined)}>
-                Đóng
+                {ui("Đóng")}
               </button>
             </form>
           )}

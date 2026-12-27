@@ -1,14 +1,13 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { ManagedHelp } from "@/features/workspace/PublicHelp";
-import WorkspacePage from "@/features/workspace/WorkspacePage";
+import RouteLoading from "@/features/marketplace/RouteLoading";
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
-  ArrowLeft,
   ArrowRight,
   BookOpen,
-  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -22,13 +21,21 @@ import {
   Package,
   Search,
   ShieldCheck,
-  Users,
 } from "lucide-react";
 import type { Product } from "@/features/catalog/model";
 import "./portals.css";
-import Business from "@/features/business/Business";
-import Inbox from "./Inbox";
 import dynamic from "next/dynamic";
+const WorkspacePage = dynamic(
+  () => import("@/features/workspace/WorkspacePage"),
+  { loading: RouteLoading },
+);
+const Business = dynamic(() => import("@/features/business/Business"), {
+  loading: RouteLoading,
+});
+const Inbox = dynamic(() => import("./Inbox"), { loading: RouteLoading });
+const Board = dynamic(() => import("@/features/community/Community"), {
+  loading: () => <p role="status">Đang mở Community…</p>,
+});
 const Academy = dynamic(() => import("@/features/academy/Academy"), {
   loading: () => <p role="status">Đang mở Academy…</p>,
 });
@@ -37,8 +44,6 @@ import { Heading, useLocal, type Go } from "./PortalUI";
 import {
   type AdminDecision,
   HelpRequests,
-  CommunityBoard,
-  CommunityResources,
   AdminOperations,
   AdminNavigation,
 } from "./PortalExtensions";
@@ -73,153 +78,6 @@ const stories = [
   },
 ];
 
-function Community({
-  go,
-  storyId,
-  params,
-}: {
-  go: Go;
-  storyId: string | null;
-  params: URLSearchParams;
-}) {
-  const [saved, setSaved] = useLocal<string[]>("enab-stories-v1", []);
-  const [filter, setFilter] = useState<"all" | "saved">("all");
-  const story = stories.find((item) => item.id === storyId);
-  const view = params.get("view");
-  if (view === "board")
-    return (
-      <CommunityBoard
-        key={params.get("post") || "feed"}
-        go={go}
-        postId={params.get("post")}
-      />
-    );
-  if (view === "resources") return <CommunityResources go={go} />;
-  if (story)
-    return (
-      <>
-        <Heading
-          title={story.title}
-          description={story.summary}
-          go={go}
-          action={
-            <button
-              className="pt-button pt-outline"
-              onClick={() => go("/community")}
-            >
-              <ArrowLeft size={18} /> Tất cả câu chuyện
-            </button>
-          }
-        />
-        <article className="pt-card pt-story">
-          <img src={story.image} alt={story.category} />
-          <div className="pt-panel pt-read">
-            <span className="pt-tag">{story.category}</span>
-            <p>{story.body}</p>
-            <button
-              className="pt-button pt-outline"
-              aria-pressed={saved.includes(story.id)}
-              onClick={() =>
-                setSaved((previous) =>
-                  previous.includes(story.id)
-                    ? previous.filter((id) => id !== story.id)
-                    : [...previous, story.id],
-                )
-              }
-            >
-              {saved.includes(story.id) ? (
-                <>
-                  <Check size={18} /> Đã lưu câu chuyện
-                </>
-              ) : (
-                "Lưu câu chuyện"
-              )}
-            </button>
-          </div>
-        </article>
-      </>
-    );
-  const visible =
-    filter === "saved"
-      ? stories.filter((item) => saved.includes(item.id))
-      : stories;
-  return (
-    <>
-      <Heading
-        title="Community"
-        description="Khám phá câu chuyện của những người làm nghề và chia sẻ kinh nghiệm cùng cộng đồng."
-        go={go}
-      />
-      <nav className="pt-route-links" aria-label="Điều hướng Community">
-        <a href="/community" aria-current="page">
-          Câu chuyện
-        </a>
-        <a href="/community?view=board">Bảng tin & hỏi đáp</a>
-        <a href="/community?view=resources">Mentor & nguồn lực</a>
-      </nav>
-      <div className="pt-editorial-hero pt-community-hero">
-        <div>
-          <span className="pt-tag">
-            <Users size={16} /> enab. Community
-          </span>
-          <h2>Câu chuyện từ bàn làm việc</h2>
-          <p>
-            Ghép từng mảnh vải, nắn từng khối đất, chọn từng sợi mây. Làm quen
-            với công việc đằng sau mỗi sản phẩm.
-          </p>
-          <button
-            className="pt-button pt-primary"
-            onClick={() => go("/community?story=gom")}
-          >
-            Đọc câu chuyện <ArrowRight size={18} />
-          </button>
-        </div>
-        <img src="/story2.jpg" alt="Người thợ làm gốm tại xưởng" />
-      </div>
-      <div className="pt-section-top pt-list-heading">
-        <h2>Câu chuyện người làm</h2>
-        <div className="pt-segments" aria-label="Lọc câu chuyện">
-          <button
-            onClick={() => setFilter("all")}
-            aria-pressed={filter === "all"}
-          >
-            Tất cả
-          </button>
-          <button
-            onClick={() => setFilter("saved")}
-            aria-pressed={filter === "saved"}
-          >
-            Đã lưu ({saved.length})
-          </button>
-        </div>
-      </div>
-      {visible.length === 0 && (
-        <p className="pt-card pt-panel pt-muted">
-          Bạn chưa lưu câu chuyện nào.
-        </p>
-      )}
-      <div className="pt-tiles">
-        {visible.map((item) => (
-          <article className="pt-card pt-tile" key={item.id}>
-            <img src={item.image} alt="" />
-            <div>
-              <span className="pt-tile-meta">{item.category}</span>
-              <h3>{item.title}</h3>
-              <p>{item.summary}</p>
-              <button
-                className="pt-button pt-outline"
-                onClick={() => go(`/community?story=${item.id}`)}
-              >
-                Đọc câu chuyện <ArrowRight size={16} />
-              </button>
-            </div>
-          </article>
-        ))}
-      </div>
-    </>
-  );
-}
-
 type ReviewStatus = "Chờ duyệt" | "Cần bổ sung" | "Đã duyệt";
 const reviewRecords: {
   id: string;
@@ -252,6 +110,7 @@ const reviewRecords: {
 ];
 
 function Admin({ go }: { go: Go }) {
+  const ui = useTranslation();
   const [decisions, setDecisions] = useLocal<
     Record<string, { status: ReviewStatus; reason: string; date: string }>
   >("enab-review-v1", {});
@@ -326,12 +185,12 @@ function Admin({ go }: { go: Go }) {
         <div className="pt-section-top">
           <h2 id="pt-review">Hồ sơ xác minh</h2>
           <label className="pt-filter">
-            Trạng thái
+            {ui("Trạng thái")}
             <select
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
             >
-              <option value="all">Tất cả</option>
+              <option value="all">{ui("Tất cả")}</option>
               {["Chờ duyệt", "Cần bổ sung", "Đã duyệt"].map((status) => (
                 <option key={status}>{status}</option>
               ))}
@@ -342,11 +201,11 @@ function Admin({ go }: { go: Go }) {
           <table>
             <thead>
               <tr>
-                <th scope="col">Hồ sơ</th>
-                <th scope="col">Phạm vi</th>
+                <th scope="col">{ui("Hồ sơ")}</th>
+                <th scope="col">{ui("Phạm vi")}</th>
                 <th scope="col">Ngày tiếp nhận</th>
-                <th scope="col">Trạng thái</th>
-                <th scope="col">Thao tác</th>
+                <th scope="col">{ui("Trạng thái")}</th>
+                <th scope="col">{ui("Thao tác")}</th>
               </tr>
             </thead>
             <tbody>
@@ -408,7 +267,7 @@ function Admin({ go }: { go: Go }) {
                 openButton.current?.focus();
               }}
             >
-              Đóng hồ sơ
+              {ui("Đóng hồ sơ")}
             </button>
           </div>
           <p className="pt-muted">
@@ -417,7 +276,7 @@ function Admin({ go }: { go: Go }) {
           {canEdit ? (
             <form className="pt-form" onSubmit={save}>
               <label>
-                Quyết định
+                {ui("Quyết định")}
                 <select
                   value={decision}
                   onChange={(event) =>
@@ -506,6 +365,7 @@ const questions = [
 ];
 
 function Help({ go, params }: { go: Go; params: URLSearchParams }) {
+  const ui = useTranslation();
   const [query, setQuery] = useState("");
   const normalized = query.trim().toLocaleLowerCase("vi");
   const visible = questions.filter((item) =>
@@ -521,27 +381,27 @@ function Help({ go, params }: { go: Go; params: URLSearchParams }) {
     return (
       <>
         <Heading
-          title={article?.title ?? "Không tìm thấy bài hướng dẫn"}
+          title={article?.title ?? ui("Không tìm thấy bài hướng dẫn")}
           description={
-            article?.category ?? "Chọn một bài khác trong Trung tâm trợ giúp."
+            article?.category ?? ui("Chọn một bài khác trong Trung tâm trợ giúp.")
           }
           go={go}
           action={
             <a className="pt-button pt-outline" href="/help">
-              Trung tâm trợ giúp
+              {ui("Trung tâm trợ giúp")}
             </a>
           }
         />
         {article && (
           <article className="pt-card pt-panel">
-            <p>{article.answer}</p>
+            <p>{ui(article.answer)}</p>
             <a
               className="pt-button pt-primary"
               href={article.id === "verification" ? "/trust" : "/help?view=new"}
             >
               {article.id === "verification"
-                ? "Xem Trung tâm xác minh"
-                : "Gửi yêu cầu hỗ trợ"}
+                ? ui("Xem Trung tâm xác minh")
+                : ui("Gửi yêu cầu hỗ trợ")}
             </a>
           </article>
         )}
@@ -551,30 +411,30 @@ function Help({ go, params }: { go: Go; params: URLSearchParams }) {
     <>
       <ManagedHelp />
       <Heading
-        title="Trợ giúp"
-        description="Tìm câu trả lời về đơn hàng, gian hàng và các dịch vụ trên enab."
+        title={ui("Trợ giúp")}
+        description={ui("Tìm câu trả lời về đơn hàng, gian hàng và các dịch vụ trên enab.")}
         go={go}
       />
-      <nav className="pt-route-links" aria-label="Điều hướng trợ giúp">
-        <a href="/help?view=new">Gửi yêu cầu hỗ trợ</a>
-        <a href="/help?view=tickets">Yêu cầu của tôi</a>
-        <a href="/policy">Chính sách</a>
-        <a href="/trust">Trung tâm xác minh</a>
+      <nav className="pt-route-links" aria-label={ui("Điều hướng trợ giúp")}>
+        <a href="/help?view=new">{ui("Gửi yêu cầu hỗ trợ")}</a>
+        <a href="/help?view=tickets">{ui("Yêu cầu của tôi")}</a>
+        <a href="/policy">{ui("Chính sách")}</a>
+        <a href="/trust">{ui("Trung tâm xác minh")}</a>
       </nav>
       <div className="pt-help-hero">
         <span className="pt-tag">
-          <Headphones size={16} /> Trung tâm trợ giúp
+          <Headphones size={16} /> {ui("Trung tâm trợ giúp")}
         </span>
-        <h2>Bạn cần trợ giúp về điều gì?</h2>
+        <h2>{ui("Bạn cần trợ giúp về điều gì?")}</h2>
         <label htmlFor="pt-help-query" className="pt-sr-only">
-          Tìm câu hỏi
+          {ui("Tìm câu hỏi")}
         </label>
         <div className="pt-search">
           <Search size={20} />
           <input
             id="pt-help-query"
             type="search"
-            placeholder="Tìm theo chủ đề hoặc câu hỏi"
+            placeholder={ui("Tìm theo chủ đề hoặc câu hỏi")}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -582,25 +442,25 @@ function Help({ go, params }: { go: Go; params: URLSearchParams }) {
       </div>
       <div className="pt-split">
         <section className="pt-card pt-panel">
-          <h2>{normalized ? "Kết quả tìm kiếm" : "Câu hỏi thường gặp"}</h2>
+          <h2>{normalized ? ui("Kết quả tìm kiếm") : ui("Câu hỏi thường gặp")}</h2>
           {visible.map((item) => (
             <details className="pt-question" key={item.title}>
               <summary>
-                {item.title}
+                {ui(item.title)}
                 <ChevronDown size={18} />
               </summary>
-              <p>{item.answer}</p>
+              <p>{ui(item.answer)}</p>
               <a
                 className="pt-button pt-outline"
                 href={`/help?view=article&id=${item.id}`}
               >
-                Đọc bài hướng dẫn
+                {ui("Đọc bài hướng dẫn")}
               </a>
             </details>
           ))}
           {visible.length === 0 && (
             <p className="pt-muted" role="status">
-              Không tìm thấy câu hỏi phù hợp.
+              {ui("Không tìm thấy câu hỏi phù hợp.")}
             </p>
           )}
         </section>
@@ -608,15 +468,15 @@ function Help({ go, params }: { go: Go; params: URLSearchParams }) {
           <span className="pt-icon-tile">
             <MessageCircle size={21} />
           </span>
-          <h2>Trao đổi với gian hàng</h2>
+          <h2>{ui("Trao đổi với gian hàng")}</h2>
           <p className="pt-muted">
-            Hỏi trực tiếp về sản phẩm, đơn hàng hoặc yêu cầu tùy chỉnh.
+            {ui("Hỏi trực tiếp về sản phẩm, đơn hàng hoặc yêu cầu tùy chỉnh.")}
           </p>
           <button
             className="pt-button pt-outline"
             onClick={() => go("/messages")}
           >
-            Mở tin nhắn <ArrowRight size={17} />
+            {ui("Mở tin nhắn")} <ArrowRight size={17} />
           </button>
         </aside>
       </div>
@@ -625,14 +485,19 @@ function Help({ go, params }: { go: Go; params: URLSearchParams }) {
 }
 
 export default function Portals({
+  catalogPending,
+  replace,
   path,
   go,
   products,
 }: {
   path: string;
+  replace: Go;
+  catalogPending: boolean;
   go: Go;
   products: Product[];
 }) {
+  const ui = useTranslation();
   const [route, query] = path.split("?");
   const params = new URLSearchParams(query);
   let content: ReactNode;
@@ -641,22 +506,28 @@ export default function Portals({
       content = <Inbox go={go} products={products} params={params} />;
       break;
     case "/business":
-      content = <Business go={go} products={products} params={params} />;
+      content = (
+        <Business
+          replace={replace}
+          pending={catalogPending}
+          go={go}
+          products={products}
+          params={params}
+        />
+      );
       break;
     case "/academy":
-      content = <Academy go={go} params={params} />;
+      content = <Academy go={go} replace={replace} params={params} />;
       break;
     case "/community":
-      content = (
-        <Community go={go} storyId={params.get("story")} params={params} />
-      );
+      content = <Board params={params} stories={stories} />;
       break;
     case "/admin":
       content = (
         <section className="pt-card">
-          <h1>Quản trị</h1>
-          <p>Khu vực này cần quyền quản trị được cấp bởi hệ thống.</p>
-          <a href="/account?view=signin">Đăng nhập</a>
+          <h1>{ui("Quản trị")}</h1>
+          <p>{ui("Khu vực này cần quyền quản trị được cấp bởi hệ thống.")}</p>
+          <a href="/account?view=signin">{ui("Đăng nhập")}</a>
         </section>
       );
       break;

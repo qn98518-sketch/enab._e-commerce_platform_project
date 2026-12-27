@@ -240,6 +240,22 @@ export class AcademyService {
     kind: AcademyEntity,
     data: Record<string, any>,
   ) {
+    if (
+      kind === "courses" &&
+      (await c.query("SELECT to_regclass('enab.admin_case') AS ready")).rows[0]
+        ?.ready
+    ) {
+      const category = (
+        await c.query(
+          "SELECT status FROM enab.admin_case WHERE screen='course-categories' AND lower(title)=lower($1)",
+          [data.category],
+        )
+      ).rows[0];
+      if (category && category.status !== "active")
+        throw new ConflictException(
+          "Danh mục học tập chưa kích hoạt hoặc đang bị khóa.",
+        );
+    }
     if (kind === "instructors") {
       const a = await c.query(
         `SELECT id FROM enab.account WHERE id=$1 AND status='active' AND closed_at IS NULL`,

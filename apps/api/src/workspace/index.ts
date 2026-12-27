@@ -84,7 +84,11 @@ export function workspaceControllers(pool: Pool) {
     @Get("shops/:id/public") async shop(@Param("id") id: string) {
       const s = (
         await pool.query(
-          `SELECT s.name,s.description AS introduction,s.logo_key AS logo,s.cover_key AS banner,s.profile->>'contact' AS contact,s.profile->>'shippingPolicy' AS "shippingPolicy",s.profile->>'returnPolicy' AS "returnPolicy" FROM enab.shop s JOIN enab.application a ON a.id=s.application_id JOIN enab.account u ON u.id=s.owner_id WHERE s.id=$1 AND s.status='active' AND s.published_at<=clock_timestamp() AND a.status='approved' AND u.status='active' AND u.closed_at IS NULL AND (a.subject_type='individual' OR (a.authority_until>=current_date AND a.details->>'scope'='sell'))`,
+          `SELECT s.name,s.description AS introduction,
+            CASE WHEN s.profile->>'publishStory'='true' THEN s.profile->>'story' END AS story,
+            CASE WHEN s.profile->>'publishContact'='true' THEN s.profile->>'phone' END AS phone,
+            CASE WHEN s.profile->>'publishContact'='true' THEN s.profile->>'email' END AS email,
+            s.profile->>'policy' AS policy,s.logo_key AS logo,s.cover_key AS banner,s.profile->>'contact' AS contact,s.profile->>'shippingPolicy' AS "shippingPolicy",s.profile->>'returnPolicy' AS "returnPolicy" FROM enab.shop s JOIN enab.application a ON a.id=s.application_id JOIN enab.account u ON u.id=s.owner_id WHERE s.id=$1 AND s.status='active' AND s.published_at<=clock_timestamp() AND a.status='approved' AND u.status='active' AND u.closed_at IS NULL AND (a.subject_type='individual' OR (a.authority_until>=current_date AND a.details->>'scope'='sell'))`,
           [ctx.id(id)],
         )
       ).rows[0];
@@ -112,7 +116,8 @@ export function workspaceControllers(pool: Pool) {
           payoutConfigured: !!process.env.PAYOUT_DATA_KEY,
           shops: (
             await c.query(
-              `SELECT s.id,s.name,s.status,a.subject_type AS "subjectType",a.id AS "applicationId"
+              `SELECT s.id,s.name,s.status,s.description AS introduction,s.cover_key AS banner,
+               coalesce(s.profile->>'sellerPaused'='true',false) AS paused,a.subject_type AS "subjectType",a.id AS "applicationId"
                FROM enab.shop s JOIN enab.application a ON a.id=s.application_id
                JOIN enab.account u ON u.id=s.owner_id
                WHERE s.owner_id=$1 AND s.status='active' AND a.status='approved'
@@ -126,7 +131,7 @@ export function workspaceControllers(pool: Pool) {
             ? (
                 await c.query(
                   `SELECT id,name,status FROM enab.shop s
-                   WHERE s.owner_id<>$1
+                   WHERE s.owner_deleted_at IS NULL AND s.owner_id<>$1 AND NOT EXISTS(SELECT FROM enab.application x WHERE x.id=s.application_id AND x.retired_at IS NOT NULL)
                      AND NOT EXISTS(SELECT 1 FROM enab.shop_role sr WHERE sr.shop_id=s.id AND sr.user_id=$1 AND sr.revoked_at IS NULL AND (sr.expires_at IS NULL OR sr.expires_at>clock_timestamp()))
                    ORDER BY name,id LIMIT 100`,
                   [actor],
@@ -202,8 +207,8 @@ export function workspaceControllers(pool: Pool) {
         payout,
         ops,
       ] = await Promise.all([
-        applications.list(actor),
-        products.submissions(actor, shopId),
+        review && !canReview ? [] : applications.list(actor,false,review ? {shopId:selected} : undefined),
+        review && !canListing ? [] : products.submissions(actor, shopId, review),
         pool
           .query(
             "SELECT name,(rules->>'revision')::int AS revision,(rules->>'origin_evidence_required')::boolean AS origin_evidence_required,rules->'attributes' AS attributes FROM enab.category WHERE active=true ORDER BY name,id",
@@ -536,6 +541,19 @@ export function workspaceControllers(pool: Pool) {
     ) {
       return shops.decide(r.auth.id, shop, b);
     }
+    @Get("shops/closure") closure(
+      @Req() r: AuthRequest,
+      @Query("shopId") shop: string,
+    ) {
+      return shops.closure(r.auth.id, shop);
+    }
+    @Post("shops/closure") closeShop(
+      @Req() r: AuthRequest,
+      @Query("shopId") shop: string,
+      @Body() raw: unknown,
+    ) {
+      return shops.closeShop(r.auth, shop, raw);
+    }
     @Get("shops/status") shopStatus(
       @Req() r: AuthRequest,
       @Query("shopId") shop?: string,
@@ -548,6 +566,13 @@ export function workspaceControllers(pool: Pool) {
       @Body() b: unknown,
     ) {
       return shops.changeStatus(r.auth.id, shop, b);
+    }
+    @Post("shops/operations") pause(
+      @Req() r: AuthRequest,
+      @Query("shopId") shop: string,
+      @Body() body: unknown,
+    ) {
+      return shops.setPause(r.auth.id, shop, body);
     }
     @Get("shops/operations") operations(
       @Req() r: AuthRequest,
@@ -618,6 +643,12 @@ export function workspaceControllers(pool: Pool) {
       @Param("id") id: string,
     ) {
       return library.follow(r.auth.id, id, false);
+    }
+    @Post("preferences/vouchers/:id") saveVoucher(
+      @Req() r: AuthRequest,
+      @Param("id") id: string,
+    ) {
+      return library.saveVoucher(r.auth.id, id);
     }
     @Get("preferences/vouchers") wallet(@Req() r: AuthRequest) {
       return library.wallet(r.auth.id);

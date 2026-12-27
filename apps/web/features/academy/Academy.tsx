@@ -10,17 +10,22 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  Calculator,
   CalendarDays,
   Check,
   CheckCircle2,
-  ChevronRight,
   Clock3,
   ExternalLink,
   GraduationCap,
+  Info,
+  Laptop,
   LifeBuoy,
-  Search,
+  Megaphone,
+  PackageCheck,
+  ShoppingCart,
   Users,
 } from "lucide-react";
+import { useLanguage, useTranslation } from "@/features/language/LanguageProvider";
 import {
   currentAccount,
   sessionChanged,
@@ -33,9 +38,13 @@ import {
 import {
   academyPublic,
   academyRequest,
+  formatDuration,
+  formatWorkshopDateTime,
   levelLabel,
   progressOf,
+  safeCoverImage,
   safeLink,
+  workshopFormatLabel,
   type Course,
   type Detail,
   type Unit,
@@ -157,10 +166,12 @@ function useCommand() {
   };
 }
 export default function Academy({
+  replace,
   go,
   params,
 }: {
   go: Go;
+  replace: Go;
   params: URLSearchParams;
 }) {
   const [identity, setIdentity] = useState<string | null | undefined>(
@@ -202,31 +213,6 @@ export default function Academy({
   ].includes(v);
   return (
     <section className={styles.root} aria-label="Academy">
-      <nav className={styles.crumb} aria-label="Đường dẫn">
-        <Link to="/" go={go}>
-          Trang chủ
-        </Link>
-        <ChevronRight size={16} />
-        <span aria-current="page">Academy</span>
-      </nav>
-      <nav className={styles.nav} aria-label="Điều hướng Academy">
-        {[
-          ["home", "Tổng quan"],
-          ["courses", "Khám phá khóa học"],
-          ["my", "Khóa học của tôi"],
-          ["events", "Buổi học & workshop"],
-          ["support", "Hỗ trợ học tập"],
-        ].map(([key, title]) => (
-          <Link
-            key={key}
-            to={href(key)}
-            go={go}
-            className={v === key ? styles.active : undefined}
-          >
-            {title}
-          </Link>
-        ))}
-      </nav>
       {authError && (
         <p className={styles.error} role="alert">
           {authError}
@@ -254,6 +240,7 @@ export default function Academy({
         </section>
       ) : (
         <AcademyContent
+          replace={replace}
           key={(identity ?? "guest") + ":" + (course ?? "") + ":" + v}
           go={go}
           view={v}
@@ -268,6 +255,7 @@ export default function Academy({
   );
 }
 function AcademyContent({
+  replace,
   go,
   view,
   course,
@@ -277,6 +265,7 @@ function AcademyContent({
   login,
 }: {
   go: Go;
+  replace: Go;
   view: string;
   course: string | null;
   params: URLSearchParams;
@@ -300,6 +289,15 @@ function AcademyContent({
       />
     );
   if (["my", "progress"].includes(view)) return <MyCourses go={go} />;
+  if (view === "event" && params.get("workshop"))
+    return (
+      <WorkshopDetail
+        id={params.get("workshop")!}
+        go={go}
+        actor={actor}
+        login={login}
+      />
+    );
   if (["events", "sessions", "schedule"].includes(view))
     return (
       <Workshops
@@ -311,75 +309,246 @@ function AcademyContent({
     );
   if (view === "support") return <Support />;
   return (
-    <Catalog go={go} actor={actor} home={view === "home"} params={params} />
+    <Catalog
+      go={go}
+      replace={replace}
+      actor={actor}
+      home={view === "home"}
+      params={params}
+    />
   );
+}
+function defaultCourseCover(level?: string) {
+  if (level === "beginner") return "/business/tailor.webp";
+  if (level === "intermediate") return "/business/paper.webp";
+  if (level === "advanced") return "/story3.jpg";
+  return "/business/impact.webp";
+}
+function mergeEnrollment(catalog: Course[], enrolled: Course[]): Course[] {
+  if (!enrolled.length) return catalog;
+  const byId = new Map(enrolled.map((c) => [c.id, c]));
+  return catalog.map((course) => {
+    const mine = byId.get(course.id);
+    if (!mine) return course;
+    return {
+      ...course,
+      enrollmentId: mine.enrollmentId,
+      resumeUnitId: mine.resumeUnitId,
+      progress: mine.progress,
+      completed: mine.completed,
+      required: mine.required,
+    };
+  });
+}
+function recommendForYou(catalog: Course[], enrolled: Course[]): Course[] {
+  const merged = mergeEnrollment(catalog, enrolled);
+  if (!merged.length) return [];
+  if (!enrolled.length) {
+    return [...merged]
+      .sort((a, b) => {
+        const fa = a.featured ? 0 : 1;
+        const fb = b.featured ? 0 : 1;
+        if (fa !== fb) return fa - fb;
+        const ra = a.featuredRank ?? 999;
+        const rb = b.featuredRank ?? 999;
+        return ra - rb;
+      })
+      .slice(0, 4);
+  }
+  const preferredCategories = new Set(
+    enrolled
+      .map((c) => c.data.category)
+      .filter((cat) => cat && cat !== "Chưa phân loại"),
+  );
+  const completedLevels = new Set(
+    enrolled
+      .filter((c) => (c.progress ?? 0) >= 100)
+      .map((c) => c.data.level),
+  );
+  const nextLevel = completedLevels.has("intermediate")
+    ? "advanced"
+    : completedLevels.has("beginner")
+      ? "intermediate"
+      : "beginner";
+
+  const scoreOf = (c: Course) => {
+    let score = 0;
+    const isEnrolled = typeof c.progress === "number";
+    const isCompleted = isEnrolled && (c.progress ?? 0) >= 100;
+    if (isEnrolled && !isCompleted) score += 6;
+    if (preferredCategories.has(c.data.category)) score += 4;
+    if (c.data.level === nextLevel) score += 2;
+    if (c.featured) score += 3;
+    if (!isCompleted) score += 1;
+    return score;
+  };
+  return [...merged]
+    .sort((a, b) => {
+      const diff = scoreOf(b) - scoreOf(a);
+      if (diff !== 0) return diff;
+      return (a.featuredRank ?? 999) - (b.featuredRank ?? 999);
+    })
+    .slice(0, 4);
 }
 function CourseCard({ course, go }: { course: Course; go: Go }) {
-  const image = safeLink(course.data.coverImage);
+  const image =
+    safeCoverImage(course.data.coverImage) ??
+    defaultCourseCover(course.data.level);
+  const enrolled = typeof course.progress === "number";
+  const progress = enrolled
+    ? Math.max(0, Math.min(100, Math.round(course.progress ?? 0)))
+    : null;
+  const completed = progress !== null && progress >= 100;
+  const lessons = course.lessonCount ?? course.required ?? 0;
+  const detailHref = href("course", { course: course.id });
+  const learnParams: Record<string, string> = { course: course.id };
+  if (!completed && course.resumeUnitId) learnParams.unit = course.resumeUnitId;
+  const actionHref =
+    enrolled && course.status === "published"
+      ? href("learn", learnParams)
+      : detailHref;
+  const actionLabel = !enrolled
+    ? "Xem khóa học"
+    : completed
+      ? "Xem lại khóa học"
+      : "Tiếp tục học";
+
   return (
-    <Link
-      to={href(
-        typeof course.progress === "number" && course.status === "published"
-          ? "learn"
-          : "course",
-        { course: course.id },
-      )}
-      go={go}
-      className={styles.courseCard}
-    >
-      <div className={styles.cover}>
-        {image ? (
-          <img src={image} alt="" loading="lazy" />
-        ) : (
-          <BookOpen size={52} />
-        )}
-        <span className={styles.pill}>
-          {levelLabel[course.data.level] ?? "Khóa học"}
-        </span>
-      </div>
+    <article className={styles.courseCard}>
+      <Link to={detailHref} go={go} className={styles.cover}>
+        <img src={image} alt={course.title} loading="lazy" />
+      </Link>
       <div className={styles.cardCopy}>
-        <small>{course.data.category || "Học kỹ năng cùng enab"}</small>
-        <h3>{course.title}</h3>
-        <p>{course.data.description}</p>
-        {typeof course.progress === "number" && (
-          <>
-            <progress
-              max={100}
-              value={course.progress}
-              aria-label={"Hoàn thành " + course.progress + "%"}
-            />
-            <small>
-              {course.completed}/{course.required} nội dung bắt buộc ·{" "}
-              {course.progress}%
-            </small>
-          </>
+        <div className={styles.cardBadges}>
+          <span className={styles.pill}>
+            {levelLabel[course.data.level] ?? "Khóa học"}
+          </span>
+          {course.isFree !== false && (
+            <span className={styles.freePill}>Miễn phí</span>
+          )}
+          {completed && (
+            <span className={styles.donePill}>
+              <CheckCircle2 size={13} aria-hidden="true" />
+              Đã hoàn thành
+            </span>
+          )}
+        </div>
+        <Link to={detailHref} go={go} className={styles.cardTitleLink}>
+          <h3 className={styles.cardTitle} title={course.title}>
+            {course.title}
+          </h3>
+        </Link>
+        <p className={styles.cardInstructor}>
+          {course.instructorName || "Hệ thống enab"}
+        </p>
+        <p className={styles.cardMeta}>
+          {lessons} bài học · {formatDuration(course.totalDurationMinutes)}
+        </p>
+        {progress !== null && (
+          <div className={styles.cardProgress}>
+            <div
+              className={styles.progressTrack}
+              role="progressbar"
+              aria-valuenow={progress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label={`Đã hoàn thành ${progress}%`}
+            >
+              <div
+                className={styles.progressFill}
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+            <span
+              className={
+                completed ? styles.progressLabelDone : styles.progressLabel
+              }
+            >
+              {completed ? "Đã hoàn thành 100%" : `Đã hoàn thành ${progress}%`}
+            </span>
+          </div>
         )}
-        <span className={styles.cardBottom}>
-          {typeof course.progress === "number"
-            ? "Tiếp tục học"
-            : "Xem khóa học"}
-          <ArrowRight size={20} />
-        </span>
+        <button
+          type="button"
+          className={styles.cardAction}
+          onClick={() => go(actionHref)}
+        >
+          {actionLabel}
+        </button>
       </div>
-    </Link>
+    </article>
   );
 }
+const skills = [
+  { name: "Thương mại điện tử", icon: ShoppingCart },
+  { name: "Vận hành", icon: PackageCheck },
+  { name: "Marketing", icon: Megaphone },
+  { name: "Tài chính cơ bản", icon: Calculator },
+  { name: "Kỹ năng số", icon: Laptop },
+];
+
+function SkillCards({
+  go,
+  counts,
+  loading,
+}: {
+  go: Go;
+  counts?: Record<string, number>;
+  loading: boolean;
+}) {
+  const { language, t: ui } = useLanguage();
+  return (
+    <section className={styles.section} aria-labelledby="academy-skills">
+      <h2 id="academy-skills">{ui("Khám phá theo kỹ năng")}</h2>
+      <div className={styles.skills} aria-busy={loading}>
+        {skills.map(({ name, icon: Icon }) => {
+          const count = counts?.[name] ?? 0;
+          const unit = language === "vi" ? "khóa học" : count === 1 ? "course" : "courses";
+          return (
+            <Link
+              key={name}
+              className={styles.skill}
+              to={href("courses", { category: name })}
+              go={go}
+            >
+              <span className={styles.skillIcon} aria-hidden="true">
+                <Icon size={24} />
+              </span>
+              <h3>{ui(name)}</h3>
+              <span className={styles.skillCount}>
+                {counts ? count + " " + unit : loading ? "…" : ui("Chưa có dữ liệu")}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 function Catalog({
+  replace,
   go,
   actor,
   home,
   params,
 }: {
   go: Go;
+  replace: Go;
   actor: string | null;
   home: boolean;
   params: URLSearchParams;
 }) {
-  const [q, setQ] = useState(params.get("q") ?? ""),
-    [category, setCategory] = useState(params.get("category") ?? ""),
-    [level, setLevel] = useState(params.get("level") ?? ""),
-    [sort, setSort] = useState(params.get("sort") ?? "newest"),
-    [page, setPage] = useState(1);
+  const ui = useTranslation();
+  const q = params.get("q") ?? "";
+  const category = params.get("category") ?? "";
+  const level = params.get("level") ?? "";
+  const sort = params.get("sort") ?? "newest";
+  const requested = Number(params.get("page"));
+  const page =
+    !home && Number.isInteger(requested) && requested > 0 && requested <= 10000
+      ? requested
+      : 1;
   const qs = new URLSearchParams({
     q,
     category,
@@ -391,6 +560,7 @@ function Catalog({
     items: Course[];
     total: number;
     categories: string[];
+    categoryCounts: Record<string, number>;
   }>((s) => academyPublic("/catalog?" + qs, s), [qs]);
   const mine = useData<{ items: Course[] }>(
     (s) =>
@@ -404,51 +574,65 @@ function Catalog({
       home ? academyPublic("/workshops", s) : Promise.resolve({ items: [] }),
     [home],
   );
-  const update = (fn: () => void) => {
-    fn();
-    setPage(1);
-  };
-  useEffect(() => {
-    if (!home)
-      window.history.replaceState(
-        window.history.state,
-        "",
-        href("courses", { q, category, level, sort }),
-      );
-  }, [q, category, level, sort, home]);
+  const mySchedule = useData<{ items: Registration[] }>(
+    (s) =>
+      home && actor
+        ? academyRequest("/schedule", { signal: s })
+        : Promise.resolve({ items: [] }),
+    [home, actor],
+  );
+  const upcomingWorkshops = (workshops.data?.items ?? [])
+    .filter(
+      (w) =>
+        w.data &&
+        w.data.cancelled !== true &&
+        Date.parse(w.data.startsAt) > Date.now(),
+    )
+    .sort((a, b) => Date.parse(a.data.startsAt) - Date.parse(b.data.startsAt))
+    .slice(0, 3);
+  function update(
+    field: "category" | "level" | "sort" | "page",
+    value: string,
+  ) {
+    const next = new URLSearchParams(params);
+    next.set("view", "courses");
+    next.delete("page");
+    if (value) next.set(field, value);
+    else next.delete(field);
+    replace("/academy?" + next);
+  }
   return (
     <>
       {home ? (
         <section className={styles.hero}>
-          <div>
-            <span>enab. Academy</span>
+          <div className={styles.heroCopy}>
+            <span className={styles.eyebrow}>ENAB. ACADEMY · LEARN</span>
             <h1>
-              Học kỹ năng mới.
+              {ui("Học kỹ năng mới.")}
               <br />
-              Mở rộng cơ hội.
+              {ui("Mở rộng cơ hội.")}
             </h1>
             <p>
-              Học theo nhịp độ của bạn, thực hành từng bước và tìm sự hỗ trợ khi
-              cần.
+              {ui(
+                "Phát triển kỹ năng số, bán hàng và kinh doanh cùng enab. Học theo nhịp độ của bạn, có hỗ trợ khi cần.",
+              )}
             </p>
-            <div className={styles.actions}>
-              <Link className={styles.amber} to={href("courses")} go={go}>
-                Khám phá khóa học <ArrowRight size={20} />
+            <div className={styles.heroActions}>
+              <Link className={styles.explore} to={href("courses")} go={go}>
+                {ui("Khám phá khóa học")}
               </Link>
-              <Link className={styles.heroLink} to={href("my")} go={go}>
-                Khóa học của tôi
+              <Link className={styles.myCourses} to={href("my")} go={go}>
+                {ui("Khóa học của tôi")}
               </Link>
             </div>
           </div>
-          <div className={styles.heroArt} aria-hidden="true">
-            <GraduationCap />
-            <span>
-              Học hỏi.
-              <br />
-              Thực hành.
-              <br />
-              Phát triển.
-            </span>
+          <div className={styles.heroArt}>
+            <img
+              src="/business/impact.webp"
+              alt={ui("Nhóm thợ đan giỏ tại xưởng")}
+              fetchPriority="high"
+            />
+            <span>{ui("Ảnh minh họa")}</span>
           </div>
         </section>
       ) : (
@@ -456,6 +640,9 @@ function Catalog({
           <h1>Khám phá khóa học</h1>
           <p>Chọn nội dung phù hợp với kỹ năng và nhu cầu của bạn.</p>
         </header>
+      )}
+      {home && (
+        <SkillCards go={go} counts={state.data?.categoryCounts} loading={state.loading} />
       )}
       {home &&
         actor &&
@@ -481,35 +668,27 @@ function Catalog({
         )}
       {!home && (
         <section className={styles.filters} aria-label="Bộ lọc khóa học">
-          <label className={styles.search}>
-            Tìm kiếm
-            <span>
-              <Search size={18} />
-              <input
-                type="search"
-                value={q}
-                onChange={(e) => update(() => setQ(e.target.value))}
-                placeholder="Tên hoặc nội dung khóa học"
-              />
-            </span>
-          </label>
           <label>
-            Chủ đề
+            {ui("Chủ đề")}
             <select
               value={category}
-              onChange={(e) => update(() => setCategory(e.target.value))}
+              onChange={(e) => update("category", e.target.value)}
             >
-              <option value="">Tất cả chủ đề</option>
-              {state.data?.categories.map((c) => (
-                <option key={c}>{c}</option>
+              <option value="">{ui("Tất cả chủ đề")}</option>
+              {skills.map(({ name }) => (
+                <option key={name} value={name}>{ui(name)}</option>
               ))}
+              {state.data?.categories?.filter((c) => !skills.some(({ name }) => name === c))
+                .map((c) => (
+                  <option key={c} value={c}>{ui(c)}</option>
+                ))}
             </select>
           </label>
           <label>
             Trình độ
             <select
               value={level}
-              onChange={(e) => update(() => setLevel(e.target.value))}
+              onChange={(e) => update("level", e.target.value)}
             >
               <option value="">Tất cả trình độ</option>
               {Object.entries(levelLabel).map(([v, l]) => (
@@ -523,37 +702,42 @@ function Catalog({
             Sắp xếp
             <select
               value={sort}
-              onChange={(e) => update(() => setSort(e.target.value))}
+              onChange={(e) => update("sort", e.target.value)}
             >
               <option value="newest">Mới cập nhật</option>
               <option value="title">Tên khóa học</option>
             </select>
           </label>
-          <button
-            onClick={() => {
-              setQ("");
-              setCategory("");
-              setLevel("");
-              setSort("newest");
-              setPage(1);
-            }}
-          >
-            Xóa bộ lọc
-          </button>
+          <button onClick={() => replace(href("courses"))}>Xóa bộ lọc</button>
         </section>
       )}
       <section className={styles.section}>
         <div className={styles.sectionTop}>
-          <h2>{home ? "Khóa học đang mở" : "Danh sách khóa học"}</h2>
-          <span aria-live="polite">
-            {state.data ? state.data.total + " khóa học" : ""}
-          </span>
+          <h2>
+            {home
+              ? "Khóa học dành cho bạn"
+              : q
+                ? `Kết quả cho “${q}”`
+                : "Danh sách khóa học"}
+          </h2>
+          {home ? (
+            <Link to={href("courses")} go={go}>
+              Tất cả khóa học
+            </Link>
+          ) : (
+            <span aria-live="polite">
+              {state.data ? state.data.total + " khóa học" : ""}
+            </span>
+          )}
         </div>
         <FetchState state={state} />
         {state.data &&
           (state.data.items.length ? (
-            <div className={styles.grid}>
-              {state.data.items.map((c) => (
+            <div className={home ? styles.forYouGrid : styles.grid}>
+              {(home
+                ? recommendForYou(state.data.items, mine.data?.items ?? [])
+                : mergeEnrollment(state.data.items, mine.data?.items ?? [])
+              ).map((c) => (
                 <CourseCard course={c} key={c.id} go={go} />
               ))}
             </div>
@@ -574,7 +758,7 @@ function Catalog({
           <nav className={styles.pagination} aria-label="Phân trang khóa học">
             <button
               disabled={page === 1 || state.loading}
-              onClick={() => setPage((p) => p - 1)}
+              onClick={() => update("page", String(page - 1))}
             >
               Trang trước
             </button>
@@ -583,7 +767,7 @@ function Catalog({
             </span>
             <button
               disabled={page * 12 >= state.data.total || state.loading}
-              onClick={() => setPage((p) => p + 1)}
+              onClick={() => update("page", String(page + 1))}
             >
               Trang sau
             </button>
@@ -594,50 +778,85 @@ function Catalog({
         <section className={styles.section}>
           <div className={styles.sectionTop}>
             <h2>Buổi học và workshop sắp tới</h2>
-            <Link to={href("events")} go={go}>
+            <Link to={href("schedule")} go={go}>
               Xem lịch <ArrowRight size={18} />
             </Link>
           </div>
           <FetchState state={workshops} />
           {workshops.data &&
-            (workshops.data.items.length ? (
+            (upcomingWorkshops.length ? (
               <div className={styles.grid}>
-                {workshops.data.items.slice(0, 3).map((w) => (
-                  <article className={styles.panel} key={w.id}>
-                    <CalendarDays size={30} />
-                    <h3>{w.title}</h3>
-                    <p>{new Date(w.data.startsAt).toLocaleString("vi-VN")}</p>
-                    <p>{w.data.location}</p>
-                    <Link to={href("events")} go={go}>
-                      Xem thông tin buổi học <ArrowRight size={18} />
-                    </Link>
-                  </article>
-                ))}
+                {upcomingWorkshops.map((w) => {
+                  const reg = mySchedule.data?.items.find(
+                    (r) =>
+                      r.workshop_id === w.id &&
+                      ["confirmed", "waitlisted", "attended"].includes(
+                        r.status,
+                      ),
+                  );
+                  return (
+                    <WorkshopCard
+                      key={w.id}
+                      workshop={w}
+                      registration={reg}
+                      go={go}
+                    />
+                  );
+                })}
               </div>
             ) : (
-              <Empty title="Chưa có workshop sắp diễn ra" />
+              <Empty title="Chưa có buổi học hoặc workshop sắp diễn ra" />
             ))}
         </section>
       )}
-      {home && (
-        <section className={styles.supportBand}>
-          <LifeBuoy size={36} />
-          <div>
-            <h2>Học có hỗ trợ</h2>
+      {home ? (
+        <div className={styles.supportGroup}>
+          <section
+            className={styles.supportBand}
+            aria-labelledby="academy-support-heading"
+          >
+            <div className={styles.supportContent}>
+              <LifeBuoy
+                size={36}
+                className={styles.supportIcon}
+                aria-hidden="true"
+              />
+              <div className={styles.supportText}>
+                <h2 id="academy-support-heading">{ui("Học có hỗ trợ")}</h2>
+                <p>
+                  {ui(
+                    "Gửi câu hỏi, tìm mentor và theo dõi phản hồi trong cùng tài khoản enab.",
+                  )}
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/community?view=mentors"
+              go={go}
+              className={styles.supportAction}
+            >
+              {ui("Tìm mentor")} <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+          </section>
+          <div className={styles.supportInfo} role="note">
+            <Info
+              size={20}
+              className={styles.supportInfoIcon}
+              aria-hidden="true"
+            />
             <p>
-              Gửi câu hỏi, tìm mentor và theo dõi phản hồi trong cùng tài khoản
-              enab.
+              {ui(
+                "Học tập không phải điều kiện bắt buộc để mở gian hàng. Các khóa đang mở không thu phí trực tuyến.",
+              )}
             </p>
           </div>
-          <Link to={href("support")} go={go} className={styles.secondary}>
-            Tìm sự hỗ trợ <ArrowRight size={20} />
-          </Link>
-        </section>
+        </div>
+      ) : (
+        <p className={styles.muted}>
+          Học tập không phải điều kiện bắt buộc để mở gian hàng. Các khóa đang mở
+          không thu phí trực tuyến.
+        </p>
       )}
-      <p className={styles.muted}>
-        Học tập không phải điều kiện bắt buộc để mở gian hàng. Các khóa đang mở
-        không thu phí trực tuyến.
-      </p>
     </>
   );
 }
@@ -944,7 +1163,7 @@ function CourseView({
                   học để bán hàng.
                 </p>
                 <Link to={href("support")} go={go}>
-                  Hỗ trợ học tập <ArrowRight size={18} />
+                  Hỗ trợ chuyên gia <ArrowRight size={18} />
                 </Link>
               </aside>
             </div>
@@ -1369,6 +1588,275 @@ function Lesson({
     </article>
   );
 }
+function WorkshopCard({
+  workshop,
+  registration,
+  go,
+}: {
+  workshop: Workshop;
+  registration?: Registration;
+  go: Go;
+}) {
+  const image =
+    safeCoverImage(workshop.data.coverImage) ?? "/business/workshop.jpg";
+  const detailHref = href("event", { workshop: workshop.id });
+  const registered =
+    !!registration &&
+    ["confirmed", "waitlisted", "attended"].includes(registration.status);
+
+  return (
+    <article className={styles.workshopCard}>
+      <Link to={detailHref} go={go} className={styles.cover}>
+        <img src={image} alt={workshop.title} loading="lazy" />
+      </Link>
+      <div className={styles.cardCopy}>
+        <div className={styles.cardBadges}>
+          <span className={styles.pill}>
+            {workshopFormatLabel(workshop.data)}
+          </span>
+          {registered && (
+            <span className={styles.donePill}>
+              <CheckCircle2 size={13} aria-hidden="true" />
+              Đã đăng ký
+            </span>
+          )}
+        </div>
+        <Link to={detailHref} go={go} className={styles.cardTitleLink}>
+          <h3 className={styles.cardTitle} title={workshop.title}>
+            {workshop.title}
+          </h3>
+        </Link>
+        <p className={styles.workshopMeta}>
+          <CalendarDays size={15} aria-hidden="true" />
+          <span>{formatWorkshopDateTime(workshop.data.startsAt)}</span>
+        </p>
+        <p className={styles.workshopMeta}>
+          <Users size={15} aria-hidden="true" />
+          <span>{workshop.data.organizer || "Đội ngũ enab"}</span>
+        </p>
+        <button
+          type="button"
+          className={
+            registered
+              ? styles.workshopAction + " " + styles.workshopRegistered
+              : styles.workshopAction
+          }
+          onClick={() => go(detailHref)}
+        >
+          {registered ? "Đã đăng ký · Xem chi tiết" : "Xem và đăng ký"}
+        </button>
+      </div>
+    </article>
+  );
+}
+function WorkshopDetail({
+  id,
+  go,
+  actor,
+  login,
+}: {
+  id: string;
+  go: Go;
+  actor: string | null;
+  login: () => void;
+}) {
+  const list = useData<{ items: Workshop[] }>(
+    (s) => academyPublic("/workshops", s),
+    [id],
+  );
+  const mine = useData<{ items: Registration[] }>(
+    (s) =>
+      actor
+        ? academyRequest("/schedule", { signal: s })
+        : Promise.resolve({ items: [] }),
+    [actor, id],
+  );
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const command = useCommand();
+
+  const reg = mine.data?.items.find((r) => r.workshop_id === id);
+  const activeReg =
+    reg && ["confirmed", "waitlisted", "attended"].includes(reg.status)
+      ? reg
+      : undefined;
+  const fromPublic = list.data?.items.find((w) => w.id === id);
+  const workshop: Workshop | null =
+    fromPublic ??
+    (reg?.data
+      ? { id: reg.workshop_id, title: reg.title ?? "Buổi học", data: reg.data }
+      : null);
+
+  async function register() {
+    if (!actor) {
+      login();
+      return;
+    }
+    if (activeReg) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await command("/workshops/" + id + "/register");
+      setMessage("Đã đăng ký tham gia buổi học thành công.");
+      mine.reload();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancel() {
+    if (!activeReg) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await command("/registrations/" + activeReg.id + "/cancel");
+      setMessage("Đã hủy đăng ký buổi học.");
+      mine.reload();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const label: Record<string, string> = {
+    confirmed: "Đã đăng ký",
+    waitlisted: "Danh sách chờ",
+    cancelled: "Đã hủy",
+    attended: "Đã tham dự",
+  };
+  const upcoming = workshop
+    ? Date.parse(workshop.data.startsAt) > Date.now() &&
+      workshop.data.cancelled !== true
+    : false;
+
+  return (
+    <>
+      <Link to={href("events")} go={go} className={styles.back}>
+        <ArrowLeft size={18} /> Quay lại danh sách workshop
+      </Link>
+      <FetchState state={list} />
+      {!list.loading && !list.error && !workshop && (
+        <Empty title="Không tìm thấy buổi học hoặc workshop này">
+          <Link to={href("events")} go={go}>
+            Xem các buổi học sắp diễn ra <ArrowRight size={16} />
+          </Link>
+        </Empty>
+      )}
+      {workshop && (
+        <div className={styles.detailGrid}>
+          <div className={styles.stack}>
+            <section className={styles.panel}>
+              <div className={styles.workshopDetailCover}>
+                <img
+                  src={
+                    safeCoverImage(workshop.data.coverImage) ??
+                    "/business/workshop.jpg"
+                  }
+                  alt={workshop.title}
+                />
+              </div>
+              <div className={styles.cardBadges}>
+                <span className={styles.pill}>
+                  {workshopFormatLabel(workshop.data)}
+                </span>
+                {activeReg && (
+                  <span className={styles.donePill}>
+                    <CheckCircle2 size={14} aria-hidden="true" />
+                    {label[activeReg.status] ?? "Đã đăng ký"}
+                  </span>
+                )}
+              </div>
+              <h1>{workshop.title}</h1>
+              <p className={styles.pre}>{workshop.data.description}</p>
+            </section>
+          </div>
+          <aside className={styles.panel}>
+            <h2>Thông tin buổi học</h2>
+            <p className={styles.workshopMeta}>
+              <CalendarDays size={16} aria-hidden="true" />
+              <span>{formatWorkshopDateTime(workshop.data.startsAt)}</span>
+            </p>
+            <p className={styles.workshopMeta}>
+              <Clock3 size={16} aria-hidden="true" />
+              <span>
+                Kết thúc: {formatWorkshopDateTime(workshop.data.endsAt)}
+              </span>
+            </p>
+            <p className={styles.workshopMeta}>
+              <Users size={16} aria-hidden="true" />
+              <span>
+                Đơn vị tổ chức: {workshop.data.organizer || "Đội ngũ enab"}
+              </span>
+            </p>
+            <p className={styles.muted}>
+              {workshop.data.location} · {workshop.data.capacity} chỗ
+            </p>
+            {error && (
+              <p className={styles.error} role="alert">
+                {error}
+              </p>
+            )}
+            {message && (
+              <p className={styles.notice} role="status">
+                {message}
+              </p>
+            )}
+            {activeReg ? (
+              <>
+                <span className={styles.donePill}>
+                  <CheckCircle2 size={15} aria-hidden="true" />
+                  {label[activeReg.status] ?? "Đã đăng ký"}
+                </span>
+                {activeReg.join_url && safeLink(activeReg.join_url) && (
+                  <a
+                    className={styles.primary}
+                    href={safeLink(activeReg.join_url)!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Mở buổi học trực tuyến <ExternalLink size={18} />
+                  </a>
+                )}
+                <Link to={href("schedule")} go={go} className={styles.secondary}>
+                  Xem lịch học của tôi <ArrowRight size={18} />
+                </Link>
+                {["confirmed", "waitlisted"].includes(activeReg.status) &&
+                  upcoming && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void cancel()}
+                    >
+                      {busy ? "Đang xử lý…" : "Hủy đăng ký"}
+                    </button>
+                  )}
+              </>
+            ) : (
+              <button
+                type="button"
+                className={styles.primary}
+                disabled={busy || !upcoming}
+                onClick={() => void register()}
+              >
+                {busy
+                  ? "Đang đăng ký…"
+                  : upcoming
+                    ? "Đăng ký tham gia"
+                    : "Buổi học đã diễn ra"}
+              </button>
+            )}
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}
 function Workshops({
   go,
   actor,
@@ -1414,15 +1902,23 @@ function Workshops({
       setBusy("");
     }
   }
+  const upcomingList = (list.data?.items ?? [])
+    .filter(
+      (w) =>
+        w.data &&
+        w.data.cancelled !== true &&
+        Date.parse(w.data.startsAt) > Date.now(),
+    )
+    .sort((a, b) => Date.parse(a.data.startsAt) - Date.parse(b.data.startsAt));
   const items = scheduleOnly
     ? (mine.data?.items.map((r) => ({
         id: r.workshop_id,
         title: r.title ?? "Buổi học tạm ẩn",
         data: r.data,
       })) ?? [])
-    : (list.data?.items ?? []);
+    : upcomingList;
   const label: Record<string, string> = {
-    confirmed: "Đã xác nhận",
+    confirmed: "Đã đăng ký",
     waitlisted: "Danh sách chờ",
     cancelled: "Đã hủy",
     attended: "Đã tham dự",
@@ -1447,66 +1943,82 @@ function Workshops({
         </p>
       )}
       <div className={styles.grid}>
-        {items.map((w) => {
-          const r = mine.data?.items.find((r) => r.workshop_id === w.id);
-          return (
-            <article className={styles.panel} key={w.id}>
-              <CalendarDays size={32} />
-              <h2>{w.title}</h2>
-              {w.data && (
-                <>
-                  <p>{w.data.description}</p>
-                  <p>
-                    <Clock3 size={16} />{" "}
-                    {new Date(w.data.startsAt).toLocaleString("vi-VN")}
-                  </p>
-                  <p>
-                    {w.data.location} · {w.data.capacity} chỗ
-                  </p>
-                </>
-              )}
-              {r && (
-                <span className={styles.pill}>
-                  {label[r.status] ?? r.status}
-                </span>
-              )}
-              {w.data && (!r || r.status === "cancelled") ? (
-                <button
-                  className={styles.primary}
-                  disabled={!!busy || Date.parse(w.data.startsAt) <= Date.now()}
-                  onClick={() => void act(w as Workshop)}
-                >
-                  Đăng ký tham gia
-                </button>
-              ) : w.data &&
-                r &&
-                ["confirmed", "waitlisted"].includes(r.status) &&
-                Date.parse(w.data.startsAt) > Date.now() ? (
-                <button
-                  className={styles.secondary}
-                  disabled={!!busy}
-                  onClick={() => void act(w as Workshop, r)}
-                >
-                  Hủy đăng ký
-                </button>
-              ) : null}
-              {r?.join_url && safeLink(r.join_url) && (
-                <a
-                  className={styles.primary}
-                  href={safeLink(r.join_url)!}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Mở buổi học trực tuyến <ExternalLink size={18} />
-                </a>
-              )}
-            </article>
-          );
-        })}
+        {scheduleOnly
+          ? items.map((w) => {
+              const r = mine.data?.items.find((x) => x.workshop_id === w.id);
+              return (
+                <article className={styles.panel} key={w.id}>
+                  <CalendarDays size={32} />
+                  <h2>{w.title}</h2>
+                  {w.data && (
+                    <>
+                      <p>{w.data.description}</p>
+                      <p className={styles.workshopMeta}>
+                        <Clock3 size={16} aria-hidden="true" />
+                        <span>{formatWorkshopDateTime(w.data.startsAt)}</span>
+                      </p>
+                      <p className={styles.muted}>
+                        {w.data.location} · {w.data.capacity} chỗ
+                      </p>
+                    </>
+                  )}
+                  {r && (
+                    <span className={styles.pill}>
+                      {label[r.status] ?? r.status}
+                    </span>
+                  )}
+                  {w.data &&
+                    r &&
+                    ["confirmed", "waitlisted"].includes(r.status) &&
+                    Date.parse(w.data.startsAt) > Date.now() && (
+                      <button
+                        className={styles.secondary}
+                        disabled={!!busy}
+                        onClick={() => void act(w as Workshop, r)}
+                      >
+                        Hủy đăng ký
+                      </button>
+                    )}
+                  {r?.join_url && safeLink(r.join_url) && (
+                    <a
+                      className={styles.primary}
+                      href={safeLink(r.join_url)!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Mở buổi học trực tuyến <ExternalLink size={18} />
+                    </a>
+                  )}
+                </article>
+              );
+            })
+          : upcomingList.map((w) => {
+              const reg = mine.data?.items.find(
+                (r) =>
+                  r.workshop_id === w.id &&
+                  ["confirmed", "waitlisted", "attended"].includes(r.status),
+              );
+              return (
+                <WorkshopCard
+                  key={w.id}
+                  workshop={w}
+                  registration={reg}
+                  go={go}
+                />
+              );
+            })}
       </div>
       {!(scheduleOnly ? mine.loading : list.loading) &&
         !(scheduleOnly ? mine.error : list.error) &&
-        !items.length && <Empty title="Chưa có buổi học trong mục này" />}
+        !items.length && (
+          <Empty
+            title={
+              scheduleOnly
+                ? "Bạn chưa đăng ký buổi học nào"
+                : "Chưa có buổi học hoặc workshop sắp diễn ra"
+            }
+          />
+        )}
     </>
   );
 }
@@ -1559,7 +2071,7 @@ function Support() {
   return (
     <>
       <header className={styles.heading}>
-        <h1>Hỗ trợ học tập</h1>
+        <h1>Hỗ trợ chuyên gia</h1>
         <p>
           Chọn mentor hoặc để enab phân công. Yêu cầu được xử lý trong hệ thống
           Community chung.

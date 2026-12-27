@@ -193,7 +193,11 @@ export function notice(row: {
         typeof item.body === "string"
           ? item.body.slice(0, 1000)
           : "Mở để xem trạng thái hiện tại.";
-      if (inboxId.safeParse(item.ticketId).success)
+      if (inboxId.safeParse(item.caseId).success)
+        workspacePath = "/support?case=" + item.caseId;
+      else if (inboxId.safeParse(item.contentId).success)
+        workspacePath = "/content/consent?id=" + item.contentId;
+      else if (inboxId.safeParse(item.ticketId).success)
         workspacePath = "/support?ticket=" + item.ticketId;
       else if (inboxId.safeParse(item.applicationId).success)
         workspacePath = "/seller?section=onboarding";

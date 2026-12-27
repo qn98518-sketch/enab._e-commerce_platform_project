@@ -17,13 +17,13 @@ export class WorkspaceError extends Error {
 export async function workspaceRequest<T>(
   path: string,
   init: RequestInit = {},
-  prefix: "workspace" | "seller-tools" = "workspace",
+  prefix: "workspace" | "seller-tools" | "b2b" = "workspace",
 ): Promise<T> {
   // Capture the entity scope before waiting for Auth: navigation may change it.
   const routeShop = new URLSearchParams(location.search).get("shopId");
   const shop =
     routeShop ??
-    (location.pathname === "/review"
+    (["/review", "/admin"].includes(location.pathname)
       ? undefined
       : currentAccount()?.shops[0]?.id);
   const scopeChanged = () =>
@@ -50,6 +50,7 @@ export async function workspaceRequest<T>(
     location.origin,
   );
   if (
+    prefix !== "b2b" &&
     shop &&
     !u.searchParams.has("shopId") &&
     !(prefix === "seller-tools" && path.startsWith("/delegations"))

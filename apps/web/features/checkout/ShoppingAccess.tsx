@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useState, type ReactNode } from "react";
 import { currentAccount, syncAccount } from "@/lib/auth/session";
 import { shoppingSignInUrl } from "@/lib/auth/shopping-return";
@@ -11,6 +12,7 @@ export default function ShoppingAccess({
   route: string;
   children: ReactNode;
 }) {
+  const ui = useTranslation();
   const [state, setState] = useState<
     "checking" | "allowed" | "guest" | "error"
   >(() => {
@@ -50,27 +52,27 @@ export default function ShoppingAccess({
     <main className="checkout ck-container">
       <section className="ck-panel ck-empty">
         {state === "checking" ? (
-          <p role="status">Đang kiểm tra đăng nhập…</p>
+          <p role="status">{ui("Đang kiểm tra đăng nhập…")}</p>
         ) : state === "error" ? (
           <>
-            <h1>Chưa thể kiểm tra đăng nhập</h1>
-            <p role="alert">Vui lòng kiểm tra kết nối rồi thử lại.</p>
+            <h1>{ui("Chưa thể kiểm tra đăng nhập")}</h1>
+            <p role="alert">{ui("Vui lòng kiểm tra kết nối rồi thử lại.")}</p>
             <button
               className="ck-button"
               onClick={() => setAttempt((n) => n + 1)}
             >
-              Thử lại
+              {ui("Thử lại")}
             </button>
           </>
         ) : (
           <>
-            <h1>Đăng nhập để tiếp tục mua sắm</h1>
-            <p>Bạn cần đăng nhập để thêm sản phẩm vào giỏ hàng và mua hàng.</p>
+            <h1>{ui("Đăng nhập để tiếp tục mua sắm")}</h1>
+            <p>{ui("Bạn cần đăng nhập để thêm sản phẩm vào giỏ hàng và mua hàng.")}</p>
             <a className="ck-button" href={shoppingSignInUrl(route)}>
-              Đăng nhập để tiếp tục
+              {ui("Đăng nhập để tiếp tục")}
             </a>
             <a className="ck-back" href="/">
-              Tiếp tục xem sản phẩm
+              {ui("Tiếp tục xem sản phẩm")}
             </a>
           </>
         )}

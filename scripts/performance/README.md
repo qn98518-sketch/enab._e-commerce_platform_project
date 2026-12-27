@@ -1,3 +1,36 @@
+## Hiệu năng và chuyển động trên web
+
+Chạy bản build Next từ thư mục gốc bằng `pnpm --filter web build` và `pnpm --filter web start -H 127.0.0.1 -p 3058`. Mở một terminal khác rồi chạy các lệnh sau.
+
+```sh
+node scripts/performance/route-smoke.mjs
+node scripts/performance/route-smoke.mjs --extended
+node scripts/performance/route-smoke.mjs --motion
+```
+
+Kịch bản dùng Chrome cục bộ và chặn kết nối ra ngoài. Các API dùng dữ liệu mẫu, danh mục và CMS có độ trễ giả lập 150 ms. Lượt mặc định mở 19 URL ở chiều rộng 1.280 px và kiểm tra chuyển màn ở 1.280 px và 390 px. Lượt mở rộng kiểm tra 29 URL khác ở 390 px và chuyển ngôn ngữ. Các trang cần quyền được kiểm tra ở trạng thái khách, gồm cả chuyển về đăng nhập. Lượt `--motion` chỉ chạy kiểm tra chuyển động, lịch sử, tiêu điểm và hai chế độ giảm chuyển động. Cổng có thể đặt qua ADMIN_QA_PORT.
+
+### Đối chiếu ngày 27/12/2026
+
+Đơn vị KiB dựa trên decodedBodySize, tức dung lượng sau giải nén của tài nguyên khi mở mới từng trang. Cùng một môi trường và bộ dữ liệu mẫu được dùng cho hai lượt. Kết quả có thể thay đổi theo bản build và thao tác tải trước.
+
+| Màn hình | JS trước | JS sau | CSS trước | CSS sau | Lượt gọi danh mục trước → sau |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Trang chủ | 2601 | 1348 | 286 | 157 | 1 → 1 |
+| Sản phẩm | 2601 | 1348 | 286 | 157 | 1 → 1 |
+| Admin, khách | 2601 | 1375 | 286 | 228 | 1 → 0 |
+| Academy | 2653 | 1401 | 303 | 174 | 1 → 0 |
+| Community | 2641 | 1390 | 295 | 166 | 1 → 0 |
+| Business | 2601 | 1396 | 286 | 179 | 1 → 1 |
+| Đăng nhập | 2601 | 1548 | 286 | 239 | 1 → 0 |
+| Giỏ hàng, khách | 2601 | 1348 | 286 | 157 | 1 → 0 |
+
+Trang chủ gọi CMS 3 lần thay vì 4 lần nhờ tái sử dụng danh sách câu chuyện. Trong lần đo, tổng dịch chuyển bố cục không kèm tương tác trên trang chủ giảm từ 0,977 xuống 0,001. Các số về thời gian vẽ và dịch chuyển bố cục chỉ dùng để chẩn đoán ở máy cục bộ. Khi trình duyệt chưa báo LCP, bỏ qua giá trị trống. Cần số đo thực địa riêng để kết luận về tốc độ trên Production.
+
+Trong cặp lượt đo trước và sau, thời gian hiển thị phần tử nội dung lớn nhất (LCP) của trang chủ là 1.792 → 1.380 ms, danh sách sản phẩm 856 → 580 ms, Admin ở trạng thái khách 568 → 308 ms và Business 752 → 472 ms. Trang đăng nhập là 256 → 300 ms và Ưu đãi 168 → 352 ms. Thời gian đo từng lần có dao động, đặc biệt trên Ưu đãi, nên cần kiểm tra lại trên thiết bị thật.
+
+`pnpm check`, build web, 98 bài kiểm thử, hai lượt kiểm tra URL và kiểm tra chuyển động đều đạt trên máy. Kịch bản Chrome riêng cho chi tiết sản phẩm, thanh toán, tin nhắn, đăng ký người bán và Admin dùng phiên và dữ liệu giả lập. Kiểm tra đăng ký theo luồng hiện tại chỉ cho phép một hồ sơ mỗi tài khoản và khóa loại chủ thể sau lần lưu đầu.
+
 # Phase 1 local performance checks
 
 Run from the project root against a dedicated synthetic environment on loopback. The default is port 3340. Keep benchmark output outside the source tree unless saving reviewed evidence.

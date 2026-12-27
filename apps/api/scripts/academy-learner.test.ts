@@ -327,3 +327,42 @@ test("Pending transcript is explicit for supported video, never inferred and can
     true,
   );
 });
+test("skill totals cover published courses across pages and ignore the active filters", async () => {
+  const f = fake((sql) => {
+    if (sql.startsWith("SELECT count(")) return [{ n: 15 }];
+    if (sql.includes("GROUP BY")) return [
+      { name: "Marketing", count: 15 },
+      { name: "Vận hành", count: 3 },
+    ];
+    return [];
+  });
+  const result = await f.service.catalog({ category: "Marketing", page: 2 });
+  const groups = f.queries.find(({ sql }) => sql.includes("GROUP BY"));
+  assert.ok(groups);
+  assert.match(groups.sql, /kind = 'courses' AND status = 'published'/);
+  assert.match(groups.sql, /count\(\*\)::integer/);
+  assert.match(groups.sql, /GROUP BY data->>'category'/);
+  assert.doesNotMatch(groups.sql, /LIMIT|OFFSET|\$[0-9]/);
+  assert.deepEqual(result.categories, ["Marketing", "Vận hành"]);
+  assert.deepEqual(result.categoryCounts, { Marketing: 15, "Vận hành": 3 });
+});
+test("course search matches public skills and instructors and uses the same filters for counts and results", async () => {
+  const f = fake((sql) => (sql.startsWith("SELECT count(") ? [{ n: 0 }] : []));
+  await f.service.catalog({
+    q: "Đồ HỌA",
+    level: "beginner",
+    category: "Video",
+    page: 2,
+  });
+  const catalog = f.queries.filter((x) => x.sql.includes("AS course"));
+  assert.equal(catalog.length, 2);
+  for (const { sql, args } of catalog) {
+    assert.match(sql, /course.status = 'published'/);
+    assert.match(sql, /teacher.status = 'published'/);
+    assert.match(sql, /course.data->>'outcomes'/);
+    assert.match(sql, /teacher.title/);
+    assert.deepEqual(args.slice(0, 3), ["do hoa", "Video", "beginner"]);
+  }
+  assert.equal(catalog[1].args[3], "Đồ HỌA");
+  assert.equal(catalog[1].args[4], 12);
+});
