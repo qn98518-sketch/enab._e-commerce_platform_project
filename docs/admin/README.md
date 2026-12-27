@@ -1,5 +1,7 @@
 # Admin V1.3 · local acceptance guide
 
+[Kế hoạch triển khai R01–R15](r01-plan.vi.md) · [Phân đợt 214 yêu cầu](r01-work-items.vi.md) · [Ma trận theo dõi](outputs/R01-59ad6da/Admin-R01.xlsx)
+
 **Fresh clone or merge:** [Start the self-contained Admin demo](khoi-dong-nhanh.vi.md) with Docker Desktop, Node.js 24 and pnpm 12.25.1. Run `pnpm install --frozen-lockfile` then `pnpm admin:demo`. Open http://127.0.0.1:4320/admin/portal and use a role key from that terminal. Press Enter to discard the demo.
 
 **[Tiếng Việt · Bắt đầu với Admin Portal trên nhánh Cuog](ban-giao.vi.md)** — cách đăng nhập, chuẩn bị máy, kiểm thử và xử lý lỗi.
