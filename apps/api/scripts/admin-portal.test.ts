@@ -1288,3 +1288,14 @@ test("An already decided assessment cannot issue a second Pilot grant", async ()
   );
   noWrite(f.queries);
 });
+
+test("Audit projects only account status transitions, never private reasons", async () => {
+  const action = "admin.account.status";
+  const status_change = JSON.stringify({before:"active",after:"locked",reason:"private"});
+  const f = fake(["admin.audit.read"], sql => sql.startsWith("SELECT count") ? [{total:3}] : [
+    {action,status_change}, {action,status_change:"private"}, {action:"other",status_change},
+  ]);
+  const result = await new AdminService(f.ctx).list(actor,"audit",{});
+  assert.deepEqual(result.items.map(r=>[r.before_status,r.after_status]),[["active","locked"],[null,null],[null,null]]);
+  assert.doesNotMatch(JSON.stringify(result),/private|status_change/);
+});

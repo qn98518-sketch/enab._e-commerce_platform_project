@@ -161,10 +161,14 @@ export const adminTables: Record<string, AdminTable> = {
   },
   audit: {
     permission: "admin.audit.read",
-    select: `SELECT id,actor_id,action,entity_type,entity_id,result AS status,created_at FROM enab.audit_event`,
+    select: `SELECT id,actor_id,action,entity_type,entity_id,result AS status,created_at,
+      CASE WHEN action='admin.account.status' THEN reason END AS status_change
+      FROM enab.audit_event`,
     key: "id",
     columns: [
       ["id", "Mã sự kiện"],
+      ["before_status", "Trạng thái trước"],
+      ["after_status", "Trạng thái sau"],
       ["actor_id", "Người thao tác"],
       ["action", "Thao tác"],
       ["entity_type", "Loại đối tượng"],

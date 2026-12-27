@@ -150,7 +150,7 @@ function display(v: unknown, key = "", detail = false) {
   if (key === "rules") return categorySummary(v, detail);
   if (typeof v === "boolean") return v ? "Có" : "Không";
   if (v === null || v === undefined || v === "") return "—";
-  if (key === "status") return labelStatus[String(v)] ?? String(v);
+  if (["status", "before_status", "after_status"].includes(key)) return labelStatus[String(v)] ?? String(v);
   if (/(_at|_on)$/.test(key) && Number.isFinite(Date.parse(String(v))))
     return new Date(String(v)).toLocaleString("vi-VN");
   if (["price", "total", "unit_price", "line_total"].includes(key))
@@ -195,6 +195,7 @@ export default function AdminPortal({
   useEffect(() => {
     const refresh = () => {
       setActor(currentAccount()?.id ?? null);
+      setRetry((attempt) => attempt + 1);
       setAccess(undefined);
       setError("");
     };
