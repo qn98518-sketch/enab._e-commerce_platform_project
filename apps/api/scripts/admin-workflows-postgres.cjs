@@ -331,7 +331,17 @@ const main = async () => {
   });
   x = await send(A, "beneficiaries", "approve", {}, x);
   assert.equal((await admin.list(A, "beneficiaries", {})).total, 1);
+  const impactCount = async (expected) => {
+    const date = (await db.query("SELECT (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date::text AS day")).rows[0].day;
+    const report = await send(A, "impact-report", "create", {
+      from: date, to: date, method: "Daily",
+    });
+    const row = (await admin.list(A, "impact-report", {})).items.find(r => r.id === report.id);
+    assert.equal(row.summary, expected + " chủ thể đã xác minh và đồng thuận tại thời điểm tổng hợp");
+  };
+  await impactCount(1);
   await send(user, "beneficiaries", "withdraw", {}, x);
+  await impactCount(0);
   assert.equal((await admin.list(A, "beneficiaries", {})).total, 0);
   for (const screen of ["impact-report", "ops-report"]) {
     const report = await send(A, screen, "create", {

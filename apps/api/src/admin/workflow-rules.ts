@@ -261,7 +261,7 @@ export async function applyCaseRules(
   }
   if (screen === "beneficiaries" && action !== "withdraw") {
     const claim = await one(
-      `SELECT x.id FROM enab.claim x JOIN enab.shop s ON s.id=x.shop_id WHERE x.id=$1 AND s.owner_id=$2 AND x.status='approved' AND x.withdrawn_at IS NULL AND (x.valid_until IS NULL OR x.valid_until>=current_date)`,
+      `SELECT x.id FROM enab.claim x JOIN enab.shop s ON s.id=x.shop_id WHERE x.id=$1 AND s.owner_id=$2 AND x.status='approved' AND x.withdrawn_at IS NULL AND (x.valid_until IS NULL OR x.valid_until>=(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)`,
       [d.claimId, old?.subject_id ?? actor],
     );
     check(
@@ -275,7 +275,7 @@ export async function applyCaseRules(
       "created_at >= ($1::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AND created_at < (($2::date+1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')";
     if (screen === "impact-report") {
       const r = await one(
-        `SELECT count(DISTINCT subject_id)::int AS verified FROM enab.admin_case c WHERE screen='beneficiaries' AND status='approved' AND (data->>'expiresAt')::timestamptz>now() AND ${range} AND EXISTS(SELECT FROM enab.claim x JOIN enab.shop s ON s.id=x.shop_id WHERE s.owner_id=c.subject_id AND x.id=(c.data->>'claimId')::uuid AND x.status='approved' AND x.withdrawn_at IS NULL AND (x.valid_until IS NULL OR x.valid_until>=current_date))`,
+        `SELECT count(DISTINCT subject_id)::int AS verified FROM enab.admin_case c WHERE screen='beneficiaries' AND status='approved' AND (data->>'expiresAt')::timestamptz>now() AND ${range} AND EXISTS(SELECT FROM enab.claim x JOIN enab.shop s ON s.id=x.shop_id WHERE s.owner_id=c.subject_id AND x.id=(c.data->>'claimId')::uuid AND x.status='approved' AND x.withdrawn_at IS NULL AND (x.valid_until IS NULL OR x.valid_until>=(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date))`,
         [d.from, d.to],
       );
       d.summary =
