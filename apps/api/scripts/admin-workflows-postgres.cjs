@@ -44,7 +44,11 @@ const main = async () => {
  CREATE TABLE enab.community_record(author_id uuid);
  CREATE TABLE enab.community_membership(account_id uuid);
  CREATE TABLE enab.community_tag(account_id uuid);
- CREATE TABLE enab.academy_resource(kind text,data jsonb);
+ CREATE TABLE enab.academy_resource(kind text,data jsonb,id uuid,title text,status text);
+ CREATE TABLE enab.academy_enrollment(id uuid,account_id uuid,course_id uuid,passing_score int,required_units jsonb);
+ CREATE TABLE enab.academy_certificate(id uuid,enrollment_id uuid,status text);
+ CREATE TABLE enab.academy_submission(enrollment_id uuid,unit_id uuid,status text,score int);
+ CREATE TABLE enab.academy_learning_event(enrollment_id uuid,unit_id uuid);
  CREATE TABLE enab.sales_order(created_at timestamptz);
  CREATE TABLE enab.ticket(workspace_managed boolean,created_at timestamptz,resolved_at timestamptz,due_at timestamptz);
  CREATE TABLE enab.claim(id uuid,shop_id uuid,kind text,status text,withdrawn_at timestamptz,valid_until date);
@@ -98,6 +102,19 @@ const main = async () => {
     await admin.list(A, screen, { q: "x", status: "" });
   }
   console.log("PASS 24 workflow projections and filters");
+  stage = "certificate-eligibility";
+  const course = id(), enrollment = id(), quiz = id();
+  await db.exec(`
+    INSERT INTO enab.academy_resource VALUES ('course','{"certificateEnabled":true}','${course}','Test','published');
+    INSERT INTO enab.academy_enrollment VALUES ('${enrollment}','${user}','${course}',60,'[{"kind":"question","id":"${quiz}","passingScore":80}]');
+    INSERT INTO enab.academy_submission VALUES ('${enrollment}','${quiz}','graded',79);
+  `);
+  const eligibility = async () => (await admin.list(A, "certificate-eligibility", {})).items[0];
+  assert.equal((await eligibility()).remaining, 1);
+  await db.exec("UPDATE enab.academy_submission SET score=80");
+  assert.equal((await eligibility()).remaining, 0);
+  assert.equal((await eligibility()).status, "eligible");
+  console.log("PASS certificate eligibility at unit threshold");
   const send = (actor, screen, action, fields = {}, row = {}, key = id()) => {
     stage = screen + " " + action;
     return api.command(actor, {

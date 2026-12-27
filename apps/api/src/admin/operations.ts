@@ -200,7 +200,7 @@ export const operationTables: Record<string, AdminTable> = {
     reference: "id",
     search: ["id", "display_name", "course"],
     statuses: ["eligible", "incomplete", "disabled", "issued", "revoked"],
-    select: `SELECT e.id,a.display_name,r.title AS course,progress.*,
+    select: `SELECT e.id,a.display_name,r.title AS course,progress.*,progress.required-progress.passed AS remaining,
      CASE WHEN cert.id IS NOT NULL THEN cert.status
        WHEN r.status<>'published' OR r.data->>'certificateEnabled' IS DISTINCT FROM 'true' THEN 'disabled'
        WHEN progress.required>0 AND progress.passed=progress.required THEN 'eligible' ELSE 'incomplete' END AS status
@@ -214,6 +214,7 @@ export const operationTables: Record<string, AdminTable> = {
       ["display_name", "Học viên"],
       course,
       ["passed", "Đã đạt"],
+      ["remaining", "Còn phải đạt"],
       ["required", "Bắt buộc"],
       status,
     ],
