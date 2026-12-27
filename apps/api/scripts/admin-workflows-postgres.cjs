@@ -361,7 +361,12 @@ const main = async () => {
     (await db.query("SELECT id FROM enab.admin_visit")).rows.length,
     0,
   );
+  await assert.rejects(send(A, "community-accounts", "lock", {}, { id: A, revision: 0 }));
   await send(A, "community-accounts", "lock", {}, { id: user, revision: 0 });
+  await assert.rejects(
+    send(B, "community-accounts", "activate", {}, { id: user, revision: 0 }),
+    (e) => e.getStatus() === 409,
+  );
   assert.equal(
     (await admin.list(A, "community-accounts", {})).items[0].status,
     "locked",
