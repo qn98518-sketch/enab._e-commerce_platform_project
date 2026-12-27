@@ -59,28 +59,28 @@ function Flows({
   const [deadline, setDeadline] = useState(30);
   const time = adminRequirements.find((r) => r.kind === "Mô phỏng");
   const [find, set] = useState("");
+  const query = find.trim().toLocaleLowerCase("vi");
+  const matches = (r: (typeof adminRequirements)[number]) =>
+    [r.id, r.title, r.group, r.ref, r.screen].join(" ").toLocaleLowerCase("vi").includes(query);
   const flows = adminRequirements.filter(
     (r) =>
       r.kind.includes("Luồng") &&
-      (r.id + " " + r.title).toLowerCase().includes(find.toLowerCase()),
+      matches(r),
   );
   return (
     <section className={styles.card}>
       <h2>Tra cứu luồng liên thông</h2>
       <label className={styles.field}>
-        Tìm theo mã hoặc nghiệp vụ
+        Tìm theo mã hoặc nghiệp vụ (nhóm, mã FR, màn hình)
         <input
           type="search"
           value={find}
           onChange={(e) => set(e.target.value)}
         />
       </label>
-      <p>{flows.length} luồng</p>
-      {time &&
-        (!find ||
-          (time.id + " " + time.title)
-            .toLowerCase()
-            .includes(find.toLowerCase())) && (
+      <p role="status">{flows.length} luồng</p>
+      <p>Đây là hướng dẫn kiểm tra. Mở màn hình chưa xác nhận dữ liệu đã đồng bộ.</p>
+      {time && matches(time) && (
           <details className={styles.flow}>
             <summary>
               {time.id} · {time.title}
@@ -121,6 +121,7 @@ function Flows({
             <summary>
               {r.id} · {r.title}
             </summary>
+            <p>{r.group} · {r.ref}</p>
             <p>{r.rules}</p>
             {links.length ? (
               <nav className={styles.links}>
