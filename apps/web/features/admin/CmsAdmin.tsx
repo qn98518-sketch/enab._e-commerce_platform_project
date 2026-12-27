@@ -163,7 +163,12 @@ export default function CmsAdmin({
   const editable =
     canManage &&
     (!entry || ["draft", "needs_info", "rejected"].includes(entry.status));
+  const [mobile, setMobile] = useState(false);
+  const [draft, setDraft] = useState({ title: "", summary: "", body: "" });
+
   function open(r: CmsRecord | null) {
+    setMobile(false);
+    setDraft({ title: r?.title ?? "", summary: r?.data.summary ?? "", body: r?.body ?? "" });
     request.current = { input: "", key: "" };
     setError("");
     setIsNewVersion(false);
@@ -457,6 +462,13 @@ export default function CmsAdmin({
         {entry !== undefined && (
           <>
             <form
+              onInput={({ target }) => {
+                if ((target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)
+                  && ["title", "summary", "body"].includes(target.name)) {
+                  const { name, value } = target;
+                  setDraft(previous => ({ ...previous, [name]: value }));
+                }
+              }}
               onSubmit={(e) => void save(e)}
               key={(entry?.id ?? "new") + "-" + isNewVersion}
             >
@@ -725,11 +737,14 @@ export default function CmsAdmin({
                 )}
               </fieldset>
             </form>
-            {entry && (
-              <>
-                <section className={styles.command}>
-                  <h3>Xem trước nội dung</h3>
-                  {entry.data.image && (
+            <section className={styles.command}>
+              <h3>Xem trước nội dung</h3>
+              <button type="button" aria-pressed={mobile} onClick={() => setMobile(!mobile)}>
+                Chế độ điện thoại
+              </button>
+              <p>Văn bản đang nhập và ảnh đã lưu. Đây là bản xem trước trong quản trị.</p>
+              <article style={{ maxWidth: mobile ? 375 : "100%", overflowWrap: "anywhere" }}>
+                  {entry?.data.image && (
                     <img
                       className={styles.previewImage}
                       src={entry.data.image}
@@ -737,15 +752,18 @@ export default function CmsAdmin({
                       referrerPolicy="no-referrer"
                     />
                   )}
-                  <h4>{entry.title}</h4>
-                  <p>{entry.data.summary}</p>
-                  <p style={{ whiteSpace: "pre-line" }}>{entry.body}</p>
-                  {entry.kind === "story" && (
+                  <h4>{draft.title}</h4>
+                  <p>{draft.summary}</p>
+                  <p style={{ whiteSpace: "pre-line" }}>{draft.body}</p>
+              </article>
+                  {entry?.kind === "story" && (
                     <a href={"/content/consent?id=" + entry.id}>
                       Trang đọc và quản lý đồng thuận của chủ thể
                     </a>
                   )}
                 </section>
+            {entry && (
+              <>
                 {canManage &&
                   !isNewVersion &&
                   ["published", "hidden", "approved", "rejected"].includes(
