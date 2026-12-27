@@ -135,6 +135,8 @@ async function context({ auth = true, restricted = false } = {}) {
     if (path === "/workspace/tickets") return json([]);
     if (r.method() !== "GET") {
       mockWrites.push({ path, body: r.postDataJSON() });
+      if (path === "/admin/catalog/categories/" + row.id && r.method() === "PATCH")
+        return json({ id:row.id, revision:3 });
       if (path === "/admin/workflows")
         return json({ id: id(70), revision: 0, status: "draft" });
       if (path.startsWith("/workspace/submissions/")) return json({ ok: true });
@@ -356,6 +358,15 @@ try {
   assert.equal(await page.getByText(/origin_evidence_required/).count(),0);
   await button("Chi tiết").click();
   await page.locator("dialog[open]").getByText(/Phiên bản 2/).waitFor();
+  await page.getByText("Chỉnh sửa danh mục", {exact:true}).click();
+  await page.locator('dialog [name="name"]').fill("Thủ công QA");
+  await page.locator('dialog form:has([name="name"]) [name="reason"]').fill("Kiểm tra sửa danh mục");
+  await button("Lưu danh mục").click();
+  await page.locator("dialog[open]").waitFor({state:"detached"});
+  assert.equal(mockWrites.at(-1).path, "/admin/catalog/categories/" + row.id);
+  assert.equal(mockWrites.at(-1).body.revision, 2);
+  assert.equal(mockWrites.at(-1).body.originEvidenceRequired, false);
+  ok("Category edit retains revision and false evidence flag");
   await page.goto(base + "/admin?section=reviews");
   await button("Chi tiết").waitFor();
   assert.equal(await page.getByText("Màn liên quan",{exact:true}).count(),0);

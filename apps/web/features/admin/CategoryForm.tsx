@@ -12,9 +12,11 @@ type Attribute = {
 export default function CategoryForm({
   row,
   done,
+  busyChanged,
 }: {
   row?: Record<string, unknown>;
   done: () => void;
+  busyChanged?: (value: boolean) => void;
 }) {
   const rules = (row?.rules ?? {}) as {
     revision?: number;
@@ -58,6 +60,7 @@ export default function CategoryForm({
     e.preventDefault();
     if (busy) return;
     setBusy(true);
+    busyChanged?.(true);
     setError("");
     const f = new FormData(e.currentTarget),
       input = {
@@ -83,6 +86,7 @@ export default function CategoryForm({
       setError((e as Error).message);
     } finally {
       setBusy(false);
+      busyChanged?.(false);
     }
   }
   function change(

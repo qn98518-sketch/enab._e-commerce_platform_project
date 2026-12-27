@@ -1048,3 +1048,6 @@
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
+
+.actionGroup { border: 0; margin: 0; padding: 0; min-width: 0; }
+.actionGroup summary { cursor: pointer; font-weight: 700; padding: 12px 0; }

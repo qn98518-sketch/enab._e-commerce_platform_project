@@ -41,13 +41,14 @@ import {
 } from "@enab/shared/admin";
 import { currentAccount, sessionChanged, signOut } from "@/lib/auth/session";
 import AccountMenuAvatar from "@/features/account/AccountAvatar";
-import { categorySummary, showRelatedScreens } from "./presentation";
+import { categorySummary, showRelatedScreens, validRules } from "./presentation";
 import { adminRequest, csvCell } from "./api";
 import styles from "./admin.module.css";
 const CasePanel = dynamic(() => import("./CasePanel").then((m) => m.CasePanel));
 const Practice = dynamic(() => import("./Practice"));
 const CmsAdmin = dynamic(() => import("./CmsAdmin"));
 
+const CategoryForm = dynamic(() => import("./CategoryForm"));
 const AdminCreate = dynamic(() => import("./AdminCreate"));
 const AdminWorkflow = dynamic(() => import("./AdminWorkflow"));
 const AcademyAdmin = dynamic(() => import("./AcademyAdmin"));
@@ -1107,6 +1108,19 @@ function AdminDataTable({
                 </div>
               ))}
             </dl>
+            <fieldset disabled={busy} className={styles.actionGroup}>
+            {screen.id === "taxonomy" && permissions.includes("admin.catalog.manage") && (
+              validRules(row.rules) ? (
+                <details>
+                  <summary>Chỉnh sửa danh mục</summary>
+                  <CategoryForm row={row} busyChanged={setBusy} done={() => {
+                    refresh();
+                    setRow(undefined);
+                    setRetry(n => n + 1);
+                  }} />
+                </details>
+              ) : <p role="alert">Không thể sửa khi chưa đọc được cấu hình danh mục.</p>
+            )}
             {links.length > 0 && !busy && (
               <nav className={styles.links} aria-label="Hồ sơ liên quan">
                 <strong>Cùng hồ sơ</strong>
@@ -1187,6 +1201,7 @@ function AdminDataTable({
                 setRetry((n) => n + 1);
               }}
             />
+            </fieldset>
           </>
         )}
       </dialog>
