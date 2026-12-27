@@ -51,7 +51,7 @@
     "test:checkout-address:cloud": "tsx scripts/checkout-address-cloud.test.ts",
     "test:seller-registration:cloud": "tsx scripts/seller-registration-cloud.test.ts",
     "test:product-detail": "pnpm --filter @enab/shared build && tsx --test scripts/catalog-presentation.test.ts && tsx --tsconfig ../web/tsconfig.json --test ../web/features/marketplace/product-detail-model.test.ts",
-    "test:admin": "pnpm --filter @enab/shared build && tsx --test scripts/admin-portal.test.ts scripts/admin-workflows.test.ts ../web/lib/backend/admin-proxy.test.ts ../web/features/admin/navigation.test.ts ../web/features/admin/presentation.test.ts ../web/lib/auth/account-return.test.ts",
+    "test:admin": "pnpm --filter @enab/shared build && tsx --test scripts/admin-portal.test.ts scripts/admin-workflows.test.ts ../web/lib/backend/admin-proxy.test.ts ../web/features/admin/navigation.test.ts ../web/features/admin/presentation.test.ts ../web/features/admin/b2b-summary.test.ts ../web/lib/auth/account-return.test.ts",
     "test:admin:postgres": "node --import tsx scripts/admin-workflows-postgres.cjs",
     "test:admin:cloud": "tsx scripts/admin-domain-cloud.test.ts",
     "test:academy": "pnpm --filter @enab/shared build && tsx --test scripts/academy-learner.test.ts ../web/lib/backend/academy-proxy.test.ts",

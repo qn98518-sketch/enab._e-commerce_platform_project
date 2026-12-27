@@ -41,6 +41,7 @@ import {
 } from "@enab/shared/admin";
 import { currentAccount, sessionChanged, signOut } from "@/lib/auth/session";
 import AccountMenuAvatar from "@/features/account/AccountAvatar";
+import { assessmentSummary } from "./b2b-summary";
 import { categorySummary, showRelatedScreens, validRules } from "./presentation";
 import { adminRequest, csvCell } from "./api";
 import styles from "./admin.module.css";
@@ -148,6 +149,8 @@ const labelStatus: Record<string, string> = {
   false: "Không",
 };
 function display(v: unknown, key = "", detail = false) {
+  const assessment = assessmentSummary(key, v, detail);
+  if (assessment) return assessment;
   if (key === "rules") return categorySummary(v, detail);
   if (typeof v === "boolean") return v ? "Có" : "Không";
   if (v === null || v === undefined || v === "") return "—";
@@ -851,7 +854,7 @@ function AdminDataTable({
       [
         data.columns.map((c) => csvCell(c.label)).join(","),
         ...data.items.map((r) =>
-          data.columns.map((c) => csvCell(c.key === "rules" ? categorySummary(r[c.key], true) : r[c.key])).join(","),
+          data.columns.map((c) => csvCell(c.key === "rules" ? categorySummary(r[c.key], true) : assessmentSummary(c.key, r[c.key]) ?? r[c.key])).join(","),
         ),
       ].join("\r\n");
     const u = URL.createObjectURL(
