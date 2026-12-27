@@ -119,7 +119,7 @@ const main = async () => {
     d = { service: "Lấy hàng", region: "Hà Nội", contact: "Office" };
   let t = await send(A, "support-teams", "create", d, {}, key);
   assert.deepEqual(await send(A, "support-teams", "create", d, {}, key), t);
-  await send(A, "support-teams", "activate", {}, t);
+  const activeTeam = await send(A, "support-teams", "activate", {}, t);
   await assert.rejects(
     send(A, "support-teams", "activate", {}, t),
     (e) => e.getStatus() === 409,
@@ -140,6 +140,7 @@ const main = async () => {
     p,
   );
   await assert.rejects(send(B, "physical", "accept", { agreement: true }, p));
+  await assert.rejects(send(A, "support-teams", "lock", {}, activeTeam), /Đội còn lịch/);
   p = await send(user, "physical", "accept", { agreement: true }, p);
   assert.equal(p.status, "confirmed");
   await assert.rejects(

@@ -31,6 +31,15 @@ export async function applyCaseRules(
           d[key] === old.data[key],
           "Không được thay đổi đối tượng của hồ sơ.",
         );
+  if (screen === "support-teams" && action === "lock" && old) {
+    const booking = await one(
+      `SELECT 1 FROM enab.admin_case WHERE screen='physical'
+       AND status IN ('assigned','scheduled','confirmed','processing')
+       AND data->>'teamId'=$1 LIMIT 1`,
+      [old.id],
+    );
+    check(!booking, "Đội còn lịch hỗ trợ. Hãy xử lý lịch trước khi khóa.");
+  }
   if (screen === "physical") {
     if (create) await ctx.shop(c, actor, d.shopId, "shop.edit");
     if (["create", "appointment", "accept"].includes(action))
@@ -39,7 +48,7 @@ export async function applyCaseRules(
       check(d.teamId && d.team, "Chưa có đội phụ trách.");
     if (["assign", "appointment", "work"].includes(action)) {
       const team = await one(
-        "SELECT title,data FROM enab.admin_case WHERE screen='support-teams' AND status='active' AND id=$1",
+        "SELECT title,data FROM enab.admin_case WHERE screen='support-teams' AND status='active' AND id=$1 FOR SHARE",
         [d.teamId],
       );
       check(
