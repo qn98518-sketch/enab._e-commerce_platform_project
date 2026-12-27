@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useState } from "react";
 import { loadWorkspacePolicies, type DisplayPolicy } from "./Policies";
 export const sellerSubjectLabels = {
@@ -26,6 +27,7 @@ export const sellerChecklist = {
   ],
 };
 export default function SellerRegistrationInfo() {
+  const ui = useTranslation();
   const [policies, setPolicies] = useState<DisplayPolicy[]>([]),
     [state, setState] = useState("loading"),
     [attempt, retry] = useState(0);
@@ -62,7 +64,7 @@ export default function SellerRegistrationInfo() {
           </p>
         </div>
         <div>
-          <h3>Điều kiện tham gia</h3>
+          <h3>{ui("Điều kiện tham gia")}</h3>
           <p>
             Dùng tài khoản enab đã xác nhận email; khai đúng chủ thể, có quyền
             bán và cung cấp tài liệu phù hợp. Nhãn xác minh được xét riêng,
@@ -108,7 +110,7 @@ export default function SellerRegistrationInfo() {
         <p role="alert">
           Chưa tải được chính sách.{" "}
           <button type="button" onClick={() => retry((x) => x + 1)}>
-            Thử lại
+            {ui("Thử lại")}
           </button>
         </p>
       ) : policies.length ? (
@@ -132,7 +134,7 @@ export default function SellerRegistrationInfo() {
       )}
       <p>
         <a href="/support">Hỗ trợ đăng ký và theo dõi phiếu</a> ·{" "}
-        <a href="/help">Trung tâm trợ giúp</a> ·{" "}
+        <a href="/help">{ui("Trung tâm trợ giúp")}</a> ·{" "}
         <a href="/trust">Hiểu các xác minh</a>
       </p>
     </section>

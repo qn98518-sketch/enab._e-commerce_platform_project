@@ -787,8 +787,16 @@
 .portals .pt-question summary::-webkit-details-marker {
   display: none;
 }
+.portals .pt-question summary svg {
+  transition: transform 0.22s var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
 .portals .pt-question[open] summary svg {
   transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .portals .pt-question summary svg {
+    transition: none;
+  }
 }
 .portals .pt-question p {
   color: var(--pt-muted);

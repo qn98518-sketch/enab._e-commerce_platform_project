@@ -146,6 +146,8 @@ async function context(auth = true) {
     if (p === "/products" || p === "/workspace/preferences/favorites")
       return json([]);
     if (p === "/seller-tools/preferences") return json({ simple: false });
+    if (p === "/seller-tools/header" && method === "GET")
+      return json({ logo: null, notices: 0, status: "active" });
     if (p === "/commerce/cart")
       return json({
         id: id(7),
@@ -204,7 +206,10 @@ async function context(auth = true) {
       return json([]);
     if (p === "/workspace/seller-applications" && method === "POST") {
       posts++;
-      if (resume) return json({ ...resume, resumed: true });
+      if (resume) {
+        apps = [resume];
+        return json({ ...resume, resumed: true });
+      }
       const { requestKey, ...details } = body,
         a = { ...fixture(body.sellerType, "draft", id(30 + posts)), details };
       apps.push(a);
@@ -435,41 +440,47 @@ try {
   ok(
     "A has only applicable evidence; review/submit once; pending goes to tracking",
   );
-  await page
-    .getByRole("button", { name: "Đăng ký chủ thể khác", exact: true })
-    .click();
-  await visible(
-    page.getByLabel("Email cá nhân được đại diện", { exact: true }),
+  assert.equal(
+    await page
+      .getByRole("button", { name: "Bắt đầu đăng ký bán hàng" })
+      .count(),
+    0,
   );
-  await page.getByLabel("A. Cá nhân NKT", { exact: true }).check();
-  await visible(page.getByText(/Chủ thể này đang có hồ sơ SEL-/));
-  assert.equal(await btn(page, "Lưu bản nháp").isDisabled(), true);
-  assert.equal(await btn(page, "Lưu và tiếp tục").isDisabled(), true);
+  assert.equal(
+    await page.getByRole("button", { name: "Đăng ký chủ thể khác" }).count(),
+    0,
+  );
   assert.equal(posts, 1);
+  ok("An existing application blocks second registrations");
+  await ctx.close();
+  // Start with an empty account in a separate browser context.
+  apps = [];
+  files = [];
+  ({ ctx, page } = await context());
+  await page.goto(base + "/sell");
+  await page.getByRole("button", { name: "Bắt đầu đăng ký bán hàng" }).click();
   await page.getByLabel("B. Người đại diện hợp pháp", { exact: true }).check();
-  assert.equal(await btn(page, "Lưu bản nháp").isEnabled(), true);
-  ok(
-    "Pending owner subject is blocked before write; a genuinely different subject stays available",
-  );
   assert.equal(await page.getByLabel(/^Ngày sinh/).count(), 0);
   await page
     .getByLabel("Email cá nhân được đại diện", { exact: true })
     .fill("principal@example.invalid");
-  await save(page);
-  assert.equal(posts, 2);
-  const second = apps[1].id,
-    secondCode = apps[1].code;
   await page.getByLabel("C. Tổ chức/doanh nghiệp", { exact: true }).check();
   await page
     .getByLabel("Mã đăng ký/mã số thuế tổ chức", { exact: true })
     .fill("QA-010-22");
   await save(page);
-  assert.equal(apps[1].id, second);
-  assert.equal(apps[1].code, secondCode);
-  assert.equal(apps[1].details.representedEmail, "");
-  assert.equal(apps[1].details.contact.birthDate, "");
+  assert.equal(posts, 2);
+  assert.equal(apps.length, 1);
+  assert.equal(apps[0].seller_type, "organization");
+  assert.equal(apps[0].details.representedEmail, "");
+  assert.equal(apps[0].details.contact.birthDate, "");
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll('input[name="seller-subject"]:disabled')
+        .length === 3,
+  );
   ok(
-    "B and C have distinct fields; changing subject edits same draft and removes irrelevant private answers",
+    "Unsaved role changes clear private answers and the first save locks the role",
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({
@@ -520,7 +531,24 @@ try {
   apps = [{ ...fixture("individual", "approved"), shop_id: id(71) }];
   ({ ctx, page } = await context());
   await page.goto(base + "/sell");
-  const approved = page.getByRole("link", { name: /Seller Hub/ });
+  await visible(
+    page.getByRole("link", { name: "Liên hệ hỗ trợ mở đúng gian hàng" }),
+  );
+  await ctx.close();
+  caps.shops = [
+    {
+      id: id(71),
+      applicationId: apps[0].id,
+      name: "Gian hàng QA",
+      subjectType: "individual",
+      status: "active",
+    },
+  ];
+  ({ ctx, page } = await context());
+  await page.goto(
+    base + "/seller?section=onboarding&panel=flow&shopId=" + id(71),
+  );
+  const approved = page.locator(".seller-registration-status a");
   await visible(approved);
   assert.equal(
     await approved.getAttribute("href"),
@@ -528,16 +556,17 @@ try {
   );
   ok("Approved CTA points to its exact shop");
   await ctx.close();
-  apps = [fixture("individual", "draft")];
-  resume = apps[0];
+  caps.shops = [];
+  apps = [];
+  resume = fixture("individual", "draft");
   ({ ctx, page } = await context());
   await page.goto(base + "/sell");
   await page
-    .getByRole("button", { name: "Đăng ký chủ thể khác", exact: true })
+    .getByRole("button", { name: "Bắt đầu đăng ký bán hàng", exact: true })
     .click();
   await btn(page, "Lưu bản nháp").click();
   await visible(
-    page.getByText("Đã mở lại hồ sơ của cùng chủ thể; không tạo bản trùng.", {
+    page.getByText("Đã mở lại bản nháp hiện có của tài khoản.", {
       exact: true,
     }),
   );

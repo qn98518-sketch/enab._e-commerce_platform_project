@@ -50,7 +50,10 @@ const session = {
 };
 
 import { mkdirSync, writeFileSync } from "node:fs";
-const out = new URL("../../tools/product-detail/", import.meta.url);
+const out = new URL(
+  process.env.PRODUCT_DETAIL_UI_OUT ?? "../../tools/product-detail/",
+  import.meta.url,
+);
 mkdirSync(out, { recursive: true });
 const originals = JSON.parse(
     readFileSync(
@@ -211,6 +214,8 @@ async function context(auth = false, shareMode = "clipboard") {
         expiresAt: new Date(Date.now() + 86400000).toISOString(),
       });
     if (path === "/workspace/preferences/favorites") return json([]);
+    if (method === "GET" && path === "/workspace/preferences/vouchers")
+      return json([]);
     if (path === "/commerce/cart")
       return json({
         id: id(7),

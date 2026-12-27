@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
@@ -106,15 +107,16 @@ function Feedback({
 }
 
 function ProductCard({ item }: { item: Request["item"] }) {
+  const ui = useTranslation();
   return (
     <div className="rq-product">
       <img src={item.image} alt="" width={64} height={64} />
       <div>
-        <strong>{item.name}</strong>
+        <strong>{ui(item.name)}</strong>
         {item.variant && <p className="pt-muted">{item.variant}</p>}
         <p className="rq-supplier">
           <Store size={15} aria-hidden="true" />
-          {item.shop}
+          {ui(item.shop)}
         </p>
       </div>
     </div>
@@ -126,25 +128,26 @@ function RequestFacts({
 }: {
   request: Pick<Request, "quantity" | "province" | "date" | "notes">;
 }) {
+  const ui = useTranslation();
   return (
     <>
       <dl className="rq-facts">
         <div>
-          <dt>Số lượng</dt>
-          <dd>{number.format(request.quantity)} sản phẩm</dd>
+          <dt>{ui("Số lượng")}</dt>
+          <dd>{number.format(request.quantity)} {ui("sản phẩm")}</dd>
         </div>
         <div>
-          <dt>Tỉnh / thành phố giao hàng</dt>
+          <dt>{ui("Tỉnh / thành phố giao hàng")}</dt>
           <dd>{request.province}</dd>
         </div>
         <div>
-          <dt>Ngày giao mong muốn</dt>
+          <dt>{ui("Ngày giao mong muốn")}</dt>
           <dd>{displayDate(request.date)}</dd>
         </div>
       </dl>
       {request.notes && (
         <div className="rq-notes">
-          <strong>Ghi chú</strong>
+          <strong>{ui("Ghi chú")}</strong>
           <p>{request.notes}</p>
         </div>
       )}
@@ -165,6 +168,7 @@ function NewRequest({
   go: Go;
   save: (request: Request) => boolean;
 }) {
+  const ui = useTranslation();
   const [draft, setDraft] = useState<Draft>({
     product: preselected,
     quantity: "",
@@ -250,16 +254,16 @@ function NewRequest({
         className="pt-card pt-panel rq-panel"
         aria-labelledby="rq-step-title"
       >
-        <ol className="rq-steps" aria-label="Các bước gửi yêu cầu">
+        <ol className="rq-steps" aria-label={ui("Các bước gửi yêu cầu")}>
           <li aria-current={review ? undefined : "step"}>
-            <span>1</span> Nhu cầu mua
+            <span>1</span> {ui("Nhu cầu mua")}
           </li>
           <li aria-current={review ? "step" : undefined}>
-            <span>2</span> Kiểm tra và gửi
+            <span>2</span> {ui("Kiểm tra và gửi")}
           </li>
         </ol>
         <h2 id="rq-step-title" ref={stepHeading} tabIndex={-1}>
-          {review ? "Kiểm tra yêu cầu" : "Thông tin mua hàng"}
+          {review ? ui("Kiểm tra yêu cầu") : ui("Thông tin mua hàng")}
         </h2>
         {review ? (
           <>
@@ -273,65 +277,65 @@ function NewRequest({
                 className="pt-button pt-outline"
                 onClick={() => changeStep(false)}
               >
-                <ArrowLeft size={18} aria-hidden="true" /> Chỉnh sửa
+                <ArrowLeft size={18} aria-hidden="true" /> {ui("Chỉnh sửa")}
               </button>
               <button
                 type="button"
                 className="pt-button pt-primary"
                 onClick={send}
               >
-                <Send size={18} aria-hidden="true" /> Gửi yêu cầu báo giá
+                <Send size={18} aria-hidden="true" /> {ui("Gửi yêu cầu báo giá")}
               </button>
             </div>
           </>
         ) : products.length === 0 ? (
           <div className="rq-empty">
-            <p>Danh mục hiện chưa có sản phẩm để yêu cầu báo giá.</p>
+            <p>{ui("Danh mục hiện chưa có sản phẩm để yêu cầu báo giá.")}</p>
             <button
               type="button"
               className="pt-button pt-outline"
               onClick={() => go("/")}
             >
-              Về Marketplace
+              {ui("Về Marketplace")}
             </button>
           </div>
         ) : (
           <form className="pt-form" onSubmit={onReview}>
             <label>
-              Sản phẩm
+              {ui("Sản phẩm")}
               <select
                 required
                 value={item ? draft.product : ""}
                 onChange={(event) => setField("product", event.target.value)}
               >
                 <option value="" disabled>
-                  Chọn sản phẩm
+                  {ui("Chọn sản phẩm")}
                 </option>
                 {products.map((product) => (
                   <option key={product.id} value={product.id}>
-                    {product.name}
+                    {ui(product.name)}
                     {product.variant ? " – " + product.variant : ""} ·{" "}
-                    {product.shop}
+                    {ui(product.shop)}
                   </option>
                 ))}
               </select>
             </label>
             <div className="pt-form-row">
               <label>
-                Số lượng dự kiến (sản phẩm)
+                {ui("Số lượng dự kiến (sản phẩm)")}
                 <input
                   type="number"
                   min={1}
                   max={1000000}
                   step={1}
                   required
-                  placeholder="Ví dụ 200"
+                  placeholder={ui("Ví dụ 200")}
                   value={draft.quantity}
                   onChange={(event) => setField("quantity", event.target.value)}
                 />
               </label>
               <label>
-                Ngày giao mong muốn
+                {ui("Ngày giao mong muốn")}
                 <input
                   type="date"
                   min={minDate}
@@ -342,46 +346,45 @@ function NewRequest({
               </label>
             </div>
             <label>
-              Tỉnh / thành phố giao hàng
+              {ui("Tỉnh / thành phố giao hàng")}
               <input
                 required
                 maxLength={100}
-                placeholder="Ví dụ Hà Nội"
+                placeholder={ui("Ví dụ Hà Nội")}
                 value={draft.province}
                 onChange={(event) => setField("province", event.target.value)}
               />
             </label>
             <label>
-              Ghi chú <small>(tùy chọn)</small>
+              {ui("Ghi chú")} <small>{ui("(tùy chọn)")}</small>
               <textarea
                 rows={3}
                 maxLength={notesLimit}
-                placeholder="Quy cách, tùy chỉnh hoặc đóng gói"
+                placeholder={ui("Quy cách, tùy chỉnh hoặc đóng gói")}
                 value={draft.notes}
                 onChange={(event) => setField("notes", event.target.value)}
               />
             </label>
             {error && <Feedback type="error" text={error} />}
             <button className="pt-button pt-primary" type="submit">
-              Kiểm tra yêu cầu <ArrowRight size={18} aria-hidden="true" />
+              {ui("Kiểm tra yêu cầu")} <ArrowRight size={18} aria-hidden="true" />
             </button>
           </form>
         )}
       </section>
       <aside className="pt-card pt-panel rq-aside">
-        <h2>Nhà cung cấp</h2>
+        <h2>{ui("Nhà cung cấp")}</h2>
         {item ? (
           <ProductCard item={item} />
         ) : (
           <p className="pt-muted">
-            Chọn sản phẩm để xem gian hàng nhận yêu cầu.
+            {ui("Chọn sản phẩm để xem gian hàng nhận yêu cầu.")}
           </p>
         )}
         <div className="rq-aside-note">
           <Package size={20} aria-hidden="true" />
           <p>
-            Gian hàng sẽ xác nhận giá, số lượng có thể cung ứng và lịch giao
-            trước khi đặt hàng.
+            {ui("Gian hàng sẽ xác nhận giá, số lượng có thể cung ứng và lịch giao trước khi đặt hàng.")}
           </p>
         </div>
       </aside>
@@ -396,6 +399,7 @@ function SellerResponse({
   request: Request;
   update: (id: string, status: Status, quote?: Quote) => boolean;
 }) {
+  const ui = useTranslation();
   const [showQuote, setShowQuote] = useState(false);
   const [error, setError] = useState("");
   const quoteHeading = useRef<HTMLHeadingElement>(null);
@@ -459,12 +463,12 @@ function SellerResponse({
       {showQuote ? (
         <>
           <h3 ref={quoteHeading} tabIndex={-1}>
-            Soạn báo giá
+            {ui("Soạn báo giá")}
           </h3>
           <form className="pt-form" onSubmit={submit}>
             <div className="pt-form-row">
               <label>
-                Đơn giá (₫ / sản phẩm)
+                {ui("Đơn giá (₫ / sản phẩm)")}
                 <input
                   name="unitPrice"
                   type="number"
@@ -475,7 +479,7 @@ function SellerResponse({
                 />
               </label>
               <label>
-                Ngày giao dự kiến
+                {ui("Ngày giao dự kiến")}
                 <input
                   name="delivery"
                   type="date"
@@ -485,10 +489,10 @@ function SellerResponse({
               </label>
             </div>
             <details className="rq-extra">
-              <summary>Giá theo số lượng (tùy chọn)</summary>
+              <summary>{ui("Giá theo số lượng (tùy chọn)")}</summary>
               <div className="pt-form-row">
                 <label>
-                  Từ số lượng
+                  {ui("Từ số lượng")}
                   <input
                     name="tierQuantity"
                     type="number"
@@ -497,7 +501,7 @@ function SellerResponse({
                   />
                 </label>
                 <label>
-                  Đơn giá ưu đãi (₫)
+                  {ui("Đơn giá ưu đãi (₫)")}
                   <input
                     type="number"
                     name="tierPrice"
@@ -508,13 +512,13 @@ function SellerResponse({
               </div>
             </details>
             <label>
-              Điều kiện báo giá
+              {ui("Điều kiện báo giá")}
               <textarea
                 name="terms"
                 required
                 maxLength={800}
                 rows={3}
-                placeholder="Phí giao hàng, thanh toán hoặc hiệu lực báo giá"
+                placeholder={ui("Phí giao hàng, thanh toán hoặc hiệu lực báo giá")}
               />
             </label>
             <div className="rq-actions">
@@ -526,17 +530,17 @@ function SellerResponse({
                   setError("");
                 }}
               >
-                Hủy soạn báo giá
+                {ui("Hủy soạn báo giá")}
               </button>
               <button className="pt-button pt-primary" type="submit">
-                <Send size={18} aria-hidden="true" /> Gửi báo giá
+                <Send size={18} aria-hidden="true" /> {ui("Gửi báo giá")}
               </button>
             </div>
           </form>
         </>
       ) : (
         <>
-          <h3>Phản hồi của nhà cung cấp</h3>
+          <h3>{ui("Phản hồi của nhà cung cấp")}</h3>
           <div className="rq-actions">
             {request.status === "pending" && (
               <button
@@ -544,7 +548,7 @@ function SellerResponse({
                 className="pt-button pt-primary"
                 onClick={() => respond("capacity")}
               >
-                Xác nhận khả năng cung ứng
+                {ui("Xác nhận khả năng cung ứng")}
               </button>
             )}
             {request.status === "capacity" && (
@@ -557,7 +561,7 @@ function SellerResponse({
                   requestAnimationFrame(() => quoteHeading.current?.focus());
                 }}
               >
-                Soạn báo giá
+                {ui("Soạn báo giá")}
               </button>
             )}
             <button
@@ -565,7 +569,7 @@ function SellerResponse({
               className="pt-button pt-outline"
               onClick={() => respond("declined")}
             >
-              Từ chối yêu cầu
+              {ui("Từ chối yêu cầu")}
             </button>
           </div>
         </>
@@ -586,11 +590,12 @@ function RequestList({
   seller: boolean;
   go: Go;
 }) {
+  const ui = useTranslation();
   return (
     <section className="pt-card rq-list" aria-labelledby="rq-list-title">
       <div className="rq-list-title">
-        <h2 id="rq-list-title">{seller ? "Yêu cầu đến" : "Lịch sử yêu cầu"}</h2>
-        <p className="pt-muted">{number.format(requests.length)} yêu cầu</p>
+        <h2 id="rq-list-title">{seller ? ui("Yêu cầu đến") : ui("Lịch sử yêu cầu")}</h2>
+        <p className="pt-muted">{number.format(requests.length)} {ui("yêu cầu")}</p>
       </div>
       <ul>
         {requests.map((request) => (
@@ -607,9 +612,9 @@ function RequestList({
                 <small>
                   {request.id} · {displayDate(request.created)}
                 </small>
-                <strong>{request.item.name}</strong>
+                <strong>{ui(request.item.name)}</strong>
                 <span className={"pt-status " + statuses[request.status].tone}>
-                  {statuses[request.status].label}
+                  {ui(statuses[request.status].label)}
                 </span>
               </span>
               <ChevronRight size={18} aria-hidden="true" />
@@ -636,6 +641,7 @@ function RequestDetail({
   saveFollowup: (id: string, changes: Partial<Followup>) => boolean;
   canRequestAgain: boolean;
 }) {
+  const ui = useTranslation();
   const { quote } = request;
   const status = statuses[request.status];
   return (
@@ -646,10 +652,10 @@ function RequestDetail({
       <div className="rq-detail-top">
         <div>
           <p className="rq-code">{request.id}</p>
-          <h2 id="rq-detail-title">Chi tiết yêu cầu</h2>
+          <h2 id="rq-detail-title">{ui("Chi tiết yêu cầu")}</h2>
         </div>
         <span className={"pt-status " + status.tone} role="status">
-          {status.label}
+          {ui(status.label)}
         </span>
       </div>
       <ProductCard item={request.item} />
@@ -657,30 +663,30 @@ function RequestDetail({
       {quote && (
         <section className="rq-quote" aria-labelledby="rq-offer-title">
           <h3 id="rq-offer-title">
-            <FileText size={20} aria-hidden="true" /> Báo giá của nhà cung cấp
+            <FileText size={20} aria-hidden="true" /> {ui("Báo giá của nhà cung cấp")}
           </h3>
           <dl className="rq-facts">
             <div>
-              <dt>Đơn giá</dt>
-              <dd>{money(quote.unitPrice)} / sản phẩm</dd>
+              <dt>{ui("Đơn giá")}</dt>
+              <dd>{money(quote.unitPrice)} {ui("/ sản phẩm")}</dd>
             </div>
             <div>
-              <dt>Tổng tiền hàng</dt>
+              <dt>{ui("Tổng tiền hàng")}</dt>
               <dd>{money(quote.unitPrice * request.quantity)}</dd>
             </div>
             <div>
-              <dt>Ngày giao dự kiến</dt>
+              <dt>{ui("Ngày giao dự kiến")}</dt>
               <dd>{displayDate(quote.delivery)}</dd>
             </div>
           </dl>
           {quote.tier && (
             <p>
-              Từ {number.format(quote.tier.quantity)} sản phẩm ·{" "}
-              {money(quote.tier.price)} / sản phẩm
+              {ui("Từ")} {number.format(quote.tier.quantity)} {ui("sản phẩm ·")}{" "}
+              {money(quote.tier.price)} {ui("/ sản phẩm")}
             </p>
           )}
           <div className="rq-notes">
-            <strong>Điều kiện báo giá</strong>
+            <strong>{ui("Điều kiện báo giá")}</strong>
             <p>{quote.terms}</p>
           </div>
         </section>
@@ -703,7 +709,7 @@ function RequestDetail({
               )
             }
           >
-            <MessageCircle size={18} aria-hidden="true" /> Liên hệ nhà cung cấp
+            <MessageCircle size={18} aria-hidden="true" /> {ui("Liên hệ nhà cung cấp")}
           </button>
           {quote && canRequestAgain && (
             <button
@@ -711,7 +717,7 @@ function RequestDetail({
               className="pt-button pt-outline"
               onClick={() => go(rfqUrl("new", { product: request.item.id }))}
             >
-              Yêu cầu mới cho sản phẩm này
+              {ui("Yêu cầu mới cho sản phẩm này")}
             </button>
           )}
         </div>
@@ -735,15 +741,15 @@ function RequestDetail({
 }
 
 function CompareQuotes({ requests }: { requests: Request[] }) {
+  const ui = useTranslation();
   const choices = requests.filter((r) => r.status === "quoted" && r.quote);
   const [chosen, choose] = useState<string[]>([]);
   if (choices.length < 2) return null;
   return (
     <details className="rq-extra pt-card pt-panel">
-      <summary>So sánh báo giá ({choices.length})</summary>
+      <summary>{ui("So sánh báo giá (")}{choices.length})</summary>
       <p>
-        Chọn các báo giá để đối chiếu. Tổng tiền hàng chưa bao gồm chi phí ngoài
-        báo giá.
+        {ui("Chọn các báo giá để đối chiếu. Tổng tiền hàng chưa bao gồm chi phí ngoài báo giá.")}
       </p>
       {choices.map((r) => (
         <label key={r.id}>
@@ -758,7 +764,7 @@ function CompareQuotes({ requests }: { requests: Request[] }) {
               )
             }
           />{" "}
-          {r.id} · {r.item.shop} · {r.item.name}
+          {r.id} · {ui(r.item.shop)} · {ui(r.item.name)}
         </label>
       ))}
       {chosen.length > 1 && (
@@ -768,14 +774,14 @@ function CompareQuotes({ requests }: { requests: Request[] }) {
             .map((r) => (
               <article key={r.id}>
                 <a className="biz-link" href={rfqUrl("requests", { id: r.id })}>
-                  {r.id} · {r.item.shop}
+                  {r.id} · {ui(r.item.shop)}
                 </a>
-                <h3>{r.item.name}</h3>
+                <h3>{ui(r.item.name)}</h3>
                 <p>
                   {r.quantity} × {money(r.quote!.unitPrice)}
                 </p>
                 <strong>{money(r.quantity * r.quote!.unitPrice)}</strong>
-                <p>Giao dự kiến {displayDate(r.quote!.delivery)}</p>
+                <p>{ui("Giao dự kiến")} {displayDate(r.quote!.delivery)}</p>
                 <p>{r.quote!.terms}</p>
               </article>
             ))}
@@ -791,14 +797,14 @@ function PurchasePreview({
   request: Request;
   save: (changes: Partial<Followup>) => boolean;
 }) {
+  const ui = useTranslation();
   const [message, setMessage] = useState("");
   const purchase = request.followup?.purchase;
   return (
     <details className="rq-extra">
-      <summary>Phiếu đặt hàng và phê duyệt nội bộ</summary>
+      <summary>{ui("Phiếu đặt hàng và phê duyệt nội bộ")}</summary>
       <p>
-        Bản thử nghiệm trên thiết bị này. Phiếu không tạo giao dịch và không gửi
-        tới nhà cung cấp.
+        {ui("Bản thử nghiệm trên thiết bị này. Phiếu không tạo giao dịch và không gửi tới nhà cung cấp.")}
       </p>
       <form
         className="pt-form"
@@ -815,7 +821,7 @@ function PurchasePreview({
         }}
       >
         <label>
-          Mã phiếu đặt hàng (PO)
+          {ui("Mã phiếu đặt hàng (PO)")}
           <input
             name="code"
             defaultValue={purchase?.code || "PO-" + request.id}
@@ -825,19 +831,19 @@ function PurchasePreview({
           />
         </label>
         <label>
-          Trạng thái phê duyệt mẫu
+          {ui("Trạng thái phê duyệt mẫu")}
           <select name="stage" defaultValue={purchase?.stage || "Bản nháp"}>
-            <option>Bản nháp</option>
-            <option>Chờ phê duyệt</option>
-            <option>Đã phê duyệt</option>
-            <option>Cần chỉnh sửa</option>
+            <option value="Bản nháp">{ui("Bản nháp")}</option>
+            <option value="Chờ phê duyệt">{ui("Chờ phê duyệt")}</option>
+            <option value="Đã phê duyệt">{ui("Đã phê duyệt")}</option>
+            <option value="Cần chỉnh sửa">{ui("Cần chỉnh sửa")}</option>
           </select>
         </label>
-        <button className="pt-button pt-outline">Lưu phiếu mẫu</button>
+        <button className="pt-button pt-outline">{ui("Lưu phiếu mẫu")}</button>
         <span role="status">{message}</span>
       </form>
       <a href="/help?view=new" className="biz-link">
-        Liên hệ hỗ trợ về giao dịch
+        {ui("Liên hệ hỗ trợ về giao dịch")}
       </a>
     </details>
   );
@@ -851,6 +857,7 @@ export default function Quotes({
   go: Go;
   params: URLSearchParams;
 }) {
+  const ui = useTranslation();
   const view = params.get("view") ?? "new";
   const seller = view === "inbox";
   const composing = view !== "requests" && !seller;
@@ -923,13 +930,13 @@ export default function Quotes({
               Seller Hub
             </a>
           )}
-          <h1>{title}</h1>
+          <h1>{ui(title)}</h1>
           <p>
             {seller
-              ? "Xác nhận khả năng cung ứng và gửi báo giá cho người mua."
+              ? ui("Xác nhận khả năng cung ứng và gửi báo giá cho người mua.")
               : composing
-                ? "Gửi nhu cầu mua số lượng lớn tới nhà cung cấp."
-                : "Theo dõi phản hồi và xem báo giá từ nhà cung cấp."}
+                ? ui("Gửi nhu cầu mua số lượng lớn tới nhà cung cấp.")
+                : ui("Theo dõi phản hồi và xem báo giá từ nhà cung cấp.")}
           </p>
         </div>
         {!composing && !seller && (
@@ -938,7 +945,7 @@ export default function Quotes({
             type="button"
             onClick={() => go(rfqUrl("new"))}
           >
-            Tạo yêu cầu mới <ArrowRight size={18} aria-hidden="true" />
+            {ui("Tạo yêu cầu mới")} <ArrowRight size={18} aria-hidden="true" />
           </button>
         )}
       </header>
@@ -964,19 +971,19 @@ export default function Quotes({
           )}
           {!seller && requests && <CompareQuotes requests={requests} />}
           {requests === null ? (
-            <p role="status">Đang tải yêu cầu báo giá…</p>
+            <p role="status">{ui("Đang tải yêu cầu báo giá…")}</p>
           ) : requests.length === 0 ? (
             <section className="pt-card pt-panel rq-empty">
               <span className="pt-icon-tile">
                 <FileText size={22} aria-hidden="true" />
               </span>
               <h2>
-                {seller ? "Chưa có yêu cầu đến" : "Chưa có yêu cầu báo giá"}
+                {seller ? ui("Chưa có yêu cầu đến") : ui("Chưa có yêu cầu báo giá")}
               </h2>
               <p>
                 {seller
-                  ? "Yêu cầu người mua gửi trên thiết bị này sẽ xuất hiện tại đây."
-                  : "Tạo yêu cầu đầu tiên để nhà cung cấp phản hồi về giá và thời gian giao hàng."}
+                  ? ui("Yêu cầu người mua gửi trên thiết bị này sẽ xuất hiện tại đây.")
+                  : ui("Tạo yêu cầu đầu tiên để nhà cung cấp phản hồi về giá và thời gian giao hàng.")}
               </p>
               {!seller && (
                 <button
@@ -984,7 +991,7 @@ export default function Quotes({
                   type="button"
                   onClick={() => go(rfqUrl("new"))}
                 >
-                  Tạo yêu cầu
+                  {ui("Tạo yêu cầu")}
                 </button>
               )}
             </section>
@@ -1022,9 +1029,9 @@ export default function Quotes({
       <p className="rq-demo">
         <Info size={16} aria-hidden="true" />{" "}
         <span>
-          Bản mẫu lưu trên trình duyệt này. Báo giá không tạo đơn hàng.{" "}
+          {ui("Bản mẫu lưu trên trình duyệt này. Báo giá không tạo đơn hàng.")}{" "}
           {!seller && !composing && (
-            <a href="/business?view=inbox">Xem thử vai trò nhà cung cấp</a>
+            <a href="/business?view=inbox">{ui("Xem thử vai trò nhà cung cấp")}</a>
           )}
         </span>
       </p>

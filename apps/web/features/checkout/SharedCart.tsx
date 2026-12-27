@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
@@ -52,6 +53,7 @@ function SharedLine({
   change: (n: number) => void;
   remove: () => void;
 }) {
+  const ui = useTranslation();
   const [quantity, setQuantity] = useState(String(line.quantity));
   return (
     <li className="sc-line">
@@ -61,7 +63,7 @@ function SharedLine({
           {line.shopName}
           {line.variant ? " · " + line.variant : ""}
         </span>
-        <span>{money(line.unitPrice)} / sản phẩm</span>
+        <span>{money(line.unitPrice)} {ui("/ sản phẩm")}</span>
         {!line.purchasable && (
           <span className="ck-error">
             Sản phẩm không còn được bán. Hãy xóa khỏi giỏ.
@@ -72,9 +74,9 @@ function SharedLine({
         {editable ? (
           <>
             <label>
-              Số lượng{" "}
+              {ui("Số lượng")}{" "}
               <input
-                aria-label={"Số lượng " + line.name}
+                aria-label={ui("Số lượng") + " " + line.name}
                 type="number"
                 min={1}
                 max={999}
@@ -90,12 +92,12 @@ function SharedLine({
               disabled={busy}
               onClick={() => change(Number(quantity))}
             >
-              Cập nhật
+              {ui("Cập nhật")}
             </button>
             <button
               type="button"
               className="ck-button ck-secondary"
-              aria-label={"Xóa " + line.name}
+              aria-label={ui("Xóa") + " " + line.name}
               disabled={busy}
               onClick={remove}
             >
@@ -119,6 +121,7 @@ export default function SharedCart({
   products: Product[];
   go: (url: string) => void;
 }) {
+  const ui = useTranslation();
   const owner = currentAccount()?.id ?? "",
     id = params.get("invite"),
     draftKey = "enab.shared.invite." + owner;
@@ -313,7 +316,7 @@ export default function SharedCart({
         </span>
         <div>
           <p className="sc-eyebrow">CÙNG NHAU CHỌN MUA</p>
-          <h1>Giỏ hàng chia sẻ</h1>
+          <h1>{ui("Giỏ hàng chia sẻ")}</h1>
           <p>
             Nhờ người bạn tin tưởng chọn hàng. Bạn luôn là người duyệt và đặt
             mua.
@@ -355,7 +358,7 @@ export default function SharedCart({
             onSubmit={(e) => void invite(e)}
           >
             <div>
-              <h2>Mời người hỗ trợ</h2>
+              <h2>{ui("Mời người hỗ trợ")}</h2>
               <p>
                 Lời mời chờ chấp nhận trong 24 giờ. Quyền soạn giỏ kết thúc sau
                 30 ngày kể từ lúc mời, hoặc ngay khi bạn thu hồi/đặt hàng thành
@@ -363,7 +366,7 @@ export default function SharedCart({
               </p>
             </div>
             <label>
-              Email người hỗ trợ
+              {ui("Email người hỗ trợ")}
               <input
                 type="email"
                 value={email}
@@ -375,7 +378,7 @@ export default function SharedCart({
               />
             </label>
             <button className="ck-button" disabled={busy}>
-              {busy ? "Đang tạo lời mời…" : "Tạo lời mời"}
+              {busy ? "Đang tạo lời mời…" : ui("Tạo lời mời")}
               <ArrowRight size={18} />
             </button>
             <p>
@@ -440,7 +443,7 @@ export default function SharedCart({
                     : "Giỏ của " + share.ownerName}
                 </h2>
               </div>
-              <strong>Phiên bản {share.revision}</strong>
+              <strong>{ui("Phiên bản")} {share.revision}</strong>
             </div>
             <dl className="sc-meta">
               <div>
@@ -459,7 +462,7 @@ export default function SharedCart({
             {share.role === "owner" && (
               <div className="sc-link">
                 <label>
-                  Liên kết lời mời
+                  {ui("Liên kết lời mời")}
                   <input
                     readOnly
                     value={link}
@@ -482,7 +485,7 @@ export default function SharedCart({
                   }
                 >
                   <Copy size={17} />
-                  Sao chép
+                  {ui("Sao chép")}
                 </button>
               </div>
             )}
@@ -592,7 +595,7 @@ export default function SharedCart({
               {status !== "completed" && (
                 <div className="sc-workspace">
                   <section className="ck-panel sc-items">
-                    <h2>Sản phẩm trong giỏ chia sẻ</h2>
+                    <h2>{ui("Sản phẩm trong giỏ chia sẻ")}</h2>
                     {!share.lines.length ? (
                       <div className="sc-empty">
                         <Package size={32} />
@@ -623,9 +626,9 @@ export default function SharedCart({
                           if (sku) void mutate("add", sku, Number(quantity));
                         }}
                       >
-                        <h3>Thêm sản phẩm</h3>
+                        <h3>{ui("Thêm sản phẩm")}</h3>
                         <label>
-                          Sản phẩm
+                          {ui("Sản phẩm")}
                           <select
                             aria-label="Sản phẩm thêm vào giỏ chia sẻ"
                             value={sku}
@@ -633,7 +636,7 @@ export default function SharedCart({
                             disabled={busy || !safeProducts.length}
                             onChange={(e) => setSku(e.target.value)}
                           >
-                            <option value="">Chọn sản phẩm</option>
+                            <option value="">{ui("Chọn sản phẩm")}</option>
                             {safeProducts.map((p) => (
                               <option key={p.skuId} value={p.skuId}>
                                 {p.name} · {money(p.price)}
@@ -642,7 +645,7 @@ export default function SharedCart({
                           </select>
                         </label>
                         <label>
-                          Số lượng
+                          {ui("Số lượng")}
                           <input
                             aria-label="Số lượng thêm"
                             type="number"
@@ -716,7 +719,7 @@ export default function SharedCart({
                         disabled={busy}
                         onClick={() => go("/checkout?shared=" + share.id)}
                       >
-                        Tiếp tục đặt hàng
+                        {ui("Tiếp tục đặt hàng")}
                         <ArrowRight size={18} />
                       </button>
                     )}

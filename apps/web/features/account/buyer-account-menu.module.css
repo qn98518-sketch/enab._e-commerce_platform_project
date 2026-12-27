@@ -1,0 +1,278 @@
+.trigger.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  min-height: 48px;
+}
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+@media (min-width: 1024px) {
+  .trigger.trigger {
+    flex-direction: column;
+    gap: 4px;
+    padding: 4px 2px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--teal);
+  }
+  .trigger.trigger :global(.account-menu-avatar) {
+    width: 21px;
+    height: 21px;
+    flex: 0 0 21px;
+  }
+}
+.trigger:hover,
+.trigger[aria-expanded="true"] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.trigger .chevron {
+  transition: transform 0.22s var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+.trigger[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+@keyframes accountDropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes accountSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.popup {
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  margin: auto;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: white;
+  border-radius: 16px;
+  box-shadow:
+    0 14px 40px rgb(16 44 42 / 18%),
+    0 2px 8px rgb(16 44 42 / 6%);
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 32px);
+  overscroll-behavior: contain;
+}
+.popup[open] {
+  transform-origin: top center;
+  animation: accountDropdownIn 0.2s var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+.popup::backdrop {
+  background: rgb(6 38 34 / 38%);
+}
+body:has(.popup[open]:not(.dropdown)) {
+  overflow: hidden;
+}
+.menu {
+  width: 340px;
+  margin: 0;
+  inset: var(--anchor-y) auto auto
+    clamp(12px, calc(var(--anchor-x) - 170px), calc(100vw - 352px));
+  max-height: calc(100dvh - var(--anchor-y) - 12px);
+}
+.dropdown {
+  z-index: 60;
+  overflow: visible;
+}
+.dropdown > div {
+  max-height: calc(100dvh - var(--anchor-y) - 14px);
+  overflow-y: auto;
+  border-radius: inherit;
+}
+.dropdown::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -14px;
+  height: 14px;
+}
+.menu::backdrop {
+  background: rgb(6 38 34 / 8%);
+}
+.chooser {
+  width: 560px;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 14px 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.heading h2 {
+  margin: 0;
+  flex: 1;
+  font-size: 1.25rem;
+  line-height: 1.4;
+  outline: none;
+}
+.heading button {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  flex: none;
+  color: var(--teal);
+}
+.heading button:hover,
+.links a:hover,
+.links button:hover {
+  background: var(--aqua);
+}
+.avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--teal);
+  background: var(--aqua);
+  object-fit: cover;
+  font-weight: 700;
+}
+.identity {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.identity span,
+.accounts p {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.links {
+  padding: 8px;
+  display: grid;
+  gap: 2px;
+}
+.links a,
+.links button {
+  border-radius: 9px;
+  padding: 12px;
+  min-height: 48px;
+  display: flex;
+  text-align: left;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  transition: background-color 0.15s ease;
+}
+.links button {
+  color: var(--teal);
+  font-weight: 600;
+  background: var(--canvas);
+}
+.links svg {
+  color: var(--teal);
+}
+.links svg:last-child {
+  margin-left: auto;
+}
+.links .logout {
+  background: transparent;
+  color: #a22d22;
+  margin-top: 5px;
+  box-shadow: 0 -1px 0 var(--line);
+}
+.links .logout svg {
+  color: currentColor;
+}
+.links .logout:hover {
+  background: #fff2ee;
+}
+.error {
+  margin: 0 12px 8px;
+  color: #a22d22;
+  font-size: 0.875rem;
+}
+.accounts {
+  padding: 20px;
+}
+.accounts > p {
+  margin: 10px 0 0;
+  font-size: 0.8125rem;
+}
+@media (max-width: 1023px) {
+  .trigger .chevron {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .trigger.trigger:not(.keepOnMobile) {
+    display: none;
+  }
+  .keepOnMobile.keepOnMobile {
+    display: flex;
+  }
+  .popup {
+    width: 100%;
+    max-width: none;
+    max-height: 92dvh;
+    inset: auto 0 0;
+    margin: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: 20px 20px 0 0;
+  }
+  .popup[open] {
+    transform-origin: bottom center;
+    animation: accountSheetIn 0.24s var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+  }
+  .menu::backdrop {
+    background: rgb(6 38 34 / 38%);
+  }
+  .heading {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+  .heading button {
+    width: 44px;
+    height: 44px;
+  }
+  .heading h2 {
+    font-size: 1.125rem;
+  }
+  .accounts {
+    padding: 14px;
+  }
+  .accounts button {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trigger .chevron,
+  .links a,
+  .links button {
+    transition: none;
+  }
+  .popup[open] {
+    animation: none;
+  }
+}

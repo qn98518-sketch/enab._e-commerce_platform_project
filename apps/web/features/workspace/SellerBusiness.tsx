@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import { sellerToolsRequest as api } from "./api";
 import SellerFinance from "./SellerFinance";
@@ -58,8 +59,22 @@ const localTime = (s: string) => {
     .toISOString()
     .slice(0, 16);
 };
-export default function SellerBusiness({ shopId }: { shopId: string }) {
-  const [tab, setTab] = useState("finance"),
+export default function SellerBusiness({
+  shopId,
+  group, initialTab,
+}: {
+ initialTab?:string;
+  shopId: string;
+  group?: "finance" | "customers" | "growth";
+}) {
+  const ui = useTranslation();
+  const [tab, setTab] = useState(
+      initialTab ? initialTab : group === "customers"
+        ? "reviews"
+        : group === "growth"
+          ? "analytics"
+          : "finance",
+    ),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false),
@@ -100,9 +115,7 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
     try {
       if (tab === "analytics") {
         const nextStats = await api<Stats>(
-          "/analytics" +
-            period +
-            (productId ? "&productId=" + productId : ""),
+          "/analytics" + period + (productId ? "&productId=" + productId : ""),
         );
         if (seq !== loadSeq.current) return;
         setStats(nextStats);
@@ -175,10 +188,18 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
     ["promotions", "Mã ưu đãi shop"],
     ["reviews", "Phản hồi đánh giá"],
     ["templates", "Mẫu trả lời"],
-  ];
+  ].filter(
+    ([id]) =>
+      !group ||
+      {
+        finance: ["finance", "expenses"],
+        customers: ["reviews", "templates"],
+        growth: ["analytics", "promotions"],
+      }[group].includes(id),
+  );
   return (
     <section className="lam-workspace cuong-tools">
-      <nav aria-label="Tài chính và phát triển" className="review-actions">
+      {!initialTab && <nav aria-label={ui("Tài chính và phát triển")} className="review-actions">
         {tabs.map(([id, label]) => (
           <button
             key={id}
@@ -190,10 +211,10 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
               lastPayload.current = "";
             }}
           >
-            {label}
+            {ui(String(label))}
           </button>
         ))}
-      </nav>
+      </nav>}
       {tab === "finance" ? (
         <SellerFinance shopId={shopId} />
       ) : (
@@ -201,15 +222,15 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
           <h1>{tabs.find((t) => t[0] === tab)?.[1]}</h1>
           {error && (
             <div role="alert">
-              <p>{error}</p>
-              <button onClick={() => void load()}>Thử tải lại</button>
+              <p>{ui(error)}</p>
+              <button onClick={() => void load()}>{ui("Thử tải lại")}</button>
             </div>
           )}
-          {notice && <p role="status">{notice}</p>}
+          {notice && <p role="status">{ui(notice)}</p>}
           {!["templates"].includes(tab) && (
             <div className="review-actions ws-date-filters">
               <label>
-                Từ ngày
+                {ui("Từ ngày")}
                 <input
                   type="date"
                   value={from}
@@ -220,7 +241,7 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                 />
               </label>
               <label>
-                Đến trước ngày
+                {ui("Đến trước ngày")}
                 <input
                   type="date"
                   value={to}
@@ -233,7 +254,7 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
             </div>
           )}
           {!loaded && !error ? (
-            <p role="status">Đang tải dữ liệu…</p>
+            <p role="status">{ui("Đang tải dữ liệu…")}</p>
           ) : (
             <>
               {tab === "expenses" && (
@@ -274,9 +295,9 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                       }, "Đã lưu chi phí riêng.");
                     }}
                   >
-                    <h2>{editExpense ? "Sửa chi phí" : "Thêm chi phí"}</h2>
+                    <h2>{editExpense ? ui("Sửa chi phí") : ui("Thêm chi phí")}</h2>
                     <label>
-                      Ngày phát sinh
+                      {ui("Ngày phát sinh")}
                       <input
                         type="date"
                         name="date"
@@ -285,7 +306,7 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                       />
                     </label>
                     <label>
-                      Số tiền VND
+                      {ui("Số tiền VND")}
                       <input
                         name="amount"
                         type="number"
@@ -297,7 +318,7 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                       />
                     </label>
                     <label>
-                      Ghi chú
+                      {ui("Ghi chú")}
                       <textarea
                         name="note"
                         maxLength={2000}
@@ -305,18 +326,18 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                         required
                       />
                     </label>
-                    <button disabled={busy}>Lưu chi phí</button>
+                    <button disabled={busy}>{ui("Lưu chi phí")}</button>
                     {editExpense && (
                       <button
                         type="button"
                         onClick={() => setEditExpense(undefined)}
                       >
-                        Thêm khoản mới
+                        {ui("Thêm khoản mới")}
                       </button>
                     )}
                   </form>
                   {!expenses.length ? (
-                    <p>Chưa có chi phí trong kỳ.</p>
+                    <p>{ui("Chưa có chi phí trong kỳ.")}</p>
                   ) : (
                     expenses.map((x) => (
                       <article key={x.id} className="review-card">
@@ -324,7 +345,7 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                           {x.incurredOn} · {money(x.amount)} · {x.note}
                         </p>
                         <button onClick={() => setEditExpense(x)}>
-                          Sửa khoản này
+                          {ui("Sửa khoản này")}
                         </button>
                       </article>
                     ))
@@ -334,12 +355,12 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
               {tab === "analytics" && stats && (
                 <>
                   <label>
-                    Sản phẩm
+                    {ui("Sản phẩm")}
                     <select
                       value={productId}
                       onChange={(e) => setProductId(e.target.value)}
                     >
-                      <option value="">Tất cả sản phẩm</option>
+                      <option value="">{ui("Tất cả sản phẩm")}</option>
                       {products.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.data.name || p.id}
@@ -349,12 +370,12 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                   </label>
                   <p>{stats.method}</p>
                   <p>
-                    Cập nhật {new Date(stats.serverNow).toLocaleString("vi-VN")}{" "}
+                    {ui("Cập nhật")} {new Date(stats.serverNow).toLocaleString("vi-VN")}{" "}
                     · {stats.currency}
                   </p>
                   {!stats.hasData ? (
                     <div className="review-card">
-                      <h2>Chưa có giao dịch phù hợp</h2>
+                      <h2>{ui("Chưa có giao dịch phù hợp")}</h2>
                       <p>
                         Đổi khoảng ngày hoặc sản phẩm để xem dữ liệu thực tế.
                       </p>
@@ -365,11 +386,7 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                         [
                           ["Đơn hoàn tất", String(stats.orders), "count"],
                           ["Số lượng bán", stats.units, "count"],
-                          [
-                            "Doanh thu hàng hóa",
-                            money(stats.revenue),
-                            "gross",
-                          ],
+                          ["Doanh thu hàng hóa", money(stats.revenue), "gross"],
                           ["Số lượng hoàn", stats.returnedUnits, "count"],
                           ["Tiền hoàn thực tế", money(stats.refunded), "count"],
                           ["Chi phí riêng", money(stats.expense), "count"],
@@ -452,14 +469,14 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                     }}
                   >
                     <h2>
-                      {editPromo ? "Sửa nháp ưu đãi" : "Tạo mã ưu đãi shop"}
+                      {editPromo ? ui("Sửa nháp ưu đãi") : ui("Tạo mã ưu đãi shop")}
                     </h2>
                     <p>
                       Shop tài trợ. Điều kiện đã công bố được giữ nguyên; muốn
                       đổi điều kiện hãy tạo mã mới.
                     </p>
                     <label>
-                      Mã
+                      {ui("Mã")}
                       <input
                         name="code"
                         pattern="[A-Za-z0-9_-]+"
@@ -469,7 +486,7 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                       />
                     </label>
                     <label>
-                      Tên ưu đãi
+                      {ui("Tên ưu đãi")}
                       <input
                         name="title"
                         maxLength={200}
@@ -478,7 +495,7 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                       />
                     </label>
                     <label>
-                      Bắt đầu
+                      {ui("Bắt đầu")}
                       <input
                         name="start"
                         type="datetime-local"
@@ -489,7 +506,7 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                       />
                     </label>
                     <label>
-                      Kết thúc
+                      {ui("Kết thúc")}
                       <input
                         name="end"
                         type="datetime-local"
@@ -526,7 +543,7 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                       ],
                     ].map(([name, label, value, min, max]) => (
                       <label key={String(name)}>
-                        {label}
+                        {ui(String(label))}
                         <input
                           name={String(name)}
                           type="number"
@@ -539,9 +556,9 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                       </label>
                     ))}
                     <fieldset>
-                      <legend>SKU được áp dụng</legend>
+                      <legend>{ui("SKU được áp dụng")}</legend>
                       {!skus.length ? (
-                        <p>Chưa có SKU được phép bán.</p>
+                        <p>{ui("Chưa có SKU được phép bán.")}</p>
                       ) : (
                         skus.map((s) => (
                           <label key={s.id}>
@@ -556,18 +573,18 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                         ))
                       )}
                     </fieldset>
-                    <button disabled={busy || !skus.length}>Lưu nháp mã</button>
+                    <button disabled={busy || !skus.length}>{ui("Lưu nháp mã")}</button>
                     {editPromo && (
                       <button
                         type="button"
                         onClick={() => setEditPromo(undefined)}
                       >
-                        Tạo mã mới
+                        {ui("Tạo mã mới")}
                       </button>
                     )}
                   </form>
                   {!promos.length ? (
-                    <p>Chưa có ưu đãi của shop trong kỳ.</p>
+                    <p>{ui("Chưa có ưu đãi của shop trong kỳ.")}</p>
                   ) : (
                     promos.map((v) => (
                       <article key={v.id} className="review-card">
@@ -575,14 +592,14 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                           {v.code} · {v.title}
                         </h2>
                         <p>
-                          {v.percent}% · Giảm tối đa {money(v.cap)} · Ngân sách{" "}
+                          {v.percent}{ui("% · Giảm tối đa")} {money(v.cap)} {ui("· Ngân sách")}{" "}
                           {money(v.budget)}
                         </p>
                         <p>
-                          {v.enabled ? "Đang bật" : "Đang tắt"} ·{" "}
+                          {v.enabled ? ui("Đang bật") : ui("Đang tắt")} ·{" "}
                           {v.publishedAt
-                            ? "Đã công bố điều kiện"
-                            : "Chưa công bố"}
+                            ? ui("Đã công bố điều kiện")
+                            : ui("Chưa công bố")}
                         </p>
                         <p>
                           {new Date(v.startsAt).toLocaleString("vi-VN")} →{" "}
@@ -591,7 +608,7 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                         <div className="review-actions">
                           {!v.publishedAt && !v.enabled && (
                             <button onClick={() => setEditPromo(v)}>
-                              Sửa nháp
+                              {ui("Sửa nháp")}
                             </button>
                           )}
                           <button
@@ -612,7 +629,7 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                               )
                             }
                           >
-                            {v.enabled ? "Tạm dừng" : "Bật mã"}
+                            {v.enabled ? ui("Tạm dừng") : ui("Bật mã")}
                           </button>
                         </div>
                       </article>
@@ -622,7 +639,7 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
               )}
               {tab === "reviews" &&
                 (!reviews.length ? (
-                  <p>Chưa có đánh giá công khai phù hợp.</p>
+                  <p>{ui("Chưa có đánh giá công khai phù hợp.")}</p>
                 ) : (
                   reviews.map((r) => (
                     <form
@@ -653,7 +670,7 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                         {r.stars}/5 · {r.body}
                       </p>
                       <label>
-                        Phản hồi của shop
+                        {ui("Phản hồi của shop")}
                         <textarea
                           name="reply"
                           defaultValue={r.reply ?? ""}
@@ -661,7 +678,7 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                           required
                         />
                       </label>
-                      <button disabled={busy}>Lưu phản hồi</button>
+                      <button disabled={busy}>{ui("Lưu phản hồi")}</button>
                     </form>
                   ))
                 ))}
@@ -699,7 +716,7 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                     }}
                   >
                     <label>
-                      Tên mẫu
+                      {ui("Tên mẫu")}
                       <input
                         name="title"
                         maxLength={100}
@@ -708,7 +725,7 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                       />
                     </label>
                     <label>
-                      Nội dung
+                      {ui("Nội dung")}
                       <textarea
                         name="body"
                         maxLength={1200}
@@ -716,13 +733,13 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                         required
                       />
                     </label>
-                    <button disabled={busy}>Lưu mẫu</button>
+                    <button disabled={busy}>{ui("Lưu mẫu")}</button>
                     {editTemplate && (
                       <button
                         type="button"
                         onClick={() => setEditTemplate(undefined)}
                       >
-                        Tạo mẫu khác
+                        {ui("Tạo mẫu khác")}
                       </button>
                     )}
                   </form>
@@ -731,11 +748,11 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                       <h2>{t.title}</h2>
                       <p>{t.body}</p>
                       <button onClick={() => setEditTemplate(t)}>
-                        Sửa mẫu
+                        {ui("Sửa mẫu")}
                       </button>
                     </article>
                   ))}
-                  <a href="/messages">Mở hộp thư</a>
+                  <a href="/messages">{ui("Mở hộp thư")}</a>
                 </>
               )}
               {!["analytics", "templates"].includes(tab) && (
@@ -744,13 +761,13 @@ export default function SellerBusiness({ shopId }: { shopId: string }) {
                     disabled={!offset}
                     onClick={() => setOffset(Math.max(0, offset - 25))}
                   >
-                    Trang trước
+                    {ui("Trang trước")}
                   </button>
                   <button
                     disabled={!hasMore}
                     onClick={() => setOffset(offset + 25)}
                   >
-                    Trang sau
+                    {ui("Trang sau")}
                   </button>
                 </div>
               )}

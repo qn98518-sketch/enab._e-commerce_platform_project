@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   sellerCaseAction,
@@ -19,7 +20,8 @@ const names: Record<string, string> = {
   refund: "Hoàn tiền",
   exchange: "Đổi hàng",
 };
-export default function SellerCases({ shopId }: { shopId: string }) {
+export default function SellerCases({ shopId,disputes }: { shopId: string;disputes?:boolean }) {
+  const ui = useTranslation();
   const [offset, setOffset] = useState(0),
     [meta, setMeta] = useState({ total: 0, hasMore: false });
   const [items, setItems] = useState<BuyerCase[]>([]),
@@ -38,7 +40,7 @@ export default function SellerCases({ shopId }: { shopId: string }) {
     try {
       const r = await commerceRequest<BuyerList<BuyerCase>>(
         "/buyer/manage?" +
-          new URLSearchParams({ shopId, offset: String(offset) }),
+          new URLSearchParams({ shopId,...(disputes?{status:"disputed"}:{}), offset: String(offset) }),
       );
       if (seq !== loadSeq.current) return;
       setItems(r.items);
@@ -56,7 +58,7 @@ export default function SellerCases({ shopId }: { shopId: string }) {
     return () => {
       loadSeq.current++;
     };
-  }, [offset, shopId]);
+  }, [offset, shopId,disputes]);
   const c = items.find((c) => c.id === selected);
   const allowed =
     c?.status === "rejected" && c?.appealStatus === "open"
@@ -125,33 +127,33 @@ export default function SellerCases({ shopId }: { shopId: string }) {
   }
   return (
     <section className="buyer-purchases seller-cases">
-      <h1>Xử lý hồ sơ hậu mãi</h1>
+      <h1>{ui("Xử lý hồ sơ hậu mãi")}</h1>
       <p>
         Chỉ hồ sơ của gian hàng có quyền “Phản hồi yêu cầu trả hàng”. Không tự
         xử lý đơn mua của chính mình.
       </p>
       <div className="bp-actions">
-        <a href="/notifications">Xem thông báo</a>
+        <a href={"/seller?section=service&panel=alerts&shopId="+encodeURIComponent(shopId)}>{ui("Xem thông báo")}</a>
         <button
           className="ck-button ck-secondary"
           disabled={loading || busy}
           onClick={() => void load()}
         >
-          Cập nhật hồ sơ
+          {ui("Cập nhật hồ sơ")}
         </button>
       </div>
       {error && (
         <p role="alert" className="ck-alert">
-          {error}
+          {ui(error)}
         </p>
       )}
       {loading ? (
-        <p role="status">Đang tải…</p>
+        <p role="status">{ui("Đang tải…")}</p>
       ) : (
         <>
           <div className="bp-filters">
             <label>
-              Hồ sơ
+              {ui("Hồ sơ")}
               <select
                 value={selected}
                 disabled={!items.length}
@@ -171,7 +173,7 @@ export default function SellerCases({ shopId }: { shopId: string }) {
                   );
                 }}
               >
-                <option value="">Chọn hồ sơ</option>
+                <option value="">{ui("Chọn hồ sơ")}</option>
                 {items.map((c) => (
                   <option value={c.id} key={c.id}>
                     EN-{c.orderNumber} · {c.name} ·{" "}
@@ -182,19 +184,19 @@ export default function SellerCases({ shopId }: { shopId: string }) {
             </label>
           </div>
           <nav className="bp-actions">
-            <span>{meta.total} hồ sơ</span>
+            <span>{meta.total} {ui("hồ sơ")}</span>
             {offset > 0 && (
               <button onClick={() => setOffset(offset - 25)}>
-                Trang trước
+                {ui("Trang trước")}
               </button>
             )}
             {meta.hasMore && (
-              <button onClick={() => setOffset(offset + 25)}>Trang tiếp</button>
+              <button onClick={() => setOffset(offset + 25)}>{ui("Trang tiếp")}</button>
             )}
           </nav>
           {!items.length && (
             <section className="ck-panel seller-cases-empty">
-              <h2>Chưa có hồ sơ cần xử lý</h2>
+              <h2>{ui("Chưa có hồ sơ cần xử lý")}</h2>
               <p>
                 Các yêu cầu hậu mãi bạn được phân quyền xử lý sẽ xuất hiện tại
                 đây.
@@ -204,7 +206,7 @@ export default function SellerCases({ shopId }: { shopId: string }) {
           {c && (
             <article className="ck-panel">
               <h2>
-                EN-{c.orderNumber} · Hồ sơ {c.id.slice(0, 8)}
+                EN-{c.orderNumber} {ui("· Hồ sơ")} {c.id.slice(0, 8)}
               </h2>
               <p>
                 {c.name} × {c.quantity} · {names[c.resolution] ?? c.resolution}
@@ -212,18 +214,18 @@ export default function SellerCases({ shopId }: { shopId: string }) {
               <p>{c.reason}</p>
               <p>{c.detail}</p>
               <p>
-                Trạng thái: {names[c.status] ?? c.status}
-                {c.appealStatus === "open" ? " · Có khiếu nại cần xem xét" : ""}
+                {ui("Trạng thái:")} {names[c.status] ?? c.status}
+                {c.appealStatus === "open" ? " " + ui("· Có khiếu nại cần xem xét") : ""}
               </p>
               <ol>
                 {c.events.map((e) => (
                   <li key={e.id}>
                     {new Date(e.at).toLocaleString("vi-VN")} ·{" "}
-                    {e.actor === "buyer" ? "Người mua" : "Gian hàng"}
+                    {e.actor === "buyer" ? ui("Người mua") : ui("Gian hàng")}
                     <p>{e.message}</p>
                     {e.fileName && (
                       <button onClick={() => void download(e.id)}>
-                        Tải chứng cứ riêng tư
+                        {ui("Tải chứng cứ riêng tư")}
                       </button>
                     )}
                   </li>
@@ -232,7 +234,7 @@ export default function SellerCases({ shopId }: { shopId: string }) {
               {allowed.length > 0 && (
                 <form className="bp-form" onSubmit={submit}>
                   <label>
-                    Bước xử lý
+                    {ui("Bước xử lý")}
                     <select
                       value={currentAction}
                       onChange={(e) => setAction(e.target.value)}
@@ -245,7 +247,7 @@ export default function SellerCases({ shopId }: { shopId: string }) {
                     </select>
                   </label>
                   <label>
-                    Phản hồi / căn cứ quyết định
+                    {ui("Phản hồi / căn cứ quyết định")}
                     <textarea
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
@@ -259,7 +261,7 @@ export default function SellerCases({ shopId }: { shopId: string }) {
                     tiền phải được đối soát riêng trên chứng từ thực tế.
                   </p>
                   <button className="ck-button" disabled={busy}>
-                    Lưu bước xử lý
+                    {ui("Lưu bước xử lý")}
                   </button>
                 </form>
               )}

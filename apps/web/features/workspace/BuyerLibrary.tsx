@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useState } from "react";
 import type { Product } from "@/features/catalog/model";
 import { workspaceRequest } from "./api";
@@ -13,6 +14,8 @@ const statuses = {
   paused: "Tạm ngừng",
 };
 type Voucher = {
+  id: string;
+  saved: boolean;
   code: string;
   percent: number;
   minimum: string;
@@ -100,6 +103,20 @@ export function History({ products }: { products: Product[] }) {
 }
 
 export function Wallet() {
+  const ui = useTranslation();
+  const [saving, setSaving] = useState("");
+  async function saveVoucher(id: string) {
+    setSaving(id);
+    setError("");
+    try {
+      await workspaceRequest("/preferences/vouchers/" + id, { method: "POST" });
+      setItems(rows => rows.map(row => row.id === id ? { ...row, saved: true } : row));
+    } catch {
+      setError("Chưa lưu được mã. Vui lòng thử lại.");
+    } finally {
+      setSaving("");
+    }
+  }
   const [items, setItems] = useState<Voucher[]>([]);
   const [loading,setLoading]=useState(true);
   const [error, setError] = useState("");
@@ -124,15 +141,19 @@ export function Wallet() {
             {item.code} · {statuses[item.status]}
           </h2>
           <p>
-            Giảm {item.percent}% tiền hàng, tối đa {money(item.cap)}. Tiền hàng
+            {ui("Giảm")} {item.percent}% tiền hàng, tối đa {money(item.cap)}. Tiền hàng
             tối thiểu {money(item.minimum)}.
           </p>
           <p>
-            Từ {date(item.starts_at)} đến trước {date(item.ends_at)}.
+            {ui("Từ")} {date(item.starts_at)} đến trước {date(item.ends_at)}.
           </p>
           {item.order_id && <p>Đã dùng cho đơn {item.order_id}</p>}
           {item.status === "available" && (
             <div>
+              <button className="cta outline" disabled={item.saved || !!saving}
+                onClick={() => void saveVoucher(item.id)}>
+                {item.saved ? "Đã lưu mã" : saving === item.id ? ui("Đang lưu…") : ui("Lưu mã")}
+              </button>
               <a
                 className="cta"
                 href={"/cart?code=" + encodeURIComponent(item.code)}
@@ -148,6 +169,7 @@ export function Wallet() {
 }
 
 export function Following() {
+  const ui = useTranslation();
   const [rows, set] = useState<
       { id: string; name: string; status: string; followers: number }[]
     >([]),
@@ -160,14 +182,14 @@ export function Following() {
   }, []);
   return (
     <section className="lam-workspace">
-      <h2>Gian hàng theo dõi</h2>
+      <h2>{ui("Gian hàng theo dõi")}</h2>
       {error && <p role="alert">{error}</p>}
       {!rows.length && !error && <p>Chưa theo dõi gian hàng nào.</p>}
       {rows.map((s) => (
         <article key={s.id} className="surface review-card">
           <a href={"/store?shopId=" + s.id}>{s.name}</a>
           <p>
-            {s.status === "active" ? "Đang hoạt động" : "Tạm ngừng hiển thị"} ·{" "}
+            {s.status === "active" ? ui("Đang hoạt động") : "Tạm ngừng hiển thị"} ·{" "}
             {s.followers} người theo dõi
           </p>
           <button

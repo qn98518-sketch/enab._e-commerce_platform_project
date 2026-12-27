@@ -182,6 +182,9 @@
   border-radius: 12px;
   background: white;
   box-shadow: 0 2px 4px rgb(16 44 42 / 4%);
+  transition:
+    transform 250ms var(--ease),
+    box-shadow 250ms var(--ease);
 }
 .ds-ecosystem-icon {
   display: grid;
@@ -201,6 +204,10 @@
   width: 100%;
   color: var(--teal);
 }
+.ds-ecosystem-title svg {
+  flex: none;
+  transition: transform 250ms var(--ease);
+}
 .ds-ecosystem-title strong {
   min-width: 0;
   font-size: 1.125rem;
@@ -209,6 +216,51 @@
 .ds-ecosystem-description {
   font-size: 0.9375rem;
   color: var(--muted);
+}
+.ds-ecosystem-cards > a[data-ecosystem="marketplace"] {
+  background: #00574f;
+  border-color: #00574f;
+  color: #ffffff;
+}
+.ds-ecosystem-cards > a[data-ecosystem="marketplace"] .ds-ecosystem-icon {
+  background: rgb(255 255 255 / 14%);
+  color: #ffffff;
+}
+.ds-ecosystem-cards > a[data-ecosystem="marketplace"] .ds-ecosystem-title,
+.ds-ecosystem-cards > a[data-ecosystem="marketplace"] .ds-ecosystem-title strong,
+.ds-ecosystem-cards > a[data-ecosystem="marketplace"] .ds-ecosystem-description {
+  color: #ffffff;
+}
+.ds-ecosystem-cards > a[data-ecosystem="marketplace"]:focus-visible {
+  outline-color: var(--amber);
+}
+.ds-ecosystem-cards > a[data-ecosystem="academy"] {
+  background: #ffe3a1;
+  border-color: #f3d284;
+  color: #00574f;
+}
+.ds-ecosystem-cards > a[data-ecosystem="academy"] .ds-ecosystem-icon {
+  background: #ffce68;
+  color: #00574f;
+}
+.ds-ecosystem-cards > a[data-ecosystem="academy"] .ds-ecosystem-title,
+.ds-ecosystem-cards > a[data-ecosystem="academy"] .ds-ecosystem-title strong,
+.ds-ecosystem-cards > a[data-ecosystem="academy"] .ds-ecosystem-description {
+  color: #00574f;
+}
+.ds-ecosystem-cards > a[data-ecosystem="community"] {
+  background: #dcefe9;
+  border-color: #c9e5df;
+  color: #00574f;
+}
+.ds-ecosystem-cards > a[data-ecosystem="community"] .ds-ecosystem-icon {
+  background: #c9e5df;
+  color: #00574f;
+}
+.ds-ecosystem-cards > a[data-ecosystem="community"] .ds-ecosystem-title,
+.ds-ecosystem-cards > a[data-ecosystem="community"] .ds-ecosystem-title strong,
+.ds-ecosystem-cards > a[data-ecosystem="community"] .ds-ecosystem-description {
+  color: #00574f;
 }
 .ds-ecosystem-actions {
   display: flex;
@@ -245,20 +297,28 @@ html:is([style*="150%"], [style*="200%"]) .ds-ecosystem-cards {
 }
 @media (hover: hover) {
   .ds-ecosystem-cards > a:hover {
-    box-shadow: 0 10px 24px -12px rgb(16 44 42 / 32%);
+    box-shadow: 0 12px 28px -10px rgb(16 44 42 / 26%);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.still) .ds-ecosystem-cards > a {
-    transition:
-      transform 180ms var(--ease),
-      box-shadow 180ms var(--ease);
-  }
   @media (hover: hover) {
     body:not(.still) .ds-ecosystem-cards > a:hover {
       transform: translateY(-4px);
     }
+    body:not(.still) .ds-ecosystem-cards > a:hover .ds-ecosystem-title svg {
+      transform: translateX(4px);
+    }
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-ecosystem-cards > a,
+  .ds-ecosystem-title svg {
+    transition: none;
+  }
+}
+body.still .ds-ecosystem-cards > a,
+body.still .ds-ecosystem-title svg {
+  transition: none;
 }
 .ds-home-entrances {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));

@@ -31,6 +31,12 @@ export class WorkspaceShops {
     return {
       name: s.name,
       introduction: s.description ?? "",
+      story: s.profile?.publishStory === true ? (s.profile.story ?? "") : "",
+      publishStory: s.profile?.publishStory !== false,
+      publishContact: s.profile?.publishContact === true,
+      phone: s.profile?.publishContact === true ? (s.profile.phone ?? "") : "",
+      email: s.profile?.publishContact === true ? (s.profile.email ?? "") : "",
+      policy: s.profile?.policy ?? "",
       contact: s.profile?.contact ?? shopLimits.contact[0],
       shippingPolicy: s.profile?.shippingPolicy ?? shopLimits.shippingPolicy[0],
       returnPolicy: s.profile?.returnPolicy ?? shopLimits.returnPolicy[0],
@@ -50,7 +56,7 @@ export class WorkspaceShops {
     const id = this.ctx.id(raw);
     const s = (
       await c.query(
-        `SELECT * FROM enab.shop WHERE id=$1 ${lock ? "FOR UPDATE" : ""}`,
+        `SELECT * FROM enab.shop WHERE id=$1 AND owner_deleted_at IS NULL AND NOT EXISTS(SELECT FROM enab.application a WHERE a.id=shop.application_id AND a.retired_at IS NOT NULL) ${lock ? "FOR UPDATE" : ""}`,
         [id],
       )
     ).rows[0];
@@ -72,11 +78,36 @@ export class WorkspaceShops {
       ? await this.ctx.permission(c, actor, "shop.edit", this.ctx.id(raw))
       : true;
     const s = await this.accessible(c, actor, raw, !owner, false);
+    const pending = s.pending_profile && { ...s.pending_profile };
+    if (!owner && pending) {
+      delete pending.pickupAddress;
+      delete pending.returnAddress;
+      if (!pending.publishContact) {
+        delete pending.phone;
+        delete pending.email;
+      }
+      if (pending.publishStory === false) delete pending.story;
+    }
     return {
+      shopId: s.id,
+      reviewStatus: s.pending_status,
+      hasDraft: !!s.draft_profile,
+      paused: s.profile?.sellerPaused === true,
+      limits: shopLimits,
+      rights: (
+        await c.query(
+          `SELECT a.authority_until::text AS "authorityUntil", a.status AS verification,
+          (SELECT g.status FROM enab.b2b_grant g JOIN enab.b2b_policy p ON p.id=g.policy_id
+           WHERE g.shop_id=$2 AND g.status IN ('active','pilot') AND g.expires_at>now() AND p.status='active'
+           ORDER BY g.created_at DESC LIMIT 1) AS business
+         FROM enab.application a WHERE a.id=$1`,
+          [s.application_id, s.id],
+        )
+      ).rows[0],
       revision: s.workspace_revision,
-      draft: s.draft_profile ?? this.profileData(s),
+      draft: owner && s.draft_profile ? s.draft_profile : this.profileData(s),
       published: this.profileData(s),
-      pending: s.pending_profile,
+      pending,
       pending_revision: s.pending_revision,
       decision_reason: s.profile_reason,
     };
@@ -101,6 +132,20 @@ export class WorkspaceShops {
       )
         throw new ConflictException("Hồ sơ đang duyệt hoặc đã đổi phiên bản.");
       const data = { ...d.data };
+      const contacts = [
+        data.phone,
+        data.email,
+        data.pickupAddress,
+        data.returnAddress,
+        data.policy,
+      ];
+      if (
+        (data.publishContact || contacts.some(Boolean)) &&
+        !contacts.every(Boolean)
+      )
+        throw new BadRequestException(
+          "Vui lòng điền đủ thông tin liên hệ, địa chỉ và chính sách.",
+        );
       for (const field of Object.keys(
         shopLimits,
       ) as (keyof typeof shopLimits)[])
@@ -132,7 +177,7 @@ export class WorkspaceShops {
           );
       }
       await c.query(
-        "UPDATE enab.shop SET draft_profile=$2,workspace_revision=workspace_revision+1 WHERE id=$1",
+        "UPDATE enab.shop SET draft_profile=$2,pending_status=NULL,workspace_revision=workspace_revision+1 WHERE id=$1",
         [s.id, JSON.stringify(data)],
       );
       await this.ctx.audit(
@@ -157,6 +202,7 @@ export class WorkspaceShops {
         !s.draft_profile
       )
         throw new ConflictException("Hồ sơ chưa lưu hoặc đã thay đổi.");
+      validate(shopFields, s.draft_profile);
       this.validatePolicy(s.draft_profile);
       await c.query(
         "UPDATE enab.shop SET pending_profile=draft_profile,pending_revision=workspace_revision,pending_status='submitted',profile_reason=NULL WHERE id=$1",
@@ -211,6 +257,12 @@ export class WorkspaceShops {
             assets.logo,
             assets.banner,
             JSON.stringify({
+              story: p.publishStory === false ? "" : (p.story ?? ""),
+              publishStory: p.publishStory !== false,
+              publishContact: p.publishContact === true,
+              phone: p.publishContact ? p.phone : "",
+              email: p.publishContact ? p.email : "",
+              policy: p.policy ?? "",
               contact: p.contact,
               shippingPolicy: p.shippingPolicy,
               returnPolicy: p.returnPolicy,
@@ -249,6 +301,37 @@ export class WorkspaceShops {
         },
       );
       return { ok: true };
+    });
+  }
+  setPause(actor: string, rawId: unknown, raw: unknown) {
+    const id = this.ctx.id(rawId);
+    const input = validate(
+      z
+        .object({
+          paused: z.boolean(),
+          reason: z.string().trim().min(1).max(500),
+        })
+        .strict(),
+      raw,
+    );
+    return this.ctx.tx(actor, async (c) => {
+      const shop = await this.ctx.shop(c, actor, id, "shop.edit", true);
+      if (shop.owner_id !== actor) throw new ForbiddenException();
+      // Keep platform suspension and seller access independent of a voluntary pause.
+      await c.query(
+        "UPDATE enab.shop SET profile=profile||jsonb_build_object('sellerPaused',$2::boolean) WHERE id=$1",
+        [id, input.paused],
+      );
+      await this.ctx.audit(
+        c,
+        actor,
+        "shop",
+        id,
+        "workspace.shop.pause",
+        input,
+        id,
+      );
+      return { paused: input.paused };
     });
   }
   status(actor: string, shopId: unknown) {
@@ -391,34 +474,7 @@ export class WorkspaceShops {
       throw new ServiceUnavailableException(
         "Chức năng lưu thông tin nhận tiền chưa được cấu hình.",
       );
-    const client = this.authFactory();
-    let result;
-    try {
-      result = await client.auth.signInWithPassword({
-        email: auth.user.email!,
-        password: d.password,
-      });
-    } catch {
-      throw new ServiceUnavailableException(
-        "Dịch vụ xác thực lại đang gián đoạn.",
-      );
-    }
-    if (
-      result.error &&
-      (!result.error.status ||
-        result.error.status >= 500 ||
-        result.error.status === 429)
-    )
-      throw new ServiceUnavailableException(
-        "Dịch vụ xác thực lại đang gián đoạn. Vui lòng thử lại.",
-      );
-    if (result.error || result.data.user?.id !== auth.user.id)
-      throw new BadRequestException("Mật khẩu hiện tại không đúng.");
-    try {
-      await client.auth.signOut({ scope: "local" });
-    } catch {}
-    if (Date.parse(auth.expiresAt) <= Date.now())
-      throw new UnauthorizedException("Phiên đã hết hạn.");
+    await this.reauthenticate(auth, d.password);
     return this.ctx.tx(auth.id, async (c) => {
       const s = await this.ctx.shop(c, auth.id, shopId, "payout.destination");
       const iv = randomBytes(12),
@@ -453,6 +509,158 @@ export class WorkspaceShops {
         shopId: s.id,
       });
       return r;
+    });
+  }
+  private async reauthenticate(auth: AuthContext, password: string) {
+    const client = this.authFactory();
+    let result;
+    try {
+      result = await client.auth.signInWithPassword({
+        email: auth.user.email!,
+        password,
+      });
+    } catch {
+      throw new ServiceUnavailableException(
+        "Dịch vụ xác thực lại đang gián đoạn.",
+      );
+    }
+    if (
+      result.error &&
+      (!result.error.status ||
+        result.error.status >= 500 ||
+        result.error.status === 429)
+    )
+      throw new ServiceUnavailableException(
+        "Dịch vụ xác thực lại đang gián đoạn. Vui lòng thử lại.",
+      );
+    if (result.error || result.data.user?.id !== auth.user.id)
+      throw new BadRequestException("Mật khẩu hiện tại không đúng.");
+    try {
+      await client.auth.signOut({ scope: "local" });
+    } catch {}
+    if (Date.parse(auth.expiresAt) <= Date.now())
+      throw new UnauthorizedException("Phiên đã hết hạn.");
+  }
+  private async checkClosure(
+    c: Client,
+    actor: string,
+    id: string,
+    lock: boolean,
+  ) {
+    const shop = await this.ctx.shop(c, actor, id, "shop.edit", lock);
+    if (shop.owner_id !== actor)
+      throw new ForbiddenException("Chỉ chủ gian hàng mới được xóa.");
+    const {
+      rows: [flags],
+    } = await c.query(
+      `
+      WITH orders AS (SELECT * FROM enab.sales_order WHERE shop_id=$1)
+      SELECT
+      EXISTS(SELECT FROM orders WHERE status NOT IN ('completed','cancelled')) AS orders,
+      EXISTS(SELECT FROM orders o WHERE o.status='completed' AND
+        coalesce((SELECT max(delivered_at) FROM enab.shipment WHERE order_id=o.id),o.completed_at,now())+
+        make_interval(days=>coalesce((o.after_sales_policy->>'returnDays')::int,7)) >= now())
+      OR EXISTS(SELECT FROM enab.return_case r JOIN orders o ON o.id=r.order_id
+        WHERE r.status NOT IN ('closed','rejected') OR r.appeal_status='open' OR
+        (r.status='rejected' AND r.appeal_status IS NULL AND r.decision_at+make_interval(days=>coalesce((o.after_sales_policy->>'appealDays')::int,7)) >= now()))
+      OR EXISTS(SELECT FROM enab.ticket t WHERE t.status<>'closed' AND
+        (t.order_id IN (SELECT id FROM orders) OR t.target_id=$1 OR t.settlement_id IN (SELECT id FROM enab.settlement WHERE shop_id=$1))) AS cases,
+      EXISTS(SELECT FROM enab.payment WHERE order_id IN(SELECT id FROM orders) AND status='pending')
+      OR EXISTS(SELECT FROM enab.refund WHERE order_id IN(SELECT id FROM orders) AND status<>'succeeded')
+      OR EXISTS(SELECT FROM enab.settlement WHERE shop_id=$1 AND status<>'paid')
+      OR EXISTS(SELECT FROM enab.ledger_entry WHERE shop_id=$1 AND settlement_id IS NULL)
+      OR EXISTS(SELECT FROM enab.payout WHERE shop_id=$1 AND status='pending')
+      OR EXISTS(SELECT FROM enab.manual_finance_proof WHERE shop_id=$1 AND status='submitted')
+      OR EXISTS(SELECT FROM orders o WHERE o.status='completed' AND o.total>0 AND NOT EXISTS(SELECT FROM enab.ledger_entry l WHERE l.order_id=o.id AND l.kind='sale')) AS finance,
+      EXISTS(SELECT FROM enab.sku WHERE shop_id=$1 AND held>0) AS reserved,
+      EXISTS(SELECT FROM enab.b2b_order WHERE shop_id=$1 AND status NOT IN ('completed','cancelled'))
+      OR EXISTS(SELECT FROM enab.b2b_quote WHERE shop_id=$1 AND status IN ('sent','revision_requested') AND expires_at>now())
+      OR EXISTS(SELECT FROM enab.b2b_offer WHERE shop_id=$1 AND status IN ('approved','submitted'))
+      OR EXISTS(SELECT FROM enab.b2b_assessment WHERE shop_id=$1 AND status='submitted') AS business,
+      EXISTS(SELECT FROM enab.listing l JOIN enab.product p ON p.id=l.product_id WHERE p.shop_id=$1 AND l.status='submitted')
+      OR EXISTS(SELECT FROM enab.claim WHERE shop_id=$1 AND status IN ('submitted','appealed'))
+      OR EXISTS(SELECT FROM enab.community_tag WHERE application_id=$2 AND (status IN ('submitted','needs_info') OR (status='approved' AND valid_until>now()))) AS reviews,
+      EXISTS(SELECT FROM enab.draft_grant g JOIN enab.listing l ON l.id=g.listing_id JOIN enab.product p ON p.id=l.product_id
+        WHERE p.shop_id=$1 AND ((g.status='pending' AND g.invite_until>now()) OR (g.status='active' AND g.expires_at>now())))
+      OR EXISTS(SELECT FROM enab.shop_role WHERE shop_id=$1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>now())) AS delegated
+    `,
+      [id, shop.application_id],
+    );
+    const blockers = [
+      flags.orders && "Hoàn tất hoặc hủy các đơn hàng đang xử lý.",
+      flags.cases &&
+        "Chờ hết hạn đổi trả và xử lý xong yêu cầu hỗ trợ, đổi trả, tranh chấp.",
+      flags.finance &&
+        "Hoàn tất thanh toán, hoàn tiền, đối soát và chi trả còn tồn.",
+      flags.reserved && "Xử lý số lượng hàng đang được giữ cho đơn hàng.",
+      flags.business &&
+        "Hoàn tất đơn, báo giá, chào bán và hồ sơ B2B đang xử lý.",
+      (shop.pending_status === "submitted" || flags.reviews) &&
+        "Xử lý các hồ sơ, sản phẩm chờ duyệt và xác minh còn hiệu lực.",
+      flags.delegated && "Thu hồi các quyền và lời mời ủy quyền còn hiệu lực.",
+    ].filter(Boolean) as string[];
+    return { shop, blockers };
+  }
+  closure(actor: string, raw: unknown) {
+    return this.ctx.tx(actor, async (c) => {
+      const { shop, blockers } = await this.checkClosure(
+        c,
+        actor,
+        this.ctx.id(raw),
+        false,
+      );
+      return { name: shop.name, revision: shop.workspace_revision, blockers };
+    });
+  }
+  async closeShop(auth: AuthContext, rawId: unknown, raw: unknown) {
+    const id = this.ctx.id(rawId);
+    const d = validate(
+      z
+        .object({
+          revision,
+          confirmName: z.string().min(1).max(300),
+          password: z.string().min(1).max(1024),
+        })
+        .strict(),
+      raw,
+    );
+    await this.reauthenticate(auth, d.password);
+    return this.ctx.tx(auth.id, async (c) => {
+      await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [
+        "seller-admission:" + auth.id,
+      ]);
+      const { shop, blockers } = await this.checkClosure(c, auth.id, id, true);
+      if (shop.workspace_revision !== d.revision || shop.name !== d.confirmName)
+        throw new ConflictException(
+          "Tên hoặc thông tin gian hàng đã thay đổi. Hãy kiểm tra lại.",
+        );
+      if (blockers.length) throw new ConflictException(blockers.join(" "));
+      await c.query(
+        "UPDATE enab.shop SET status='closed',owner_deleted_at=clock_timestamp(),workspace_revision=workspace_revision+1 WHERE id=$1 AND owner_id=$2",
+        [id, auth.id],
+      );
+      const result = await c.query(
+        "UPDATE enab.application SET retired_at=clock_timestamp(),revision=revision+1 WHERE id=$1 AND applicant_id=$2 AND retired_at IS NULL",
+        [shop.application_id, auth.id],
+      );
+      if (result.rowCount !== 1)
+        throw new ConflictException("Hồ sơ không còn khớp với gian hàng.");
+      await this.ctx.audit(
+        c,
+        auth.id,
+        "shop",
+        id,
+        "workspace.shop.owner_deleted",
+        { applicationId: shop.application_id },
+        id,
+      );
+      await this.ctx.notify(c, auth.id, "shop-closed:" + id, {
+        kind: "workspace",
+        title: "Đã xóa gian hàng",
+        body:
+          shop.name + " đã ngừng hoạt động. Lịch sử giao dịch được lưu trữ.",
+      });
+      return { ok: true };
     });
   }
 }

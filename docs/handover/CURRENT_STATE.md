@@ -1,6 +1,22 @@
 # Trạng thái hiện hành — enab.
 
-Đối chiếu Production ngày 25/12/2026. [Bắt đầu](START_HERE.md) · [Prompt agent](AGENT_PROMPT.md) · [Khôi phục môi trường](MIGRATION.md) · [Biên bản Academy](releases/2026-12-25-academy/verification.md).
+Đối chiếu Production ngày 27/12/2026. [Bắt đầu](START_HERE.md) · [Prompt agent](AGENT_PROMPT.md) · [Khôi phục môi trường](MIGRATION.md) · [Biên bản Academy](releases/2026-12-25-academy/verification.md).
+
+## Admin Portal V1.3 trên Production
+
+Cập nhật 27/12/2026 · Đã [tích hợp chọn lọc Admin của Cường](../admin/CUONG_INTEGRATION.md) từ `origin/Cuog@59ad6da` vào web local. Sau 14 màn nối thêm dữ liệu, [33 màn còn lại](../admin/WORKFLOWS.md) đã có mã local, gồm 24 màn dữ liệu và 9 màn thử hoặc tra cứu. Đã áp migration 20261227033304 trên Supabase và triển khai [bản Admin](../admin/RELEASE_20261227.md) lên Vercel. Xem kết quả kiểm thử theo quyền và các ca bị chặn trong WORKFLOWS.md. Các kết quả ngày 25/12 bên dưới là lịch sử.
+
+Sau khi phát hành, đã cấp Super Admin không thời hạn cho một tài khoản, ghi nhận người phê duyệt riêng và nhật ký. Vai trò có 34 quyền. [Kiểm tra đọc](../admin/WORKFLOWS.md) trên bản build cục bộ qua đủ 150 màn, gồm 104 bảng và 46 màn chuyên biệt, dùng dữ liệu Supabase và phiên giao diện giả lập. Chưa xác nhận giao diện sau đăng nhập thật trên Production.
+
+User chốt toàn bộ 214 mục trong prototype/Excel, gồm backend Academy/Community/B2B. Đã có shell, contract, API và nhiều adapter local, nhưng **chưa nghiệm thu toàn bộ 214 mục, đã áp 6 migration nền, 1 migration bổ sung và 10 binding QA có hạn**. KPI B2B đề xuất giữ nháp; nhận tiền/video khóa tới khi có dịch vụ. Hai tài khoản QA được năm domain role đến 01/01/2027 14:58 giờ Việt Nam; xem [biên bản áp dụng](../admin/DATABASE_APPLIED.md). Đọc [trạng thái chi tiết và việc tiếp theo](../admin/IMPLEMENTATION.md) trước khi tiếp tục; không suy trạng thái hoàn tất từ số màn đã có link. Xem bảng phiên bản Production bên dưới.
+
+Admin cập nhật local 25/12: nối CMS public vào banner/câu chuyện/collections; consent theo chủ thể/phiên bản và notification nội bộ; guard catalog/tồn/review; sửa khóa và đếm tổng khi có RLS ở Academy/B2B; job expiry chỉ dry-run/foreground, chưa cài lịch. Admin58, inbox17, account22, commerce26, workspace28 test đạt; web build/scan35assets, QA Admin15 + CMS/catalog9 nhóm fixture đạt. Schema/RLS/71 projection và gói quyền đã qua hai preflight rollback; test runtime enab_app đã đạt9 nhóm tổng hợp +3 nhóm B2B, fixtures rollback sạch; chưa phải UAT browser. Xem [kết quả](../admin/VERIFICATION.md). Bảng đối chiếu [đủ214 mục](../admin/TRACEABILITY.md) ở thời điểm đó ghi 33 màn còn planned và nhiều màn chỉ đọc; không báo hoàn tất toàn bộ.
+
+## Lịch sử CSS Seller Hub (24/12/2026)
+
+Trước đợt phát hành Academy, đã tối ưu bố cục nút/dropdown/bộ lọc, thẻ sản phẩm, tài chính, biểu mẫu ủy quyền và popup chọn gian hàng. Thay đổi chỉ trong năm file UI của Seller Hub/workspace; CSS được giới hạn bởi container `.section`, không đổi API/DB/quyền nghiệp vụ. **Chưa commit, push hoặc deploy**; Production vẫn theo application commit trong bảng bên dưới. Bản trước Academy `748b93ff0864d28804f30a5acaf14da5693c3a23` có thay đổi hardening/UI đã tồn tại từ 24/12; lượt Admin này không tạo commit. Không suy source đang bằng application Production; đối chiếu diff trước phát hành.
+
+Build web đạt (TypeScript và credential scan 29 browser assets); 14 nhóm QA trên bản build local đạt, responsive 320–1440px, chữ 200%, targeted axe A/AA không có vi phạm. Auth/API dùng fixture cô lập, không phải UAT hai tài khoản thật trên Production. Xem [review và hướng kiểm tra tiếp](../../reviews/2026-12-24-seller-hub-controls-layout.md). Giữ nguyên `scripts/registration-ui.mjs` ngoài phạm vi.
 
 ## Workspace và phiên bản
 
@@ -9,15 +25,15 @@
 | Project / source Git | `C:/Users/Admin/Downloads/enab` / `source` |
 | Branch phát hành | `main` |
 | Branch test | `codex/test-merge-minh-quan` |
-| Application commit Production | `96f493e24f5279619e1cc3a8309c0f31f969b2e3` |
-| Deployment / trạng thái | `dpl_CUh3bsN1bn2tDX44yDWnZyeaUmtr` / READY |
-| URL public / immutable | https://enab-e-commerce-platform.vercel.app / https://enab-e-commerce-platform-hixmdwqwf-hms-343f.vercel.app |
-| Rollback ứng dụng | `dpl_FKLQTVNXxeN4uh5WpyaJBJe1rWEp` (748b93f) |
+| Nguồn Production | Bản đóng gói local từ nhánh codex/test-merge-minh-quan tại d12c3cb có thay đổi chưa commit. Xem RELEASE_20261227.md |
+| Deployment / trạng thái | `dpl_CAEu4qoYWAMbFQS6EJwXFyTU7fYP` / READY |
+| URL public / immutable | https://enab-e-commerce-platform.vercel.app / https://enab-e-commerce-platform-fzax0usmt-hms-343f.vercel.app |
+| Rollback ứng dụng | `dpl_3tNQTJCLvGegEwGtmafgGLvegCYa` |
 | Vercel project / team | `prj_5UysmXkFi1yioW0sOfxGTyTPS7Io` / `team_aabfzWMLRVXlDc9QMx1KSnYA` |
 | Vercel | Services web Next + private API Nest, Node24/arn1; protection `all_except_custom_domains` |
 | Git integration | Chưa có; push Git không tự deploy |
 | Supabase | `qkafgpdhtqqwduoyojcx`, schema `enab` nền2.1 + migrations, role `enab_app`, verified TLS |
-| Migration vừa chốt | `20261225110000_academy_learning.sql` đã applied, không chạy lại |
+| Migration vừa chốt | `20261227033304_admin_workflows.sql` đã applied, không chạy lại |
 
 Git HEAD có thể là commit bàn giao mới hơn application commit, chỉ khác docs/receipts. Kiểm `git log -2`, `git status` và diff app commit..HEAD của apps/packages/scripts/config để xác nhận code bằng nhau. Không tạo deployment chỉ để đồng bộ SHA tài liệu. Trong máy còn `scripts/registration-ui.mjs` là harness chẩn đoán cũ ngoài phạm vi, chưa commit; không cần để chạy ứng dụng hoặc tiếp nhận release này.
 

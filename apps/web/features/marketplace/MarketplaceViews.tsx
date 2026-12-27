@@ -1,11 +1,7 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useState, useEffect } from "react";
-import {
-  ArrowRight,
-  Heart,
-  Search,
-  SlidersHorizontal,
-} from "lucide-react";
+import { ArrowRight, Heart, Search, SlidersHorizontal } from "lucide-react";
 import {
   read,
   save,
@@ -83,6 +79,7 @@ export function Listing({
   path: string;
   replaceFilters: Go;
 }) {
+  const ui = useTranslation();
   const { products, go, fav } = useMarket();
   const q = params.get("q") || "",
     cat = params.get("category") || "",
@@ -118,8 +115,8 @@ export function Listing({
       (!params.has("categoryId") || belongsToCategory(p, categoryId)) &&
       normalize(
         path === "/stores"
-          ? p.shop
-          : [p.name, p.shop, p.category, spec(p).brand].join(" "),
+          ? [p.shop, ui(p.shop)].join(" ")
+          : [p.name, p.shop, p.category, ui(p.name), ui(p.shop), ui(p.category), spec(p).brand].join(" "),
       ).includes(normalize(q)),
   );
   const inclusive = path === "/products" && made && !q && !tab;
@@ -130,9 +127,13 @@ export function Listing({
     else p.delete(key);
     return p.size ? path + "?" + p : path;
   }
+  // The API returns newest first, while local storage appends new saves.
+  const savedRank = new Map(
+    (remote ? fav : [...fav].reverse()).map((id, index) => [id, index]),
+  );
   const matchingBase = scope.filter(
     (p) =>
-      (path !== "/saved" || fav.includes(p.id)) &&
+      (path !== "/saved" || savedRank.has(p.id)) &&
       (!cat || p.category === cat) &&
       p.price >= minPrice &&
       p.price <= limit &&
@@ -152,6 +153,8 @@ export function Listing({
   const listingHref = params.size ? path + "?" + params : path;
   if (order === "asc" || order === "desc")
     all.sort((a, b) => (a.price - b.price) * (order === "asc" ? 1 : -1));
+  else if (path === "/saved")
+    all.sort((a, b) => savedRank.get(a.id)! - savedRank.get(b.id)!);
   const period = salesPeriod(all);
   const hasDates = all.some((p) => p.publishedAt);
   if (path === "/products" && !tab) {
@@ -164,7 +167,7 @@ export function Listing({
       : path === "/stores"
         ? "Gian hàng"
         : q
-          ? "Kết quả cho “" + q + "”"
+          ? ui("Kết quả cho “") + q + "”"
           : inclusive
             ? "Mua sắm hòa nhập"
             : (params.has("categoryId") && !node
@@ -206,10 +209,10 @@ export function Listing({
   const filter = (
     <form className="facets" onSubmit={(event) => event.preventDefault()}>
       <h3>
-        <SlidersHorizontal size={19} /> Bộ lọc
+        <SlidersHorizontal size={19} /> {ui("Bộ lọc")}
       </h3>
       <fieldset>
-        <legend>Danh mục</legend>
+        <legend>{ui("Danh mục")}</legend>
         {["", ...activeCats.map(({ name }) => name)].map((c) => (
           <label key={c}>
             <input
@@ -219,12 +222,12 @@ export function Listing({
               checked={cat === c}
               onChange={() => replaceFilters(url("category", c))}
             />
-            {c || "Tất cả"}
+            {ui(c || "Tất cả")}
           </label>
         ))}
       </fieldset>
       <label className="priceFilter">
-        Giá tối thiểu (₫)
+        {ui("Giá tối thiểu (₫)")}
         <input
           type="number"
           name="min"
@@ -238,7 +241,7 @@ export function Listing({
         />
       </label>
       <label className="priceFilter">
-        Giá tối đa (₫)
+        {ui("Giá tối đa (₫)")}
         <input
           type="number"
           min="0"
@@ -249,7 +252,7 @@ export function Listing({
             const value = event.target.value;
             if (Number(value) >= 0) replaceFilters(url("max", value));
           }}
-          placeholder="Không giới hạn"
+          placeholder={ui("Không giới hạn")}
         />
       </label>
       <label>
@@ -261,7 +264,7 @@ export function Listing({
             replaceFilters(url("made", event.target.checked ? "1" : ""))
           }
         />
-        NKT sản xuất
+        {ui("NKT sản xuất")}
       </label>
       <label>
         <input
@@ -272,7 +275,7 @@ export function Listing({
             replaceFilters(url("stock", event.target.checked ? "1" : ""))
           }
         />
-        Còn hàng
+        {ui("Còn hàng")}
       </label>
       <label>
         <input
@@ -282,7 +285,7 @@ export function Listing({
             replaceFilters(url("verified", e.target.checked ? "1" : ""))
           }
         />
-        Người bán đã xác minh
+        {ui("Người bán đã xác minh")}
       </label>
       {facets.map(([k, label]) => {
         const values = [
@@ -290,16 +293,16 @@ export function Listing({
         ];
         return values.length ? (
           <label key={k} className="priceFilter">
-            {label}
+            {ui(label)}
             <select
               className="ds-select"
               value={params.get(k) || ""}
               onChange={(e) => replaceFilters(url(k, e.target.value))}
             >
-              <option value="">Tất cả</option>
+              <option value="">{ui("Tất cả")}</option>
               {values.map((v) => (
                 <option key={v} value={v}>
-                  {labels[v] || v}
+                  {ui(String(labels[v] || v))}
                 </option>
               ))}
             </select>
@@ -308,26 +311,25 @@ export function Listing({
       })}
       {scope.some((p) => p.rating > 0) && (
         <label className="priceFilter">
-          Đánh giá
+          {ui("Đánh giá")}
           <select
             className="ds-select"
             value={params.get("rating") || ""}
             onChange={(e) => replaceFilters(url("rating", e.target.value))}
           >
-            <option value="">Tất cả</option>
-            <option value="4">Từ 4 sao</option>
-            <option value="4.5">Từ 4,5 sao</option>
+            <option value="">{ui("Tất cả")}</option>
+            <option value="4">{ui("Từ 4 sao")}</option>
+            <option value="4.5">{ui("Từ 4,5 sao")}</option>
           </select>
         </label>
       )}
       <button type="button" className="clearFilters" onClick={clearFilters}>
-        Xóa bộ lọc
+        {ui("Xóa bộ lọc")}
       </button>
     </form>
   );
   return (
     <div className="shell browse">
-      {path === "/saved" && currentAccount() && <UnavailableFavorites />}
       <Crumb
         name={node && title === node[1] ? "Sản phẩm" : title}
         categoryId={categoryId || marketplaceCategoryId(cat)}
@@ -335,24 +337,42 @@ export function Listing({
       {inclusive ? (
         <section className="inclusiveIntro" aria-labelledby="inclusiveTitle">
           <div>
-            <h1 id="inclusiveTitle">{title}</h1>
+            <h1 id="inclusiveTitle">{ui(title)}</h1>
             <p>
-              Khám phá những sản phẩm có sự góp sức của người khuyết tật (NKT).
-              Nhãn “NKT sản xuất” cho biết họ trực tiếp tham gia làm ra sản
-              phẩm.
+              {ui("Khám phá những sản phẩm có sự góp sức của người khuyết tật (NKT). Nhãn “NKT sản xuất” cho biết họ trực tiếp tham gia làm ra sản phẩm.")}
             </p>
             <a href="/community?story=vai">
-              Đọc câu chuyện người thợ <ArrowRight size={18} />
+              {ui("Đọc câu chuyện người thợ")} <ArrowRight size={18} />
             </a>
           </div>
           <img
             src="/story3.jpg"
-            alt="Đôi tay người thợ ghép từng cánh hoa bằng vải"
+            alt={ui("Đôi tay người thợ ghép từng cánh hoa bằng vải")}
           />
         </section>
+      ) : path === "/saved" ? (
+        <div className="savedHeading">
+          <div>
+            <h1>{ui(title)}</h1>
+            <span role="status">{all.length} {ui("sản phẩm đã lưu")}</span>
+          </div>
+          {all.length > 0 && (
+            <select
+              className="ds-select"
+              aria-label={ui("Sắp xếp sản phẩm yêu thích")}
+              value={order}
+              onChange={(e) => replaceFilters(url("sort", e.target.value))}
+            >
+              <option value="">{ui("Mới lưu nhất")}</option>
+              <option value="asc">{ui("Giá thấp đến cao")}</option>
+              <option value="desc">{ui("Giá cao đến thấp")}</option>
+            </select>
+          )}
+        </div>
       ) : (
-        <h1>{title}</h1>
+        <h1>{ui(title)}</h1>
       )}
+      {path === "/saved" && currentAccount() && <UnavailableFavorites />}
       {path === "/products" && (
         <div className="tabs">
           {[
@@ -364,14 +384,14 @@ export function Listing({
               aria-current={tab === v ? "page" : undefined}
               href={url("tab", v)}
             >
-              {n}
+              {ui(n)}
             </a>
           ))}
         </div>
       )}
       {node && (
         <a className="ds-link" href={categoryHref(node[0])}>
-          Về trang ngành hàng
+          {ui("Về trang ngành hàng")}
         </a>
       )}
       {q && path === "/products" && !tab && (
@@ -382,27 +402,27 @@ export function Listing({
               href={url("category", cat === c ? "" : c)}
               aria-current={c === cat ? "page" : undefined}
             >
-              {c}
+              {ui(c)}
             </a>
           ))}
         </div>
       )}
       {(needOptions.length > 0 || selectedNeed) && (
-        <nav className="ds-rail" aria-label="Lọc theo nhu cầu">
+        <nav className="ds-rail" aria-label={ui("Lọc theo nhu cầu")}>
           {needOptions.map(({ id, label }) => (
             <a
               key={id}
               href={needHref(listingHref, id)}
               aria-current={id === selectedNeed ? "true" : undefined}
             >
-              {label}
+              {ui(label)}
             </a>
           ))}
           {selectedNeed && (
             <a className="ds-link" href={needHref(listingHref, "")}>
               {currentNeed
-                ? `Bỏ nhu cầu “${currentNeed.label}”`
-                : "Bỏ lọc theo nhu cầu"}
+                ? `${ui("Bỏ nhu cầu")} “${ui(currentNeed.label)}”`
+                : ui("Bỏ lọc theo nhu cầu")}
             </a>
           )}
         </nav>
@@ -413,9 +433,9 @@ export function Listing({
             {path === "/stores" && (
               <input
                 type="search"
-                aria-label="Tìm gian hàng"
+                aria-label={ui("Tìm gian hàng")}
                 className="ds-input"
-                placeholder="Tìm gian hàng"
+                placeholder={ui("Tìm gian hàng")}
                 value={q}
                 onChange={(e) => replaceFilters(url("q", e.target.value))}
               />
@@ -428,9 +448,9 @@ export function Listing({
                   replaceFilters(url("verified", e.target.checked ? "1" : ""))
                 }
               />{" "}
-              Đã xác minh
+              {ui("Đã xác minh")}
             </label>
-            <span role="status">{shops(all).length} gian hàng</span>
+            <span role="status">{shops(all).length} {ui("gian hàng")}</span>
           </div>
           <Stores
             names={shops(all).sort((a, b) =>
@@ -444,8 +464,8 @@ export function Listing({
         ) : (
           <EmptyState
             icon={Heart}
-            title="Chưa có sản phẩm yêu thích"
-            description="Chạm vào biểu tượng trái tim trên sản phẩm bạn quan tâm để lưu lại và xem sau."
+            title={ui("Chưa có sản phẩm yêu thích")}
+            description={ui("Chạm vào biểu tượng trái tim trên sản phẩm bạn quan tâm để lưu lại và xem sau.")}
             actions={[{ label: "Khám phá sản phẩm", href: "/products" }]}
           />
         )
@@ -456,13 +476,13 @@ export function Listing({
             <div className="sort">
               <button className="cta outline" onClick={() => setMobile(true)}>
                 <SlidersHorizontal size={18} />
-                Bộ lọc
+                {ui("Bộ lọc")}
               </button>
               <span role="status">
-                {all.length} {made ? "sản phẩm đã xác minh" : "sản phẩm"}
+                {all.length} {made ? ui("sản phẩm đã xác minh") : ui("sản phẩm")}
               </span>
               <select
-                aria-label="Sắp xếp"
+                aria-label={ui("Sắp xếp")}
                 value={
                   (order === "best" && !period) ||
                   (order === "new" && !hasDates)
@@ -471,16 +491,16 @@ export function Listing({
                 }
                 onChange={(e) => go(url("sort", e.target.value))}
               >
-                <option value="">Liên quan</option>
-                {hasDates && <option value="new">Hàng mới</option>}
-                {period && <option value="best">Bán chạy</option>}
-                <option value="asc">Giá tăng dần</option>
-                <option value="desc">Giá giảm dần</option>
+                <option value="">{ui("Liên quan")}</option>
+                {hasDates && <option value="new">{ui("Hàng mới")}</option>}
+                {period && <option value="best">{ui("Bán chạy")}</option>}
+                <option value="asc">{ui("Giá tăng dần")}</option>
+                <option value="desc">{ui("Giá giảm dần")}</option>
               </select>
             </div>
             {order === "best" && period && (
               <p className="sales-period">
-                Bán chạy theo số lượng bán hợp lệ · {period}
+                {ui("Bán chạy theo số lượng bán hợp lệ ·")} {period}
               </p>
             )}
             {all.length ? (
@@ -499,17 +519,17 @@ export function Listing({
                     icon={Search}
                     title={
                       made
-                        ? "Chưa có sản phẩm phù hợp với nhãn này"
+                        ? ui("Chưa có sản phẩm phù hợp với nhãn này")
                         : q || params.size
-                          ? "Chưa tìm thấy sản phẩm phù hợp"
-                          : "Chưa có sản phẩm được công bố"
+                          ? ui("Chưa tìm thấy sản phẩm phù hợp")
+                          : ui("Chưa có sản phẩm được công bố")
                     }
                     description={
                       min && Number(min) > limit
-                        ? "Giá tối thiểu phải nhỏ hơn hoặc bằng giá tối đa."
+                        ? ui("Giá tối thiểu phải nhỏ hơn hoặc bằng giá tối đa.")
                         : made
-                          ? "Hiện chưa có sản phẩm có nhãn NKT sản xuất đang được công khai. Bạn có thể xem những sản phẩm khác hoặc tìm hiểu ý nghĩa của nhãn."
-                          : "Hãy thử từ khóa ngắn hơn, thay đổi bộ lọc hoặc khám phá các sản phẩm khác trên enab."
+                          ? ui("Hiện chưa có sản phẩm có nhãn NKT sản xuất đang được công khai. Bạn có thể xem những sản phẩm khác hoặc tìm hiểu ý nghĩa của nhãn.")
+                          : ui("Hãy thử từ khóa ngắn hơn, thay đổi bộ lọc hoặc khám phá các sản phẩm khác trên enab.")
                     }
                     actions={
                       made
@@ -527,7 +547,7 @@ export function Listing({
               />
             )}
             {all.length > 12 && (
-              <nav className="pages" aria-label="Phân trang">
+              <nav className="pages" aria-label={ui("Phân trang")}>
                 {Array.from({ length: Math.ceil(all.length / 12) }, (_, i) => (
                   <a
                     key={i}
@@ -544,9 +564,9 @@ export function Listing({
         </div>
       )}
       {mobile && (
-        <Sheet title="Bộ lọc" close={() => setMobile(false)}>
+        <Sheet title={ui("Bộ lọc")} close={() => setMobile(false)}>
           <div className="filterCount" role="status" aria-atomic="true">
-            {all.length} sản phẩm
+            {all.length} {ui("sản phẩm")}
           </div>
           {filter}
         </Sheet>
@@ -556,6 +576,7 @@ export function Listing({
 }
 export { default as Detail } from "./ProductDetail";
 export function Shop({ shop, tab }: { shop: string; tab: string }) {
+  const ui = useTranslation();
   const { products, open, go, notify } = useMarket();
   const [following, set] = useState<string[]>([]);
   useEffect(() => {
@@ -576,10 +597,10 @@ export function Shop({ shop, tab }: { shop: string; tab: string }) {
       <Crumb name={profile.shop} />
       <section className="surface shopbox">
         <div>
-          <h1>{profile.shop}</h1>
-          <small>Mã gian hàng · {shop}</small>
+          <h1>{ui(profile.shop)}</h1>
+          <small>{ui("Mã gian hàng ·")} {shop}</small>
           {profile.shopStatus === "suspended" && (
-            <p role="status">Gian hàng tạm ngừng nhận đơn mới.</p>
+            <p role="status">{ui("Gian hàng tạm ngừng nhận đơn mới.")}</p>
           )}
           {items.some((x) => x.verified) && <Badge />}
         </div>
@@ -611,7 +632,7 @@ export function Shop({ shop, tab }: { shop: string; tab: string }) {
             save("following", a);
           }}
         >
-          {followed ? "Đang theo dõi" : "Theo dõi"}
+          {followed ? ui("Đang theo dõi") : ui("Theo dõi")}
         </button>
         <a
           className="cta"
@@ -620,10 +641,10 @@ export function Shop({ shop, tab }: { shop: string; tab: string }) {
             new URLSearchParams({ shop: profile.shop, shopId: profile.shopId! })
           }
         >
-          Nhắn tin
+          {ui("Nhắn tin")}
         </a>
       </section>
-      <nav className="tabs" aria-label="Thông tin gian hàng">
+      <nav className="tabs" aria-label={ui("Thông tin gian hàng")}>
         {[
           ["", "Sản phẩm"],
           ["about", "Giới thiệu"],
@@ -634,7 +655,7 @@ export function Shop({ shop, tab }: { shop: string; tab: string }) {
             href={storeUrl(shop) + (id ? "&tab=" + id : "")}
             aria-current={id === tab ? "page" : undefined}
           >
-            {label}
+            {ui(label)}
           </a>
         ))}
       </nav>
@@ -642,31 +663,30 @@ export function Shop({ shop, tab }: { shop: string; tab: string }) {
         <ShopReviews items={items} />
       ) : tab === "about" ? (
         <section className="ds-review">
-          <h2>Giới thiệu {profile.shop}</h2>
-          <p>{profile.shopBio || "Gian hàng chưa cập nhật giới thiệu."}</p>
-          <PublishedShopDetails id={shop} />
-          <h3>Giao hàng và đổi trả</h3>
+          <h2>{ui("Giới thiệu")} {ui(profile.shop)}</h2>
+          {remote ? <PublishedShopDetails key={shop} id={shop} /> : <p>{ui(profile.shopBio ?? "") || ui("Gian hàng chưa cập nhật giới thiệu.")}</p>}
+          <h3>{ui("Giao hàng và đổi trả")}</h3>
           <p>
-            {profile.shopPolicy || "Gian hàng chưa cập nhật chính sách riêng."}
+            {ui(profile.shopPolicy ?? "") || ui("Gian hàng chưa cập nhật chính sách riêng.")}
           </p>
           <p>
-            {items.length} sản phẩm ·{" "}
-            {Array.from(new Set(items.map((p) => p.category))).join(", ")}
+            {items.length} {ui("sản phẩm ·")}{" "}
+            {Array.from(new Set(items.map((p) => p.category))).map(ui).join(", ")}
           </p>
           <ShopVerifications shopId={shop} />
           <a className="ds-link" href="/policy">
-            Xem chính sách chung của enab.
+            {ui("Xem chính sách chung của enab.")}
           </a>
         </section>
       ) : (
         <>
-          <Heading title="Sản phẩm của gian hàng" />
+          <Heading title={ui("Sản phẩm của gian hàng")} />
           <Cards items={items} />
         </>
       )}
     </div>
   ) : (
-    <VerifiedShop shopId={shop} />
+    <><VerifiedShop shopId={shop} />{remote && <div className="shell"><PublishedShopDetails key={shop} id={shop} /></div>}</>
   );
 }
 export function DiscoveryPage({
@@ -678,6 +698,7 @@ export function DiscoveryPage({
   params: URLSearchParams;
   replace: Go;
 }) {
+  const ui = useTranslation();
   const { products } = useMarket();
   const id = params.get("id") || "",
     cat = params.get("category") || "";
@@ -687,7 +708,8 @@ export function DiscoveryPage({
     : "";
   const node = categoryNode(categoryId);
   const collectionDetail = path === "/collections/detail";
-  const availableCollections = usePublicCollections();
+  const collections = usePublicCollections(collectionDetail || path === "/collections");
+  const availableCollections = collections.items;
   const collection = collectionDetail
     ? availableCollections?.find((entry) =>
         id ? entry.id === id : entry.legacyCategory === (cat || "Thủ công"),
@@ -729,28 +751,30 @@ export function DiscoveryPage({
           id={id || params.get("story") || "weave"}
           related={(ids) => (
             <>
-              <Heading title="Sản phẩm cùng ngành" />
+              <Heading title={ui("Sản phẩm cùng ngành")} />
               <Cards
                 items={products.filter((p) => ids.includes(Number(p.id)))}
               />
             </>
           )}
         />
+      ) : (collectionDetail || path === "/collections") && collections.error ? (
+        <p role="alert">Chưa tải được bộ sưu tập. Vui lòng thử lại sau.</p>
       ) : collectionDetail && !availableCollections ? (
-        <p role="status">Đang tải bộ sưu tập…</p>
+        <p role="status">{ui("Đang tải bộ sưu tập…")}</p>
       ) : collectionDetail ? (
         <>
           <section className="ds-hero">
             <div>
-              <span className="ds-kicker">Bộ sưu tập</span>
-              <h1>{title}</h1>
+              <span className="ds-kicker">{ui("Bộ sưu tập")}</span>
+              <h1>{ui(title)}</h1>
               <a
                 className="cta"
                 href={members.length ? "#collection-products" : "/categories"}
               >
                 {members.length
-                  ? "Xem " + members.length + " sản phẩm"
-                  : "Khám phá danh mục"}
+                  ? ui("Xem") + " " + members.length + " " + ui("sản phẩm")
+                  : ui("Khám phá danh mục")}
               </a>
             </div>
             {collection && members.length > 0 && (
@@ -759,14 +783,14 @@ export function DiscoveryPage({
           </section>
           {members.length ? (
             <section id="collection-products">
-              <Heading title="Sản phẩm trong bộ sưu tập" />
+              <Heading title={ui("Sản phẩm trong bộ sưu tập")} />
               <Cards items={members} />
             </section>
           ) : (
             <p role="status">
               {collection
-                ? "Bộ sưu tập này hiện chưa có sản phẩm."
-                : "Bộ sưu tập này hiện chưa được công bố."}
+                ? ui("Bộ sưu tập này hiện chưa có sản phẩm.")
+                : ui("Bộ sưu tập này hiện chưa được công bố.")}
             </p>
           )}
         </>
@@ -774,12 +798,12 @@ export function DiscoveryPage({
         <>
           <section className="ds-hero">
             <div>
-              <span className="ds-kicker">Ngành hàng</span>
-              <h1>{title}</h1>
+              <span className="ds-kicker">{ui("Ngành hàng")}</span>
+              <h1>{ui(title)}</h1>
               <a className="cta" href={items.length ? url : "/categories"}>
                 {items.length
-                  ? "Xem " + items.length + " sản phẩm"
-                  : "Khám phá ngành hàng khác"}
+                  ? ui("Xem") + " " + items.length + " " + ui("sản phẩm")
+                  : ui("Khám phá ngành hàng khác")}
               </a>
             </div>
             {items.length > 0 && (
@@ -790,14 +814,14 @@ export function DiscoveryPage({
             )}
           </section>
           {node && (
-            <nav className="ds-rail" aria-label="Danh mục liên quan">
-              <a href="/categories">Tất cả danh mục</a>
+            <nav className="ds-rail" aria-label={ui("Danh mục liên quan")}>
+              <a href="/categories">{ui("Tất cả danh mục")}</a>
               {categoryPath(node[0])
                 .slice(0, -1)
                 .concat(node[2])
                 .map((n) => (
                   <a key={n[0]} href={categoryHref(n[0])}>
-                    {n[1]}
+                    {ui(n[1])}
                   </a>
                 ))}
             </nav>
@@ -806,32 +830,32 @@ export function DiscoveryPage({
             <>
               {categoryNeeds.length > 0 && (
                 <>
-                  <Heading title="Khám phá theo nhu cầu" />
-                  <nav className="ds-rail" aria-label="Lọc theo nhu cầu">
+                  <Heading title={ui("Khám phá theo nhu cầu")} />
+                  <nav className="ds-rail" aria-label={ui("Lọc theo nhu cầu")}>
                     {categoryNeeds.map(({ id, label }) => (
                       <a key={id} href={needHref(url, id)}>
-                        {label}
+                        {ui(label)}
                       </a>
                     ))}
                   </nav>
                 </>
               )}
-              <Heading title="Sản phẩm nổi bật" href={url} />
+              <Heading title={ui("Sản phẩm nổi bật")} href={url} />
               <Cards items={items.slice(0, 5)} />
               {items.length > 5 && recent.length > 0 && (
                 <>
-                  <Heading title="Hàng mới" href={url + "&sort=new"} />
+                  <Heading title={ui("Hàng mới")} href={url + "&sort=new"} />
                   <Cards items={recent} />
                 </>
               )}
-              <Heading title="Gian hàng trong danh mục" />
+              <Heading title={ui("Gian hàng trong danh mục")} />
               <Stores names={shops(items)} />
             </>
           ) : (
             (!categoryPage || node) && (
               <EmptyState
-                title="Danh mục này chưa có sản phẩm"
-                description="Bạn có thể khám phá các danh mục khác hoặc xem tất cả sản phẩm đang có trên enab."
+                title={ui("Danh mục này chưa có sản phẩm")}
+                description={ui("Bạn có thể khám phá các danh mục khác hoặc xem tất cả sản phẩm đang có trên enab.")}
                 actions={[
                   { label: "Xem tất cả sản phẩm", href: "/products" },
                   { label: "Khám phá danh mục", href: "/categories" },
@@ -842,10 +866,10 @@ export function DiscoveryPage({
         </>
       ) : (
         <>
-          <h1>{title}</h1>
+          <h1>{ui(title)}</h1>
           {path === "/offers" ? (
             <OffersPage
-              code={params.get("code") || ""}
+              params={params}
               select={(code) =>
                 replace(
                   code ? "/offers?code=" + encodeURIComponent(code) : "/offers",
@@ -856,19 +880,18 @@ export function DiscoveryPage({
             availableCollections ? (
               <CollectionGrid items={availableCollections} />
             ) : (
-              <p role="status">Đang tải bộ sưu tập…</p>
+              <p role="status">{ui("Đang tải bộ sưu tập…")}</p>
             )
           ) : path === "/stories" ? (
             <>
               <p>
-                Câu chuyện từ báo chí. Hình ảnh minh họa, nhân vật không đại
-                diện cho các gian hàng trải nghiệm.
+                {ui("Câu chuyện từ báo chí. Hình ảnh minh họa, nhân vật không đại diện cho các gian hàng trải nghiệm.")}
               </p>
               <input
                 className="ds-input"
                 type="search"
-                aria-label="Tìm câu chuyện"
-                placeholder="Tìm câu chuyện…"
+                aria-label={ui("Tìm câu chuyện")}
+                placeholder={ui("Tìm câu chuyện…")}
                 value={params.get("q") || ""}
                 onChange={(event) =>
                   replace(

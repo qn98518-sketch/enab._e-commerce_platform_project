@@ -1,0 +1,180 @@
+/* Keep the footer below short-lived loading states. */
+main#main {
+  min-block-size: max(20rem, calc(100svh - 10rem));
+}
+.verification-directory > p[role="status"] {
+  min-block-size: 17rem;
+}
+.banner-loading {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  border-radius: var(--marketplace-banner-radius);
+  background: var(--aqua);
+  min-height: var(--marketplace-banner-min-height);
+}
+.route-loading {
+  min-block-size: max(380px, 78svh);
+  padding-block: clamp(20px, 4vw, 48px);
+  color: var(--muted);
+  font-weight: 600;
+}
+.route-loading > div {
+  margin-block-start: 18px;
+  height: clamp(160px, 32vw, 350px);
+  background: var(--aqua);
+  border-radius: var(--marketplace-banner-radius);
+  position: relative;
+  overflow: hidden;
+}
+.route-loading > div::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 25%,
+    #ffffff70,
+    transparent 75%
+  );
+}
+@keyframes enab-loading {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes enab-pop {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+    scale: 0.985;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@keyframes enab-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes enab-rise {
+  from {
+    opacity: 0.45;
+    translate: 0 5px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+/* Layered defaults leave existing component transitions and transforms intact. */
+@layer enab-interaction {
+  @media (prefers-reduced-motion: no-preference) {
+    body:not(.still)
+      :where(
+        button,
+        summary,
+        [role="button"],
+        a[href],
+        input,
+        textarea,
+        select
+      ) {
+      transition:
+        background-color 150ms var(--ease),
+        border-color 150ms var(--ease),
+        color 150ms var(--ease),
+        box-shadow 160ms var(--ease),
+        scale 150ms var(--ease);
+    }
+    body:not(.still)
+      :where(button, [role="button"], .cta, .ck-button, .pt-button):not(
+        :disabled,
+        [aria-disabled="true"]
+      ):active {
+      scale: 0.975;
+      transition-duration: 70ms;
+    }
+    body:not(.still)
+      :where(
+        dialog[open],
+        [role="dialog"],
+        [role="listbox"],
+        [role="menu"],
+        [popover]:popover-open
+      ) {
+      animation: enab-pop 190ms var(--ease);
+    }
+    body:not(.still) :where(dialog[open], [popover]:popover-open)::backdrop {
+      animation: enab-fade 160ms ease-out;
+    }
+    body:not(.still)
+      :where(
+        [role="tabpanel"]:not([hidden]),
+        [aria-expanded="true"] + form,
+        [aria-expanded="true"] + section,
+        [aria-expanded="true"] + [role="region"],
+        #main [role="alert"],
+        #main form:not(header form),
+        #main tbody,
+        #seller-content > div
+      ) {
+      animation: enab-rise 180ms var(--ease);
+    }
+    body:not(.still)
+      :where(
+        #main section[aria-busy="false"] table,
+        #main .tiles,
+        .pt-shell > section
+      ) {
+      animation: enab-fade 170ms ease-out;
+    }
+    body:not(.still) .route-loading > div::before {
+      animation: enab-loading 1.45s ease-in-out 3;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.still) dialog.sheet[open] {
+    animation: enab-pop 200ms var(--ease);
+  }
+  body:not(.still) dialog.sheet[open]::backdrop {
+    animation: enab-fade 180ms ease-out;
+  }
+  body:not(.still) .tile .pLink img {
+    transition: scale 260ms var(--ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    body:not(.still) .tile .pLink:is(:hover, :focus-visible) img {
+      scale: 1.025;
+    }
+  }
+}
+body.still *::before,
+body.still *::after,
+body.still dialog::backdrop {
+  animation: none !important;
+  transition: none !important;
+}
+@supports (appearance: base-select) {
+  body.still select::picker(select) {
+    transition: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *::before,
+  *::after,
+  dialog::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

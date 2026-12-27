@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import { avatarMaxBytes, avatarMimeTypes } from "@enab/shared/account";
 import { currentAccount, updateAccountAvatar } from "@/lib/auth/session";
@@ -14,6 +15,7 @@ export default function AvatarEditor({
   avatarUrl: string | null;
   onSaved: (url: string | null) => void;
 }) {
+  const ui = useTranslation();
   const input = useRef<HTMLInputElement>(null),
     saving = useRef(false);
   const [file, setFile] = useState<File>(),
@@ -93,7 +95,7 @@ export default function AvatarEditor({
     <div
       className="buyer-avatar-editor"
       role="group"
-      aria-label="Ảnh đại diện"
+      aria-label={ui("Ảnh đại diện")}
       aria-busy={busy}
     >
       <div className="buyer-avatar-preview">
@@ -103,7 +105,7 @@ export default function AvatarEditor({
         />
       </div>
       <div className="buyer-avatar-controls">
-        <h3>Ảnh đại diện</h3>
+        <h3>{ui("Ảnh đại diện")}</h3>
         <p>JPG, PNG hoặc WebP · tối đa 2 MB. Ảnh được cắt vuông ở giữa.</p>
         <p className="buyer-avatar-privacy">
           Chọn ảnh bạn đồng ý hiển thị công khai.
@@ -127,7 +129,7 @@ export default function AvatarEditor({
             disabled={busy}
             onClick={() => input.current?.click()}
           >
-            Chọn ảnh
+            {ui("Chọn ảnh")}
           </button>
           {file && (
             <>

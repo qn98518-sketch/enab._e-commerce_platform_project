@@ -1,4 +1,7 @@
 "use client";
+import ProductPagination from "@/features/marketplace/ProductPagination";
+import { productPage } from "@/features/marketplace/productPages";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -10,11 +13,13 @@ import {
 } from "lucide-react";
 import {
   publicOffersSchema,
+  type PublicOfferProduct,
   type PublicOffers,
   type PublicVoucher,
 } from "@enab/shared/offers";
 import EmptyState from "@/features/marketplace/EmptyState";
 import { money } from "@/features/catalog/model";
+import { offerForOne } from "./offer-pricing";
 import styles from "./offers.module.css";
 
 const deadline = (value: string) =>
@@ -33,20 +38,94 @@ const scope = (v: PublicVoucher) =>
       ? `Ưu đãi từ ${v.shopName}`
       : "Ưu đãi cho sản phẩm chọn lọc";
 
+function OfferProductCard({
+  product,
+  vouchers,
+}: {
+  product: PublicOfferProduct;
+  vouchers: PublicVoucher[];
+}) {
+  const ui = useTranslation();
+  const { best, minimum } = offerForOne(product, vouchers);
+  const details = "/product/" + encodeURIComponent(product.id);
+  return (
+    <article className={styles.product}>
+      <a href={details} className={styles.details}>
+        <div className={styles.productImage}>
+          <img
+            src={product.image}
+            alt=""
+            loading="lazy"
+            width={320}
+            height={320}
+          />
+        </div>
+        <div className={styles.productTitle}>
+          <span className={styles.shop}>{ui(product.shopName)}</span>
+          <h3>{ui(product.name)}</h3>
+        </div>
+      </a>
+      <div className={styles.productBody}>
+        {best ? (
+          <>
+            <div className={styles.prices}>
+              <strong className={styles.price}>
+                <span className={styles.srOnly}>{ui("Giá sau giảm")} </span>
+                {money(best.price)}
+              </strong>
+              <del>
+                <span className={styles.srOnly}>{ui("Giá gốc")} </span>
+                {money(product.price)}
+              </del>
+            </div>
+            <div className={styles.badges}>
+              <span>
+                <TicketPercent size={15} aria-hidden="true" />
+                {ui("Mã")} {best.code}
+              </span>
+              <small>{ui("Giảm")} {money(best.discount)}</small>
+            </div>
+            <a
+              className={styles.primary}
+              href={best.href}
+              aria-label={ui("Mua ngay") + " " + ui(product.name) + " " + ui("với mã") + " " + best.code}
+            >
+              <ShoppingBag size={17} aria-hidden="true" /> {ui("Mua ngay")}
+            </a>
+          </>
+        ) : (
+          <>
+            <strong className={styles.price}>{money(product.price)}</strong>
+            <small>
+              {minimum
+                ? ui("Áp dụng cho đơn từ") + " " + money(minimum)
+                : ui("Chưa có mã cho một sản phẩm")}
+            </small>
+            <a className={styles.secondary} href={details}>
+              {ui("Xem sản phẩm")}
+            </a>
+          </>
+        )}
+      </div>
+    </article>
+  );
+}
+
 export default function OffersPage({
-  code,
+  params,
   select,
 }: {
-  code: string;
+  params: URLSearchParams;
   select: (code: string) => void;
 }) {
+  const ui = useTranslation();
   const [data, setData] = useState<PublicOffers | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [now, setNow] = useState(0);
   const [copied, setCopied] = useState("");
   const [copyMessage, setCopyMessage] = useState("");
-  const [visible, setVisible] = useState(24);
+  const code = params.get("code") || "";
   const controller = useRef<AbortController | null>(null);
   const clock = useRef({ server: 0, received: 0 });
   const productSection = useRef<HTMLElement | null>(null);
@@ -114,9 +193,6 @@ export default function OffersPage({
     return () => clearTimeout(timer);
   }, [data, now]);
   useEffect(() => {
-    setVisible(24);
-  }, [code]);
-  useEffect(() => {
     if (!copied) return;
     const timer = window.setTimeout(() => setCopied(""), 2500);
     return () => clearTimeout(timer);
@@ -132,6 +208,7 @@ export default function OffersPage({
   const shownVouchers = code ? (selected ? [selected] : []) : vouchers;
   const productIds = new Set(shownVouchers.flatMap((v) => v.productIds));
   const products = data?.products.filter((p) => productIds.has(p.id)) ?? [];
+  const listing = productPage(products, params);
   async function copy(value: string) {
     try {
       await navigator.clipboard.writeText(value);
@@ -159,11 +236,10 @@ export default function OffersPage({
           <TicketPercent size={32} aria-hidden="true" />
         </span>
         <div>
-          <span className={styles.eyebrow}>MUA SẮM CÙNG ENAB.</span>
-          <h2 id="offers-intro">Thêm lựa chọn. Thêm ưu đãi.</h2>
+          <span className={styles.eyebrow}>{ui("MUA SẮM CÙNG ENAB.")}</span>
+          <h2 id="offers-intro">{ui("Thêm lựa chọn. Thêm ưu đãi.")}</h2>
           <p>
-            Khám phá mã giảm giá và sản phẩm áp dụng. Chọn mã phù hợp, thêm sản
-            phẩm vào giỏ và áp dụng mã trước khi đặt hàng.
+            {ui("Chọn mã để xem giá ưu đãi. Nhấn “Mua ngay” để tự động điền mã khi thanh toán.")}
           </p>
         </div>
       </section>
@@ -174,11 +250,11 @@ export default function OffersPage({
       >
         <div className={styles.heading}>
           <div>
-            <h2 id="voucher-heading">Mã giảm giá đang diễn ra</h2>
-            <p>Điều kiện và thời hạn rõ ràng để bạn dễ lựa chọn.</p>
+            <h2 id="voucher-heading">{ui("Mã giảm giá đang diễn ra")}</h2>
+            <p>{ui("Điều kiện và thời hạn rõ ràng để bạn dễ lựa chọn.")}</p>
           </div>
           {data && (
-            <span className={styles.count}>{vouchers.length} mã ưu đãi</span>
+            <span className={styles.count}>{vouchers.length} {ui("mã ưu đãi")}</span>
           )}
         </div>
         <p className={styles.announcement} role="status" aria-live="polite">
@@ -187,19 +263,19 @@ export default function OffersPage({
         {error ? (
           <EmptyState
             icon={TicketPercent}
-            title="Chưa thể tải ưu đãi"
-            description="Kết nối đang gián đoạn. Vui lòng thử lại để xem ưu đãi mới nhất."
+            title={ui("Chưa thể tải ưu đãi")}
+            description={ui("Kết nối đang gián đoạn. Vui lòng thử lại để xem ưu đãi mới nhất.")}
             actions={[{ label: "Thử lại", onClick: () => void load() }]}
           />
         ) : !data && loading ? (
           <div className={styles.skeleton} role="status">
-            Đang tải mã giảm giá và sản phẩm áp dụng…
+            {ui("Đang tải mã giảm giá và sản phẩm áp dụng…")}
           </div>
         ) : !vouchers.length ? (
           <EmptyState
             icon={TicketPercent}
-            title="Chưa có mã giảm giá đang diễn ra"
-            description="Các ưu đãi mới sẽ xuất hiện tại đây khi được công bố. Bạn vẫn có thể khám phá sản phẩm trên enab."
+            title={ui("Chưa có mã giảm giá đang diễn ra")}
+            description={ui("Các ưu đãi mới sẽ xuất hiện tại đây khi được công bố. Bạn vẫn có thể khám phá sản phẩm trên enab.")}
             actions={[{ label: "Khám phá sản phẩm", href: "/products" }]}
           />
         ) : (
@@ -208,23 +284,23 @@ export default function OffersPage({
               <article
                 key={v.code}
                 className={styles.ticket}
-                aria-label={`Mã ${v.code}`}
+                aria-label={ui("Mã")+" "+v.code}
               >
                 <div className={styles.discount}>
                   <TicketPercent size={28} aria-hidden="true" />
-                  <span>Giảm</span>
+                  <span>{ui("Giảm")}</span>
                   <strong>{v.percentOff}%</strong>
                   <span>
-                    Tối đa <b>{money(v.maxDiscount)}</b>
+                    {ui("Tối đa")} <b>{money(v.maxDiscount)}</b>
                   </span>
                 </div>
                 <div className={styles.ticketBody}>
-                  <span className={styles.scope}>{scope(v)}</span>
-                  <h3>{v.title}</h3>
+                  <span className={styles.scope}>{v.scope==="shop"?ui("Ưu đãi từ")+" "+ui(v.shopName??""):ui(scope(v))}</span>
+                  <h3>{ui(v.title)}</h3>
                   <p className={styles.minimum}>
                     {v.minSpend > 0
-                      ? `Tiền hàng áp dụng từ ${money(v.minSpend)}`
-                      : "Không yêu cầu giá trị đơn tối thiểu"}
+                      ? ui("Tiền hàng áp dụng từ")+" "+money(v.minSpend)
+                      : ui("Không yêu cầu giá trị đơn tối thiểu")}
                   </p>
                   <div className={styles.codeRow}>
                     <code>{v.code}</code>
@@ -232,48 +308,44 @@ export default function OffersPage({
                       type="button"
                       className={styles.copy}
                       onClick={() => void copy(v.code)}
-                      aria-label={`Sao chép mã ${v.code}`}
+                      aria-label={ui("Sao chép mã")+" "+v.code}
                     >
                       {copied === v.code ? (
                         <Check size={16} aria-hidden="true" />
                       ) : (
                         <Copy size={16} aria-hidden="true" />
                       )}
-                      {copied === v.code ? "Đã sao chép" : "Sao chép mã"}
+                      {copied === v.code ? ui("Đã sao chép") : ui("Sao chép mã")}
                     </button>
                   </div>
                   <p className={styles.expiry}>
-                    Hết hạn{" "}
-                    <time dateTime={v.endsAt}>{deadline(v.endsAt)}</time> (giờ
-                    Việt Nam)
+                    {ui("Hết hạn")}{" "}
+                    <time dateTime={v.endsAt}>{deadline(v.endsAt)}</time> {ui("(giờ Việt Nam)")}
                   </p>
                   <details className={styles.terms}>
-                    <summary>Điều kiện áp dụng</summary>
+                    <summary>{ui("Điều kiện áp dụng")}</summary>
                     <ul>
                       <li>
-                        Giảm {v.percentOff}% tiền hàng đủ điều kiện, tối đa{" "}
-                        {money(v.maxDiscount)} cho một lần đặt hàng.
+                        {ui("Giảm")} {v.percentOff}{ui("% tiền hàng đủ điều kiện, tối đa")}{" "}
+                        {money(v.maxDiscount)} {ui("cho một lần đặt hàng.")}
                       </li>
                       <li>
                         {v.scope === "platform"
-                          ? "Áp dụng trên các sản phẩm đủ điều kiện của enab."
+                          ? ui("Áp dụng trên các sản phẩm đủ điều kiện của enab.")
                           : v.scope === "shop"
-                            ? `Áp dụng cho sản phẩm thuộc ${v.shopName}.`
-                            : "Chỉ áp dụng cho các sản phẩm được liệt kê bên dưới."}
+                            ? ui("Áp dụng cho sản phẩm thuộc")+" "+ui(v.shopName??"")+"."
+                            : ui("Chỉ áp dụng cho các sản phẩm được liệt kê bên dưới.")}
                       </li>
                       {v.perUserLimit !== null && (
                         <li>
-                          Tối đa {v.perUserLimit} lượt sử dụng cho mỗi tài
-                          khoản.
+                          {ui("Tối đa")} {v.perUserLimit} {ui("lượt sử dụng cho mỗi tài khoản.")}
                         </li>
                       )}
                       <li>
-                        Mỗi lần đặt hàng dùng một mã. Mã không giảm phí giao
-                        hàng.
+                        {ui("Mỗi lần đặt hàng dùng một mã. Mã không giảm phí giao hàng.")}
                       </li>
                       <li>
-                        Lượt dùng có giới hạn. Điều kiện tài khoản, hạn mức và
-                        số tiền giảm được kiểm tra lại khi áp dụng và đặt hàng.
+                        {ui("Lượt dùng có giới hạn. Điều kiện tài khoản, hạn mức và số tiền giảm được kiểm tra lại khi áp dụng và đặt hàng.")}
                       </li>
                     </ul>
                   </details>
@@ -283,14 +355,14 @@ export default function OffersPage({
                       className={styles.primary}
                       onClick={() => browse(v.code)}
                     >
-                      Xem sản phẩm áp dụng{" "}
+                      {ui("Xem sản phẩm áp dụng")}{" "}
                       <ArrowRight size={18} aria-hidden="true" />
                     </button>
                     <a
                       className={styles.secondary}
                       href={`/cart?code=${encodeURIComponent(v.code)}`}
                     >
-                      Đến giỏ hàng
+                      {ui("Đến giỏ hàng")}
                     </a>
                   </div>
                 </div>
@@ -307,23 +379,23 @@ export default function OffersPage({
         >
           <div className={styles.heading}>
             <div>
-              <h2 id="offer-products-heading">Sản phẩm đang có ưu đãi</h2>
-              <p>Các sản phẩm có thể áp dụng mã giảm giá đang diễn ra.</p>
+              <h2 id="offer-products-heading" tabIndex={-1}>{ui("Sản phẩm đang có ưu đãi")}</h2>
+              <p>{ui("Các sản phẩm có thể áp dụng mã giảm giá đang diễn ra.")}</p>
             </div>
             <a className={styles.allProducts} href="/products">
-              Tất cả sản phẩm <ArrowRight size={18} aria-hidden="true" />
+              {ui("Tất cả sản phẩm")} <ArrowRight size={18} aria-hidden="true" />
             </a>
           </div>
           <nav
             className={styles.filters}
-            aria-label="Lọc sản phẩm theo mã ưu đãi"
+            aria-label={ui("Lọc sản phẩm theo mã ưu đãi")}
           >
             <button
               type="button"
               aria-pressed={!code}
               onClick={() => select("")}
             >
-              Tất cả
+              {ui("Tất cả")}
             </button>
             {vouchers.map((v) => (
               <button
@@ -332,23 +404,24 @@ export default function OffersPage({
                 aria-pressed={code === v.code}
                 onClick={() => select(v.code)}
               >
-                {v.code} · Giảm {v.percentOff}%
+                {v.code} {ui("· Giảm")} {v.percentOff}%
               </button>
             ))}
           </nav>
           <p className={styles.notice}>
             <Info size={18} aria-hidden="true" />
             <span>
-              Giá hiển thị là giá sản phẩm trước khi dùng mã. Số tiền giảm phụ
-              thuộc điều kiện và tổng tiền hàng áp dụng; được xác nhận tại giỏ
-              hàng.
+              {selected
+                ? ui("Giá sau giảm dùng mã") + " " + selected.code + "."
+                : ui("Giá sau giảm dùng mã tiết kiệm nhất cho một sản phẩm.")}{" "}
+              {ui("Chưa gồm phí giao hàng. Hệ thống sẽ kiểm tra lại lượt dùng và điều kiện tài khoản khi thanh toán.")}
             </span>
           </p>
           {code && !selected ? (
             <EmptyState
               icon={TicketPercent}
-              title="Mã đã hết hiệu lực hoặc không khả dụng"
-              description="Hãy chọn một mã đang diễn ra để khám phá sản phẩm áp dụng."
+              title={ui("Mã đã hết hiệu lực hoặc không khả dụng")}
+              description={ui("Hãy chọn một mã đang diễn ra để khám phá sản phẩm áp dụng.")}
               actions={[
                 { label: "Xem tất cả ưu đãi", onClick: () => select("") },
               ]}
@@ -356,60 +429,32 @@ export default function OffersPage({
           ) : !products.length ? (
             <EmptyState
               icon={ShoppingBag}
-              title="Chưa có sản phẩm áp dụng đang còn hàng"
-              description="Bạn có thể chọn mã khác hoặc khám phá những sản phẩm khác trên enab."
+              title={ui("Chưa có sản phẩm áp dụng đang còn hàng")}
+              description={ui("Bạn có thể chọn mã khác hoặc khám phá những sản phẩm khác trên enab.")}
               actions={[{ label: "Khám phá sản phẩm", href: "/products" }]}
             />
           ) : (
             <>
               <p className={styles.productCount} role="status">
-                {products.length} sản phẩm
-                {selected ? ` áp dụng ${selected.code}` : " có mã ưu đãi"}
+                {listing.count} {ui("sản phẩm")}
+                {selected ? " " + ui("áp dụng mã") + " " + selected.code : " " + ui("có mã ưu đãi")}
               </p>
               <div className={styles.products}>
-                {products.slice(0, visible).map((p) => (
-                  <a
-                    className={styles.product}
+                {listing.items.map((p) => (
+                  <OfferProductCard
                     key={p.skuId}
-                    href={`/product/${encodeURIComponent(p.id)}`}
-                  >
-                    <div className={styles.productImage}>
-                      <img
-                        src={p.image}
-                        alt={p.name}
-                        loading="lazy"
-                        width={320}
-                        height={320}
-                      />
-                    </div>
-                    <div className={styles.productBody}>
-                      <span className={styles.shop}>{p.shopName}</span>
-                      <h3>{p.name}</h3>
-                      <strong className={styles.price}>{money(p.price)}</strong>
-                      <div className={styles.badges}>
-                        {shownVouchers
-                          .filter((v) => v.productIds.includes(p.id))
-                          .slice(0, 2)
-                          .map((v) => (
-                            <span key={v.code}>
-                              <TicketPercent size={14} aria-hidden="true" />
-                              Áp dụng {v.code}
-                            </span>
-                          ))}
-                      </div>
-                    </div>
-                  </a>
+                    product={p}
+                    vouchers={shownVouchers}
+                  />
                 ))}
               </div>
-              {visible < products.length && (
-                <button
-                  type="button"
-                  className={styles.more}
-                  onClick={() => setVisible((n) => n + 24)}
-                >
-                  Xem thêm sản phẩm
-                </button>
-              )}
+              <ProductPagination
+                path="/offers"
+                params={params}
+                heading="offer-products-heading"
+                page={listing.page}
+                pages={listing.pages}
+              />
             </>
           )}
         </section>

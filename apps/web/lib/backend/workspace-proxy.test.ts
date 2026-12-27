@@ -54,6 +54,29 @@ test("public content is allowlisted; all private workspace routes require bearer
     404,
   );
 });
+test("saving a voucher requires a signed-in buyer and same-origin POST", async () => {
+  const path = ["workspace", "preferences", "vouchers", id];
+  const url = "https://shop.test/api/backend/" + path.join("/");
+  for (const [origin, signedIn, status] of [
+    ["https://shop.test", false, 401],
+    ["https://evil.test", true, 403],
+    ["https://shop.test", true, 200],
+  ] as const) {
+    const headers = new Headers({ Origin: origin });
+    if (signedIn) headers.set("Authorization", "Bearer fixture");
+    const response = await proxyBackend(
+      new Request(url, { method: "POST", headers }),
+      path,
+      {
+        upstream: "https://api.test",
+        deployed: false,
+        oidc: async () => undefined,
+        fetch: async () => Response.json({ ok: true }),
+      },
+    );
+    assert.equal(response.status, status);
+  }
+});
 test("proxy only streams published WebP media, never public PDF or arbitrary private binary", async () => {
   for (const [mime, status] of [
     ["image/webp", 200],

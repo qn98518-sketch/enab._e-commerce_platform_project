@@ -415,3 +415,36 @@ test("conversation avatars expose only the canonical public URL, never raw ident
     else process.env.SUPABASE_URL = previous;
   }
 });
+
+test("CMS consent notification derives an internal route from a valid content ID and ignores arbitrary href", () => {
+  const contentId = "00000000-0000-4000-8000-000000000032";
+  const row = {
+    id: "00000000-0000-4000-8000-000000000033",
+    body: JSON.stringify({
+      kind: "workspace",
+      contentId,
+      title: "Đọc nội dung",
+      body: "Quyết định đồng thuận",
+      href: "https://evil.test",
+    }),
+    createdAt: new Date().toISOString(),
+    readAt: null,
+  };
+  assert.equal(notice(row).workspacePath, "/content/consent?id=" + contentId);
+  const casePath = (caseId: string) => notice({
+    ...row, body: JSON.stringify({kind:"workspace",caseId,href:"https://evil.test"})
+  }).workspacePath;
+  assert.equal(casePath(contentId), "/support?case=" + contentId);
+  assert.equal(casePath("//evil.test"), undefined);
+  assert.equal(
+    notice({
+      ...row,
+      body: JSON.stringify({
+        kind: "workspace",
+        contentId: "//evil.test",
+        href: "https://evil.test",
+      }),
+    }).workspacePath,
+    undefined,
+  );
+});

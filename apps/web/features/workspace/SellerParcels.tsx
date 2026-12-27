@@ -1,4 +1,6 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
+import FilePicker from "@/features/seller/FilePicker";
 import { useEffect, useRef, useState } from "react";
 import { parcelInput, parcelProofInput } from "@enab/shared/seller-tools";
 import { sellerToolsRequest as api } from "./api";
@@ -82,6 +84,7 @@ export function SellerParcels({
   orderId: string;
   reload: () => void;
 }) {
+  const ui = useTranslation();
   const [data, setData] = useState<Data>(),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
@@ -155,7 +158,7 @@ export function SellerParcels({
                   </p>
                 )}
                 <p>
-                  Dự kiến:{" "}
+                  {ui("Dự kiến:")}{" "}
                   {p.estimated_at
                     ? time(p.estimated_at)
                     : "Chưa có cập nhật từ vận hành"}
@@ -335,7 +338,7 @@ export function SellerParcels({
                           onChange={(e) => setEvent(e.target.value)}
                         >
                           <option value="delivered">Đã giao kiện</option>
-                          <option value="failed">Giao thất bại</option>
+                          <option value="failed">{ui("Giao thất bại")}</option>
                           <option value="shipping">Đang giao lại</option>
                           <option value="returned">Đã hoàn kiện về kho</option>
                         </select>
@@ -368,9 +371,8 @@ export function SellerParcels({
                   </label>
                   <label>
                     Chứng từ riêng tư
-                    <input
+                    <FilePicker
                       name="file"
-                      type="file"
                       accept="image/jpeg,image/png,image/webp,application/pdf"
                       required
                     />
@@ -378,7 +380,7 @@ export function SellerParcels({
                   <button disabled={busy}>
                     {data.canHandover
                       ? "Ghi nhận bàn giao các kiện"
-                      : "Gửi chứng từ để đối soát"}
+                      : ui("Gửi chứng từ để đối soát")}
                   </button>
                 </>
               )}
@@ -402,7 +404,7 @@ export function SellerParcels({
                     void download(f).catch((e) => setError(e.message))
                   }
                 >
-                  Tải chứng từ
+                  {ui("Tải chứng từ")}
                 </button>
               </article>
             ))}
@@ -417,6 +419,7 @@ export function SellerParcels({
   );
 }
 export function ShipmentReview() {
+  const ui = useTranslation();
   const [offset, setOffset] = useState(0),
     [pulse, setPulse] = useState(0),
     [data, setData] = useState<{
@@ -490,20 +493,20 @@ export function ShipmentReview() {
               type="button"
               onClick={() => void download(f).catch((e) => setError(e.message))}
             >
-              Tải chứng từ riêng tư
+              {ui("Tải chứng từ riêng tư")}
             </button>
             <label>
-              Quyết định
+              {ui("Quyết định")}
               <select name="decision">
                 <option value="rejected">Từ chối / cần bổ sung</option>
                 <option value="approved">Duyệt sau khi đối chiếu</option>
               </select>
             </label>
             <label>
-              Căn cứ quyết định
+              {ui("Căn cứ quyết định")}
               <textarea required minLength={3} maxLength={2000} name="reason" />
             </label>
-            <button disabled={busy}>Ghi quyết định</button>
+            <button disabled={busy}>{ui("Ghi quyết định")}</button>
           </form>
         ))
       )}
@@ -512,13 +515,13 @@ export function ShipmentReview() {
           disabled={!offset}
           onClick={() => setOffset(Math.max(0, offset - 25))}
         >
-          Trang trước
+          {ui("Trang trước")}
         </button>
         <button
           disabled={!data?.hasMore}
           onClick={() => setOffset(offset + 25)}
         >
-          Trang sau
+          {ui("Trang sau")}
         </button>
         <button
           onClick={() => {
@@ -526,7 +529,7 @@ export function ShipmentReview() {
             setPulse((x) => x + 1);
           }}
         >
-          Tải lại
+          {ui("Tải lại")}
         </button>
       </div>
     </section>

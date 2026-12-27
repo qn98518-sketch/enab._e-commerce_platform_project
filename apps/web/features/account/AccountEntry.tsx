@@ -1,5 +1,7 @@
+import { useTranslation } from "@/features/language/LanguageProvider";
 import type { ReactNode } from "react";
 import { ArrowLeft, UserRound } from "lucide-react";
+import DeviceAccounts from "./DeviceAccounts";
 import "./account-entry.css";
 
 export default function AccountEntry({
@@ -9,6 +11,7 @@ export default function AccountEntry({
   view: string;
   children?: ReactNode;
 }) {
+  const ui = useTranslation();
   const guest = !view;
   const title =
     (
@@ -22,7 +25,7 @@ export default function AccountEntry({
   const back = (
     <a className="auth-back" href={guest ? "/" : "/account"}>
       <ArrowLeft size={18} aria-hidden="true" />
-      {guest ? "Trang chủ" : "Tài khoản"}
+      {ui(guest ? "Trang chủ" : "Tài khoản")}
     </a>
   );
   return (
@@ -41,28 +44,29 @@ export default function AccountEntry({
               <UserRound size={40} strokeWidth={1.7} aria-hidden="true" />
             </div>
           )}
-          <h1 id="auth-title">{title}</h1>
+          <h1 id="auth-title">{ui(title)}</h1>
           {guest && (
             <>
-              <p className="auth-guest-state">Bạn chưa đăng nhập</p>
+              <p className="auth-guest-state">{ui("Bạn chưa đăng nhập")}</p>
               <p className="auth-sub">
-                Đăng nhập để quản lý tài khoản và theo dõi đơn hàng.
+                {ui("Đăng nhập để quản lý tài khoản và theo dõi đơn hàng.")}
               </p>
             </>
           )}
           {view === "recover" && (
             <p className="auth-sub">
-              Nhập email đã đăng ký để nhận hướng dẫn khôi phục tài khoản.
+              {ui("Nhập email đã đăng ký để nhận hướng dẫn khôi phục tài khoản.")}
             </p>
           )}
         </header>
         {guest ? (
           <>
+            <DeviceAccounts login destination="/account" />
             <a className="auth-primary" href="/account?view=signin">
-              Đăng nhập
+              {ui("Đăng nhập")}
             </a>
             <p className="auth-secondary">
-              Chưa có tài khoản? <a href="/account?view=register">Đăng ký</a>
+              {ui("Chưa có tài khoản?")} <a href="/account?view=register">{ui("Đăng ký")}</a>
             </p>
           </>
         ) : (

@@ -1,3 +1,4 @@
+import { useTranslation } from "@/features/language/LanguageProvider";
 import {
   ArrowRight,
   ChevronDown,
@@ -107,6 +108,7 @@ const questions = [
 ];
 
 export default function BusinessGuide() {
+  const ui = useTranslation();
   return (
     <div className="biz-guide">
       <section
@@ -115,23 +117,22 @@ export default function BusinessGuide() {
         aria-labelledby="bgd-solutions-title"
       >
         <div className="bgd-intro">
-          <h2 id="bgd-solutions-title">Giải pháp mua hàng doanh nghiệp</h2>
+          <h2 id="bgd-solutions-title">{ui("Giải pháp mua hàng doanh nghiệp")}</h2>
           <p>
-            Chọn nhu cầu để mở yêu cầu báo giá với phần mô tả có sẵn. Bạn có thể
-            chỉnh sửa trước khi gửi.
+            {ui("Chọn nhu cầu để mở yêu cầu báo giá với phần mô tả có sẵn. Bạn có thể chỉnh sửa trước khi gửi.")}
           </p>
         </div>
         <ul className="bgd-solution-list" role="list">
           {solutions.map(({ title, description, notes, icon: Icon }) => (
             <li key={title}>
               <a
-                href={`${quoteUrl}&notes=${encodeURIComponent(notes)}`}
-                aria-label={`Yêu cầu báo giá cho nhu cầu ${title.toLocaleLowerCase("vi")}`}
+                href={`${quoteUrl}&notes=${encodeURIComponent(ui(notes))}`}
+                aria-label={ui(`Yêu cầu báo giá cho nhu cầu ${title.toLocaleLowerCase("vi")}`)}
               >
                 <Icon size={24} aria-hidden="true" />
                 <div>
-                  <h3>{title}</h3>
-                  <p>{description}</p>
+                  <h3>{ui(title)}</h3>
+                  <p>{ui(description)}</p>
                 </div>
                 <ArrowRight size={20} aria-hidden="true" />
               </a>
@@ -148,44 +149,41 @@ export default function BusinessGuide() {
         <figure>
           <img
             src="/business/workshop.jpg"
-            alt="Các thợ may làm việc tại xưởng"
+            alt={ui("Các thợ may làm việc tại xưởng")}
             width={346}
             height={260}
           />
-          <figcaption>Ảnh minh họa do AI tạo</figcaption>
+          <figcaption>{ui("Ảnh minh họa do AI tạo")}</figcaption>
         </figure>
         <div className="bgd-impact-copy">
-          <h2 id="bgd-impact-title">Mua hàng theo tiêu chí hòa nhập</h2>
+          <h2 id="bgd-impact-title">{ui("Mua hàng theo tiêu chí hòa nhập")}</h2>
           <p>
-            Khi tìm nguồn cung, doanh nghiệp có thể chủ động mời thêm cơ sở sản
-            xuất nhỏ và doanh nghiệp do người khuyết tật làm chủ tham gia báo
-            giá.
+            {ui("Khi tìm nguồn cung, doanh nghiệp có thể chủ động mời thêm cơ sở sản xuất nhỏ và doanh nghiệp do người khuyết tật làm chủ tham gia báo giá.")}
           </p>
           <p>
-            Nêu rõ yêu cầu ngay từ đầu và dùng cùng tiêu chí về chất lượng, giá
-            và tiến độ để so sánh các đề xuất.
+            {ui("Nêu rõ yêu cầu ngay từ đầu và dùng cùng tiêu chí về chất lượng, giá và tiến độ để so sánh các đề xuất.")}
           </p>
           <a className="bgd-text-link" href={suppliersUrl}>
-            Khám phá nhà cung cấp <ArrowRight size={18} aria-hidden="true" />
+            {ui("Khám phá nhà cung cấp")} <ArrowRight size={18} aria-hidden="true" />
           </a>
         </div>
       </section>
 
       <section id="biz-how" aria-labelledby="bgd-how-title">
-        <h2 id="bgd-how-title">Từ nhu cầu đến đơn hàng</h2>
+        <h2 id="bgd-how-title">{ui("Từ nhu cầu đến đơn hàng")}</h2>
         <ol className="bgd-steps" role="list">
           {steps.map(({ title, description }, index) => (
             <li key={title}>
               <span className="bgd-step-number" aria-hidden="true">
                 {index + 1}
               </span>
-              <h3>{title}</h3>
-              <p>{description}</p>
+              <h3>{ui(title)}</h3>
+              <p>{ui(description)}</p>
             </li>
           ))}
         </ol>
         <a className="bgd-text-link" href={requestsUrl}>
-          Theo dõi yêu cầu của tôi <ArrowRight size={18} aria-hidden="true" />
+          {ui("Theo dõi yêu cầu của tôi")} <ArrowRight size={18} aria-hidden="true" />
         </a>
       </section>
 
@@ -195,37 +193,36 @@ export default function BusinessGuide() {
         aria-labelledby="bgd-contact-title"
       >
         <div className="bgd-intro">
-          <h2 id="bgd-contact-title">Bạn đang cần mua gì?</h2>
+          <h2 id="bgd-contact-title">{ui("Bạn đang cần mua gì?")}</h2>
           <p>
-            Chia sẻ mặt hàng, số lượng và ngày cần nhận để nhà cung cấp có thông
-            tin chuẩn bị báo giá.
+            {ui("Chia sẻ mặt hàng, số lượng và ngày cần nhận để nhà cung cấp có thông tin chuẩn bị báo giá.")}
           </p>
         </div>
         <div className="bgd-actions">
           <a className="pt-button pt-primary" href={quoteUrl}>
-            Yêu cầu báo giá <ArrowRight size={18} aria-hidden="true" />
+            {ui("Yêu cầu báo giá")} <ArrowRight size={18} aria-hidden="true" />
           </a>
           <a className="pt-button pt-outline" href={suppliersUrl}>
-            Tìm nhà cung cấp
+            {ui("Tìm nhà cung cấp")}
           </a>
         </div>
       </section>
 
       <section id="biz-faq" className="bgd-faq" aria-labelledby="bgd-faq-title">
         <div className="bgd-intro">
-          <h2 id="bgd-faq-title">Câu hỏi thường gặp</h2>
+          <h2 id="bgd-faq-title">{ui("Câu hỏi thường gặp")}</h2>
           <a className="bgd-text-link" href="/help">
-            Trung tâm trợ giúp <ArrowRight size={18} aria-hidden="true" />
+            {ui("Trung tâm trợ giúp")} <ArrowRight size={18} aria-hidden="true" />
           </a>
         </div>
         <div className="bgd-faq-list">
           {questions.map(({ question, answer }) => (
             <details key={question}>
               <summary>
-                {question}
+                {ui(question)}
                 <ChevronDown size={20} aria-hidden="true" />
               </summary>
-              <p>{answer}</p>
+              <p>{ui(answer)}</p>
             </details>
           ))}
         </div>

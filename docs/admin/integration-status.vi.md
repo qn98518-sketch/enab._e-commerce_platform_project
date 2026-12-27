@@ -12,25 +12,13 @@ Tab Tích hợp trong [ma trận](outputs/R00-aa61644/Admin-integrated.xlsx) dù
 
 ## Bàn giao R15
 
-Đã thử ghép main `aa61644` với Cuog `9b70e0b` trong worktree tách biệt. Không cập nhật main. R15 bổ sung tài liệu, ma trận và dọn khoảng trắng CSS. Nếu một nhánh thay đổi tiếp, cần so sánh lại từng tệp. Không dùng chiến lược chọn một phía cho toàn bộ dự án.
+Đã tích hợp main `aa61644` vào Cuog trên nền `07465cb`. Đã xử lý 18 xung đột, giữ Marketplace từ main và các thay đổi quản trị đã kiểm tra từ Cuog. Không cần lặp lại thao tác chọn tệp của lần ghép thử.
 
-### Cách lặp lại cho trưởng nhóm
+### Kiểm tra trước khi nhận nhánh
 
-1. Chạy `git fetch origin` và kiểm tra `git log -1 --oneline origin/main`. Tạo nhánh thử bằng `git worktree add -b review-admin ../review-admin origin/main`, sau đó `cd ../review-admin`.
-2. Chạy `git merge --no-commit --no-ff origin/Cuog`. Dùng `git diff --name-only --diff-filter=U` để xem xung đột. Với hai phiên bản trên có 18 tệp.
-3. Giữ Marketplace của main bằng `git restore --source=HEAD --staged --worktree -- apps/web/features/marketplace/Marketplace.tsx`. Tệp này chứa thay đổi của nhóm ngoài Admin.
-4. Đã dùng các bản Cuog sau khi đối chiếu với main. Chỉ áp dụng danh sách này khi nội dung hai nhánh còn khớp bản thử.
-
-```powershell
-git restore --source=MERGE_HEAD --staged --worktree -- apps/api/package.json apps/api/scripts/admin-portal.test.ts apps/api/scripts/admin-workflows-postgres.cjs
-git restore --source=MERGE_HEAD --staged --worktree -- apps/api/src/admin/operations.ts apps/api/src/admin/service.ts apps/api/src/admin/source-tables.ts apps/api/src/admin/tables.ts apps/api/src/admin/workflow-rules.ts apps/api/src/admin/workflow-tables.ts
-git restore --source=MERGE_HEAD --staged --worktree -- apps/web/app/admin/portal/page.tsx apps/web/features/admin/AdminPortal.tsx apps/web/features/admin/CategoryForm.tsx apps/web/features/admin/CmsAdmin.tsx apps/web/features/admin/Practice.tsx apps/web/features/admin/admin.module.css apps/web/features/workspace/SellerManagement.tsx scripts/admin-cuong-ui.mjs
-git diff --name-only --diff-filter=U
-git diff --cached --check
-git diff --cached --stat
-```
-
-5. Hai lệnh kiểm tra đầu không được báo xung đột hoặc lỗi khoảng trắng. Kiểm tra cả các tệp tự ghép vì Cuog còn chứa bộ demo và công việc backend cũ. Chạy `pnpm install --frozen-lockfile`, `pnpm --filter @enab/api test:admin`, `pnpm exec tsc -p apps/api --noEmit`, `pnpm exec tsc -p apps/web --noEmit` và `pnpm --filter web build` với cấu hình web thử. Để hủy lần ghép thử chưa commit, chạy `git merge --abort` trong worktree thử.
+1. Chạy `git fetch origin` rồi `git merge-base --is-ancestor origin/main origin/Cuog`. Trong PowerShell, `$LASTEXITCODE` bằng 0 nghĩa là Cuog đã chứa toàn bộ lịch sử main hiện tại.
+2. Nếu đúng, mở pull request từ Cuog vào main và kiểm tra kết quả CI theo quy trình nhóm. Nếu main có thêm commit, chạy `git merge-tree --write-tree origin/main origin/Cuog` để kiểm tra lại xung đột trước khi nhận.
+3. Các kết quả ghép thử ở cuối tài liệu và trong ma trận là bằng chứng của đợt R15 trước khi tích hợp. Không dùng các mã commit cũ để ghi đè tệp mới.
 
 ### Giới hạn nghiệm thu
 

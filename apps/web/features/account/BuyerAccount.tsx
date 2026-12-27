@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/features/language/LanguageProvider";
 import {
   findVoucher,
   isVoucherExpired,
@@ -30,6 +31,7 @@ import AuthForm from "./AuthForm";
 import BuyerPurchases, { BuyerOverview } from "./BuyerPurchases";
 import { remote } from "@/features/catalog/model";
 import AccountEntry from "./AccountEntry";
+import BuyerAccountMenu from "./BuyerAccountMenu";
 import AccountSettings from "./AccountSettings";
 import type { BuyerOrder } from "@/features/checkout/Checkout";
 import "./buyer-account.css";
@@ -134,6 +136,7 @@ export default function BuyerAccount({
   openAccess: () => void;
   profile?: boolean;
 }) {
+  const ui = useTranslation();
   const view = profile ? "profile" : (params.get("view") ?? "");
   const [loaded, setLoaded] = useState(false);
   const [name, setName] = useState("");
@@ -188,7 +191,7 @@ export default function BuyerAccount({
     <div className="ck-panel buyer-empty">
       <p>{message}</p>
       <a className="ck-button ck-secondary" href={href}>
-        {label} <ArrowRight size={17} />
+        {ui(label)} <ArrowRight size={17} />
       </a>
     </div>
   );
@@ -214,12 +217,12 @@ export default function BuyerAccount({
     String(data.get(key) ?? "").trim();
   const action = (label: string) => (
     <button className="ck-button" type="submit">
-      {label}
+      {ui(label)}
     </button>
   );
   const link = (label: string, url: string) => (
     <a className="ck-button ck-secondary" href={url}>
-      {label}
+      {ui(label)}
     </a>
   );
   const auth = ["signin", "register", "recover", "reset"].includes(view);
@@ -230,17 +233,17 @@ export default function BuyerAccount({
           (loaded ? (
             <AuthForm key={view} view={view} go={go} />
           ) : (
-            <p role="status">Đang tải…</p>
+            <p role="status">{ui("Đang tải…")}</p>
           ))}
       </AccountEntry>
     );
   }
   let body: ReactNode;
-  if (!loaded) body = <p role="status">Đang tải…</p>;
+  if (!loaded) body = <p role="status">{ui("Đang tải…")}</p>;
   else if (!session) {
     body = (
       <a className="ck-button" href="/account?view=signin">
-        Đăng nhập để xem tài khoản
+        {ui("Đăng nhập để xem tài khoản")}
       </a>
     );
   } else if(remote && view==="following"){body=<Following/>;
@@ -285,7 +288,7 @@ export default function BuyerAccount({
         <h2>{order.id}</h2>
         <p>
           {displayDate(order.createdAt)} ·{" "}
-          {order.status === "pending" ? "Đang xử lý" : "Đã tiếp nhận"}
+          {order.status === "pending" ? ui("Đang xử lý") : ui("Đã tiếp nhận")}
         </p>
         <ul className="ck-order-items">
           {order.items.map((product) => (
@@ -298,7 +301,7 @@ export default function BuyerAccount({
                   {product.name}
                 </a>
                 <small>
-                  {product.shop} · Số lượng {product.quantity}
+                  {product.shop} {ui("· Số lượng")} {product.quantity}
                 </small>
                 {order.status !== "pending" && (
                   <a
@@ -308,7 +311,7 @@ export default function BuyerAccount({
                       product: product.id,
                     })}
                   >
-                    Đánh giá {product.name}
+                    {ui("Đánh giá")} {product.name}
                   </a>
                 )}
               </div>
@@ -318,26 +321,26 @@ export default function BuyerAccount({
         </ul>
         <dl className="ck-review-details">
           <div>
-            <dt>Tạm tính</dt>
+            <dt>{ui("Tạm tính")}</dt>
             <dd>{money(order.subtotal)}</dd>
           </div>
           <div>
-            <dt>Phí giao hàng</dt>
+            <dt>{ui("Phí giao hàng")}</dt>
             <dd>{money(order.shipping)}</dd>
           </div>
           <div>
-            <dt>Giảm giá</dt>
+            <dt>{ui("Giảm giá")}</dt>
             <dd>{money(order.discount)}</dd>
           </div>
           <div>
-            <dt>Tổng thanh toán</dt>
+            <dt>{ui("Tổng thanh toán")}</dt>
             <dd>
               <strong>{money(order.total)}</strong>
             </dd>
           </div>
           {order.invoice && (
             <div>
-              <dt>Thông tin hóa đơn</dt>
+              <dt>{ui("Thông tin hóa đơn")}</dt>
               <dd>
                 {order.invoice.name} · {order.invoice.email}
               </dd>
@@ -358,19 +361,19 @@ export default function BuyerAccount({
     body = (
       <section className="ck-panel buyer-form">
         <h2>{order.id}</h2>
-        <p className="ck-muted">Tiến trình giao nhận mô phỏng.</p>
+        <p className="ck-muted">{ui("Tiến trình giao nhận mô phỏng.")}</p>
         <ol className="buyer-tracking">
           <li aria-current="step">
             <strong>
               {order.status === "pending"
-                ? "Đang xử lý thanh toán"
-                : "Đã tiếp nhận đơn"}
+                ? ui("Đang xử lý thanh toán")
+                : ui("Đã tiếp nhận đơn")}
             </strong>{" "}
             · {displayDate(order.createdAt)}
           </li>
-          <li>Chuẩn bị hàng</li>
-          <li>Đang giao</li>
-          <li>Đã giao</li>
+          <li>{ui("Chuẩn bị hàng")}</li>
+          <li>{ui("Đang giao")}</li>
+          <li>{ui("Đã giao")}</li>
         </ol>
         {link("Chi tiết đơn hàng", orderHref("order", order.id))}
       </section>
@@ -411,10 +414,10 @@ export default function BuyerAccount({
         >
           <h2>{order.id}</h2>
           <label>
-            Lý do trả hàng
+            {ui("Lý do trả hàng")}
             <select name="reason" required defaultValue="">
               <option value="" disabled>
-                Chọn lý do
+                {ui("Chọn lý do")}
               </option>
               <option>Giao sai sản phẩm</option>
               <option>Sản phẩm bị hỏng</option>
@@ -423,7 +426,7 @@ export default function BuyerAccount({
             </select>
           </label>
           <label>
-            Mô tả tình trạng
+            {ui("Mô tả tình trạng")}
             <textarea name="detail" rows={4} maxLength={500} required />
           </label>
           <p className="ck-muted">Yêu cầu dùng thử được lưu trên thiết bị.</p>
@@ -435,9 +438,9 @@ export default function BuyerAccount({
       <section className="ck-panel buyer-form">
         <h2>{order.id}</h2>
         <p>
-          <strong>Đã ghi nhận bản thử</strong> · {displayDate(request.date)}
+          <strong>{ui("Đã ghi nhận bản thử")}</strong> · {displayDate(request.date)}
         </p>
-        <p>Lý do · {request.reason}</p>
+        <p>{ui("Lý do ·")} {request.reason}</p>
         <p>{request.detail}</p>
         {link("Chi tiết đơn hàng", orderHref("order", order.id))}
       </section>
@@ -502,7 +505,7 @@ export default function BuyerAccount({
         >
           <h2>{item.name}</h2>
           <label>
-            Điểm đánh giá
+            {ui("Điểm đánh giá")}
             <select name="rating" defaultValue={previous?.rating ?? 5}>
               {[5, 4, 3, 2, 1].map((rating) => (
                 <option key={rating} value={rating}>
@@ -512,7 +515,7 @@ export default function BuyerAccount({
             </select>
           </label>
           <label>
-            Nhận xét
+            {ui("Nhận xét")}
             <textarea
               name="text"
               rows={4}
@@ -540,7 +543,7 @@ export default function BuyerAccount({
           >
             <h2>
               {products.find(({ id }) => id === entry.productId)?.name ??
-                "Sản phẩm đã mua"}
+                ui("Sản phẩm đã mua")}
             </h2>
             <p>
               {entry.rating}/5 sao · {entry.orderId}
@@ -614,7 +617,7 @@ export default function BuyerAccount({
                   ? expiredVoucherReason
                   : offer
                     ? `Hết ngày ${offer.expiresOn} (giờ Việt Nam)`
-                    : "Mã không còn khả dụng."}
+                    : ui("Mã không còn khả dụng.")}
               </p>
               {link("Xem điều kiện ưu đãi", "/offers")}
               {offer && !expired && link("Mở giỏ hàng", "/cart")}
@@ -637,7 +640,7 @@ export default function BuyerAccount({
                 <a key={href} className="buyer-list-row" href={href}>
                   <Icon size={20} aria-hidden="true" />
                   <span>
-                    {label}
+                    {ui(label)}
                     {href === "/saved" && favorites.length > 0
                       ? " (" + favorites.length + ")"
                       : ""}
@@ -645,6 +648,7 @@ export default function BuyerAccount({
                   <ChevronRight size={16} aria-hidden="true" />
                 </a>
               ))}
+              {group === "Cài đặt" && <BuyerAccountMenu placement="settings" />}
               {group === "Cài đặt" && (
                 <button
                   type="button"
@@ -652,7 +656,7 @@ export default function BuyerAccount({
                   onClick={openAccess}
                 >
                   <UserRound size={20} aria-hidden="true" />
-                  <span>Cài đặt trợ năng</span>
+                  <span>{ui("Cài đặt trợ năng")}</span>
                   <ChevronRight size={16} aria-hidden="true" />
                 </button>
               )}
@@ -666,16 +670,15 @@ export default function BuyerAccount({
     <section className="checkout ck-container buyer-account">
       <a className="ck-back" href={view ? "/account" : "/"}>
         <ArrowLeft size={17} aria-hidden="true" />
-        {view ? "Tài khoản" : "Trang chủ"}
+        {view ? ui("Tài khoản") : ui("Trang chủ")}
       </a>
       <header className="ck-heading">
         <div>
           <h1>
-            {(view === "reset" ? "Đặt lại mật khẩu" : titles[view]) ??
-              "Tài khoản của tôi"}
+            {ui((view === "reset" ? "Đặt lại mật khẩu" : titles[view]) ?? "Tài khoản của tôi")}
           </h1>
           {!view && loaded && session && name.trim() && (
-            <p className="ck-intro">Xin chào, {name}</p>
+            <p className="ck-intro">{ui("Xin chào,")} {name}</p>
           )}
         </div>
         {!view && loaded && session && (
@@ -686,7 +689,7 @@ export default function BuyerAccount({
             disabled={signingOut}
             aria-busy={signingOut}
           >
-            {signingOut ? "Đang đăng xuất…" : "Đăng xuất"}
+            {signingOut ? ui("Đang đăng xuất…") : ui("Đăng xuất")}
           </button>
         )}
       </header>

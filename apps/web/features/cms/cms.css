@@ -1,0 +1,139 @@
+.cms-consent {
+  padding-block: 32px 64px;
+  max-width: 1000px;
+}
+.cms-consent nav {
+  margin-bottom: 24px;
+  font-size: 0.875rem;
+}
+.cms-consent h1 {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.cms-surface {
+  border: 1px solid #d8e5e1;
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  margin-top: 24px;
+  min-width: 0;
+}
+.cms-surface h2 {
+  font-size: 1.5rem;
+  margin-top: 0;
+}
+.cms-surface figure {
+  margin: 20px 0;
+}
+.cms-surface img {
+  max-width: 100%;
+  max-height: 460px;
+  object-fit: contain;
+  border-radius: 10px;
+}
+.cms-surface figcaption {
+  font-size: 0.875rem;
+  color: #536864;
+}
+.cms-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+.cms-form {
+  display: grid;
+  gap: 20px;
+}
+.cms-form label {
+  display: grid;
+  gap: 8px;
+}
+.cms-form input:not([type="checkbox"]) {
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid #6d8580;
+  border-radius: 8px;
+  max-width: 100%;
+  font: inherit;
+  color: #102c2a;
+  background: white;
+}
+.cms-form .cms-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.cms-checkbox input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin-top: 3px;
+}
+.cms-form > button {
+  justify-self: end;
+}
+.cms-consent button {
+  min-height: 48px;
+  border: 1px solid #6d8580;
+  background: #fff;
+  color: #00574f;
+  font: inherit;
+  font-weight: 600;
+  padding: 10px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.cms-consent button.cta {
+  background: #00574f;
+  color: white;
+}
+.cms-consent button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.cms-error {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  justify-content: space-between;
+  border: 1px solid #b42318;
+  color: #b42318;
+  background: #feeceb;
+  border-radius: 10px;
+  padding: 20px;
+}
+.cms-consent-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding-block: 20px;
+  border-top: 1px solid #d8e5e1;
+}
+.cms-consent-row > div {
+  min-width: 0;
+}
+.cms-consent-row button {
+  align-self: center;
+  flex: none;
+}
+.cms-consent :is(button, a, input):focus-visible {
+  outline: 3px solid #175cd3;
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .cms-consent-row,
+  .cms-error {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .cms-consent-row button {
+    align-self: stretch;
+  }
+  .cms-form > button {
+    width: 100%;
+  }
+  .cms-surface {
+    padding: 20px;
+  }
+}

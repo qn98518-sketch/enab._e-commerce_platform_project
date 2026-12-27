@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { readLocal, writeLocal } from "@/lib/storage/demoStore";
@@ -40,19 +41,20 @@ export function Heading({
   go: Go;
   action?: ReactNode;
 }) {
+  const ui = useTranslation();
   return (
     <>
-      <nav className="pt-crumb" aria-label="Đường dẫn">
+      <nav className="pt-crumb" aria-label={ui("Đường dẫn")}>
         <button type="button" onClick={() => go("/")}>
-          Trang chủ
+          {ui("Trang chủ")}
         </button>
         <ChevronRight size={14} />
-        <span aria-current="page">{title}</span>
+        <span aria-current="page">{ui(title)}</span>
       </nav>
       <div className="pt-heading">
         <div>
-          <h1>{title}</h1>
-          <p>{description}</p>
+          <h1>{ui(title)}</h1>
+          <p>{typeof description==="string"?ui(description):description}</p>
         </div>
         {action}
       </div>

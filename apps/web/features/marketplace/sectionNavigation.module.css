@@ -1,0 +1,65 @@
+.links > a {
+  position: relative;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+.links > a[aria-current="page"],
+.links > a:hover,
+.menu a[aria-current="page"] {
+  color: var(--teal);
+  font-weight: 700;
+}
+.links > a[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: currentColor;
+}
+.menu a[aria-current="page"] {
+  background: var(--aqua);
+  padding-inline: 10px;
+  border-radius: 8px;
+}
+.actions a {
+  gap: 6px;
+}
+@media (min-width: 1024px) {
+  .actions.actions > a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--teal);
+  }
+  .actions.actions > a > svg {
+    width: 21px;
+    height: 21px;
+  }
+}
+@media (max-width: 1023px) {
+  .sectionNav.sectionNav {
+    display: block;
+  }
+  .sectionNav.sectionNav .links.links {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    gap: 20px;
+    scrollbar-width: thin;
+  }
+  .sectionNav .links > div:has(button[aria-haspopup="menu"]) {
+    display: none;
+  }
+  .sectionNav .links > a {
+    min-height: 44px;
+  }
+  .actions.actions > a {
+    display: flex;
+  }
+}
+@media (max-width: 370px) {
+  .actions.actions > a:nth-child(2) {
+    display: none;
+  }
+}

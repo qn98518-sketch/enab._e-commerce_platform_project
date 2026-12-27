@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import {
   useEffect,
   useState,
@@ -6,6 +7,8 @@ import {
   type InputHTMLAttributes,
 } from "react";
 import { Eye, EyeOff } from "lucide-react";
+import DeviceAccounts from "./DeviceAccounts";
+import { savedAccounts } from "@/lib/auth/device-accounts";
 import { authFieldErrors } from "./auth-validation";
 import { z } from "zod";
 import {
@@ -18,6 +21,8 @@ import { accountReturnTo } from "@/lib/auth/account-return";
 import {
   authClient,
   authConfigured,
+  currentAccount,
+  switchAccount,
   syncAccount,
   authLinkError,
   signOut,
@@ -42,6 +47,7 @@ export default function AuthForm({
   view: string;
   go: (path: string) => void;
 }) {
+  const ui = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -54,6 +60,16 @@ export default function AuthForm({
       : accountReturnTo(
           new URLSearchParams(window.location.search).get("next"),
         );
+  const params =
+    typeof window === "undefined"
+      ? null
+      : new URLSearchParams(window.location.search);
+  const adding = view === "signin" && params?.get("reason") === "add-account";
+  const [savedEmail] = useState(() =>
+    adding
+      ? savedAccounts().find((p) => p.slot === params?.get("saved"))?.email
+      : undefined,
+  );
   const authPath = (target: string) =>
     "/account?" +
     new URLSearchParams({
@@ -175,6 +191,10 @@ export default function AuthForm({
       } else {
         emailSchema.parse(email);
         if (!password) throw Error("Nhập mật khẩu.");
+        if (adding || currentAccount()) {
+          await switchAccount({ email, password }, next ?? "/account");
+          return;
+        }
         const result = await auth.signInWithPassword({ email, password });
         if (result.error)
           throw Error(
@@ -208,7 +228,7 @@ export default function AuthForm({
     const message = fieldErrors[name];
     return (
       <div className="auth-field">
-        <label htmlFor={id}>{label}</label>
+        <label htmlFor={id}>{ui(label)}</label>
         <div className="auth-input-wrap">
           <input
             {...props}
@@ -231,7 +251,7 @@ export default function AuthForm({
               type="button"
               disabled={busy}
               aria-controls={id}
-              aria-label={`${visible[name] ? "Ẩn" : "Hiện"} ${name === "confirm" ? "mật khẩu xác nhận" : "mật khẩu"}`}
+              aria-label={ui(`${visible[name] ? "Ẩn" : "Hiện"} ${name === "confirm" ? "mật khẩu xác nhận" : "mật khẩu"}`)}
               aria-pressed={!!visible[name]}
               onClick={() =>
                 setVisible((old) => ({ ...old, [name]: !old[name] }))
@@ -247,12 +267,12 @@ export default function AuthForm({
         </div>
         {hint && (
           <p className="auth-hint" id={`${id}-hint`}>
-            Từ 12 đến 128 ký tự.
+            {ui("Từ 12 đến 128 ký tự.")}
           </p>
         )}
         {message && (
           <p className="auth-error" id={`${id}-error`}>
-            {message}
+            {ui(message)}
           </p>
         )}
       </div>
@@ -260,6 +280,15 @@ export default function AuthForm({
   }
   return (
     <>
+      {view === "signin" && !adding && authConfigured() && (
+        <DeviceAccounts login destination={next ?? "/account"} />
+      )}
+      {adding && (
+        <p className="auth-status">
+          {ui("Đăng nhập để thêm tài khoản vào trình duyệt này.")}{" "}
+          <a href={next ?? "/account"}>{ui("Quay lại")}</a>
+        </p>
+      )}
       <form
         className={
           view === "signin" ? "auth-form auth-login-form" : "auth-form"
@@ -279,11 +308,11 @@ export default function AuthForm({
           setNotice("");
         }}
       >
-        {view === "signin" && next && (
+        {view === "signin" && !adding && next && (
           <p className="auth-status" role="status">
             {shoppingReturnTo(next)
-              ? "Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng hoặc tiếp tục mua hàng."
-              : "Vui lòng đăng nhập để tiếp tục công việc."}
+              ? ui("Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng hoặc tiếp tục mua hàng.")
+              : ui("Vui lòng đăng nhập để tiếp tục công việc.")}
           </p>
         )}
         {view === "signin" &&
@@ -291,12 +320,12 @@ export default function AuthForm({
           new URLSearchParams(window.location.search).get("reason") ===
             "expired" && (
             <p className="auth-status" role="status">
-              Phiên đã hết hạn. Vui lòng đăng nhập lại.
+              {ui("Phiên đã hết hạn. Vui lòng đăng nhập lại.")}
             </p>
           )}
         {!authConfigured() && (
           <p className="auth-status" role="status">
-            Chức năng tài khoản đang chờ cấu hình dịch vụ xác thực.
+            {ui("Chức năng tài khoản đang chờ cấu hình dịch vụ xác thực.")}
           </p>
         )}
         <div className="auth-fields">
@@ -304,30 +333,30 @@ export default function AuthForm({
             field("name", "Tên hiển thị", {
               autoComplete: "name",
               maxLength: 64,
-              placeholder: "Nhập tên hiển thị",
+              placeholder: ui("Nhập tên hiển thị"),
             })}
           {(view !== "reset" || !recoveryReady) &&
             field("email", "Email", {
               type: "email",
               inputMode: "email",
               autoComplete: "email",
+              defaultValue: savedEmail,
               maxLength: 254,
-              placeholder: "Nhập email",
+              placeholder: ui("Nhập email"),
             })}
           {view === "reset" && !recoveryReady && (
             <>
               <p className="auth-hint">
-                Mở liên kết khôi phục trong email hoặc nhập mã xác minh nếu
-                email có mã.
+                {ui("Mở liên kết khôi phục trong email hoặc nhập mã xác minh nếu email có mã.")}
               </p>
               {field("code", "Mã xác minh", {
                 inputMode: "numeric",
                 autoComplete: "one-time-code",
                 pattern: "[0-9]{6,10}",
                 maxLength: 10,
-                placeholder: "Nhập mã trong email",
+                placeholder: ui("Nhập mã trong email"),
               })}
-              <a href="/account?view=recover">Yêu cầu mã mới</a>
+              <a href="/account?view=recover">{ui("Yêu cầu mã mới")}</a>
             </>
           )}
           {view !== "recover" &&
@@ -337,38 +366,38 @@ export default function AuthForm({
                 view === "signin" ? "current-password" : "new-password",
               minLength: view === "signin" ? 1 : 12,
               maxLength: 128,
-              placeholder: "Nhập mật khẩu",
+              placeholder: ui("Nhập mật khẩu"),
             })}
           {(view === "register" || (view === "reset" && recoveryReady)) &&
             field("confirm", "Xác nhận mật khẩu", {
               autoComplete: "new-password",
               minLength: 12,
               maxLength: 128,
-              placeholder: "Nhập lại mật khẩu",
+              placeholder: ui("Nhập lại mật khẩu"),
             })}
         </div>
         {view === "signin" && (
           <div className="auth-forgot">
-            <a href={authPath("recover")}>Quên mật khẩu?</a>
+            <a href={authPath("recover")}>{ui("Quên mật khẩu?")}</a>
           </div>
         )}
         {error && (
           <p className="auth-error auth-error-summary" role="alert">
-            {error}
+            {ui(error)}
           </p>
         )}
         {Object.values(fieldErrors).some(Boolean) && (
           <p className="auth-error auth-error-summary" role="alert">
-            Vui lòng kiểm tra các trường được đánh dấu.
+            {ui("Vui lòng kiểm tra các trường được đánh dấu.")}
           </p>
         )}
         {notice && (
           <p className="auth-status" role="status">
-            {notice}
+            {ui(notice)}
           </p>
         )}
         {view === "recover" && notice && (
-          <a href="/account?view=reset">Tôi đã có mã xác minh</a>
+          <a href="/account?view=reset">{ui("Tôi đã có mã xác minh")}</a>
         )}
         <button
           className="auth-primary"
@@ -376,29 +405,29 @@ export default function AuthForm({
           disabled={busy || !authConfigured()}
         >
           {busy
-            ? "Đang xử lý…"
+            ? ui("Đang xử lý…")
             : view === "reset" && !recoveryReady
-              ? "Xác minh mã"
+              ? ui("Xác minh mã")
               : ((
                   {
-                    register: "Đăng ký",
-                    recover: "Gửi hướng dẫn khôi phục",
-                    reset: "Lưu mật khẩu mới",
+                    register: ui("Đăng ký"),
+                    recover: ui("Gửi hướng dẫn khôi phục"),
+                    reset: ui("Lưu mật khẩu mới"),
                   } as Record<string, string>
-                )[view] ?? "Đăng nhập")}
+                )[view] ?? ui("Đăng nhập"))}
         </button>
       </form>
       <p className="auth-secondary">
         {view === "signin" ? (
           <>
-            Chưa có tài khoản? <a href={authPath("register")}>Đăng ký</a>
+            {ui("Chưa có tài khoản?")} <a href={authPath("register")}>{ui("Đăng ký")}</a>
           </>
         ) : view === "register" ? (
           <>
-            Đã có tài khoản? <a href={authPath("signin")}>Đăng nhập</a>
+            {ui("Đã có tài khoản?")} <a href={authPath("signin")}>{ui("Đăng nhập")}</a>
           </>
         ) : (
-          <a href={authPath("signin")}>Quay lại đăng nhập</a>
+          <a href={authPath("signin")}>{ui("Quay lại đăng nhập")}</a>
         )}
       </p>
     </>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useState, type FormEvent, type Ref } from "react";
 import {
   ArrowUpRight,
@@ -194,10 +195,11 @@ export function SellerApplication({
   email: string;
   onSaved: () => void;
 }) {
+  const ui = useTranslation();
   return (
     <LocalForm
       storage={sellerApplicationKey(email)}
-      title="Đăng ký bán hàng"
+      title={ui("Đăng ký bán hàng")}
       intro="Dùng thông tin mẫu để trải nghiệm quy trình gửi hồ sơ trên thiết bị này."
       fields={[
         {
@@ -278,10 +280,11 @@ export function SellerDelivery({ id, status }: { id: string; status: string }) {
 }
 
 export function SellerHelpRequest({ draftName }: { draftName?: string }) {
+  const ui = useTranslation();
   return (
     <LocalForm
       storage="enab:seller:support"
-      title="Yêu cầu hỗ trợ"
+      title={ui("Yêu cầu hỗ trợ")}
       intro="Theo dõi yêu cầu mẫu ngay tại đây sau khi gửi."
       fields={[
         {
@@ -324,6 +327,7 @@ export default function SellerWorkspace({
   shopId: string;
   shopName: string;
 }) {
+  const ui = useTranslation();
   const name = sellerWorkspaces.find((item) => item.id === section)?.label;
   const complete = orders.filter((order) => order.status === "Hoàn tất");
   const gross = complete.reduce((sum, order) => sum + order.price, 0);
@@ -351,7 +355,7 @@ export default function SellerWorkspace({
             <h2>Quyền bán hàng</h2>
           </div>
           <p className="seller-workspace-status">
-            <Check size={17} aria-hidden="true" /> Đã duyệt
+            <Check size={17} aria-hidden="true" /> {ui("Đã duyệt")}
           </p>
           <p>Gian hàng được quản lý · {shopName}</p>
           <a
@@ -427,7 +431,7 @@ export default function SellerWorkspace({
               .filter((order) => order.status === "Chờ xác nhận")
               .map((order) => (
                 <p key={order.id}>
-                  Đơn {order.id} cần xác nhận · {vnd.format(order.price)}
+                  {ui("Đơn")} {order.id} cần xác nhận · {vnd.format(order.price)}
                 </p>
               ))}
             {orders.every((order) => order.status !== "Chờ xác nhận") && (
@@ -437,7 +441,7 @@ export default function SellerWorkspace({
               className="seller-button seller-secondary"
               onClick={() => go("/messages")}
             >
-              Mở tin nhắn <ArrowUpRight size={18} />
+              {ui("Mở tin nhắn")} <ArrowUpRight size={18} />
             </button>
           </section>
           <LocalForm
@@ -522,7 +526,7 @@ export default function SellerWorkspace({
           />
           <section className="seller-panel seller-workspace-panel">
             <div className="seller-panel-heading">
-              <h2>Thống kê sản phẩm</h2>
+              <h2>{ui("Thống kê sản phẩm")}</h2>
             </div>
             {products.map((product) => (
               <p key={product.id}>

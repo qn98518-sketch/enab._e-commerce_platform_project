@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { currentAccount } from "@/lib/auth/session";
 import { gateway, type Product } from "@/features/catalog/model";
@@ -20,10 +21,13 @@ type Receipt = {
 export function VerificationReport({
   params,
   publicData,
+  embedded = false,
 }: {
   params: URLSearchParams;
   publicData?: PublicVerificationData;
+  embedded?: boolean;
 }) {
+  const ui = useTranslation();
   const validation = useVerificationValidation();
   const [loadedPublic, setLoadedPublic] = useState<PublicVerificationData>();
   const catalog = publicData ?? loadedPublic;
@@ -43,7 +47,7 @@ export function VerificationReport({
     );
   const requestId = useRef(""),
     uploaded = useRef<{ file: File; id: string } | undefined>(undefined);
-  const hasPublicData = Boolean(publicData);
+  const hasPublicData = embedded || Boolean(publicData);
   useEffect(() => {
     let live = true;
     setError("");
@@ -63,6 +67,10 @@ export function VerificationReport({
             setError(e.message);
           }
         });
+    return () => { live = false; };
+  }, [hasPublicData, revision]);
+  useEffect(() => {
+    let live = true;
     void gateway
       .list()
       .then((p) => {
@@ -83,7 +91,7 @@ export function VerificationReport({
     return () => {
       live = false;
     };
-  }, [hasPublicData, revision]);
+  }, [revision]);
   const shops = [
     ...new Map(
       [
@@ -157,20 +165,19 @@ export function VerificationReport({
   }
   return (
     <section className="verification-card" id="report">
-      <h2>Báo cáo thông tin xác minh</h2>
+      <h2>{ui("Báo cáo thông tin xác minh")}</h2>
       <p>
-        Nêu đúng gian hàng, SKU hoặc hồ sơ nhãn cần kiểm tra. Bằng chứng là tùy
-        chọn. Danh tính người gửi và tệp đính kèm được giữ kín với công chúng.
+        {ui("Nêu đúng gian hàng, SKU hoặc hồ sơ nhãn cần kiểm tra. Bằng chứng là tùy chọn. Danh tính người gửi và tệp đính kèm được giữ kín với công chúng.")}
       </p>
       {error && (
         <div role="alert" className="verification-error">
-          <p>{error}</p>
+          <p>{ui(error)}</p>
           <button
             type="button"
             className="verification-button secondary"
             onClick={() => setRevision((x) => x + 1)}
           >
-            Thử tải lại dữ liệu
+            {ui("Thử tải lại dữ liệu")}
           </button>
         </div>
       )}
@@ -181,7 +188,7 @@ export function VerificationReport({
       )}
       {!currentAccount() ? (
         <a className="verification-button" href="/account?view=signin">
-          Đăng nhập để gửi báo cáo
+          {ui("Đăng nhập để gửi báo cáo")}
         </a>
       ) : (
         <form
@@ -202,9 +209,9 @@ export function VerificationReport({
                 requestId.current = "";
               }}
             >
-              <option value="shop">Gian hàng</option>
+              <option value="shop">{ui("Gian hàng")}</option>
               <option value="sku">SKU sản phẩm</option>
-              <option value="claim">Hồ sơ nhãn công khai</option>
+              <option value="claim">{ui("Hồ sơ nhãn công khai")}</option>
             </select>
           </label>
           <label>
@@ -256,7 +263,7 @@ export function VerificationReport({
             dung cần kiểm tra.
           </p>
           <button className="verification-button" disabled={busy || !target}>
-            {busy ? "Đang gửi…" : "Gửi báo cáo"}
+            {busy ? ui("Đang gửi…") : "Gửi báo cáo"}
           </button>
         </form>
       )}
@@ -278,7 +285,7 @@ export function VerificationReport({
                   )[r.status] ?? r.status}
                 </p>
                 <p>{r.reason}</p>
-                {r.resolution && <p>Phản hồi: {r.resolution}</p>}
+                {r.resolution && <p>{ui("Phản hồi:")} {r.resolution}</p>}
               </li>
             ))}
           </ul>

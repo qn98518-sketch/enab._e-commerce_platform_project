@@ -28,6 +28,10 @@
   flex: none;
   width: 48px;
   border-radius: 8px;
+  transition: background-color 0.16s ease;
+}
+.root .trigger svg {
+  transition: transform 0.22s var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
 }
 .control[data-active="true"],
 .control[data-open="true"] {
@@ -41,20 +45,35 @@
 .trigger[aria-expanded="true"] svg {
   transform: rotate(180deg);
 }
+@keyframes inclusivePanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
 .panel {
   position: absolute;
   z-index: 30;
   top: 100%;
   left: 0;
   display: grid;
+  gap: 2px;
   width: 360px;
   max-width: calc(100vw - 32px);
-  padding: 12px;
+  padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 14px;
   background: #fff;
   color: var(--teal);
-  box-shadow: 0 12px 32px rgb(16 44 42 / 16%);
+  box-shadow:
+    0 14px 36px rgb(16 44 42 / 16%),
+    0 2px 8px rgb(16 44 42 / 6%);
+  transform-origin: top left;
+  animation: inclusivePanelIn 0.2s var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
 }
 .panel[hidden] {
   display: none;
@@ -62,7 +81,7 @@
 .panel .item {
   display: flex;
   align-items: center;
-  min-height: 56px;
+  min-height: 52px;
   padding: 12px 16px;
   border-radius: 8px;
   color: var(--teal);
@@ -71,6 +90,9 @@
   line-height: 1.5;
   text-decoration: none;
   overflow-wrap: anywhere;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 .item:hover,
 .item[aria-current="page"] {
@@ -112,4 +134,14 @@
   min-height: 48px;
   padding: 10px 12px;
   font-size: 0.875rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .root .trigger,
+  .root .trigger svg,
+  .panel .item {
+    transition: none;
+  }
+  .panel {
+    animation: none;
+  }
 }

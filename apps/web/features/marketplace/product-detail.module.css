@@ -141,6 +141,18 @@
   margin: 12px 0;
   font-variant-numeric: tabular-nums;
 }
+.price del,
+.price small {
+  font-size: 1rem;
+  font-weight: 400;
+  color: #546460;
+}
+.price small {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
 .stock {
   display: flex;
   gap: 12px;

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/features/language/LanguageProvider";
 import {
   findVoucher,
   isVoucherExpired,
@@ -114,8 +115,9 @@ function sumItems(items: Item[]) {
 }
 
 function Steps({ step, direct = false }: { step: number; direct?: boolean }) {
+  const ui = useTranslation();
   return (
-    <ol className="ck-steps" aria-label="Tiến trình đặt hàng">
+    <ol className="ck-steps" aria-label={ui("Tiến trình đặt hàng")}>
       {stages.map((label, index) => (
         <li
           key={label}
@@ -125,7 +127,7 @@ function Steps({ step, direct = false }: { step: number; direct?: boolean }) {
           <span aria-hidden="true">
             {index < step ? <Check size={15} /> : index + 1}
           </span>
-          {direct && index === 0 ? "Sản phẩm" : label}
+          {direct && index === 0 ? ui("Sản phẩm") : label}
         </li>
       ))}
     </ol>
@@ -143,27 +145,28 @@ function Totals({
   discount: number;
   children?: ReactNode;
 }) {
+  const ui = useTranslation();
   return (
     <aside className="ck-summary ck-panel">
-      <h2>Tóm tắt đơn hàng</h2>
+      <h2>{ui("Tóm tắt đơn hàng")}</h2>
       <dl className="ck-totals">
         <div>
-          <dt>Tạm tính</dt>
+          <dt>{ui("Tạm tính")}</dt>
           <dd>{currency.format(subtotal)}</dd>
         </div>
         <div>
-          <dt>Phí giao hàng thử</dt>
+          <dt>{ui("Phí giao hàng thử")}</dt>
           <dd>{currency.format(shipping)}</dd>
         </div>
         <div>
-          <dt>Giảm giá</dt>
+          <dt>{ui("Giảm giá")}</dt>
           <dd>
             {discount ? "−" : ""}
             {currency.format(discount)}
           </dd>
         </div>
         <div className="ck-grand">
-          <dt>Tổng thanh toán</dt>
+          <dt>{ui("Tổng thanh toán")}</dt>
           <dd>{currency.format(subtotal + shipping - discount)}</dd>
         </div>
       </dl>
@@ -183,10 +186,11 @@ function Empty({
   description: string;
   action: ReactNode;
 }) {
+  const ui = useTranslation();
   return (
     <section className="ck-panel ck-empty">
       <div className="ck-empty-icon">{icon}</div>
-      <h2>{title}</h2>
+      <h2>{ui(title)}</h2>
       <p>{description}</p>
       {action}
     </section>
@@ -202,6 +206,7 @@ function ItemList({
   changeQuantity?: (id: string, quantity: number) => void;
   view?: (id: string) => void;
 }) {
+  const ui = useTranslation();
   const shops = new Map(
     items.map((item) => [item.shopId ?? item.shop, item.shop]),
   );
@@ -239,7 +244,7 @@ function ItemList({
                 {item.quantity > item.stock && (
                   <p className="ck-error">
                     {item.shopStatus === "suspended"
-                      ? "Gian hàng tạm ngừng nhận đơn mới."
+                      ? ui("Gian hàng tạm ngừng nhận đơn mới.")
                       : `Còn ${item.stock} sản phẩm`}
                   </p>
                 )}
@@ -295,6 +300,7 @@ export default function Checkout({
   products,
   go,
 }: CheckoutProps) {
+  const ui = useTranslation();
   const [orders, setOrders] = useState<BuyerOrder[]>([]);
   const [shared, setShared] = useState<Shared>(EMPTY_SHARED);
   const [source, setSource] = useState<"personal" | "shared">("personal");
@@ -771,17 +777,17 @@ export default function Checkout({
       }}
     >
       <ArrowLeft size={17} aria-hidden="true" />
-      {label}
+      {ui(label)}
     </button>
   );
   const browse = (
     <button type="button" className="ck-button" onClick={() => go("/")}>
-      Khám phá sản phẩm <ArrowRight size={18} />
+      {ui("Khám phá sản phẩm")} <ArrowRight size={18} />
     </button>
   );
   const currentError = error && (
     <p className="ck-alert ck-error" role="alert">
-      {error}
+      {ui(error)}
     </p>
   );
 
@@ -803,17 +809,16 @@ export default function Checkout({
               </div>
               <h1>
                 {lastOrder.status === "pending"
-                  ? "Đơn hàng đang xử lý"
-                  : "Đặt hàng thành công!"}
+                  ? ui("Đơn hàng đang xử lý")
+                  : ui("Đặt hàng thành công!")}
               </h1>
               <p>
                 {lastOrder.status === "pending" &&
                   "Đang xác minh thanh toán. Vui lòng không thanh toán lại. "}
-                Đơn thử <strong>{lastOrder.id}</strong> đã được ghi nhận trên
-                thiết bị này.
+                {ui("Đơn thử")} <strong>{lastOrder.id}</strong> {ui("đã được ghi nhận trên thiết bị này.")}
               </p>
               <dl className="ck-success-total">
-                <dt>Tổng thanh toán</dt>
+                <dt>{ui("Tổng thanh toán")}</dt>
                 <dd>{currency.format(lastOrder.total)}</dd>
               </dl>
               <div className="ck-inline">
@@ -822,21 +827,21 @@ export default function Checkout({
                   className="ck-button"
                   onClick={() => go("/orders")}
                 >
-                  Xem đơn hàng <ArrowRight size={18} />
+                  {ui("Xem đơn hàng")} <ArrowRight size={18} />
                 </button>
                 <button
                   type="button"
                   className="ck-button ck-secondary"
                   onClick={() => go("/")}
                 >
-                  Tiếp tục mua sắm
+                  {ui("Tiếp tục mua sắm")}
                 </button>
               </div>
             </section>
           </>
         ) : (
           <>
-            <h1>{success ? "Xác nhận đơn hàng" : "Đơn hàng của tôi"}</h1>
+            <h1>{success ? ui("Xác nhận đơn hàng") : ui("Đơn hàng của tôi")}</h1>
             <p className="ck-intro">
               Xem lại đơn hàng thử đã đặt trên thiết bị này.
             </p>
@@ -857,8 +862,8 @@ export default function Checkout({
                       <span className="ck-chip ck-confirmed">
                         <Check size={15} />{" "}
                         {order.status === "pending"
-                          ? "Đang xử lý"
-                          : "Đã tiếp nhận"}
+                          ? ui("Đang xử lý")
+                          : ui("Đã tiếp nhận")}
                       </span>
                     </header>
                     <ul className="ck-order-items">
@@ -881,7 +886,7 @@ export default function Checkout({
                               {item.name}
                             </button>
                             <small>
-                              {item.shop} · Số lượng {item.quantity}
+                              {item.shop} {ui("· Số lượng")} {item.quantity}
                             </small>
                           </div>
                           <strong>
@@ -894,8 +899,8 @@ export default function Checkout({
                       <div>
                         <span>
                           {order.payment === "online"
-                            ? "Thanh toán trực tuyến thử"
-                            : "Thanh toán khi nhận hàng thử"}
+                            ? ui("Thanh toán trực tuyến thử")
+                            : ui("Thanh toán khi nhận hàng thử")}
                         </span>
                         <strong>{currency.format(order.total)}</strong>
                       </div>
@@ -907,7 +912,7 @@ export default function Checkout({
                             new URLSearchParams({ view: "order", id: order.id })
                           }
                         >
-                          Chi tiết đơn hàng
+                          {ui("Chi tiết đơn hàng")}
                         </a>
                         {[
                           ...new Map(
@@ -933,7 +938,7 @@ export default function Checkout({
                               )
                             }
                           >
-                            <MessageCircle size={18} /> Nhắn tin {shop}
+                            <MessageCircle size={18} /> {ui("Nhắn tin")} {shop}
                           </button>
                         ))}
                       </div>
@@ -943,7 +948,7 @@ export default function Checkout({
               : loaded && (
                   <Empty
                     icon={<PackageCheck size={32} />}
-                    title="Bạn chưa có đơn hàng"
+                    title={ui("Bạn chưa có đơn hàng")}
                     description="Khi bạn đặt hàng thử, thông tin đơn sẽ xuất hiện ở đây."
                     action={browse}
                   />
@@ -999,34 +1004,34 @@ export default function Checkout({
             <UsersRound size={28} aria-hidden="true" />
           </div>
           <div>
-            <h1>Giỏ hàng chia sẻ</h1>
+            <h1>{ui("Giỏ hàng chia sẻ")}</h1>
             <p>
               Chuẩn bị đơn cùng người bạn tin cậy. Chủ giỏ duyệt và đặt hàng.
             </p>
           </div>
           <span className="ck-chip">
-            {role === "buyer" ? "Chủ giỏ" : "Người hỗ trợ"}
+            {role === "buyer" ? ui("Chủ giỏ") : ui("Người hỗ trợ")}
           </span>
         </div>
         <div className="ck-layout">
           <div className="ck-stack">
             {currentError}
             <section className="ck-panel ck-section">
-              <h2>{role === "buyer" ? "Người hỗ trợ" : "Lời mời hỗ trợ"}</h2>
+              <h2>{role === "buyer" ? ui("Người hỗ trợ") : ui("Lời mời hỗ trợ")}</h2>
               <p className="ck-muted">
                 Đây là bản thử trên thiết bị này. Lời mời được tạo tại đây để
                 bạn trải nghiệm cả hai vai trò.
               </p>
               <div className="ck-shared-status">
                 <span className="ck-chip">
-                  {expired ? "Đã hết hạn" : statusLabels[shared.status]}
+                  {expired ? ui("Đã hết hạn") : statusLabels[shared.status]}
                 </span>
                 {shared.email && <span>{shared.email}</span>}
               </div>
               {role === "buyer" && canInvite && (
                 <form onSubmit={invite} className="ck-invite-form">
                   <label>
-                    Email người hỗ trợ
+                    {ui("Email người hỗ trợ")}
                     <input
                       type="email"
                       value={inviteEmail}
@@ -1036,7 +1041,7 @@ export default function Checkout({
                     />
                   </label>
                   <button type="submit" className="ck-button">
-                    <UserRoundPlus size={19} /> Tạo lời mời thử
+                    <UserRoundPlus size={19} /> {ui("Tạo lời mời thử")}
                   </button>
                 </form>
               )}
@@ -1050,7 +1055,7 @@ export default function Checkout({
                       setNotice("");
                     }}
                   >
-                    Mở vai trò người hỗ trợ
+                    {ui("Mở vai trò người hỗ trợ")}
                   </button>
                   <button
                     type="button"
@@ -1060,7 +1065,7 @@ export default function Checkout({
                         setNotice("Đã thu hồi quyền hỗ trợ.");
                     }}
                   >
-                    Thu hồi quyền
+                    {ui("Thu hồi quyền")}
                   </button>
                 </div>
               )}
@@ -1075,7 +1080,7 @@ export default function Checkout({
                           setNotice("Đã chấp nhận lời mời.");
                       }}
                     >
-                      Chấp nhận lời mời thử
+                      {ui("Chấp nhận lời mời thử")}
                     </button>
                   )}
                   <button
@@ -1086,19 +1091,19 @@ export default function Checkout({
                       setNotice("");
                     }}
                   >
-                    Về vai trò chủ giỏ
+                    {ui("Về vai trò chủ giỏ")}
                   </button>
                 </div>
               )}
               <p className="ck-feedback" role="status">
-                {notice}
+                {ui(notice)}
               </p>
             </section>
             {(role === "buyer" ||
               (!expired && ["active", "review"].includes(shared.status))) && (
               <div className="ck-stack">
                 <section className="ck-panel ck-section">
-                  <h2>Sản phẩm trong giỏ chia sẻ</h2>
+                  <h2>{ui("Sản phẩm trong giỏ chia sẻ")}</h2>
                   {role === "helper" && shared.status === "active" && (
                     <form
                       className="ck-invite-form"
@@ -1115,13 +1120,13 @@ export default function Checkout({
                       }}
                     >
                       <label>
-                        Thêm sản phẩm
+                        {ui("Thêm sản phẩm")}
                         <select
                           value={candidate}
                           required
                           onChange={(event) => setCandidate(event.target.value)}
                         >
-                          <option value="">Chọn sản phẩm</option>
+                          <option value="">{ui("Chọn sản phẩm")}</option>
                           {products
                             .filter(
                               (product) =>
@@ -1136,12 +1141,12 @@ export default function Checkout({
                         </select>
                       </label>
                       <button type="submit" className="ck-button ck-secondary">
-                        <Plus size={18} /> Thêm
+                        <Plus size={18} /> {ui("Thêm")}
                       </button>
                     </form>
                   )}
                   {!sharedItems.length && (
-                    <p className="ck-muted">Giỏ chia sẻ đang trống.</p>
+                    <p className="ck-muted">{ui("Giỏ chia sẻ đang trống.")}</p>
                   )}
                 </section>
                 <ItemList
@@ -1170,7 +1175,7 @@ export default function Checkout({
                         }
                       }}
                     >
-                      <Check size={18} /> Sẵn sàng để duyệt
+                      <Check size={18} /> {ui("Sẵn sàng để duyệt")}
                     </button>
                   )}
               </div>
@@ -1179,14 +1184,14 @@ export default function Checkout({
           <aside className="ck-panel ck-section ck-summary">
             {role === "buyer" ? (
               <>
-                <h2>Duyệt giỏ chia sẻ</h2>
+                <h2>{ui("Duyệt giỏ chia sẻ")}</h2>
                 <p className="ck-muted">
                   Xem sản phẩm và tạm tính trước khi nhập thông tin nhận hàng
                   riêng.
                 </p>
                 <dl className="ck-totals">
                   <div className="ck-grand">
-                    <dt>Tạm tính</dt>
+                    <dt>{ui("Tạm tính")}</dt>
                     <dd>{currency.format(sumItems(sharedItems))}</dd>
                   </div>
                 </dl>
@@ -1201,12 +1206,12 @@ export default function Checkout({
                   }
                   onClick={() => beginCheckout("shared")}
                 >
-                  Duyệt và thanh toán <ArrowRight size={18} />
+                  {ui("Duyệt và thanh toán")} <ArrowRight size={18} />
                 </button>
               </>
             ) : (
               <>
-                <h2>Phạm vi hỗ trợ</h2>
+                <h2>{ui("Phạm vi hỗ trợ")}</h2>
                 <p className="ck-muted">
                   Bạn có thể xem và chỉnh sửa sản phẩm trong giỏ chia sẻ. Chủ
                   giỏ sẽ tự nhập thông tin nhận hàng và thanh toán.
@@ -1232,7 +1237,7 @@ export default function Checkout({
               sharedCheckout ? "Về giỏ hàng chia sẻ" : "Về giỏ hàng",
               cartRoute,
             )}
-        <h1>Thanh toán</h1>
+        <h1>{ui("Thanh toán")}</h1>
         <p className="ck-intro">
           Kiểm tra thông tin nhận hàng và tổng chi phí trước khi đặt đơn thử.
         </p>
@@ -1251,7 +1256,7 @@ export default function Checkout({
                 setAccountRevision((n) => n + 1);
               }}
             >
-              Tải lại thông tin tài khoản
+              {ui("Tải lại thông tin tài khoản")}
             </button>
           </div>
         )}
@@ -1260,7 +1265,7 @@ export default function Checkout({
           <Empty
             icon={<ShoppingBag size={32} />}
             title={
-              purchase ? "Không thể mua sản phẩm này" : "Giỏ hàng đang trống"
+              purchase ? ui("Không thể mua sản phẩm này") : ui("Giỏ hàng đang trống")
             }
             description={
               purchase
@@ -1292,40 +1297,40 @@ export default function Checkout({
                   <>
                     <section className="ck-panel ck-section">
                       <h2>
-                        <MapPin size={23} /> Kiểm tra thông tin nhận hàng
+                        <MapPin size={23} /> {ui("Kiểm tra thông tin nhận hàng")}
                       </h2>
                       <dl className="ck-review-details">
                         <div>
-                          <dt>Người nhận</dt>
+                          <dt>{ui("Người nhận")}</dt>
                           <dd>
                             {recipient.name} · {recipient.phone}
                           </dd>
                         </div>
                         <div>
-                          <dt>Địa chỉ</dt>
+                          <dt>{ui("Địa chỉ")}</dt>
                           <dd>
                             {recipient.address}, {recipient.city}
                           </dd>
                         </div>
                         <div>
-                          <dt>Giao hàng</dt>
+                          <dt>{ui("Giao hàng")}</dt>
                           <dd>
                             {delivery === "express"
                               ? "Giao nhanh"
-                              : "Giao tiêu chuẩn"}
+                              : ui("Giao tiêu chuẩn")}
                           </dd>
                         </div>
                         <div>
-                          <dt>Thanh toán</dt>
+                          <dt>{ui("Thanh toán")}</dt>
                           <dd>
                             {payment === "online"
-                              ? "Thanh toán trực tuyến thử"
-                              : "Thanh toán khi nhận hàng thử"}
+                              ? ui("Thanh toán trực tuyến thử")
+                              : ui("Thanh toán khi nhận hàng thử")}
                           </dd>
                         </div>
                         {invoiceEnabled && (
                           <div>
-                            <dt>Thông tin hóa đơn</dt>
+                            <dt>{ui("Thông tin hóa đơn")}</dt>
                             <dd>
                               {invoice.name} · {invoice.email}
                             </dd>
@@ -1337,7 +1342,7 @@ export default function Checkout({
                         className="ck-text-action"
                         onClick={() => setIsReview(false)}
                       >
-                        Chỉnh sửa thông tin
+                        {ui("Chỉnh sửa thông tin")}
                       </button>
                     </section>
                     <ItemList items={items} />
@@ -1371,11 +1376,11 @@ export default function Checkout({
                   >
                     <section className="ck-panel ck-section">
                       <h2>
-                        <MapPin size={23} /> Thông tin nhận hàng
+                        <MapPin size={23} /> {ui("Thông tin nhận hàng")}
                       </h2>
                       {savedAddresses.length > 0 && (
                         <label className="ck-address-picker">
-                          Chọn địa chỉ đã lưu
+                          {ui("Chọn địa chỉ đã lưu")}
                           <select
                             value={savedAddressId}
                             onChange={(event) => {
@@ -1388,7 +1393,7 @@ export default function Checkout({
                               if (selected) setRecipient(selected);
                             }}
                           >
-                            <option value="">Nhập địa chỉ</option>
+                            <option value="">{ui("Nhập địa chỉ")}</option>
                             {savedAddresses.map((entry) => (
                               <option key={entry.id} value={entry.id}>
                                 {entry.name} · {entry.address}, {entry.city}
@@ -1399,7 +1404,7 @@ export default function Checkout({
                       )}
                       <div className="ck-fields">
                         <label>
-                          Họ và tên{" "}
+                          {ui("Họ và tên")}{" "}
                           <input
                             autoComplete="name"
                             required
@@ -1417,7 +1422,7 @@ export default function Checkout({
                           />
                         </label>
                         <label>
-                          Số điện thoại{" "}
+                          {ui("Số điện thoại")}{" "}
                           <input
                             autoComplete="tel"
                             type="tel"
@@ -1435,7 +1440,7 @@ export default function Checkout({
                           />
                         </label>
                         <label>
-                          Địa chỉ{" "}
+                          {ui("Địa chỉ")}{" "}
                           <input
                             autoComplete="street-address"
                             required
@@ -1452,7 +1457,7 @@ export default function Checkout({
                           />
                         </label>
                         <label>
-                          Tỉnh hoặc thành phố{" "}
+                          {ui("Tỉnh hoặc thành phố")}{" "}
                           <input
                             autoComplete="address-level1"
                             required
@@ -1471,7 +1476,7 @@ export default function Checkout({
                       </div>
                     </section>
                     <section className="ck-panel ck-section">
-                      <h2>Hóa đơn</h2>
+                      <h2>{ui("Hóa đơn")}</h2>
                       <label className="ck-invoice-choice">
                         <input
                           type="checkbox"
@@ -1480,12 +1485,12 @@ export default function Checkout({
                             setInvoiceEnabled(event.target.checked)
                           }
                         />{" "}
-                        Thêm thông tin hóa đơn thử
+                        {ui("Thêm thông tin hóa đơn thử")}
                       </label>
                       {invoiceEnabled && (
                         <div className="ck-fields">
                           <label>
-                            Tên cá nhân hoặc đơn vị
+                            {ui("Tên cá nhân hoặc đơn vị")}
                             <input
                               required
                               pattern=".*\S.*"
@@ -1500,7 +1505,7 @@ export default function Checkout({
                             />
                           </label>
                           <label>
-                            Email nhận hóa đơn
+                            {ui("Email nhận hóa đơn")}
                             <input
                               required
                               type="email"
@@ -1518,7 +1523,7 @@ export default function Checkout({
                     </section>
                     <fieldset className="ck-panel ck-section ck-options">
                       <legend>
-                        <Truck size={23} /> Phương thức giao hàng
+                        <Truck size={23} /> {ui("Phương thức giao hàng")}
                       </legend>
                       <label>
                         <input
@@ -1529,7 +1534,7 @@ export default function Checkout({
                           onChange={() => setDelivery("standard")}
                         />
                         <span>
-                          Giao tiêu chuẩn <small>3–5 ngày dự kiến</small>
+                          {ui("Giao tiêu chuẩn")} <small>{ui("3–5 ngày dự kiến")}</small>
                         </span>
                         <strong>{currency.format(25_000)}</strong>
                       </label>
@@ -1542,14 +1547,14 @@ export default function Checkout({
                           onChange={() => setDelivery("express")}
                         />
                         <span>
-                          Giao nhanh <small>1–2 ngày dự kiến</small>
+                          Giao nhanh <small>{ui("1–2 ngày dự kiến")}</small>
                         </span>
                         <strong>{currency.format(40_000)}</strong>
                       </label>
                     </fieldset>
                     <fieldset className="ck-panel ck-section ck-options">
                       <legend>
-                        <CreditCard size={23} /> Phương thức thanh toán
+                        <CreditCard size={23} /> {ui("Phương thức thanh toán")}
                       </legend>
                       {availablePayments.includes("online") && (
                         <label>
@@ -1562,8 +1567,8 @@ export default function Checkout({
                             onChange={() => setPayment("online")}
                           />
                           <span>
-                            Thanh toán trực tuyến thử{" "}
-                            <small>Mô phỏng xử lý giao dịch</small>
+                            {ui("Thanh toán trực tuyến thử")}{" "}
+                            <small>{ui("Mô phỏng xử lý giao dịch")}</small>
                           </span>
                           <CreditCard size={20} aria-hidden="true" />
                         </label>
@@ -1576,15 +1581,15 @@ export default function Checkout({
                           checked={payment === "cod"}
                           onChange={() => setPayment("cod")}
                         />
-                        <span>Thanh toán khi nhận hàng thử</span>
+                        <span>{ui("Thanh toán khi nhận hàng thử")}</span>
                         <Banknote size={20} aria-hidden="true" />
                       </label>
                     </fieldset>
                     {payment === "online" && (
                       <details className="ck-panel ck-section">
-                        <summary>Kịch bản thanh toán thử</summary>
+                        <summary>{ui("Kịch bản thanh toán thử")}</summary>
                         <label className="ck-address-picker">
-                          Kết quả mô phỏng
+                          {ui("Kết quả mô phỏng")}
                           <select
                             value={paymentOutcome}
                             onChange={(event) =>
@@ -1593,9 +1598,9 @@ export default function Checkout({
                               )
                             }
                           >
-                            <option value="success">Thành công</option>
-                            <option value="pending">Đang xử lý</option>
-                            <option value="failure">Thất bại</option>
+                            <option value="success">{ui("Thành công")}</option>
+                            <option value="pending">{ui("Đang xử lý")}</option>
+                            <option value="failure">{ui("Thất bại")}</option>
                           </select>
                         </label>
                       </details>
@@ -1617,7 +1622,7 @@ export default function Checkout({
                     }
                     onClick={confirmOrder}
                   >
-                    {checking ? "Đang kiểm tra đơn…" : "Xác nhận đặt đơn thử"}{" "}
+                    {checking ? ui("Đang kiểm tra đơn…") : ui("Xác nhận đặt đơn thử")}{" "}
                     <ArrowRight size={18} />
                   </button>
                 ) : (
@@ -1627,12 +1632,11 @@ export default function Checkout({
                     className="ck-button ck-block"
                     disabled={stockIssue}
                   >
-                    Xem lại đơn hàng <ArrowRight size={18} />
+                    {ui("Xem lại đơn hàng")} <ArrowRight size={18} />
                   </button>
                 )}
                 <p className="ck-secure">
-                  <LockKeyhole size={16} aria-hidden="true" /> Thanh toán mô
-                  phỏng
+                  <LockKeyhole size={16} aria-hidden="true" /> {ui("Thanh toán mô phỏng")}
                 </p>
               </Totals>
             </div>
@@ -1647,10 +1651,9 @@ export default function Checkout({
       {back("Tiếp tục mua sắm", "/")}
       <div className="ck-heading">
         <div>
-          <h1>Giỏ hàng</h1>
+          <h1>{ui("Giỏ hàng")}</h1>
           <p className="ck-intro">
-            {items.reduce((count, item) => count + item.quantity, 0)} sản phẩm
-            trong giỏ cá nhân
+            {items.reduce((count, item) => count + item.quantity, 0)} {ui("sản phẩm trong giỏ cá nhân")}
           </p>
         </div>
         <button
@@ -1658,7 +1661,7 @@ export default function Checkout({
           className="ck-button ck-secondary"
           onClick={() => go("/orders")}
         >
-          <ReceiptText size={18} /> Đơn hàng của tôi
+          <ReceiptText size={18} /> {ui("Đơn hàng của tôi")}
         </button>
       </div>
       <Steps step={0} />
@@ -1675,14 +1678,14 @@ export default function Checkout({
             />
             <section className="ck-panel ck-section ck-voucher">
               <h2>
-                <Tag size={22} /> Mã ưu đãi
+                <Tag size={22} /> {ui("Mã ưu đãi")}
               </h2>
               <a className="ds-link" href="/offers">
-                Xem điều kiện ưu đãi
+                {ui("Xem điều kiện ưu đãi")}
               </a>
               <form onSubmit={applyVoucher} className="ck-invite-form">
                 <label>
-                  Nhập mã ưu đãi{" "}
+                  {ui("Nhập mã ưu đãi")}{" "}
                   <input
                     value={voucher}
                     onChange={(event) => {
@@ -1695,7 +1698,7 @@ export default function Checkout({
                   />
                 </label>
                 <button type="submit" className="ck-button ck-secondary">
-                  Áp dụng
+                  {ui("Áp dụng")}
                 </button>
               </form>
               <p className="ck-feedback" role="status">
@@ -1711,10 +1714,10 @@ export default function Checkout({
                 disabled={stockIssue}
                 onClick={() => beginCheckout("personal")}
               >
-                Tiếp tục thanh toán <ArrowRight size={18} />
+                {ui("Tiếp tục thanh toán")} <ArrowRight size={18} />
               </button>
               <p className="ck-secure">
-                <LockKeyhole size={16} aria-hidden="true" /> Thanh toán mô phỏng
+                <LockKeyhole size={16} aria-hidden="true" /> {ui("Thanh toán mô phỏng")}
               </p>
             </Totals>
             <SharedNotice open={() => go("/shared")} />
@@ -1724,7 +1727,7 @@ export default function Checkout({
         <div className="ck-layout">
           <Empty
             icon={<ShoppingBag size={32} />}
-            title="Giỏ hàng của bạn đang trống"
+            title={ui("Giỏ hàng của bạn đang trống")}
             description="Sản phẩm bạn thêm sẽ xuất hiện ở đây."
             action={browse}
           />
@@ -1736,15 +1739,16 @@ export default function Checkout({
 }
 
 function SharedNotice({ open }: { open: () => void }) {
+  const ui = useTranslation();
   return (
     <aside className="ck-shared-note">
       <HandHeart size={24} aria-hidden="true" />
-      <h2>Cần người hỗ trợ mua sắm?</h2>
+      <h2>{ui("Cần người hỗ trợ mua sắm?")}</h2>
       <p>
         Mời người bạn tin cậy cùng chuẩn bị một giỏ hàng riêng để bạn xem lại.
       </p>
       <button type="button" className="ck-text-action" onClick={open}>
-        Mở giỏ hàng chia sẻ <ArrowRight size={17} />
+        {ui("Mở giỏ hàng chia sẻ")} <ArrowRight size={17} />
       </button>
     </aside>
   );

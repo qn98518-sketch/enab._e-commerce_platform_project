@@ -1,0 +1,39 @@
+.pager {
+  gap: 8px;
+  align-items: center;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.pager a,
+.pager [aria-current] {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--line, #d8e5e1);
+  border-radius: 8px;
+  background: white;
+  color: var(--teal, #00574f);
+  text-decoration: none;
+}
+.pager a:hover,
+.pager a:focus-visible {
+  background: var(--aqua, #e5f5f3);
+  border-color: currentColor;
+}
+.pager [aria-current] {
+  background: var(--teal, #00574f);
+  color: white;
+  border-color: transparent;
+}
+@media (max-width: 380px) {
+  .pager {
+    gap: 4px;
+  }
+  .pager a,
+  .pager [aria-current] {
+    min-width: 40px;
+  }
+}

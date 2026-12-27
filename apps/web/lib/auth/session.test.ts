@@ -81,6 +81,7 @@ test("a temporary API outage retains the same buyer's draft, while account switc
       "later checks still validate on the server",
     );
     localStorage.setItem("enab.test-draft", "unsaved input");
+    localStorage.setItem("enab:interface-language", "en");
     status = 503;
     await assert.rejects(() => syncAccount());
     assert.equal(currentAccount()?.id, "business-a");
@@ -96,6 +97,7 @@ test("a temporary API outage retains the same buyer's draft, while account switc
     await assert.rejects(() => syncAccount());
     assert.equal(currentAccount(), null);
     assert.equal(localStorage.getItem("enab.test-draft"), null);
+    assert.equal(localStorage.getItem("enab:interface-language"), "en");
     status = 200;
     await syncAccount();
     assert.equal(currentAccount()?.id, "business-b");

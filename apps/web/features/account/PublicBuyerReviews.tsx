@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useState } from "react";
 import { MessageCircle, Star } from "lucide-react";
 import styles from "./public-buyer-reviews.module.css";
@@ -10,6 +11,7 @@ type Review = {
   updatedAt: string;
 };
 export default function PublicBuyerReviews({ skus }: { skus: string[] }) {
+  const ui = useTranslation();
   const [items, setItems] = useState<Review[]>(),
     [error, setError] = useState(false),
     [attempt, retry] = useState(0),
@@ -71,20 +73,20 @@ export default function PublicBuyerReviews({ skus }: { skus: string[] }) {
       className={"surface ds-review " + styles.section}
       aria-busy={!items && !error}
     >
-      <h2>Đánh giá của người mua</h2>
+      <h2>{ui("Đánh giá của người mua")}</h2>
       {error ? (
         <div className={styles.empty} role="alert">
           <MessageCircle size={30} />
           <div>
-            <strong>Chưa thể tải đánh giá</strong>
-            <p>Vui lòng thử tải lại để xem đánh giá đã được công khai.</p>
+            <strong>{ui("Chưa thể tải đánh giá")}</strong>
+            <p>{ui("Vui lòng thử tải lại để xem đánh giá đã được công khai.")}</p>
             <button className="cta outline" onClick={() => retry((n) => n + 1)}>
-              Thử lại
+              {ui("Thử lại")}
             </button>
           </div>
         </div>
       ) : !items ? (
-        <p role="status">Đang tải đánh giá…</p>
+        <p role="status">{ui("Đang tải đánh giá…")}</p>
       ) : items.length ? (
         <>
           <div className={styles.summary}>
@@ -93,7 +95,7 @@ export default function PublicBuyerReviews({ skus }: { skus: string[] }) {
                 {average.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}
                 <small>/5</small>
               </strong>
-              <span role="img" aria-label={average.toFixed(1) + " trên 5 sao"}>
+              <span role="img" aria-label={average.toFixed(1) + " " + ui("trên 5 sao")}>
                 {[1, 2, 3, 4, 5].map((n) => (
                   <Star
                     key={n}
@@ -105,13 +107,13 @@ export default function PublicBuyerReviews({ skus }: { skus: string[] }) {
               </span>
               <p>
                 {items.length === 100
-                  ? "Trong 100 đánh giá gần nhất"
-                  : items.length + " đánh giá công khai"}
+                  ? ui("Trong 100 đánh giá gần nhất")
+                  : items.length + " " + ui("đánh giá công khai")}
               </p>
             </div>
             <div
               className={styles.filters}
-              aria-label="Lọc đánh giá theo số sao"
+              aria-label={ui("Lọc đánh giá theo số sao")}
             >
               {[0, 5, 4, 3, 2, 1].map((n) => (
                 <button
@@ -123,7 +125,7 @@ export default function PublicBuyerReviews({ skus }: { skus: string[] }) {
                     show(5);
                   }}
                 >
-                  {n ? n + " sao" : "Tất cả"}{" "}
+                  {n ? n + " sao" : ui("Tất cả")}{" "}
                   <span>
                     (
                     {n
@@ -136,15 +138,14 @@ export default function PublicBuyerReviews({ skus }: { skus: string[] }) {
             </div>
           </div>
           <p className={styles.note}>
-            Đánh giá từ người mua đã nhận hàng. Nội dung chỉ hiển thị khi được
-            công khai.
+            {ui("Đánh giá từ người mua đã nhận hàng. Nội dung chỉ hiển thị khi được công khai.")}
           </p>
           {filtered.length ? (
             <div className={styles.list}>
               {filtered.slice(0, visible).map((r, i) => (
                 <article key={r.skuId + ":" + r.updatedAt + ":" + i}>
                   <header>
-                    <strong>Người mua đã nhận hàng</strong>
+                    <strong>{ui("Người mua đã nhận hàng")}</strong>
                     <time dateTime={r.updatedAt}>
                       {new Date(r.updatedAt).toLocaleDateString("vi-VN")}
                     </time>
@@ -152,7 +153,7 @@ export default function PublicBuyerReviews({ skus }: { skus: string[] }) {
                   <div
                     className={styles.stars}
                     role="img"
-                    aria-label={r.stars + " trên 5 sao"}
+                    aria-label={r.stars + " " + ui("trên 5 sao")}
                   >
                     {[1, 2, 3, 4, 5].map((n) => (
                       <Star
@@ -164,11 +165,11 @@ export default function PublicBuyerReviews({ skus }: { skus: string[] }) {
                     ))}
                   </div>
                   <p className={styles.body}>
-                    {r.body || "Người mua đã đánh giá bằng số sao."}
+                    {r.body || ui("Người mua đã đánh giá bằng số sao.")}
                   </p>
                   {r.reply && (
                     <div className={styles.reply}>
-                      <strong>Phản hồi từ gian hàng</strong>
+                      <strong>{ui("Phản hồi từ gian hàng")}</strong>
                       <p>{r.reply}</p>
                     </div>
                   )}
@@ -178,17 +179,17 @@ export default function PublicBuyerReviews({ skus }: { skus: string[] }) {
           ) : (
             <div className={styles.empty} role="status">
               <MessageCircle size={28} />
-              <p>Chưa có đánh giá {filter} sao đã công khai.</p>
+              <p>{ui("Chưa có đánh giá")} {filter} {ui("sao đã công khai.")}</p>
             </div>
           )}
           {filtered.length > visible && (
             <button className="cta outline" onClick={() => show((n) => n + 5)}>
-              Xem thêm đánh giá ({filtered.length - visible})
+              {ui("Xem thêm đánh giá (")}{filtered.length - visible})
             </button>
           )}
           {items.length === 100 && (
             <p className={styles.note}>
-              Hiển thị tối đa 100 đánh giá gần nhất.
+              {ui("Hiển thị tối đa 100 đánh giá gần nhất.")}
             </p>
           )}
         </>
@@ -196,10 +197,9 @@ export default function PublicBuyerReviews({ skus }: { skus: string[] }) {
         <div className={styles.empty}>
           <MessageCircle size={32} aria-hidden="true" />
           <div>
-            <strong>Chưa có đánh giá đã công khai</strong>
+            <strong>{ui("Chưa có đánh giá đã công khai")}</strong>
             <p>
-              Đánh giá từ người mua sẽ xuất hiện tại đây khi có dữ liệu công
-              khai.
+              {ui("Đánh giá từ người mua sẽ xuất hiện tại đây khi có dữ liệu công khai.")}
             </p>
           </div>
         </div>

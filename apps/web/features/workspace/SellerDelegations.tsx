@@ -1,4 +1,8 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
+import DelegationHistory from "./DelegationHistory";
+import type { GrantEvent } from "./grantEventModel";
+import FilePicker from "@/features/seller/FilePicker";
 import { useEffect, useRef, useState } from "react";
 import type { z } from "zod";
 import { delegationSave, delegationInvite } from "@enab/shared/seller-tools";
@@ -22,13 +26,6 @@ type Grant = {
   ownerId: string;
 };
 type Draft = { id: string; revision: number; step: number; data: Data };
-type Event = {
-  id: string;
-  kind: string;
-  actor_id: string;
-  created_at: string;
-  details: unknown;
-};
 const time = (v: string) => new Date(v).toLocaleString("vi-VN");
 const labels: Record<string, string> = {
   pending: "Chờ nhận",
@@ -38,6 +35,7 @@ const labels: Record<string, string> = {
   completed: "Đã kết thúc",
 };
 export default function SellerDelegations({ shopId }: { shopId?: string }) {
+  const ui = useTranslation();
   const [actor, setActor] = useState<string | null | undefined>(),
     [items, setItems] = useState<Grant[]>([]),
     [drafts, setDrafts] = useState<
@@ -52,7 +50,7 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
         rules: { attributes?: { key: string; label: string }[] };
       }[]
     >([]),
-    [events, setEvents] = useState<Event[]>([]),
+    [events, setEvents] = useState<GrantEvent[]>([]),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false),
@@ -118,7 +116,7 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
     setError("");
     try {
       if (g.ownerId === actor) {
-        const nextEvents = await api<Event[]>(`/delegations/${g.id}/events`);
+        const nextEvents = await api<GrantEvent[]>(`/delegations/${g.id}/events`);
         if (seq !== openSeq.current) return;
         setEvents(nextEvents);
       } else if (g.status === "active") {
@@ -189,11 +187,11 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
     trigger.current = document.activeElement as HTMLElement;
     dialog.current?.showModal();
   }
-  if (actor === undefined) return <p role="status">Đang kiểm tra tài khoản…</p>;
+  if (actor === undefined) return <p role="status">{ui("Đang kiểm tra tài khoản…")}</p>;
   if (!actor)
     return (
       <section className="lam-workspace">
-        <h1>Hỗ trợ nháp sản phẩm</h1>
+        <h1>{ui("Hỗ trợ nháp sản phẩm")}</h1>
         <p>Đăng nhập đúng email được mời để tiếp tục.</p>
         <a
           className="cta"
@@ -202,7 +200,7 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
             encodeURIComponent(location.pathname + location.search)
           }
         >
-          Đăng nhập
+          {ui("Đăng nhập")}
         </a>
       </section>
     );
@@ -211,7 +209,7 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
   return (
     <section className="lam-workspace cuong-tools" key={actor}>
       <header>
-        <h1>Ủy quyền hỗ trợ nháp</h1>
+        <h1>{ui("Ủy quyền hỗ trợ nháp")}</h1>
         <p>
           Lời mời hết hạn sau 24 giờ. Quyền chỉ áp dụng cho một nháp, trong 1, 7
           hoặc 30 ngày từ khi nhận.
@@ -231,7 +229,7 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
           disabled={!shopId}
           aria-pressed={!incoming && !!shopId}
         >
-          Lời mời của gian hàng
+          {ui("Lời mời của gian hàng")}
         </button>
         <button
           onClick={() => {
@@ -241,64 +239,64 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
           }}
           aria-pressed={incoming || !shopId}
         >
-          Được mời hỗ trợ
+          {ui("Được mời hỗ trợ")}
         </button>
-        <a href="/support">Phiếu hỗ trợ và tiến độ</a>
-        <a href="/account?view=accessibility">Trung tâm trợ năng</a>
+        <a href="/support">{ui("Phiếu hỗ trợ và tiến độ")}</a>
+        <a href="/account?view=accessibility">{ui("Trung tâm trợ năng")}</a>
       </nav>
       {error && (
         <div role="alert" className="review-card">
-          <p>{error}</p>
-          <button onClick={() => void load()}>Tải lại danh sách</button>
+          <p>{ui(error)}</p>
+          <button onClick={() => void load()}>{ui("Tải lại danh sách")}</button>
           <p>
             Nội dung đang sửa được giữ nguyên. Nếu phiên bản thay đổi, mở lại
             nháp để đối chiếu trước khi lưu.
           </p>
         </div>
       )}
-      {notice && <p role="status">{notice}</p>}
+      {notice && <p role="status">{ui(notice)}</p>}
       {shopId && !incoming && (
         <form
-          className="review-card"
+          className="review-card ws-delegation-form"
           onSubmit={(e) => {
             e.preventDefault();
             confirmInvite(e.currentTarget);
           }}
         >
-          <h2>Mời người hỗ trợ</h2>
+          <h2>{ui("Mời người hỗ trợ")}</h2>
           <label>
-            Nháp được giao
-            <select name="draft" aria-label="Nháp được giao" required>
-              <option value="">Chọn một nháp</option>
+            {ui("Nháp được giao")}
+            <select name="draft" aria-label={ui("Nháp được giao")} required>
+              <option value="">{ui("Chọn một nháp")}</option>
               {drafts
                 .filter((d) => ["draft", "needs_info"].includes(d.status))
                 .map((d) => (
                   <option value={d.id} key={d.id}>
-                    {d.data.name || "Nháp chưa có tên"}
+                    {d.data.name || ui("Nháp chưa có tên")}
                   </option>
                 ))}
             </select>
           </label>
           <label>
-            Email người nhận
+            {ui("Email người nhận")}
             <input name="email" type="email" maxLength={254} required />
           </label>
           <label>
-            Phạm vi
-            <select name="permission" aria-label="Phạm vi">
-              <option value="view">Chỉ xem nháp</option>
-              <option value="edit">Xem và chỉnh sửa nháp</option>
+            {ui("Phạm vi")}
+            <select name="permission" aria-label={ui("Phạm vi")}>
+              <option value="view">{ui("Chỉ xem nháp")}</option>
+              <option value="edit">{ui("Xem và chỉnh sửa nháp")}</option>
             </select>
           </label>
           <label>
-            Thời hạn sau khi nhận
-            <select name="days" aria-label="Thời hạn sau khi nhận">
-              <option value="1">1 ngày</option>
-              <option value="7">7 ngày</option>
-              <option value="30">30 ngày</option>
+            {ui("Thời hạn sau khi nhận")}
+            <select name="days" aria-label={ui("Thời hạn sau khi nhận")}>
+              <option value="1">{ui("1 ngày")}</option>
+              <option value="7">{ui("7 ngày")}</option>
+              <option value="30">{ui("30 ngày")}</option>
             </select>
           </label>
-          <button disabled={busy}>Xem lại lời mời</button>
+          <button disabled={busy}>{ui("Xem lại lời mời")}</button>
           <p>
             Thông báo trong enab và liên kết chia sẻ; chưa gửi email nghiệp vụ.
           </p>
@@ -310,20 +308,20 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
         aria-labelledby="delegation-confirm"
         className="review-card"
       >
-        <h2 id="delegation-confirm">Xác nhận phạm vi hỗ trợ</h2>
+        <h2 id="delegation-confirm">{ui("Xác nhận phạm vi hỗ trợ")}</h2>
         <p>{pending?.email}</p>
         <p>
-          Nháp:{" "}
+          {ui("Nháp:")}{" "}
           {drafts.find((d) => d.id === pending?.draftId)?.data.name ||
             pending?.draftId}
         </p>
         <p>
-          {pending?.permission === "edit" ? "Xem và sửa" : "Chỉ xem"} ·{" "}
+          {pending?.permission === "edit" ? ui("Xem và sửa") : ui("Chỉ xem")} ·{" "}
           {pending?.days} ngày từ khi nhận · nhận trong 24 giờ
         </p>
         <div className="review-actions">
           <button autoFocus onClick={() => dialog.current?.close()}>
-            Quay lại
+            {ui("Quay lại")}
           </button>
           <button
             disabled={busy}
@@ -340,15 +338,15 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
               }, "Đã tạo lời mời. Có thể sao chép liên kết bên dưới.")
             }
           >
-            Tạo lời mời
+            {ui("Tạo lời mời")}
           </button>
         </div>
       </dialog>
       {loading ? (
-        <p role="status">Đang tải lời mời…</p>
+        <p role="status">{ui("Đang tải lời mời…")}</p>
       ) : !items.length ? (
         <div className="review-card">
-          <h2>Chưa có lời mời</h2>
+          <h2>{ui("Chưa có lời mời")}</h2>
           <p>Lời mời đúng email tài khoản sẽ xuất hiện tại đây.</p>
         </div>
       ) : (
@@ -356,7 +354,7 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
           {items.map((g) => (
             <li key={g.id}>
               <button onClick={() => void open(g)}>
-                {g.title || "Nháp chưa có tên"} · {g.shopName} ·{" "}
+                {g.title || ui("Nháp chưa có tên")} · {g.shopName} ·{" "}
                 {labels[g.status] ?? g.status}
               </button>
             </li>
@@ -365,16 +363,16 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
       )}
       {selected && (
         <section className="review-card">
-          <h2>{selected.title || "Nháp sản phẩm"}</h2>
+          <h2>{selected.title || ui("Nháp sản phẩm")}</h2>
           <p>
             {selected.shopName} · {selected.email}
           </p>
           <p>
             {labels[selected.status]} ·{" "}
-            {selected.permission === "edit" ? "Xem và sửa" : "Chỉ xem"}
+            {selected.permission === "edit" ? ui("Xem và sửa") : ui("Chỉ xem")}
           </p>
           <p>
-            Nhận trước: {time(selected.inviteUntil)}
+            {ui("Nhận trước:")} {time(selected.inviteUntil)}
             {selected.status !== "pending" &&
               " · Hết quyền: " + time(selected.expiresAt)}
           </p>
@@ -397,14 +395,14 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
                       )
                   }
                 >
-                  Sao chép liên kết
+                  {ui("Sao chép liên kết")}
                 </button>
                 <a
                   href={
                     "/seller?section=helper&incoming=1&invite=" + selected.id
                   }
                 >
-                  Liên kết lời mời
+                  {ui("Liên kết lời mời")}
                 </a>
               </>
             ) : selected.status === "pending" ? (
@@ -420,11 +418,11 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
                   }, "Đã nhận lời mời; thời hạn không gia hạn khi bấm lại.")
                 }
               >
-                Nhận lời mời bằng tài khoản này
+                {ui("Nhận lời mời bằng tài khoản này")}
               </button>
             ) : selected.status === "active" ? (
               <button onClick={() => void open(selected)}>
-                Tải nháp mới nhất
+                {ui("Tải nháp mới nhất")}
               </button>
             ) : null}
           </div>
@@ -443,7 +441,7 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
                 }}
               >
                 <label>
-                  Lý do thu hồi
+                  {ui("Lý do thu hồi")}
                   <input
                     required
                     maxLength={500}
@@ -451,32 +449,20 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
                     onChange={(e) => setReason(e.target.value)}
                   />
                 </label>
-                <button disabled={busy}>Thu hồi quyền</button>
+                <button disabled={busy}>{ui("Thu hồi quyền")}</button>
               </form>
             )}
-          {events.length > 0 && (
-            <details>
-              <summary>Nhật ký người thực hiện và thay đổi</summary>
-              {events.map((e) => (
-                <article key={e.id}>
-                  <p>
-                    {time(e.created_at)} · {e.kind} · {e.actor_id}
-                  </p>
-                  <pre>{JSON.stringify(e.details, null, 2)}</pre>
-                </article>
-              ))}
-            </details>
-          )}
+          <DelegationHistory events={events} grant={selected} />
         </section>
       )}
       <article className="review-card">
-        <h2>Hỗ trợ đăng bán và đóng gói</h2>
+        <h2>{ui("Hỗ trợ đăng bán và đóng gói")}</h2>
         <p>Chưa có đối tác hoặc lịch phục vụ được công bố.</p>
         <a href="/support">Gửi yêu cầu tư vấn và theo dõi phản hồi</a>
       </article>
       {draft && selected && (
         <form
-          className="review-card"
+          className="review-card ws-delegation-form"
           onSubmit={(e) => {
             e.preventDefault();
             const parsed = delegationSave.safeParse({
@@ -497,14 +483,14 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
           }}
         >
           <h2>
-            {editable ? "Chỉnh sửa nháp được giao" : "Xem nháp được giao"}
+            {editable ? ui("Chỉnh sửa nháp được giao") : ui("Xem nháp được giao")}
           </h2>
           <p>
-            Phiên bản {draft.revision}. Thay đổi ở đây không làm đổi sản phẩm
+            {ui("Phiên bản")} {draft.revision}. Thay đổi ở đây không làm đổi sản phẩm
             đang bán.
           </p>
           <fieldset disabled={!editable || busy}>
-            <legend>Thông tin sản phẩm</legend>
+            <legend>{ui("Thông tin sản phẩm")}</legend>
             {(["name", "description", "alt", "sku", "origin"] as const).map(
               (k) => (
                 <label key={k}>
@@ -539,7 +525,7 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
               ),
             )}
             <label>
-              Danh mục
+              {ui("Danh mục")}
               <select
                 value={draft.data.category}
                 onChange={(e) =>
@@ -549,7 +535,7 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
                   })
                 }
               >
-                <option value="">Chọn danh mục</option>
+                <option value="">{ui("Chọn danh mục")}</option>
                 {categories.map((g) => (
                   <option key={g.name}>{g.name}</option>
                 ))}
@@ -603,8 +589,7 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
             ))}
             <label>
               Ảnh sản phẩm (JPEG/PNG/WebP tối đa 2 MB)
-              <input
-                type="file"
+              <FilePicker
                 accept="image/jpeg,image/png,image/webp"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
@@ -640,11 +625,11 @@ export default function SellerDelegations({ shopId }: { shopId?: string }) {
           {draft.data.image && (
             <WorkspaceImage
               src={draft.data.image}
-              alt={draft.data.alt || "Ảnh sản phẩm"}
+              alt={draft.data.alt || ui("Ảnh sản phẩm")}
               className="review-image"
             />
           )}
-          {editable && <button disabled={busy}>Lưu nháp</button>}
+          {editable && <button disabled={busy}>{ui("Lưu nháp")}</button>}
         </form>
       )}
     </section>

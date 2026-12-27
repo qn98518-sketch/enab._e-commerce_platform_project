@@ -1,4 +1,6 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
+import FilePicker from "@/features/seller/FilePicker";
 import { useEffect, useState } from "react";
 import WorkspaceImage from "./WorkspaceImage";
 import { workspaceRequest } from "./api";
@@ -6,6 +8,10 @@ import { workspaceRequest } from "./api";
 export type ProfileData = {
   name: string;
   introduction: string;
+  story?: string;
+  phone?: string;
+  email?: string;
+  policy?: string;
   contact: string;
   shippingPolicy: string;
   returnPolicy: string;
@@ -85,6 +91,7 @@ export function Overview({
   drafts: Draft[];
   open: (id: string) => void;
 }) {
+  const ui = useTranslation();
   const [data, setData] = useState(ops),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -104,7 +111,7 @@ export function Overview({
       setBusy(false);
     }
   }
-  if (!data) return <p role="status">Đang tải dữ liệu vận hành…</p>;
+  if (!data) return <p role="status">{ui("Đang tải dữ liệu vận hành…")}</p>;
   const labels: Record<string, string> = {
     pending: "Đơn chờ",
     overdue: "Quá hạn",
@@ -112,18 +119,18 @@ export function Overview({
     drafts: "Bản nháp",
   };
   return (
-    <section className="surface review-card" aria-label="Tổng quan gian hàng">
-      <h2>Việc cần làm</h2>
-      <p>Số liệu từ máy chủ, theo ngày đặt đơn hoặc lần lưu nháp cuối.</p>
+    <section className="surface review-card" aria-label={ui("Tổng quan gian hàng")}>
+      <h2>{ui("Việc cần làm")}</h2>
+      <p>{ui("Số liệu từ máy chủ, theo ngày đặt đơn hoặc lần lưu nháp cuối.")}</p>
       <label>
-        Kỳ báo cáo
+        {ui("Kỳ báo cáo")}
         <select
           value={data.days}
           disabled={busy}
           onChange={(e) => void load(Number(e.target.value), data.kind)}
         >
-          <option value={7}>7 ngày qua</option>
-          <option value={30}>30 ngày qua</option>
+          <option value={7}>{ui("7 ngày qua")}</option>
+          <option value={30}>{ui("30 ngày qua")}</option>
         </select>
       </label>
       <div className="review-actions">
@@ -134,7 +141,7 @@ export function Overview({
             aria-pressed={data.kind === k}
             onClick={() => void load(data.days, k)}
           >
-            {label} · {data.counts[k]}
+            {ui(label)} · {data.counts[k]}
           </button>
         ))}
       </div>
@@ -142,20 +149,20 @@ export function Overview({
         <p role="alert">
           {error}
           <button onClick={() => void load(data.days, data.kind, data.offset)}>
-            Thử lại
+            {ui("Thử lại")}
           </button>
         </p>
       )}
       <h3 aria-live="polite">
-        {labels[data.kind]} · {data.total} kết quả
+        {ui(labels[data.kind])} · {data.total} {ui("kết quả")}
       </h3>
-      {busy && <p role="status">Đang tải…</p>}
+      {busy && <p role="status">{ui("Đang tải…")}</p>}
       <ul>
         {data.orders.map((r) => (
           <li key={r.id}>
             {data.kind === "drafts" ? (
               <button onClick={() => open(r.id)}>
-                {r.item || "Chưa đặt tên"}
+                {r.item || ui("Chưa đặt tên")}
               </button>
             ) : (
               <a href="/seller?section=orders">
@@ -174,7 +181,7 @@ export function Overview({
               void load(data.days, data.kind, Math.max(0, data.offset - 25))
             }
           >
-            Trang trước
+            {ui("Trang trước")}
           </button>
         )}
         {data.hasMore && (
@@ -182,7 +189,7 @@ export function Overview({
             disabled={busy}
             onClick={() => void load(data.days, data.kind, data.offset + 25)}
           >
-            Trang sau
+            {ui("Trang sau")}
           </button>
         )}
       </div>
@@ -190,6 +197,7 @@ export function Overview({
   );
 }
 export function ShopDetails({ data }: { data: ProfileData }) {
+  const ui = useTranslation();
   return (
     <section className="surface review-card" data-shop-details="">
       {data.banner && (
@@ -206,20 +214,24 @@ export function ShopDetails({ data }: { data: ProfileData }) {
           alt={"Logo " + data.name}
         />
       )}
-      {data.introduction && <p>{data.introduction}</p>}
+      {data.introduction && <p>{ui(data.introduction)}</p>}
+      {data.story && <><h3>{ui("Câu chuyện gian hàng")}</h3><p style={{whiteSpace:"pre-line"}}>{data.story}</p></>}
+      {data.phone && <p>{ui("Điện thoại:")} {data.phone}</p>}
+      {data.email && <p>Email: {data.email}</p>}
+      {data.policy && <p>{ui(data.policy)}</p>}
       {data.contact && (
         <p>
-          <strong>Liên hệ:</strong> {data.contact}
+          <strong>{ui("Liên hệ:")}</strong> {data.contact}
         </p>
       )}
       {data.shippingPolicy && (
         <p>
-          <strong>Vận chuyển:</strong> {data.shippingPolicy}
+          <strong>{ui("Vận chuyển:")}</strong> {ui(data.shippingPolicy)}
         </p>
       )}
       {data.returnPolicy && (
         <p>
-          <strong>Đổi trả:</strong> {data.returnPolicy}
+          <strong>{ui("Đổi trả:")}</strong> {ui(data.returnPolicy)}
         </p>
       )}
     </section>
@@ -234,6 +246,7 @@ export function ShopFields({
   limits?: Operations["limits"];
   update: (patch: Partial<ProfileData>) => void;
 }) {
+  const ui = useTranslation();
   const [mobile, setMobile] = useState(true),
     [error, setError] = useState("");
   async function pick(field: "logo" | "banner", file?: File) {
@@ -268,7 +281,7 @@ export function ShopFields({
   return (
     <>
       <label>
-        Tên gian hàng
+        {ui("Tên gian hàng")}
         <input
           required
           maxLength={120}
@@ -277,8 +290,9 @@ export function ShopFields({
         />
       </label>
       <label>
-        Giới thiệu
+        {ui("Giới thiệu")}
         <textarea
+          required
           maxLength={2000}
           value={data.introduction}
           onChange={(e) => update({ introduction: e.target.value })}
@@ -287,9 +301,8 @@ export function ShopFields({
       {(["logo", "banner"] as const).map((k) => (
         <div key={k} className="ws-upload-row">
           <label>
-            {k === "logo" ? "Logo gian hàng" : "Ảnh bìa gian hàng"}
-            <input
-              type="file"
+            {k === "logo" ? ui("Logo gian hàng") : ui("Ảnh bìa gian hàng")}
+            <FilePicker
               accept="image/png,image/jpeg,image/webp"
               onChange={(e) => {
                 void pick(k, e.target.files?.[0]);
@@ -299,14 +312,14 @@ export function ShopFields({
           </label>
           {data[k] && (
             <button type="button" onClick={() => update({ [k]: "" })}>
-              {k === "logo" ? "Xóa logo" : "Xóa ảnh bìa"}
+              {k === "logo" ? ui("Xóa logo") : ui("Xóa ảnh bìa")}
             </button>
           )}
         </div>
       ))}
       {error && <p role="alert">{error}</p>}
       <p>
-        Chọn phương án trong giới hạn của sàn. Để trống để dùng quy định chung.
+        {ui("Chọn phương án trong giới hạn của sàn. Để trống để dùng quy định chung.")}
       </p>
       {(Object.keys(fields) as (keyof typeof fields)[]).map((k) => (
         <label key={k}>
@@ -315,13 +328,13 @@ export function ShopFields({
             value={data[k]}
             onChange={(e) => update({ [k]: e.target.value })}
           >
-            <option value="">Theo quy định chung</option>
+            <option value="">{ui("Theo quy định chung")}</option>
             {limits?.[k].map((v) => (
               <option key={v}>{v}</option>
             ))}
           </select>
           {limits && data[k] && !limits[k].includes(data[k]) && (
-            <span role="alert">Vui lòng chọn lại {fields[k]}.</span>
+            <span role="alert">{ui("Vui lòng chọn lại")} {fields[k]}.</span>
           )}
         </label>
       ))}
@@ -334,7 +347,7 @@ export function ShopFields({
             className="cta outline"
             onClick={() => setMobile(i === 0)}
           >
-            {label}
+            {ui(label)}
           </button>
         ))}
       </div>
@@ -347,7 +360,7 @@ export function ShopFields({
             overflowWrap: "anywhere",
           }}
         >
-          <h3>Xem trước: {data.name}</h3>
+          <h3>{ui("Xem trước:")} {data.name}</h3>
           <ShopDetails data={data} />
         </div>
       </div>

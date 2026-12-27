@@ -11,10 +11,12 @@ export default function WorkspaceImage({
   className?: string;
 }) {
   const [url, setUrl] = useState("");
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let live = true,
       object = "";
     setUrl("");
+    setFailed(false);
     if (!src.startsWith("image:")) {
       setUrl(src);
       return;
@@ -25,14 +27,22 @@ export default function WorkspaceImage({
         if (live) setUrl(object);
         else URL.revokeObjectURL(object);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (live) setFailed(true);
+      });
     return () => {
       live = false;
       if (object) URL.revokeObjectURL(object);
     };
   }, [src]);
+  if (failed) return <span role="status">Không tải được ảnh.</span>;
   return url ? (
-    <img src={url} alt={alt} className={className} />
+    <img
+      src={url}
+      alt={alt}
+      className={className}
+      onError={() => setFailed(true)}
+    />
   ) : (
     <span role="status">Đang tải ảnh…</span>
   );

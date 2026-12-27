@@ -5,6 +5,8 @@ import sharp from "sharp";
 import { HttpException } from "@nestjs/common";
 import { randomBytes } from "node:crypto";
 import { WorkspaceFiles } from "../src/workspace/files";
+import { WorkspaceProducts } from "../src/workspace/products";
+import type { Client } from "../src/workspace/context";
 import { WorkspaceContext } from "../src/workspace/context";
 import { WorkspaceShops } from "../src/workspace/shops";
 import { providerClient, type AuthContext } from "../src/auth-context";
@@ -21,6 +23,34 @@ const id = "00000000-0000-4000-8000-000000000001",
   other = "00000000-0000-4000-8000-000000000002";
 const denied = (n: number) => (e: unknown) =>
   e instanceof HttpException && e.getStatus() === n;
+test("partial B2B metadata preserves listing and SKU fields without overriding a saved zero or empty string", async () => {
+  const client = {
+    async query(sql: string) {
+      if (sql.includes("FROM enab.sku"))
+        return { rows: [{ code: "A01", price: "65000", stock: 7 }] };
+      if (sql.includes("FROM enab.category"))
+        return { rows: [{ name: "Gốm" }] };
+      assert.match(sql, /FROM enab.listing_image/);
+      return { rows: [] };
+    },
+  } as unknown as Client;
+  const products = new WorkspaceProducts({} as WorkspaceContext);
+  const listing = { id: other, title: "Bình hoa", description: "Gốm thủ công" };
+  const product = { id, category_id: other };
+  const data = await products.data(client, product, {
+    ...listing, draft_data: { businessNeeds: ["gift"] },
+  });
+  assert.equal(data.name, listing.title);
+  assert.equal(data.sku, "A01");
+  assert.equal(data.price, 65000);
+  assert.deepEqual(data.businessNeeds, ["gift"]);
+  assert.ok(productFields.safeParse(data).success);
+  const edited = await products.data(client, product, {
+    ...listing, draft_data: { name: "", stock: 0 },
+  });
+  assert.equal(edited.name, "");
+  assert.equal(edited.stock, 0);
+});
 test("strict workspace contracts reject role/owner injection and invalid values", () => {
   assert.equal(
     ticketInput.safeParse({

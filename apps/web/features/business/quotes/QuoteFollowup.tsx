@@ -1,3 +1,4 @@
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useState, type FormEvent } from "react";
 
 const trackingFields = {
@@ -55,6 +56,7 @@ export default function QuoteFollowup({
   followup?: Followup;
   save: (changes: Partial<Followup>) => boolean;
 }) {
+  const ui = useTranslation();
   const [trackingFeedback, setTrackingFeedback] = useState<Feedback>();
   const [issueFeedback, setIssueFeedback] = useState<Feedback>();
 
@@ -121,7 +123,7 @@ export default function QuoteFollowup({
             )}
           </div>
           <label>
-            Ghi chú về điều kiện hoặc hợp đồng <small>(tùy chọn)</small>
+            Ghi chú về điều kiện hoặc hợp đồng <small>{ui("(tùy chọn)")}</small>
             <textarea
               name="termsNote"
               rows={2}

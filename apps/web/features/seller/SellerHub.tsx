@@ -1,6 +1,13 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useId, useRef, useState } from "react";
 import {
+  Warehouse,
+  Truck,
+  Users,
+  TrendingUp,
+  Settings,
+  CircleHelp,
   Accessibility,
   ArrowLeft,
   Bell,
@@ -27,11 +34,10 @@ import type { Account } from "@/lib/auth/session";
 import AccountMenuAvatar from "@/features/account/AccountAvatar";
 import type { WorkspaceCapabilities } from "@enab/shared/workspace";
 import SellerManagement from "@/features/workspace/SellerManagement";
-import SellerBusiness from "@/features/workspace/SellerBusiness";
-import SellerDelegations from "@/features/workspace/SellerDelegations";
-import SellerVerification from "@/features/verification/SellerVerification";
-import SellerCases from "@/features/account/SellerCases";
-import { SellerOrders } from "@/features/fulfilment/Fulfilment";
+import SellerOperations from "./SellerOperations";
+import { useSellerSimple } from "@/features/workspace/useSellerSimple";
+import { sellerToolsRequest } from "@/features/workspace/api";
+import { SwitchAccount } from "./SellerAccountActions";
 import SellerOverview from "./SellerOverview";
 import {
   sellerHref,
@@ -48,7 +54,10 @@ const groups = [
       { id: "overview", label: "Tổng quan", Icon: LayoutDashboard },
       { id: "shop", label: "Quản lý gian hàng", Icon: Store },
       { id: "products", label: "Quản lý sản phẩm", Icon: Package },
-      { id: "orders", label: "Đơn hàng & giao nhận", Icon: ClipboardList },
+      { id: "inventory", label: "Tồn kho & công suất", Icon: Warehouse },
+      { id: "orders", label: "Quản lý đơn hàng", Icon: ClipboardList },
+      { id: "shipping", label: "Giao nhận", Icon: Truck },
+      { id: "customers", label: "Khách hàng", Icon: Users },
     ],
   },
   {
@@ -56,12 +65,16 @@ const groups = [
     items: [
       { id: "finance", label: "Tài chính", Icon: Wallet },
       { id: "claims", label: "Xác minh & đồng thuận", Icon: ShieldCheck },
-      { id: "onboarding", label: "Hồ sơ bán hàng", Icon: FileCheck2 },
+      { id: "growth", label: "Phát triển kinh doanh", Icon: TrendingUp },
+      { id: "business", label: "Business B2B", Icon: Building2 },
     ],
   },
   {
-    label: "Hỗ trợ & kết nối",
+    label: "Hỗ trợ & tài khoản",
     items: [
+      { id: "support", label: "Hỗ trợ & trợ năng", Icon: CircleHelp },
+      { id: "settings", label: "Cài đặt", Icon: Settings },
+      { id: "onboarding", label: "Hồ sơ bán hàng", Icon: FileCheck2 },
       { id: "service", label: "Hậu mãi & thông báo", Icon: ShoppingBag },
       { id: "helper", label: "Ủy quyền nháp", Icon: Handshake },
     ],
@@ -90,54 +103,119 @@ export default function SellerHub({
   go: (url: string) => void;
   openAccess: () => void;
 }) {
+  const ui = useTranslation();
   const chooser = useRef<HTMLDialogElement>(null),
     drawer = useRef<HTMLDialogElement>(null),
     content = useRef<HTMLElement>(null);
   const title = useId();
-  const [query, setQuery] = useState(""),
-    [subject, setSubject] = useState("all"),
-    [pending, setPending] = useState<{
-      shop: SellerShop;
-      section: SellerSection;
+  const { simple, busy, setSimple } = useSellerSimple(!!shop);
+  const [keyword, search] = useState(""),
+    [warning, warn] = useState(""),
+    [info, setInfo] = useState<{
+      logo?: string;
+      notices: number;
+      status: string;
     }>();
-  const previousSection = useRef(section);
-  const visible = caps.shops.filter(
-    (s) =>
-      (subject === "all" || s.subjectType === subject) &&
-      s.name
-        .toLocaleLowerCase("vi")
-        .includes(query.trim().toLocaleLowerCase("vi")),
+  const box = useRef<HTMLInputElement>(null);
+  const normalize = (s: string) =>
+    s
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replaceAll("đ", "d")
+      .trim();
+  const matches = groups
+    .flatMap((g) => g.items.map((i) => ({ ...i })))
+    .filter((i) =>
+      normalize(
+        i.label + " " + ui(i.label) +
+          " " +
+          ((
+            {
+              settings: "ngôn ngữ tiếng việt english language",
+              growth: "mã ưu đãi thống kê",
+              customers: "đánh giá mẫu trả lời",
+              finance: "chi phí đối soát",
+              products: "thêm sản phẩm",
+              orders: "đóng gói xác nhận",
+            } as Record<string, string>
+          )[i.id] ?? ""),
+      ).includes(normalize(keyword)),
+    );
+  useEffect(() => {
+    if (!shop) return;
+    let live = true;
+    function refresh() {
+      void sellerToolsRequest<NonNullable<typeof info>>(
+        "/header?shopId=" + shop!.id,
+      )
+        .then((v) => {
+          if (live) setInfo(v);
+        })
+        .catch(() => {
+          if (live) setInfo(undefined);
+        });
+    }
+    refresh();
+    const timer = setInterval(() => {
+      if (!document.hidden) refresh();
+    }, 60000);
+    function key(e: KeyboardEvent) {
+      if (
+        e.key === "/" &&
+        !document.querySelector("dialog[open]") &&
+        !(e.target as HTMLElement)?.closest(
+          "input,textarea,select,[contenteditable]",
+        )
+      ) {
+        e.preventDefault();
+        box.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", key);
+    window.addEventListener("focus", refresh);
+    return () => {
+      live = false;
+      clearInterval(timer);
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [shop?.id, section]);
+  const toggle = (
+    <button
+      type="button"
+      disabled={busy}
+      aria-pressed={simple}
+      onClick={() => {
+        warn("");
+        void setSimple(!simple).catch(() =>
+          warn("Chưa lưu được chế độ đơn giản."),
+        );
+      }}
+    >
+      <Accessibility size={18} />
+      {ui("Chế độ đơn giản")} {simple && <Check size={16} />}
+    </button>
   );
+  const [pending, setPending] = useState<SellerSection>();
+  const previousSection = useRef(section);
   function navigate(next: SellerSection) {
+    search("");
     if (!shop) return;
     if (next === section) {
       drawer.current?.close();
       return;
     }
     if (content.current?.querySelector('[data-seller-unsaved="true"]')) {
-      setPending({ shop, section: next });
+      setPending(next);
       chooser.current?.showModal();
       return;
     }
     drawer.current?.close();
-    go(sellerHref(shop.id, next));
-  }
-  function choose(next: SellerShop) {
-    if (!caps.shops.some((s) => s.id === next.id)) return;
-    if (next.id === shop?.id) {
-      chooser.current?.close();
-      return;
-    }
-    if (content.current?.querySelector('[data-seller-unsaved="true"]')) {
-      setPending({ shop: next, section: "overview" });
-      return;
-    }
-    switchTo(next);
-  }
-  function switchTo(next: SellerShop, nextSection: SellerSection = "overview") {
-    chooser.current?.close();
-    drawer.current?.close();
-    go(sellerHref(next.id, nextSection));
+    go(
+      sellerHref(shop.id, next) +
+        (next === "shipping" ? "&queue=delivery" : ""),
+    );
   }
   useEffect(() => {
     if (previousSection.current !== section) {
@@ -151,7 +229,7 @@ export default function SellerHub({
   }, [section]);
   const brand = (
     <a className={styles.brand} href="/">
-      <img src="/logo.svg" alt="enab. Trang chủ" />
+      <img src="/logo.svg" alt={ui("enab. Trang chủ")} />
       <span>Seller Hub</span>
     </a>
   );
@@ -159,18 +237,27 @@ export default function SellerHub({
     <button
       type="button"
       className={styles.storeTrigger}
+      aria-label={ui("Chuyển tài khoản ·") + " " + (shop?.name ?? user.displayName)}
       onClick={() => chooser.current?.showModal()}
       aria-haspopup="dialog"
     >
       <span className={styles.storeIcon}>
-        <Store size={23} aria-hidden="true" />
+        {info?.logo ? (
+          <img src={info.logo} alt="" />
+        ) : (
+          shop?.name.slice(0, 2).toUpperCase() || (
+            <Store size={23} aria-hidden="true" />
+          )
+        )}
       </span>
       <span className={styles.storeName}>
-        <strong>{shop?.name ?? "Chọn gian hàng"}</strong>
+        <strong>{shop ? ui(shop.name) : ui("Chuyển tài khoản")}</strong>
         <small>
           {shop
-            ? sellerSubject(shop.subjectType)
-            : "Gian hàng được phép quản lý"}
+            ? info?.status === "active"
+              ? ui("● Đang hoạt động")
+              : ui(sellerSubject(shop.subjectType))
+            : ui("Đăng nhập tài khoản khác")}
         </small>
       </span>
       <ChevronDown size={18} aria-hidden="true" />
@@ -179,13 +266,13 @@ export default function SellerHub({
   const nav = (mobile = false) => (
     <nav
       aria-label={
-        mobile ? "Điều hướng Seller Hub thu gọn" : "Điều hướng Seller Hub"
+        mobile ? ui("Điều hướng Seller Hub thu gọn") : ui("Điều hướng Seller Hub")
       }
       className={styles.nav}
     >
       {groups.map((g) => (
         <div className={styles.navGroup} key={g.label}>
-          <p>{g.label}</p>
+          <p>{ui(g.label)}</p>
           {g.items.map(({ id, label, Icon }) => (
             <button
               type="button"
@@ -195,7 +282,7 @@ export default function SellerHub({
               onClick={() => navigate(id)}
             >
               <Icon size={20} aria-hidden="true" />
-              <span>{label}</span>
+              <span>{ui(label)}</span>
               {section === id && <ChevronRight size={16} aria-hidden="true" />}
             </button>
           ))}
@@ -204,32 +291,29 @@ export default function SellerHub({
       <div className={styles.navGroup}>
         <a href="/messages">
           <MessageCircle size={20} aria-hidden="true" />
-          Tin nhắn
+          {ui("Tin nhắn")}
         </a>
         <a href="/business?view=inbox">
           <FileText size={20} aria-hidden="true" />
-          Yêu cầu báo giá
+          {ui("Yêu cầu báo giá")}
         </a>
       </div>
     </nav>
   );
   return (
-    <div className={styles.hub}>
+    <div className={styles.hub} data-simple={simple}>
       <a className="skip" href="#seller-content">
-        Bỏ qua điều hướng Seller Hub
+        {ui("Bỏ qua điều hướng Seller Hub")}
       </a>
       <aside className={styles.rail}>
         {brand}
         {storeButton}
         {nav()}
         <div className={styles.railFoot}>
-          <button type="button" onClick={openAccess}>
-            <Accessibility size={20} />
-            Tùy chọn trợ năng
-          </button>
+          {toggle}
           <a href="/">
             <ArrowLeft size={18} />
-            Về Marketplace
+            {ui("Về Marketplace")}
           </a>
         </div>
       </aside>
@@ -238,12 +322,12 @@ export default function SellerHub({
           <button
             type="button"
             className={`${styles.iconButton} ${styles.mobileOnly}`}
-            aria-label="Mở điều hướng Seller Hub"
+            aria-label={ui("Mở điều hướng Seller Hub")}
             onClick={() => drawer.current?.showModal()}
           >
             <Menu size={24} />
           </button>
-          <nav aria-label="Đường dẫn Seller Hub" className={styles.breadcrumb}>
+          <nav aria-label={ui("Đường dẫn Seller Hub")} className={styles.breadcrumb}>
             <button
               type="button"
               disabled={!shop}
@@ -252,41 +336,87 @@ export default function SellerHub({
               Seller Hub
             </button>
             <ChevronRight size={15} />
-            <span>{names[section]}</span>
+            <span>{ui(names[section])}</span>
           </nav>
+          <div
+            className={styles.lookup}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget)) search("");
+            }}
+          >
+            <Search size={17} />
+            <input
+              type="search"
+              ref={box}
+              disabled={!shop}
+              value={keyword}
+              placeholder={ui("Tìm chức năng")}
+              aria-label={ui("Tìm chức năng")}
+              onChange={(e) => search(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") search("");
+                if (e.key === "Enter" && matches[0]) navigate(matches[0].id);
+              }}
+            />
+            <kbd>/</kbd>
+            {keyword.trim() && (
+              <div className={styles.popup}>
+                {matches.map((i) => (
+                  <button key={i.id} onClick={() => navigate(i.id)}>
+                    {ui(i.label)}
+                  </button>
+                ))}
+                {!matches.length && <p>{ui("Không tìm thấy chức năng.")}</p>}
+              </div>
+            )}
+          </div>
           <div className={styles.topActions}>
             <a
               className={styles.iconButton}
               href="/messages"
-              aria-label="Tin nhắn"
+              aria-label={ui("Tin nhắn")}
             >
               <MessageCircle size={21} />
             </a>
             <a
               className={styles.iconButton}
-              href="/notifications"
-              aria-label="Thông báo"
+              href="/messages?tab=notifications"
+              aria-label={
+                info ? ui("Thông báo chưa đọc:") + " " + info.notices : ui("Thông báo")
+              }
             >
               <Bell size={21} />
+              {info && <b className={styles.counter}>{info.notices}</b>}
             </a>
-            <button
-              type="button"
-              className={styles.iconButton}
-              aria-label="Tùy chọn trợ năng"
-              onClick={openAccess}
+            <details
+              className={styles.dropdown}
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget))
+                  e.currentTarget.open = false;
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") e.currentTarget.open = false;
+              }}
             >
-              <Accessibility size={21} />
-            </button>
-            <a
-              className={styles.account}
-              href="/account"
-              aria-label="Tài khoản của tôi"
-            >
-              <span>
-                <AccountMenuAvatar />
-              </span>
-              <strong>{user.displayName || "Tài khoản"}</strong>
-            </a>
+              <summary
+                className={styles.account}
+                aria-label={ui("Tài khoản của tôi")}
+              >
+                <span>
+                  <AccountMenuAvatar />
+                </span>
+                <strong>{user.displayName || ui("Tài khoản")}</strong>
+                <ChevronDown size={16} />
+              </summary>
+              <div className={styles.popup}>
+                <a href="/account">{ui("Tài khoản của tôi")}</a>
+                <a href="/account?view=preferences">{ui("Cài đặt thông báo")}</a>
+                <button onClick={() => chooser.current?.showModal()}>
+                  {ui("Chuyển tài khoản")}
+                </button>
+                <a href="/">{ui("Về Marketplace")}</a>
+              </div>
+            </details>
           </div>
         </header>
         <main
@@ -295,28 +425,36 @@ export default function SellerHub({
           id="seller-content"
           tabIndex={-1}
         >
+          {warning && <p role="alert">{warning}</p>}
           {invalid || !shop ? (
             <section className={styles.empty}>
               <ShieldCheck size={36} />
-              <h1>Không thể mở gian hàng này</h1>
+              <h1>{ui("Không thể mở gian hàng này")}</h1>
+              <a href="/seller">{ui("Mở Seller Hub của tôi")}</a>
               <p>
-                Chọn một gian hàng trong danh sách bạn được phép quản lý để tiếp
-                tục.
+                {ui("Hãy mở Seller Hub bằng hồ sơ của bạn hoặc đăng nhập tài khoản khác.")}
               </p>
               <button
                 type="button"
                 className={styles.primary}
                 onClick={() => chooser.current?.showModal()}
               >
-                Chọn gian hàng
+                {ui("Chuyển tài khoản")}
               </button>
             </section>
           ) : (
-            <div key={section}>
-              {section === "overview" && <SellerOverview shop={shop} go={go} />}
-              {(["products", "shop", "onboarding"] as string[]).includes(
-                section,
-              ) && (
+            <div key={section} className={styles.section}>
+              {section === "overview" && (
+                <SellerOverview
+                  shop={shop}
+                  go={go}
+                  seller={user.displayName || shop.name}
+                  simple={simple}
+                  section={section}
+                  params={params}
+                />
+              )}
+              {(section==="products"||section==="shop") && (
                 <SellerManagement
                   role="seller"
                   caps={caps}
@@ -326,31 +464,30 @@ export default function SellerHub({
                   focus={params.get("focus")}
                 />
               )}
-              {section === "orders" && <SellerOrders shopId={shop.id} />}
-              {section === "finance" && <SellerBusiness shopId={shop.id} />}
-              {section === "claims" && <SellerVerification shopId={shop.id} />}
-              {section === "service" && <SellerCases shopId={shop.id} />}
-              {section === "helper" && <SellerDelegations shopId={shop.id} />}
+              {section!=="overview"&&section!=="shop"&&section!=="products"&&<SellerOperations {...{user,caps,shop,section,params,go,openAccess,toggle,simple}} name={names[section]}/>}
             </div>
           )}
           <footer className={styles.contentFoot}>
             <span>enab. Seller Hub</span>
-            <a href="/support">Liên hệ hỗ trợ</a>
-            <a href="/help">Trung tâm trợ giúp</a>
+            <a href="/support">{ui("Liên hệ hỗ trợ")}</a>
+            <a href="/help">{ui("Trung tâm trợ giúp")}</a>
           </footer>
         </main>
       </div>
+      <a className={styles.helpFloat} href="/support" aria-label={ui("Hỗ trợ nhanh")}>
+        <CircleHelp />
+      </a>
       <dialog
         ref={drawer}
         className={styles.drawer}
-        aria-label="Điều hướng Seller Hub"
+        aria-label={ui("Điều hướng Seller Hub")}
       >
         <div className={styles.dialogHead}>
           {brand}
           <button
             type="button"
             className={styles.iconButton}
-            aria-label="Đóng điều hướng"
+            aria-label={ui("Đóng điều hướng")}
             onClick={() => drawer.current?.close()}
           >
             <X />
@@ -358,10 +495,11 @@ export default function SellerHub({
         </div>
         {storeButton}
         {nav(true)}
+        {toggle}
         <div className={styles.railFoot}>
           <a href="/">
             <ArrowLeft size={18} />
-            Về Marketplace
+            {ui("Về Marketplace")}
           </a>
         </div>
       </dialog>
@@ -370,26 +508,24 @@ export default function SellerHub({
         className={styles.chooser}
         aria-labelledby={title}
         onClose={() => {
-          setQuery("");
-          setSubject("all");
           setPending(undefined);
         }}
       >
         <div className={styles.dialogHead}>
           <div>
             <h2 id={title}>
-              {pending ? "Thay đổi chưa lưu" : "Chọn gian hàng"}
+              {pending ? ui("Thay đổi chưa lưu") : ui("Chuyển tài khoản")}
             </h2>
             <p>
               {pending
-                ? "Kiểm tra nội dung đang chỉnh sửa trước khi tiếp tục."
-                : "Tiếp tục với gian hàng cá nhân hoặc doanh nghiệp của bạn."}
+                ? ui("Kiểm tra nội dung đang chỉnh sửa trước khi tiếp tục.")
+                : ui("Chọn tài khoản đã đăng nhập trên trình duyệt này.")}
             </p>
           </div>
           <button
             type="button"
             className={styles.iconButton}
-            aria-label="Đóng chọn gian hàng"
+            aria-label={ui("Đóng hộp thoại")}
             onClick={() => chooser.current?.close()}
           >
             <X />
@@ -397,14 +533,9 @@ export default function SellerHub({
         </div>
         {pending ? (
           <section className={styles.switchConfirm}>
-            <h3>
-              {pending.shop.id === shop?.id
-                ? "Rời màn hình hiện tại?"
-                : `Chuyển sang ${pending.shop.name}?`}
-            </h3>
+            <h3>{ui("Rời màn hình hiện tại?")}</h3>
             <p>
-              Màn hình hiện tại có thay đổi chưa lưu. Quay lại để lưu, hoặc
-              chuyển và bỏ phần chưa lưu trên màn hình này.
+              {ui("Màn hình hiện tại có thay đổi chưa lưu. Quay lại để lưu, hoặc chuyển và bỏ phần chưa lưu trên màn hình này.")}
             </p>
             <div className={styles.actions}>
               <button
@@ -412,96 +543,40 @@ export default function SellerHub({
                 className={styles.secondary}
                 onClick={() => chooser.current?.close()}
               >
-                Quay lại
+                {ui("Quay lại")}
               </button>
               <button
                 type="button"
                 className={styles.primary}
-                onClick={() => switchTo(pending.shop, pending.section)}
+                onClick={() => {
+                  chooser.current?.close();
+                  drawer.current?.close();
+                  if (shop)
+                    go(
+                      sellerHref(shop.id, pending) +
+                        (pending === "shipping" ? "&queue=delivery" : ""),
+                    );
+                }}
               >
-                {pending.shop.id === shop?.id
-                  ? "Rời màn hình"
-                  : "Chuyển gian hàng"}
+                {ui("Rời màn hình")}
               </button>
             </div>
           </section>
         ) : (
-          <>
-            <div className={styles.shopFilters}>
-              <label>
-                <span className={styles.srOnly}>Tìm gian hàng</span>
-                <Search size={19} />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Tìm theo tên gian hàng"
-                />
-              </label>
-              <label>
-                <span className={styles.srOnly}>Loại chủ thể</span>
-                <select
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                >
-                  <option value="all">Tất cả chủ thể</option>
-                  <option value="individual">Cá nhân</option>
-                  <option value="organization">Tổ chức / doanh nghiệp</option>
-                  <option value="representative">Đại diện hợp pháp</option>
-                </select>
-              </label>
-            </div>
-            <ul className={styles.shopList}>
-              {visible.map((s) => (
-                <li key={s.id}>
-                  <span className={styles.storeIcon}>
-                    {s.subjectType === "organization" ? (
-                      <Building2 size={24} />
-                    ) : (
-                      <Store size={24} />
-                    )}
-                  </span>
-                  <div>
-                    <strong>{s.name}</strong>
-                    <p>{sellerSubject(s.subjectType)}</p>
-                    <small>Mã gian hàng: {s.id}</small>
-                  </div>
-                  <button
-                    type="button"
-                    className={styles.secondary}
-                    disabled={s.id === shop?.id}
-                    aria-current={s.id === shop?.id ? "true" : undefined}
-                    onClick={() => choose(s)}
-                  >
-                    {s.id === shop?.id ? (
-                      <Check size={19} />
-                    ) : (
-                      <Store size={19} />
-                    )}
-                    {s.id === shop?.id ? "Đang chọn" : "Chuyển"}
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {!visible.length && (
-              <p className={styles.noResults}>
-                Không có gian hàng phù hợp. Thử tên hoặc loại chủ thể khác.
-              </p>
-            )}
-          </>
+          <SwitchAccount user={user} shop={shop} />
         )}
         <div className={styles.dialogFoot}>
           <p>
             {pending
-              ? "Phần đã lưu trên hệ thống vẫn được giữ lại."
-              : "Chỉ hiển thị gian hàng có quyền bán còn hiệu lực."}
+              ? ui("Phần đã lưu trên hệ thống vẫn được giữ lại.")
+              : ui("Việc chuyển tài khoản áp dụng cho các thẻ enab đang mở.")}
           </p>
           <button
             type="button"
             className={styles.secondary}
             onClick={() => chooser.current?.close()}
           >
-            Đóng
+            {ui("Đóng")}
           </button>
         </div>
       </dialog>

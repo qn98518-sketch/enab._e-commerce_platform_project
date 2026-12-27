@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/features/language/LanguageProvider";
 import { recipientAddress } from "@enab/shared/checkout";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type {
@@ -56,27 +57,28 @@ export function BuyerOrderFilters({
   onStatusChange: (value: string) => void;
   onApply: (filters: { q: string; status: string }) => void;
 }) {
+  const ui = useTranslation();
   return (
     <form
       className="bp-filters"
-      aria-label="Lọc đơn mua"
+      aria-label={ui("Lọc đơn mua")}
       onSubmit={(event) => {
         event.preventDefault();
         onApply({ q: query, status });
       }}
     >
       <label>
-        Mã đơn
+        {ui("Mã đơn")}
         <input
           type="search"
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           maxLength={80}
-          placeholder="EN-18, nhấn Enter"
+          placeholder={ui("EN-18, nhấn Enter")}
         />
       </label>
       <label>
-        Trạng thái
+        {ui("Trạng thái")}
         <select
           value={status}
           onChange={(event) => {
@@ -97,7 +99,7 @@ export function BuyerOrderFilters({
             "failed_delivery",
           ].map((value) => (
             <option key={value} value={value}>
-              {value === "all" ? "Tất cả" : names[value]}
+              {value === "all" ? ui("Tất cả") : names[value]}
             </option>
           ))}
         </select>
@@ -127,6 +129,7 @@ function OrderLink({ order }: { order: BuyerOrder }) {
   );
 }
 export function BuyerOverview() {
+  const ui = useTranslation();
   const [data, setData] = useState<BuyerOrderPage>(),
     [error, setError] = useState(false);
   const [n, retry] = useState(0);
@@ -148,39 +151,39 @@ export function BuyerOverview() {
   }, [n]);
   return (
     <section className="ck-panel bp-overview">
-      <h2>Tổng quan đơn mua</h2>
+      <h2>{ui("Tổng quan đơn mua")}</h2>
       {error ? (
         <p role="alert">
-          Chưa thể tải tổng quan.{" "}
-          <button onClick={() => retry(n + 1)}>Thử lại</button>
+          {ui("Chưa thể tải tổng quan.")}{" "}
+          <button onClick={() => retry(n + 1)}>{ui("Thử lại")}</button>
         </p>
       ) : !data ? (
-        <p role="status">Đang tải tổng quan…</p>
+        <p role="status">{ui("Đang tải tổng quan…")}</p>
       ) : (
         <>
-          <nav className="bp-stats" aria-label="Việc cần xử lý">
-            <a href="/orders">{data.summary.total} đơn mua</a>
+          <nav className="bp-stats" aria-label={ui("Việc cần xử lý")}>
+            <a href="/orders">{data.summary.total} {ui("đơn mua")}</a>
             <a href="/orders?status=pending">
-              {data.summary.pending} đơn chờ xác nhận
+              {data.summary.pending} {ui("đơn chờ xác nhận")}
             </a>
             <a href="/orders?status=shipping">
-              {data.summary.shipping} đơn đang giao
+              {data.summary.shipping} {ui("đơn đang giao")}
             </a>
             <a href="/account?view=reviews">
-              {data.summary.reviewCount} đánh giá đã gửi
+              {data.summary.reviewCount} {ui("đánh giá đã gửi")}
             </a>
             <a href="/account?view=returns&status=needs_info">
-              {data.summary.needsInfo} hồ sơ cần bổ sung
+              {data.summary.needsInfo} {ui("hồ sơ cần bổ sung")}
             </a>
           </nav>
-          <h3>Đơn gần đây</h3>
+          <h3>{ui("Đơn gần đây")}</h3>
           {data.items.slice(0, 3).map((o) => (
             <OrderLink key={o.id} order={o} />
           ))}
-          {!data.items.length && <p>Bạn chưa có đơn mua.</p>}
+          {!data.items.length && <p>{ui("Bạn chưa có đơn mua.")}</p>}
           <div className="bp-actions">
-            <a href="/profile">Hồ sơ cá nhân</a>
-            <a href="/help">Trợ giúp</a>
+            <a href="/profile">{ui("Hồ sơ cá nhân")}</a>
+            <a href="/help">{ui("Trợ giúp")}</a>
           </div>
         </>
       )}
@@ -198,6 +201,7 @@ export default function BuyerPurchases({
   embedded?: boolean;
   onFiltersChange?: (url: string) => void;
 }) {
+  const ui = useTranslation();
   const mode =
     (
       {
@@ -487,7 +491,7 @@ export default function BuyerPurchases({
     )[mode] ?? "Đơn mua";
   const fileInput = (
     <label>
-      Ảnh chứng cứ (tùy chọn)
+      {ui("Ảnh chứng cứ (tùy chọn)")}
       <input
         type="file"
         accept="image/jpeg,image/png,image/webp"
@@ -497,7 +501,7 @@ export default function BuyerPurchases({
       <small>
         Ảnh riêng tư · JPG/PNG/WebP tối đa 1 MB. Chỉ người tham gia được tải.
       </small>
-      {fileBusy && <span role="status">Đang đọc ảnh…</span>}
+      {fileBusy && <span role="status">{ui("Đang đọc ảnh…")}</span>}
     </label>
   );
   function CaseCard({ c }: { c: BuyerCase }) {
@@ -505,7 +509,7 @@ export default function BuyerPurchases({
       <article className="ck-panel bp-case">
         <div className="bp-heading">
           <h3>
-            <a href={caseUrl(c.id)}>Hồ sơ {c.id.slice(0, 8)}</a>
+            <a href={caseUrl(c.id)}>{ui("Hồ sơ")} {c.id.slice(0, 8)}</a>
           </h3>
           <span className="ck-chip">{names[c.status] ?? c.status}</span>
         </div>
@@ -514,15 +518,15 @@ export default function BuyerPurchases({
         </p>
         <p>{c.reason}</p>
         <small>
-          Gửi lúc {date(c.createdAt)} ·{" "}
+          {ui("Gửi lúc")} {date(c.createdAt)} ·{" "}
           {c.appealStatus === "open"
-            ? "Khiếu nại đang xem xét"
+            ? ui("Khiếu nại đang xem xét")
             : c.appealStatus === "resolved"
-              ? "Đã xử lý khiếu nại"
+              ? ui("Đã xử lý khiếu nại")
               : ""}
         </small>
         <p>
-          <a href={orderUrl(c.orderId)}>Xem đơn gốc</a>
+          <a href={orderUrl(c.orderId)}>{ui("Xem đơn gốc")}</a>
         </p>
       </article>
     );
@@ -532,35 +536,35 @@ export default function BuyerPurchases({
       className={`checkout ck-container buyer-purchases ${embedded ? "bp-embedded" : ""}`}
     >
       <a className="ck-back" href={mode === "orders" ? "/account" : "/orders"}>
-        ← {mode === "orders" ? "Tài khoản" : "Đơn mua"}
+        ← {mode === "orders" ? ui("Tài khoản") : ui("Đơn mua")}
       </a>
-      <Heading>{title}</Heading>
+      <Heading>{ui(title)}</Heading>
       <button
         type="button"
         className="ck-button ck-secondary"
         disabled={loading || busy}
         onClick={() => void load()}
       >
-        Cập nhật trạng thái
+        {ui("Cập nhật trạng thái")}
       </button>
       <p className="ck-feedback" role="status">
-        {notice}
+        {ui(notice)}
       </p>
       {error && (
         <p className="ck-alert" role="alert">
-          {error}{" "}
+          {ui(error)}{" "}
           <button
             onClick={() => {
               setError("");
               void load();
             }}
           >
-            Tải lại trạng thái
+            {ui("Tải lại trạng thái")}
           </button>
         </p>
       )}
       {loading ? (
-        <p role="status">Đang tải từ máy chủ…</p>
+        <p role="status">{ui("Đang tải từ máy chủ…")}</p>
       ) : (
         <>
           {mode === "orders" && page && (
@@ -576,17 +580,17 @@ export default function BuyerPurchases({
                   else location.assign(url);
                 }}
               />
-              <p role="status">{page.total} đơn phù hợp</p>
+              <p role="status">{page.total} {ui("đơn phù hợp")}</p>
               {page.items.map((o) => (
                 <OrderLink key={o.id} order={o} />
               ))}
               {!page.items.length && (
                 <section className="ck-panel">
-                  <h2>Chưa có đơn phù hợp</h2>
-                  <a href="/orders">Bỏ bộ lọc</a>
+                  <h2>{ui("Chưa có đơn phù hợp")}</h2>
+                  <a href="/orders">{ui("Bỏ bộ lọc")}</a>
                 </section>
               )}
-              <nav className="bp-actions" aria-label="Trang đơn hàng">
+              <nav className="bp-actions" aria-label={ui("Trang đơn hàng")}>
                 {Number(params.get("offset") ?? 0) > 0 && (
                   <a
                     href={
@@ -600,7 +604,7 @@ export default function BuyerPurchases({
                       })
                     }
                   >
-                    Trang trước
+                    {ui("Trang trước")}
                   </a>
                 )}
                 {page.hasMore && (
@@ -614,7 +618,7 @@ export default function BuyerPurchases({
                       })
                     }
                   >
-                    Trang tiếp
+                    {ui("Trang tiếp")}
                   </a>
                 )}
               </nav>
@@ -635,7 +639,7 @@ export default function BuyerPurchases({
                 <p>
                   {detail.order.method === "cod"
                     ? "COD"
-                    : "Thanh toán trực tuyến"}{" "}
+                    : ui("Thanh toán trực tuyến")}{" "}
                   ·{" "}
                   {names[detail.order.paymentStatus] ??
                     detail.order.paymentStatus}
@@ -659,15 +663,15 @@ export default function BuyerPurchases({
                         <div className="bp-actions">
                           {canReturn && (
                             <a href={orderUrl(id, "return", l.id)}>
-                              Yêu cầu hậu mãi
+                              {ui("Yêu cầu hậu mãi")}
                             </a>
                           )}
                           {detail.lines.find((x) => x.id === l.id)
                             ?.canReview && (
                             <a href={orderUrl(id, "review", l.id)}>
                               {detail.reviews.some((r) => r.itemId === l.id)
-                                ? "Sửa đánh giá"
-                                : "Đánh giá"}
+                                ? ui("Sửa đánh giá")
+                                : ui("Đánh giá")}
                             </a>
                           )}
                         </div>
@@ -693,13 +697,13 @@ export default function BuyerPurchases({
                   ))}
                 </dl>
                 <p>
-                  Người nhận: {detail.order.recipient.name} ·{" "}
+                  {ui("Người nhận:")} {detail.order.recipient.name} ·{" "}
                   {detail.order.recipient.phone}
                 </p>
                 <p>{recipientAddress(detail.order.recipient)}</p>
                 {!!detail.order.policies?.length && (
                   <details>
-                    <summary>Chính sách tại lúc đặt đơn</summary>
+                    <summary>{ui("Chính sách tại lúc đặt đơn")}</summary>
                     {detail.order.policies.map((p) => (
                       <article key={p.id}>
                         <h3>
@@ -712,7 +716,7 @@ export default function BuyerPurchases({
                 )}
                 {detail.order.invoice && (
                   <p>
-                    Hóa đơn: {detail.order.invoice.name} ·{" "}
+                    {ui("Hóa đơn:")} {detail.order.invoice.name} ·{" "}
                     {detail.order.invoice.email}
                   </p>
                 )}
@@ -724,7 +728,7 @@ export default function BuyerPurchases({
                   (cancelling ? (
                     <form className="bp-form" onSubmit={cancel}>
                       <label>
-                        Lý do hủy
+                        {ui("Lý do hủy")}
                         <textarea
                           value={reason}
                           onChange={(e) => setReason(e.target.value)}
@@ -735,13 +739,13 @@ export default function BuyerPurchases({
                       </label>
                       <div className="bp-actions">
                         <button className="ck-button" disabled={busy}>
-                          Xác nhận hủy
+                          {ui("Xác nhận hủy")}
                         </button>
                         <button
                           type="button"
                           onClick={() => setCancelling(false)}
                         >
-                          Giữ đơn
+                          {ui("Giữ đơn")}
                         </button>
                       </div>
                     </form>
@@ -750,32 +754,32 @@ export default function BuyerPurchases({
                       className="ck-button ck-secondary"
                       onClick={() => setCancelling(true)}
                     >
-                      Yêu cầu hủy trước khi bàn giao
+                      {ui("Yêu cầu hủy trước khi bàn giao")}
                     </button>
                   ))}
               </section>
               <section className="ck-panel">
-                <h2>Vận đơn và tiến độ</h2>
+                <h2>{ui("Vận đơn và tiến độ")}</h2>
                 {!detail.shipments.length ? (
                   <p>
                     {detail.order.status === "cancelled"
-                      ? "Đơn đã hủy, chưa có vận đơn."
+                      ? ui("Đơn đã hủy, chưa có vận đơn.")
                       : "Đang chuẩn bị vận đơn. Thông tin sẽ xuất hiện khi được xác nhận."}
                   </p>
                 ) : (
                   detail.shipments.map((s) => (
                     <article key={s.id}>
                       <h3>
-                        {s.carrier} · {s.tracking ?? "Chưa có mã vận đơn"}
+                        {s.carrier} · {s.tracking ?? ui("Chưa có mã vận đơn")}
                       </h3>
                       <p>
-                        {names[s.status] ?? s.status} · Cập nhật{" "}
+                        {names[s.status] ?? s.status} {ui("· Cập nhật")}{" "}
                         {date(s.updatedAt)}
                       </p>
-                      <p>Dự kiến: {date(s.eta)}</p>
+                      <p>{ui("Dự kiến:")} {date(s.eta)}</p>
                       {s.failure && (
                         <p className="ck-alert">
-                          Ngoại lệ giao hàng: {s.failure}
+                          {ui("Ngoại lệ giao hàng:")} {s.failure}
                         </p>
                       )}
                       <ol>
@@ -791,7 +795,7 @@ export default function BuyerPurchases({
                 )}
               </section>
               <section className="ck-panel">
-                <h2>Lịch sử đơn</h2>
+                <h2>{ui("Lịch sử đơn")}</h2>
                 <ol>
                   {detail.events.map((e) => (
                     <li key={e.id}>
@@ -800,7 +804,7 @@ export default function BuyerPurchases({
                     </li>
                   ))}
                 </ol>
-                {!detail.events.length && <p>Chưa có sự kiện bổ sung.</p>}
+                {!detail.events.length && <p>{ui("Chưa có sự kiện bổ sung.")}</p>}
               </section>
               {detail.cases.map((c) => (
                 <CaseCard key={c.id} c={c} />
@@ -813,14 +817,14 @@ export default function BuyerPurchases({
                 EN-{detail.order.number} · {detail.order.shopName}
               </p>
               <p>
-                {mode === "return" ? "Hạn gửi yêu cầu" : "Hạn đánh giá"}:{" "}
+                {mode === "return" ? ui("Hạn gửi yêu cầu") : ui("Hạn đánh giá")}:{" "}
                 {date(
                   mode === "return" ? detail.returnUntil : detail.reviewUntil,
                 )}
               </p>
               <form className="bp-form" onSubmit={submit}>
                 <label>
-                  Dòng hàng
+                  {ui("Dòng hàng")}
                   <select
                     value={item}
                     onChange={(e) => {
@@ -843,22 +847,22 @@ export default function BuyerPurchases({
                 {mode === "return" ? (
                   <>
                     <p>
-                      Còn được yêu cầu: {selectedLine?.remaining ?? 0}/
+                      {ui("Còn được yêu cầu:")} {selectedLine?.remaining ?? 0}/
                       {selectedLine?.quantity ?? 0}
                     </p>
                     <label>
-                      Hướng giải quyết
+                      {ui("Hướng giải quyết")}
                       <select
                         value={resolution}
                         onChange={(e) => setResolution(e.target.value)}
                       >
-                        <option value="return">Trả hàng</option>
-                        <option value="refund">Hoàn tiền</option>
-                        <option value="exchange">Đổi hàng</option>
+                        <option value="return">{ui("Trả hàng")}</option>
+                        <option value="refund">{ui("Hoàn tiền")}</option>
+                        <option value="exchange">{ui("Đổi hàng")}</option>
                       </select>
                     </label>
                     <label>
-                      Số lượng
+                      {ui("Số lượng")}
                       <input
                         type="number"
                         min={1}
@@ -873,7 +877,7 @@ export default function BuyerPurchases({
                       />
                     </label>
                     <label>
-                      Lý do
+                      {ui("Lý do")}
                       <textarea
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
@@ -883,7 +887,7 @@ export default function BuyerPurchases({
                       />
                     </label>
                     <label>
-                      Mô tả bổ sung
+                      {ui("Mô tả bổ sung")}
                       <textarea
                         value={text}
                         onChange={(e) => setText(e.target.value)}
@@ -900,13 +904,13 @@ export default function BuyerPurchases({
                 ) : (
                   <>
                     <label>
-                      Số sao
+                      {ui("Số sao")}
                       <select
                         value={stars}
                         onChange={(e) => setStars(Number(e.target.value))}
                         required
                       >
-                        <option value={0}>Chọn số sao</option>
+                        <option value={0}>{ui("Chọn số sao")}</option>
                         {[1, 2, 3, 4, 5].map((n) => (
                           <option value={n} key={n}>
                             {n} sao
@@ -915,7 +919,7 @@ export default function BuyerPurchases({
                       </select>
                     </label>
                     <label>
-                      Nội dung đánh giá
+                      {ui("Nội dung đánh giá")}
                       <textarea
                         value={text}
                         onChange={(e) => setText(e.target.value)}
@@ -941,10 +945,10 @@ export default function BuyerPurchases({
                   }
                 >
                   {busy
-                    ? "Đang gửi…"
+                    ? ui("Đang gửi…")
                     : mode === "return"
-                      ? "Gửi yêu cầu hậu mãi"
-                      : "Lưu đánh giá"}
+                      ? ui("Gửi yêu cầu hậu mãi")
+                      : ui("Lưu đánh giá")}
                 </button>
               </form>
             </section>
@@ -956,7 +960,7 @@ export default function BuyerPurchases({
               ))}
               {!cases.length && (
                 <p className="ck-panel">
-                  Bạn chưa có hồ sơ hậu mãi. <a href="/orders">Xem đơn mua</a>
+                  {ui("Bạn chưa có hồ sơ hậu mãi.")} <a href="/orders">{ui("Xem đơn mua")}</a>
                 </p>
               )}
             </>
@@ -965,15 +969,15 @@ export default function BuyerPurchases({
             <>
               <CaseCard c={selected} />
               <section className="ck-panel">
-                <h3>Phản hồi và quyết định</h3>
-                <p>{selected.reply ?? "Chưa có phản hồi từ gian hàng."}</p>
+                <h3>{ui("Phản hồi và quyết định")}</h3>
+                <p>{selected.reply ?? ui("Chưa có phản hồi từ gian hàng.")}</p>
                 {selected.decisionAt && (
                   <p>
-                    Quyết định {date(selected.decisionAt)}:{" "}
+                    {ui("Quyết định")} {date(selected.decisionAt)}:{" "}
                     {selected.decisionReason}
                   </p>
                 )}
-                <h3>Giao dịch hoàn tiền</h3>
+                <h3>{ui("Giao dịch hoàn tiền")}</h3>
                 {!selected.refunds.length ? (
                   <p>
                     Chưa tạo giao dịch hoàn tiền. Việc chấp thuận hồ sơ không
@@ -988,12 +992,12 @@ export default function BuyerPurchases({
                     </p>
                   ))
                 )}
-                <h3>Lịch sử hồ sơ</h3>
+                <h3>{ui("Lịch sử hồ sơ")}</h3>
                 <ol>
                   {selected.events.map((e) => (
                     <li key={e.id}>
                       <strong>
-                        {e.actor === "buyer" ? "Người mua" : "Gian hàng"}
+                        {e.actor === "buyer" ? ui("Người mua") : ui("Gian hàng")}
                       </strong>{" "}
                       · {date(e.at)}
                       <p>{e.message}</p>
@@ -1002,7 +1006,7 @@ export default function BuyerPurchases({
                           className="ck-button ck-secondary"
                           onClick={() => void evidence(e.id)}
                         >
-                          Tải ảnh chứng cứ
+                          {ui("Tải ảnh chứng cứ")}
                         </button>
                       )}
                     </li>
@@ -1017,7 +1021,7 @@ export default function BuyerPurchases({
                       Date.parse(selected.appealUntil))) && (
                   <form className="bp-form" onSubmit={submit}>
                     <label>
-                      Thao tác
+                      {ui("Thao tác")}
                       <select
                         value={action}
                         onChange={(e) => setAction(e.target.value)}
@@ -1028,20 +1032,20 @@ export default function BuyerPurchases({
                           "needs_info",
                           "disputed",
                         ].includes(selected.status) && (
-                          <option value="supplement">Bổ sung thông tin</option>
+                          <option value="supplement">{ui("Bổ sung thông tin")}</option>
                         )}
                         {!selected.appealStatus &&
                           selected.appealUntil &&
                           Date.parse(selected.serverNow) <
                             Date.parse(selected.appealUntil) && (
                             <option value="appeal">
-                              Khiếu nại quyết định (hồ sơ gốc)
+                              {ui("Khiếu nại quyết định (hồ sơ gốc)")}
                             </option>
                           )}
                       </select>
                     </label>
                     <label>
-                      Nội dung
+                      {ui("Nội dung")}
                       <textarea
                         value={text}
                         onChange={(e) => setText(e.target.value)}
@@ -1051,9 +1055,9 @@ export default function BuyerPurchases({
                       />
                     </label>
                     {fileInput}
-                    <p>Hạn khiếu nại: {date(selected.appealUntil)}</p>
+                    <p>{ui("Hạn khiếu nại:")} {date(selected.appealUntil)}</p>
                     <button className="ck-button" disabled={busy || fileBusy}>
-                      Gửi vào hồ sơ
+                      {ui("Gửi vào hồ sơ")}
                     </button>
                   </form>
                 )}
@@ -1068,27 +1072,26 @@ export default function BuyerPurchases({
                     {r.name} · EN-{r.number}
                   </h3>
                   <p>
-                    {r.stars} sao · {names[r.visibility] ?? r.visibility} · Cập
-                    nhật {date(r.updatedAt)}
+                    {r.stars} sao · {names[r.visibility] ?? r.visibility} {ui("· Cập nhật")} {date(r.updatedAt)}
                   </p>
                   <p>{r.body}</p>
-                  {r.reply && <p>Gian hàng phản hồi: {r.reply}</p>}
+                  {r.reply && <p>{ui("Gian hàng phản hồi:")} {r.reply}</p>}
                   <a href={orderUrl(r.orderId, "review", r.itemId)}>
-                    Xem điều kiện / sửa đánh giá
+                    {ui("Xem điều kiện / sửa đánh giá")}
                   </a>
                 </article>
               ))}
               {!reviews.length && (
                 <p className="ck-panel">
-                  Bạn chưa gửi đánh giá.{" "}
-                  <a href="/orders">Xem các đơn đã nhận</a>
+                  {ui("Bạn chưa gửi đánh giá.")}{" "}
+                  <a href="/orders">{ui("Xem các đơn đã nhận")}</a>
                 </p>
               )}
             </>
           )}
           {["returns", "reviews"].includes(mode) && (
-            <nav className="bp-actions" aria-label="Trang hồ sơ">
-              <span>{meta.total} mục</span>
+            <nav className="bp-actions" aria-label={ui("Trang hồ sơ")}>
+              <span>{meta.total} {ui("mục")}</span>
               {Number(params.get("offset") ?? 0) > 0 && (
                 <a
                   href={
@@ -1102,7 +1105,7 @@ export default function BuyerPurchases({
                     })
                   }
                 >
-                  Trang trước
+                  {ui("Trang trước")}
                 </a>
               )}
               {meta.hasMore && (
@@ -1116,7 +1119,7 @@ export default function BuyerPurchases({
                     })
                   }
                 >
-                  Trang tiếp
+                  {ui("Trang tiếp")}
                 </a>
               )}
             </nav>

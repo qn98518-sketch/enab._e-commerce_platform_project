@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/features/language/LanguageProvider";
 import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
 import {
@@ -67,6 +68,7 @@ export default function AccountSettings({
   view: string;
   go: (url: string) => void;
 }) {
+  const { t: ui, language } = useLanguage();
   const [data, setData] = useState<AccountSnapshot>();
   const [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),
@@ -145,26 +147,26 @@ export default function AccountSettings({
     );
   const button = (label = "Lưu thay đổi") => (
     <button className="ck-button" disabled={busy}>
-      {busy ? "Đang xử lý…" : label}
+      {busy ? ui("Đang xử lý…") : label}
     </button>
   );
   const note = (
     <>
-      <p role="status">{notice}</p>
+      <p role="status">{ui(notice)}</p>
       {error && (
         <p className="ck-alert ck-error" role="alert">
-          {error}
+          {ui(error)}
         </p>
       )}
     </>
   );
-  if (loading) return <p role="status">Đang tải cài đặt tài khoản…</p>;
+  if (loading) return <p role="status">{ui("Đang tải cài đặt tài khoản…")}</p>;
   if (!data)
     return (
       <div className="ck-panel buyer-form">
         {note}
         <button className="ck-button" onClick={() => void run(reload)}>
-          Thử tải lại
+          {ui("Thử tải lại")}
         </button>
       </div>
     );
@@ -187,7 +189,7 @@ export default function AccountSettings({
   function profileLanguage(locale: string) {
     try {
       return (
-        new Intl.DisplayNames(["vi"], { type: "language" }).of(locale) || locale
+        new Intl.DisplayNames([language], { type: "language" }).of(locale) || locale
       );
     } catch {
       return locale;
@@ -216,7 +218,7 @@ export default function AccountSettings({
               await reload();
             })}
           >
-            <h2>Hồ sơ và thông tin liên hệ</h2>
+            <h2>{ui("Hồ sơ và thông tin liên hệ")}</h2>
             <AvatarEditor
               ownerId={data.profile.id}
               avatarUrl={data.profile.avatarUrl ?? null}
@@ -232,7 +234,7 @@ export default function AccountSettings({
               }
             />
             <label>
-              Tên hiển thị
+              {ui("Tên hiển thị")}
               <input
                 name="displayName"
                 defaultValue={data.profile.displayName}
@@ -245,48 +247,48 @@ export default function AccountSettings({
             </label>
             <dl className="buyer-profile-details">
               <div>
-                <dt>Email hiện tại</dt>
+                <dt>{ui("Email hiện tại")}</dt>
                 <dd>{data.profile.email}</dd>
               </div>
               <div>
-                <dt>Xác minh email</dt>
+                <dt>{ui("Xác minh email")}</dt>
                 <dd>
                   {data.profile.emailVerifiedAt ? (
                     <>
                       <span className="buyer-profile-verified">
-                        Đã xác minh
+                        {ui("Đã xác minh")}
                       </span>
                       <span className="buyer-profile-date">
                         {profileDate(data.profile.emailVerifiedAt)}
                       </span>
                     </>
                   ) : (
-                    "Chưa xác minh"
+                    ui("Chưa xác minh")
                   )}
                 </dd>
               </div>
               <div>
-                <dt>Số điện thoại</dt>
-                <dd>{data.profile.phone || "Chưa có thông tin"}</dd>
+                <dt>{ui("Số điện thoại")}</dt>
+                <dd>{data.profile.phone || ui("Chưa có thông tin")}</dd>
               </div>
               <div>
-                <dt>Xác minh số điện thoại</dt>
+                <dt>{ui("Xác minh số điện thoại")}</dt>
                 <dd>
                   {data.profile.phone ? (
                     data.profile.phoneVerifiedAt ? (
                       <>
                         <span className="buyer-profile-verified">
-                          Đã xác minh
+                          {ui("Đã xác minh")}
                         </span>
                         <span className="buyer-profile-date">
                           {profileDate(data.profile.phoneVerifiedAt)}
                         </span>
                       </>
                     ) : (
-                      "Chưa xác minh"
+                      ui("Chưa xác minh")
                     )
                   ) : (
-                    "Chưa có thông tin"
+                    ui("Chưa có thông tin")
                   )}
                 </dd>
               </div>
@@ -310,14 +312,14 @@ export default function AccountSettings({
               setNotice(result.message);
             })}
           >
-            <h2>Đổi email liên hệ</h2>
+            <h2>{ui("Đổi email liên hệ")}</h2>
             {data.profile.pendingEmail && (
               <p role="status">
-                Đang chờ xác nhận · {data.profile.pendingEmail}
+                {ui("Đang chờ xác nhận ·")} {data.profile.pendingEmail}
               </p>
             )}
             <label>
-              Email mới
+              {ui("Email mới")}
               <input
                 name="email"
                 type="email"
@@ -328,7 +330,7 @@ export default function AccountSettings({
               {fieldError("email")}
             </label>
             <label>
-              Mật khẩu hiện tại
+              {ui("Mật khẩu hiện tại")}
               <input
                 name="currentPassword"
                 type="password"
@@ -345,43 +347,43 @@ export default function AccountSettings({
             className="ck-panel buyer-form buyer-profile-meta"
             aria-labelledby="buyer-account-details"
           >
-            <h2 id="buyer-account-details">Thông tin tài khoản</h2>
+            <h2 id="buyer-account-details">{ui("Thông tin tài khoản")}</h2>
             <dl className="buyer-profile-details">
               <div>
-                <dt>Mã tài khoản</dt>
+                <dt>{ui("Mã tài khoản")}</dt>
                 <dd className="buyer-profile-id">{data.profile.id}</dd>
               </div>
               <div>
-                <dt>Trạng thái tài khoản</dt>
+                <dt>{ui("Trạng thái tài khoản")}</dt>
                 <dd>
                   {{
                     active: "Đang hoạt động",
                     locked: "Đã khóa",
                     closed: "Đã đóng",
-                  }[data.profile.status] ?? "Chưa có thông tin"}
+                  }[data.profile.status] ?? ui("Chưa có thông tin")}
                 </dd>
               </div>
               <div>
-                <dt>Ngày tham gia</dt>
+                <dt>{ui("Ngày tham gia")}</dt>
                 <dd>{profileDate(data.profile.createdAt)}</dd>
               </div>
               <div>
-                <dt>Đăng nhập gần nhất</dt>
+                <dt>{ui("Đăng nhập gần nhất")}</dt>
                 <dd>{profileDate(data.profile.lastLoginAt)}</dd>
               </div>
               <div>
-                <dt>Cập nhật hồ sơ gần nhất</dt>
+                <dt>{ui("Cập nhật hồ sơ gần nhất")}</dt>
                 <dd>{profileDate(data.profile.updatedAt)}</dd>
               </div>
               <div>
-                <dt>Ngôn ngữ</dt>
+                <dt>{ui("Ngôn ngữ tài khoản")}</dt>
                 <dd>{profileLanguage(data.profile.locale)}</dd>
               </div>
               <div>
-                <dt>Múi giờ</dt>
+                <dt>{ui("Múi giờ")}</dt>
                 <dd>
                   {data.profile.timeZone === "Asia/Ho_Chi_Minh"
-                    ? "Việt Nam (UTC+07:00)"
+                    ? ui("Việt Nam (UTC+07:00)")
                     : data.profile.timeZone}
                 </dd>
               </div>
@@ -391,14 +393,14 @@ export default function AccountSettings({
       )}
       {view === "addresses" && (
         <>
-          {!data.addresses.length && <p>Bạn chưa lưu địa chỉ nhận hàng.</p>}
+          {!data.addresses.length && <p>{ui("Bạn chưa lưu địa chỉ nhận hàng.")}</p>}
           {data.addresses.map((a) => (
             <article className="ck-panel ck-section buyer-row" key={a.id}>
               <div>
                 <h2>{a.recipient}</h2>
                 <p>{[a.detail, a.ward, a.city].filter(Boolean).join(", ")}</p>
                 <p>{a.phone}</p>
-                {a.isDefault && <strong>Địa chỉ mặc định</strong>}
+                {a.isDefault && <strong>{ui("Địa chỉ mặc định")}</strong>}
               </div>
               <div className="ck-inline">
                 <button
@@ -410,7 +412,7 @@ export default function AccountSettings({
                     setFields({});
                   }}
                 >
-                  Sửa địa chỉ của {a.recipient}
+                  {ui("Sửa địa chỉ của")} {a.recipient}
                 </button>
                 {!a.isDefault && (
                   <button
@@ -439,7 +441,7 @@ export default function AccountSettings({
                       })
                     }
                   >
-                    Chọn làm mặc định
+                    {ui("Chọn làm mặc định")}
                   </button>
                 )}
                 <button
@@ -453,7 +455,7 @@ export default function AccountSettings({
                     })
                   }
                 >
-                  Xóa địa chỉ của {a.recipient}
+                  {ui("Xóa địa chỉ của")} {a.recipient}
                 </button>
               </div>
             </article>
@@ -482,7 +484,7 @@ export default function AccountSettings({
               await reload();
             })}
           >
-            <h2>{editing ? "Sửa địa chỉ" : "Thêm địa chỉ"}</h2>
+            <h2>{editing ? ui("Sửa địa chỉ") : ui("Thêm địa chỉ")}</h2>
             {(
               [
                 "recipient",
@@ -502,7 +504,7 @@ export default function AccountSettings({
                     city: "Tỉnh / thành phố",
                     ward: "Phường/xã",
                     detail: "Địa chỉ chi tiết",
-                    label: "Nhãn địa chỉ",
+                    label: ui("Nhãn địa chỉ"),
                     deliveryNote: "Ghi chú giao hàng",
                   }[k]
                 }
@@ -546,7 +548,7 @@ export default function AccountSettings({
                   editing?.isDefault ?? data.addresses.length === 0
                 }
               />
-              Đặt làm địa chỉ mặc định
+              {ui("Đặt làm địa chỉ mặc định")}
             </label>
             {button("Lưu địa chỉ")}
             {editing && (
@@ -555,7 +557,7 @@ export default function AccountSettings({
                 type="button"
                 onClick={() => setEditing(undefined)}
               >
-                Hủy sửa
+                {ui("Hủy sửa")}
               </button>
             )}
           </form>
@@ -574,13 +576,13 @@ export default function AccountSettings({
             })}
           >
             <label>
-              Phương thức thanh toán ưu tiên
+              {ui("Phương thức thanh toán ưu tiên")}
               <select name="method" defaultValue={data.paymentChoice}>
                 {data.availablePayments.map((x) => (
                   <option key={x} value={x}>
                     {x === "cod"
-                      ? "Thanh toán khi nhận hàng"
-                      : "Thanh toán trực tuyến"}
+                      ? ui("Thanh toán khi nhận hàng")
+                      : ui("Thanh toán trực tuyến")}
                   </option>
                 ))}
               </select>
@@ -597,7 +599,7 @@ export default function AccountSettings({
           {data.paymentMethods.map((m) => (
             <article className="ck-panel ck-section" key={m.id}>
               <p>
-                {m.provider} · {m.label} {m.isDefault ? "· Mặc định" : ""}
+                {m.provider} · {m.label} {m.isDefault ? ui("· Mặc định") : ""}
               </p>
               <div className="ck-inline">
                 <button
@@ -610,7 +612,7 @@ export default function AccountSettings({
                     })
                   }
                 >
-                  Chọn làm mặc định
+                  {ui("Chọn làm mặc định")}
                 </button>
                 <button
                   className="ck-button ck-secondary"
@@ -622,7 +624,7 @@ export default function AccountSettings({
                     })
                   }
                 >
-                  Gỡ phương thức
+                  {ui("Gỡ phương thức")}
                 </button>
               </div>
             </article>
@@ -647,7 +649,7 @@ export default function AccountSettings({
               go("/account?view=signin");
             })}
           >
-            <h2>Đổi mật khẩu</h2>
+            <h2>{ui("Đổi mật khẩu")}</h2>
             {[
               ["currentPassword", "Mật khẩu hiện tại"],
               ["password", "Mật khẩu mới"],
@@ -689,11 +691,11 @@ export default function AccountSettings({
               await reload();
             })}
           >
-            <h2>Quyền riêng tư và đồng thuận</h2>
+            <h2>{ui("Quyền riêng tư và đồng thuận")}</h2>
             {data.policy ? (
               <>
                 <p>{data.policy.body}</p>
-                <p>Phiên bản {data.policy.version}</p>
+                <p>{ui("Phiên bản")} {data.policy.version}</p>
                 <label className="buyer-check">
                   <input
                     type="checkbox"
@@ -709,12 +711,11 @@ export default function AccountSettings({
             )}
             {data.consent && (
               <p>
-                Lựa chọn gần nhất được ghi lúc{" "}
-                {new Date(data.consent.recordedAt).toLocaleString("vi-VN")},
-                phiên bản {data.consent.version}.
+                {ui("Lựa chọn gần nhất được ghi lúc")}{" "}
+                {new Date(data.consent.recordedAt).toLocaleString("vi-VN")}{ui(", phiên bản")} {data.consent.version}.
               </p>
             )}
-            <a href="/policy?id=privacy">Đọc chính sách quyền riêng tư</a>
+            <a href="/policy?id=privacy">{ui("Đọc chính sách quyền riêng tư")}</a>
           </form>
         </>
       )}
@@ -744,24 +745,24 @@ export default function AccountSettings({
             await reload();
           })}
         >
-          <h2>Tùy chọn thông báo</h2>
+          <h2>{ui("Tùy chọn thông báo")}</h2>
           <fieldset>
-            <legend>Tin nhắn mới</legend>
+            <legend>{ui("Tin nhắn mới")}</legend>
             <label className="buyer-check">
               <input
                 name="messages-in_app"
                 type="checkbox"
                 defaultChecked={notificationEnabled("messages", "in_app")}
               />
-              Trong ứng dụng
+              {ui("Trong ứng dụng")}
             </label>
           </fieldset>
           {["orders", "marketing"].map((topic) => (
             <fieldset key={topic}>
               <legend>
                 {topic === "orders"
-                  ? "Cập nhật đơn hàng"
-                  : "Ưu đãi và bộ sưu tập"}
+                  ? ui("Cập nhật đơn hàng")
+                  : ui("Ưu đãi và bộ sưu tập")}
               </legend>
               {["in_app", "email"].map((channel) => (
                 <label className="buyer-check" key={channel}>
@@ -773,18 +774,17 @@ export default function AccountSettings({
                       notificationEnabled(topic, channel)
                     }
                   />
-                  {channel === "email" ? "Email" : "Trong ứng dụng"}
+                  {channel === "email" ? "Email" : ui("Trong ứng dụng")}
                 </label>
               ))}
             </fieldset>
           ))}
           <p>
-            Thông báo bảo mật thiết yếu vẫn được gửi. Tắt ưu đãi sẽ chặn những
-            lần gửi tiếp theo qua kênh đó.
+            {ui("Thông báo bảo mật thiết yếu vẫn được gửi. Tắt ưu đãi sẽ chặn những lần gửi tiếp theo qua kênh đó.")}
           </p>
           {data.policy && (
             <p>
-              {data.policy.body} Phiên bản {data.policy.version}.
+              {data.policy.body} {ui("Phiên bản")} {data.policy.version}.
             </p>
           )}
           {button("Lưu tùy chọn thông báo")}
@@ -810,9 +810,9 @@ export default function AccountSettings({
             await reload();
           })}
         >
-          <h2>Tùy chọn trợ năng</h2>
+          <h2>{ui("Tùy chọn trợ năng")}</h2>
           <label>
-            Cỡ chữ
+            {ui("Cỡ chữ")}
             <select
               name="fontScale"
               defaultValue={data.accessibility.fontScale}
@@ -830,7 +830,7 @@ export default function AccountSettings({
               type="checkbox"
               defaultChecked={data.accessibility.contrast}
             />
-            Tăng tương phản
+            {ui("Tăng tương phản")}
           </label>
           <label className="buyer-check">
             <input
@@ -838,7 +838,7 @@ export default function AccountSettings({
               type="checkbox"
               defaultChecked={data.accessibility.reducedMotion}
             />
-            Giảm chuyển động
+            {ui("Giảm chuyển động")}
           </label>
           {button("Lưu tùy chọn trợ năng")}
           <button
@@ -860,7 +860,7 @@ export default function AccountSettings({
               })
             }
           >
-            Đặt lại mặc định
+            {ui("Đặt lại mặc định")}
           </button>
         </form>
       )}
