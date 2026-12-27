@@ -68,7 +68,7 @@ export const sourceTables: Record<string, AdminTable> = {
   shipments: {
     reference: "order_id",
     permission: "admin.orders.read",
-    select: `SELECT s.id,s.order_id,o.order_no,s.carrier,s.tracking_no,s.status,s.estimated_at,s.updated_at,s.failure_reason FROM enab.shipment s JOIN enab.sales_order o ON o.id=s.order_id`,
+    select: `SELECT s.id,s.order_id,o.order_no,s.carrier,s.tracking_no,s.status,s.estimated_at,s.handed_over_at,s.updated_at,s.failure_reason FROM enab.shipment s JOIN enab.sales_order o ON o.id=s.order_id`,
     key: "id",
     columns: [
       ["order_no", "Đơn hàng"],
@@ -76,6 +76,8 @@ export const sourceTables: Record<string, AdminTable> = {
       ["tracking_no", "Mã vận đơn"],
       ["status", "Trạng thái"],
       ["estimated_at", "Dự kiến"],
+      ["handed_over_at", "Bàn giao thực tế"],
+      ["failure_reason", "Lý do giao thất bại"],
       ["updated_at", "Cập nhật"],
     ],
     search: ["id", "order_no", "tracking_no", "carrier"],
@@ -98,6 +100,9 @@ export const sourceTables: Record<string, AdminTable> = {
       ["item_name", "Dòng sản phẩm"],
       ["quantity", "Số lượng"],
       ["reason", "Lý do"],
+      ["requested_resolution", "Yêu cầu xử lý"],
+      ["decision_reason", "Căn cứ quyết định"],
+      ["appeal_status", "Kháng nghị"],
       ["status", "Trạng thái"],
       ["created_at", "Ngày gửi"],
     ],

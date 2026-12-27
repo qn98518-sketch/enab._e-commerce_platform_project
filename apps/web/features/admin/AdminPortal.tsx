@@ -42,7 +42,7 @@ import {
 import { currentAccount, sessionChanged, signOut } from "@/lib/auth/session";
 import AccountMenuAvatar from "@/features/account/AccountAvatar";
 import { assessmentSummary } from "./b2b-summary";
-import { categorySummary, showRelatedScreens, validRules } from "./presentation";
+import { adminTime, categorySummary, showRelatedScreens, validRules } from "./presentation";
 import { adminRequest, csvCell } from "./api";
 import styles from "./admin.module.css";
 const CasePanel = dynamic(() => import("./CasePanel").then((m) => m.CasePanel));
@@ -100,6 +100,9 @@ const labelStatus: Record<string, string> = {
   incomplete: "Chưa hoàn thành",
   disabled: "Chưa áp dụng",
   failed: "Thất bại",
+  created: "Đã tạo",
+  packed: "Đã đóng gói",
+  returned: "Đã hoàn hàng",
   failed_delivery: "Giao không thành công",
   succeeded: "Thành công",
   read: "Đã đọc",
@@ -155,8 +158,8 @@ function display(v: unknown, key = "", detail = false) {
   if (typeof v === "boolean") return v ? "Có" : "Không";
   if (v === null || v === undefined || v === "") return "—";
   if (["status", "before_status", "after_status"].includes(key)) return labelStatus[String(v)] ?? String(v);
-  if (/(_at|_on)$/.test(key) && Number.isFinite(Date.parse(String(v))))
-    return new Date(String(v)).toLocaleString("vi-VN");
+  if (/(_at|_on)$/.test(key) || key === "confirm_by" || key === "handover_by")
+    return adminTime(String(v));
   if (["price", "total", "unit_price", "line_total"].includes(key))
     return Number(v).toLocaleString("vi-VN") + " đ";
   return typeof v === "object" ? JSON.stringify(v) : String(v);

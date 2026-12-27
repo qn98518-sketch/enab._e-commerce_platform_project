@@ -59,3 +59,12 @@ test("Seller history isolates the application and uses the latest prior snapshot
   ]);
   assert.deepEqual(diff.evidence, { added: 1, removed: 1 });
 });
+
+import {adminTime} from "./presentation";
+test("Shipping deadlines use Vietnam time without shifting date-only deadlines",()=>{
+ const date=adminTime("2026-12-31T18:05:00Z");
+ assert.match(date,/01:05/);
+ assert.match(date,/01[\/]01[\/]2027/);
+ assert.equal(adminTime("2026-12-31"),"31/12/2026");
+ assert.equal(adminTime("invalid"),"—");
+});
