@@ -523,42 +523,552 @@
   min-height: 100dvh;
   background: var(--canvas, #f5f8f7);
   color: var(--ink, #102c2a);
+  display: flex;
+  flex-direction: column;
 }
-.gate > header {
-  min-height: 80px;
-  padding: 16px clamp(20px, 5vw, 64px);
+.gateHeader {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line, #d8e5e1);
+  box-shadow: 0 1px 4px rgba(16, 44, 42, 0.04);
+}
+.gateHeaderInner {
+  max-width: 1180px;
+  min-height: 72px;
+  margin: 0 auto;
+  padding: 12px clamp(16px, 3vw, 28px);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 16px;
-  border-bottom: 1px solid var(--line, #d8e5e1);
-  background: white;
+  justify-content: space-between;
+  gap: 12px 20px;
 }
-.gate > header img {
-  width: 92px;
+.gateBrandGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
-.gate > header > a:last-child {
-  margin-left: auto;
+.gateLogo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+.gateLogo img {
+  width: 88px;
+  height: auto;
+  display: block;
+}
+.gateDivider {
+  width: 1px;
+  height: 22px;
+  background: var(--line, #d8e5e1);
+}
+.gateBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--aqua, #e5f5f3);
+  color: var(--teal, #00574f);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.gateNavGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.gateBackBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 15px;
+  border-radius: 10px;
+  border: 1px solid #b9d7d1;
+  background: var(--aqua, #e5f5f3);
+  color: var(--teal, #00574f);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition:
+    background-color 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    border-color 180ms,
+    transform 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+.gateBackBtn:hover {
+  background: #d5efea;
+  border-color: var(--teal, #00574f);
+  color: #00433d;
+}
+.gateHelpLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  color: var(--muted, #536864);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color 180ms, color 180ms;
+}
+.gateHelpLink:hover {
+  background: #eef5f3;
   color: var(--teal, #00574f);
 }
-.gate > main {
-  max-width: 1100px;
-  padding: 32px 24px;
-  margin: auto;
+.gateAccountBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 220px;
+  padding: 4px 12px 4px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line, #d8e5e1);
+  background: white;
+  color: var(--ink, #102c2a);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 180ms, background-color 180ms, box-shadow 180ms;
+}
+.gateAccountBtn:hover {
+  border-color: var(--control, #6d8580);
+  background: #f8fbfa;
+  box-shadow: 0 2px 10px rgba(16, 44, 42, 0.08);
+}
+.gateAccountAvatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--aqua, #e5f5f3);
+  color: var(--teal, #00574f);
+  flex: none;
+}
+.gateAccountAvatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gateAccountName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gateMain {
+  width: 100%;
+  max-width: 920px;
+  padding: 32px clamp(16px, 3vw, 28px) 64px;
+  margin: 0 auto;
+  flex: 1;
+}
+.gateMainWide {
+  width: 100%;
+  max-width: 1180px;
+  padding: 24px clamp(16px, 3vw, 28px) 64px;
+  margin: 0 auto;
+  flex: 1;
+}
+.gateOnboarding {
+  display: grid;
+  gap: 20px;
+}
+.gateBreadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  color: var(--muted, #536864);
+}
+.gateBreadcrumb a {
+  color: var(--teal, #00574f);
+  font-weight: 600;
+  text-decoration: none;
+}
+.gateBreadcrumb a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.gateBreadcrumb [aria-current="page"] {
+  color: var(--ink, #102c2a);
+  font-weight: 600;
+}
+.gateHero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 28px;
+  padding: 26px clamp(20px, 3vw, 32px);
+  border-radius: 16px;
+  background: linear-gradient(135deg, #00574f 0%, #096d63 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 24px rgba(0, 87, 79, 0.14);
+}
+.gateHeroCopy {
+  display: grid;
+  gap: 8px;
+  flex: 1 1 360px;
+  max-width: 680px;
+}
+.gateHeroEyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffb82e;
+}
+.gateHeroCopy h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.4vw, 1.9rem);
+  line-height: 1.25;
+  color: #ffffff;
+}
+.gateHeroCopy p {
+  margin: 0;
+  color: #e5f5f3;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+.gateHeroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.gateHeroPrimary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: #ffb82e;
+  color: #102c2a;
+  text-decoration: none;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 180ms, transform 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+.gateHeroPrimary:hover {
+  filter: brightness(0.95);
+}
+.gateHeroGhost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  text-decoration: none;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 180ms, border-color 180ms;
+}
+.gateHeroGhost:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+.gateGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 24px;
+  align-items: start;
+}
+.gateMainCol {
+  min-width: 0;
+}
+.gateMainCol :global(.lam-workspace) {
+  padding-block: 0;
+}
+.gateMainCol :global(.shell) {
+  width: 100%;
+  max-width: none;
+  padding-inline: 0;
+  margin-inline: 0;
+}
+.gateMainCol :global(.review-card:first-child) {
+  margin-top: 0;
+}
+.gateSideCol {
+  display: grid;
+  gap: 16px;
+  position: sticky;
+  top: 92px;
+  min-width: 0;
+}
+.gateSideCard {
+  background: #ffffff;
+  border: 1px solid var(--line, #d8e5e1);
+  border-radius: 16px;
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+  box-shadow: 0 2px 10px rgba(16, 44, 42, 0.03);
+  transition:
+    border-color 180ms,
+    box-shadow 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    transform 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+.gateSideCard h2 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--ink, #102c2a);
+}
+.gateSideCard h2 svg {
+  color: var(--teal, #00574f);
+  flex: none;
+}
+.gateSideAccount {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.gateSideAvatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--aqua, #e5f5f3);
+  color: var(--teal, #00574f);
+  flex: none;
+}
+.gateSideAvatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gateSideAccountMeta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.gateSideAccountMeta strong {
+  font-size: 0.9375rem;
+  color: var(--ink, #102c2a);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gateSideAccountMeta span {
+  font-size: 0.8125rem;
+  color: var(--muted, #536864);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gateSideBtn {
+  width: 100%;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--control, #6d8580);
+  background: white;
+  color: var(--teal, #00574f);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 180ms, border-color 180ms;
+}
+.gateSideBtn:hover {
+  background: var(--aqua, #e5f5f3);
+  border-color: var(--teal, #00574f);
+}
+.gateSteps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.gateSteps li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.gateSteps li > span {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--aqua, #e5f5f3);
+  color: var(--teal, #00574f);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.gateSteps li strong {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--ink, #102c2a);
+  line-height: 1.35;
+}
+.gateSteps li p {
+  margin: 2px 0 0;
+  font-size: 0.8125rem;
+  color: var(--muted, #536864);
+  line-height: 1.5;
+}
+.gateQuickLinks {
+  display: grid;
+  gap: 4px;
+}
+.gateQuickLinks a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: var(--ink, #102c2a);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: background-color 160ms, color 160ms;
+}
+.gateQuickLinks a > span {
+  flex: 1;
+}
+.gateQuickLinks a > svg:first-child {
+  color: var(--teal, #00574f);
+  flex: none;
+}
+.gateQuickLinks a > svg:last-child {
+  color: var(--muted, #536864);
+  flex: none;
+  transition: transform 160ms;
+}
+.gateQuickLinks a:hover {
+  background: var(--aqua, #e5f5f3);
+  color: var(--teal, #00574f);
+}
+.gateQuickLinks a:hover > svg:last-child {
+  color: var(--teal, #00574f);
+  transform: translateX(2px);
+}
+@media (hover: hover) and (pointer: fine) {
+  .gateSideCard:hover {
+    box-shadow: 0 0.8px 20px rgba(0, 0, 0, 0.12);
+    border-color: var(--control, #6d8580);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(body:not(.still)) .gateSideCard:hover {
+      transform: translateY(-2px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gateSideCard,
+  .gateBackBtn,
+  .gateHeroPrimary,
+  .gateQuickLinks a > svg:last-child {
+    transition: none;
+  }
 }
 .gateCard {
   max-width: 640px;
+  margin: 0 auto;
   display: grid;
   justify-items: start;
   gap: 16px;
   background: white;
-  padding: 32px;
+  padding: 28px 32px;
   border: 1px solid var(--line, #d8e5e1);
-  border-radius: 12px;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(16, 44, 42, 0.04);
 }
 .gateCard h1,
+.gateCard h2,
 .gateCard p {
   margin: 0;
+}
+.gateCardActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 980px) {
+  .gateGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gateSideCol {
+    position: static;
+  }
+}
+@media (max-width: 640px) {
+  .gateHeaderInner {
+    padding: 10px 16px;
+    gap: 10px 12px;
+  }
+  .gateNavGroup {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .gateAccountName {
+    display: none;
+  }
+  .gateAccountBtn {
+    padding: 4px 8px 4px 5px;
+    min-height: 40px;
+  }
+  .gateBackBtn {
+    padding: 8px 12px;
+    min-height: 40px;
+    font-size: 0.8125rem;
+  }
+  .gateHelpLink {
+    padding: 8px 10px;
+    min-height: 40px;
+    font-size: 0.8125rem;
+  }
+  .gateHero {
+    padding: 22px 18px;
+  }
+  .gateHeroActions {
+    width: 100%;
+  }
+  .gateHeroPrimary,
+  .gateHeroGhost {
+    flex: 1 1 100%;
+  }
 }
 .srOnly {
   position: absolute;
@@ -732,6 +1242,26 @@
   border: 1px solid var(--line, #d8e5e1);
   border-radius: 12px;
   overflow: hidden;
+  transition:
+    border-color 180ms,
+    box-shadow 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    transform 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    box-shadow: 0 0.8px 20px rgba(0, 0, 0, 0.12);
+    border-color: var(--control, #6d8580);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(body:not(.still)) .card:hover {
+      transform: translateY(-2px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
 }
 .cardHead {
   padding: 24px;

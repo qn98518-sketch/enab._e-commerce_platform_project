@@ -66,6 +66,35 @@
   border-radius: 12px;
   background: #fff;
   margin: 12px 0;
+  transition:
+    border-color 180ms,
+    box-shadow 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    transform 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+.bp-stats a {
+  transition:
+    box-shadow 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    transform 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+@media (hover: hover) and (pointer: fine) {
+  .bp-order-link:hover {
+    box-shadow: 0 0.8px 20px rgba(0, 0, 0, 0.12);
+    border-color: var(--control, #6d8580);
+  }
+  .bp-stats a:hover {
+    box-shadow: 0 0.8px 20px rgba(0, 0, 0, 0.12);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    body:not(.still) :is(.bp-order-link, .bp-stats a):hover {
+      transform: translateY(-2px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bp-order-link,
+  .bp-stats a {
+    transition: none;
+  }
 }
 .bp-order-link span,
 .bp-order-link small {
@@ -93,8 +122,8 @@
   gap: 8px;
   font-weight: 600;
 }
-.bp-form :is(input, select, textarea),
-.bp-filters :is(input, select) {
+.bp-form :is(input:not([type="file"]), select, textarea),
+.bp-filters :is(input:not([type="file"]), select) {
   width: 100%;
   max-width: 100%;
   min-height: 48px;

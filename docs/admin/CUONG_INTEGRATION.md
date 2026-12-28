@@ -1,5 +1,7 @@
 # Tích hợp Admin của Cường vào enab
 
+**Cập nhật 28/12/2026.** Đã tích hợp có chọn lọc các thay đổi quản trị đến `origin/Cuog@adbe091` vào mã nguồn hiện tại. Xem [phạm vi, cách chạy và kết quả kiểm tra R15](CUOG_R15.md). Phần dưới ghi lại lần tích hợp trước.
+
 Nguồn là nhánh `origin/Cuog` tại `59ad6da`. Bản tích hợp nằm trong working tree của `codex/test-merge-minh-quan`. Đã đối chiếu 150 mã màn hình. Các phần chuyển sang web chính gồm điều hướng của Portal và Records, biểu mẫu ReviewDetails, cùng truy vấn từ identity, finance, monitoring, business, academy và community. Web dùng Supabase Auth, Next BFF, Nest và schema enab hiện tại. Không cần cổng 4310/4320, mã truy cập theo vai trò, Docker demo hoặc schema admin_ops.
 
 ## Điểm vào và kiểm tra nghiệp vụ

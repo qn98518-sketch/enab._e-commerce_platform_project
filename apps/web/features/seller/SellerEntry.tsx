@@ -1,6 +1,19 @@
 "use client";
 import { useTranslation } from "@/features/language/LanguageProvider";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowLeftRight,
+  ChevronDown,
+  ChevronRight,
+  CircleHelp,
+  FileCheck2,
+  GraduationCap,
+  LifeBuoy,
+  ShieldCheck,
+  Store,
+  Users,
+} from "lucide-react";
 import type { Product } from "@/features/catalog/model";
 import {
   currentAccount,
@@ -8,13 +21,13 @@ import {
   syncAccount,
   type Account,
 } from "@/lib/auth/session";
+import AccountMenuAvatar from "@/features/account/AccountAvatar";
 import type { WorkspaceCapabilities } from "@enab/shared/workspace";
 import WorkspacePage from "@/features/workspace/WorkspacePage";
 import SellerDelegations from "@/features/workspace/SellerDelegations";
 import { workspaceRequest } from "@/features/workspace/api";
 import { SwitchAccount } from "./SellerAccountActions";
 import SellerHub from "./SellerHub";
-import SellerRegistrationInfo from "@/features/workspace/SellerRegistrationInfo";
 import "@/features/workspace/workspace.css";
 import { sellerSection, sellerShop } from "./sellerHubModel";
 import styles from "./seller-hub.module.css";
@@ -83,6 +96,7 @@ export default function SellerEntry({
   openAccess: () => void;
 }) {
   const ui = useTranslation();
+  const switcher = useRef<HTMLDialogElement>(null);
   const [user, setUser] = useState<Account | null>(),
     [snapshot, setSnapshot] = useState<{ actor: string; caps: Capabilities }>(),
     [error, setError] = useState(""),
@@ -130,63 +144,97 @@ export default function SellerEntry({
     if (shop && requested === null && !incoming) {
       const next = new URLSearchParams(params);
       next.set("shopId", shop.id);
-      next.set("section", sellerSection(start));
+      next.set(
+        "section",
+        start === "onboarding" ? "overview" : sellerSection(start),
+      );
       replace("/seller?" + next.toString());
     }
   }, [shop?.id, requested, incoming, start, replace]);
-  const gate = (children: React.ReactNode) => (
+  const gate = (children: React.ReactNode, wide = false) => (
     <div className={styles.gate}>
-      <header>
-        <a href="/">
-          <img src="/logo.svg" alt={ui("enab. Trang chủ")} />
-        </a>
-        <span>Seller Hub</span>
-        <a href="/help">{ui("Trợ giúp")}</a>
+      <header className={styles.gateHeader}>
+        <div className={styles.gateHeaderInner}>
+          <div className={styles.gateBrandGroup}>
+            <a className={styles.gateLogo} href="/">
+              <img src="/logo.svg" alt={ui("enab. Trang chủ")} />
+            </a>
+            <span className={styles.gateDivider} aria-hidden="true" />
+            <span className={styles.gateBadge}>Seller Hub</span>
+          </div>
+          <nav className={styles.gateNavGroup} aria-label={ui("Điều hướng nhanh")}>
+            <a className={styles.gateBackBtn} href="/">
+              <ArrowLeft size={16} aria-hidden="true" />
+              <span>{ui("Quay lại Marketplace")}</span>
+            </a>
+            <a className={styles.gateHelpLink} href="/help">
+              <CircleHelp size={16} aria-hidden="true" />
+              <span>{ui("Trợ giúp")}</span>
+            </a>
+            {user && (
+              <button
+                type="button"
+                className={styles.gateAccountBtn}
+                onClick={() => switcher.current?.showModal()}
+                aria-haspopup="dialog"
+                aria-label={ui("Chuyển tài khoản")}
+              >
+                <span className={styles.gateAccountAvatar}>
+                  <AccountMenuAvatar />
+                </span>
+                <span className={styles.gateAccountName}>
+                  {user.displayName || user.email}
+                </span>
+                <ChevronDown size={15} aria-hidden="true" />
+              </button>
+            )}
+          </nav>
+        </div>
       </header>
-      <main>{children}</main>
+      <main className={wide ? styles.gateMainWide : styles.gateMain}>
+        {children}
+      </main>
+      {user && (
+        <dialog
+          ref={switcher}
+          className={styles.chooser}
+          aria-label={ui("Chuyển tài khoản")}
+        >
+          <div className={styles.dialogHead}>
+            <h2>{ui("Chuyển tài khoản")}</h2>
+            <button
+              type="button"
+              className={styles.secondary}
+              onClick={() => switcher.current?.close()}
+            >
+              {ui("Đóng")}
+            </button>
+          </div>
+          <SwitchAccount user={user} />
+        </dialog>
+      )}
     </div>
   );
   if (incoming) return gate(<SellerDelegations />);
   if (user === undefined)
     return gate(<p role="status">{ui("Đang kiểm tra tài khoản…")}</p>);
-  if (!user && start === "onboarding")
-    return gate(
-      <div className="lam-workspace">
-        <h1>{ui("Đăng ký bán hàng trên enab.")}</h1>
-        <SellerRegistrationInfo />
-        <section className={styles.gateCard}>
-          <h2>{ui("Bắt đầu hoặc tiếp tục hồ sơ")}</h2>
-          <p>{ui("Đăng nhập để mở hồ sơ đã lưu theo đúng tài khoản.")}</p>
-          <a
-            className={styles.primary}
-            href={
-              "/account?" +
-              new URLSearchParams({
-                view: "signin",
-                reason: "workspace",
-                next:
-                  accountReturnTo(
-                    "/seller?" +
-                      new URLSearchParams({
-                        ...Object.fromEntries(params),
-                        section: "onboarding",
-                      }),
-                  ) ?? "/seller?section=onboarding",
-              })
-            }
-          >
-            {ui("Đăng nhập để tiếp tục đăng ký bán")}
-          </a>
-        </section>
-      </div>,
-    );
   if (!user)
     return gate(
       <SellerSignIn
         destination={
           accountReturnTo(
-            "/seller" + (params.size ? "?" + params.toString() : ""),
-          ) ?? "/seller"
+            "/seller" +
+              (start === "onboarding" && !params.has("section")
+                ? "?" +
+                  new URLSearchParams({
+                    ...Object.fromEntries(params),
+                    section: "onboarding",
+                  })
+                : params.size
+                  ? "?" + params.toString()
+                  : ""),
+          ) ??
+          (start === "onboarding" ? "/seller?section=onboarding" : "/seller")
         }
       />,
     );
@@ -195,34 +243,173 @@ export default function SellerEntry({
       <section className={styles.gateCard} role="alert">
         <h1>{ui("Chưa tải được Seller Hub")}</h1>
         <p>{error}</p>
-        <button
-          className={styles.primary}
-          onClick={() => {
-            setError("");
-            setRetry((v) => v + 1);
-          }}
-        >
-          {ui("Thử lại")}
-        </button>
+        <div className={styles.gateCardActions}>
+          <button
+            className={styles.primary}
+            onClick={() => {
+              setError("");
+              setRetry((v) => v + 1);
+            }}
+          >
+            {ui("Thử lại")}
+          </button>
+          <a className={styles.secondary} href="/">
+            <ArrowLeft size={16} aria-hidden="true" />
+            {ui("Quay lại Marketplace")}
+          </a>
+        </div>
       </section>,
     );
   if (!caps || (shop && requested === null))
     return gate(<p role="status">{ui("Đang mở gian hàng của bạn…")}</p>);
   if (!caps.shops.length && !invalid)
     return gate(
-      <>
-        <details className={styles.gateCard}>
-          <summary>{ui("Chuyển tài khoản")}</summary>
-          <SwitchAccount user={user} />
-        </details>
-        <WorkspacePage mode="seller" params={params} />
-      </>,
+      <div className={styles.gateOnboarding}>
+        <nav aria-label={ui("Đường dẫn")} className={styles.gateBreadcrumb}>
+          <a href="/">Marketplace</a>
+          <ChevronRight size={14} aria-hidden="true" />
+          <span>Seller Hub</span>
+          <ChevronRight size={14} aria-hidden="true" />
+          <span aria-current="page">{ui("Hồ sơ bán hàng")}</span>
+        </nav>
+        <section className={styles.gateHero}>
+          <div className={styles.gateHeroCopy}>
+            <span className={styles.gateHeroEyebrow}>{ui("Kênh người bán enab.")}</span>
+            <h1>{ui("Hồ sơ bán hàng")}</h1>
+            <p>
+              {ui("Hoàn thiện hồ sơ đăng ký để mở gian hàng hòa nhập. Bản nháp và kết quả xét duyệt được lưu riêng theo tài khoản của bạn.")}
+            </p>
+          </div>
+          <div className={styles.gateHeroActions}>
+            <a className={styles.gateHeroPrimary} href="/">
+              <ArrowLeft size={16} aria-hidden="true" />
+              {ui("Quay lại Marketplace")}
+            </a>
+          </div>
+        </section>
+        <div className={styles.gateGrid}>
+          <div className={styles.gateMainCol}>
+            <WorkspacePage mode="seller" params={params} hideUtilityNav />
+          </div>
+          <aside className={styles.gateSideCol} aria-label={ui("Thông tin & tiện ích")}>
+            <section className={styles.gateSideCard}>
+              <div className={styles.gateSideAccount}>
+                <span className={styles.gateSideAvatar}>
+                  <AccountMenuAvatar />
+                </span>
+                <div className={styles.gateSideAccountMeta}>
+                  <strong>{user.displayName || ui("Tài khoản enab.")}</strong>
+                  <span>{user.email}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                className={styles.gateSideBtn}
+                onClick={() => switcher.current?.showModal()}
+              >
+                <ArrowLeftRight size={16} aria-hidden="true" />
+                {ui("Chuyển tài khoản")}
+              </button>
+            </section>
+            <section className={styles.gateSideCard}>
+              <h2>
+                <FileCheck2 size={17} aria-hidden="true" />
+                {ui("Quy trình mở gian hàng")}
+              </h2>
+              <ol className={styles.gateSteps}>
+                <li>
+                  <span>1</span>
+                  <div>
+                    <strong>{ui("Khai báo & tải tài liệu")}</strong>
+                    <p>{ui("Chọn đúng chủ thể, nhập liên hệ và tải giấy tờ xác minh.")}</p>
+                  </div>
+                </li>
+                <li>
+                  <span>2</span>
+                  <div>
+                    <strong>{ui("Xét duyệt hồ sơ")}</strong>
+                    <p>{ui("Đội ngũ enab. kiểm tra và phản hồi trực tiếp ngay tại đây.")}</p>
+                  </div>
+                </li>
+                <li>
+                  <span>3</span>
+                  <div>
+                    <strong>{ui("Vận hành Seller Hub")}</strong>
+                    <p>{ui("Mở gian hàng, đăng sản phẩm và nhận đơn hàng đầu tiên.")}</p>
+                  </div>
+                </li>
+              </ol>
+            </section>
+            <section className={styles.gateSideCard}>
+              <h2>{ui("Tiện ích & hỗ trợ")}</h2>
+              <nav className={styles.gateQuickLinks} aria-label={ui("Tiện ích tài khoản")}>
+                <a href="/">
+                  <Store size={16} aria-hidden="true" />
+                  <span>{ui("Quay lại Marketplace")}</span>
+                  <ChevronRight size={15} aria-hidden="true" />
+                </a>
+                <a href="/academy">
+                  <GraduationCap size={16} aria-hidden="true" />
+                  <span>{ui("Học kỹ năng bán (Academy)")}</span>
+                  <ChevronRight size={15} aria-hidden="true" />
+                </a>
+                <a href="/community?view=mentors">
+                  <Users size={16} aria-hidden="true" />
+                  <span>{ui("Tìm Mentor hỗ trợ")}</span>
+                  <ChevronRight size={15} aria-hidden="true" />
+                </a>
+                <a href="/help">
+                  <CircleHelp size={16} aria-hidden="true" />
+                  <span>{ui("Trung tâm trợ giúp")}</span>
+                  <ChevronRight size={15} aria-hidden="true" />
+                </a>
+                <a href="/trust">
+                  <ShieldCheck size={16} aria-hidden="true" />
+                  <span>{ui("Hiểu các xác minh")}</span>
+                  <ChevronRight size={15} aria-hidden="true" />
+                </a>
+                {caps.supportManage && (
+                  <a href="/support?queue=1">
+                    <LifeBuoy size={16} aria-hidden="true" />
+                    <span>{ui("Xử lý hỗ trợ")}</span>
+                    <ChevronRight size={15} aria-hidden="true" />
+                  </a>
+                )}
+                {caps.contentManage && (
+                  <>
+                    <a href="/policies/admin">
+                      <FileCheck2 size={16} aria-hidden="true" />
+                      <span>{ui("Quản lý chính sách")}</span>
+                      <ChevronRight size={15} aria-hidden="true" />
+                    </a>
+                    <a href="/help/admin">
+                      <CircleHelp size={16} aria-hidden="true" />
+                      <span>{ui("Quản lý trợ giúp")}</span>
+                      <ChevronRight size={15} aria-hidden="true" />
+                    </a>
+                  </>
+                )}
+                {(caps.applicationReview || caps.listingReview) && (
+                  <a href="/review">
+                    <ShieldCheck size={16} aria-hidden="true" />
+                    <span>{ui("Xét duyệt bán hàng")}</span>
+                    <ChevronRight size={15} aria-hidden="true" />
+                  </a>
+                )}
+              </nav>
+            </section>
+          </aside>
+        </div>
+      </div>,
+      true,
     );
   return (
     <SellerHub
       key={user.id + ":" + (shop?.id ?? "invalid")}
       {...{ user, caps, shop, invalid, go, openAccess }}
-      section={sellerSection(start)}
+      section={
+        shop && start === "onboarding" ? "overview" : sellerSection(start)
+      }
       params={params}
     />
   );

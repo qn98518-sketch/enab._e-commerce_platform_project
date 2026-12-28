@@ -41,11 +41,20 @@ import {
 } from "@enab/shared/admin";
 import { currentAccount, sessionChanged, signOut } from "@/lib/auth/session";
 import AccountMenuAvatar from "@/features/account/AccountAvatar";
+import { assessmentSummary } from "./b2b-summary";
+import {
+  decimalAmount,
+  adminTime,
+  categorySummary,
+  showRelatedScreens,
+  validRules,
+} from "./presentation";
 import { adminRequest, csvCell } from "./api";
 import styles from "./admin.module.css";
 const CasePanel = dynamic(() => import("./CasePanel").then((m) => m.CasePanel));
 const Practice = dynamic(() => import("./Practice"));
 const CmsAdmin = dynamic(() => import("./CmsAdmin"));
+
 const CategoryForm = dynamic(() => import("./CategoryForm"));
 const AdminCreate = dynamic(() => import("./AdminCreate"));
 const AdminWorkflow = dynamic(() => import("./AdminWorkflow"));
@@ -97,6 +106,9 @@ const labelStatus: Record<string, string> = {
   incomplete: "Chưa hoàn thành",
   disabled: "Chưa áp dụng",
   failed: "Thất bại",
+  created: "Đã tạo",
+  packed: "Đã đóng gói",
+  returned: "Đã hoàn hàng",
   failed_delivery: "Giao không thành công",
   succeeded: "Thành công",
   read: "Đã đọc",
@@ -145,13 +157,20 @@ const labelStatus: Record<string, string> = {
   true: "Có",
   false: "Không",
 };
-function display(v: unknown, key = "") {
+function display(v: unknown, key = "", detail = false) {
+  const assessment = assessmentSummary(key, v, detail);
+  if (assessment) return assessment;
+  if (key === "rules") return categorySummary(v, detail);
+  if (typeof v === "boolean") return v ? "Có" : "Không";
   if (v === null || v === undefined || v === "") return "—";
-  if (key === "status") return labelStatus[String(v)] ?? String(v);
-  if (/(_at|_on)$/.test(key) && Number.isFinite(Date.parse(String(v))))
-    return new Date(String(v)).toLocaleString("vi-VN");
+  if (["status", "before_status", "after_status"].includes(key))
+    return labelStatus[String(v)] ?? String(v);
+  if (/(_at|_on)$/.test(key) || key === "confirm_by" || key === "handover_by")
+    return adminTime(String(v));
   if (["price", "total", "unit_price", "line_total"].includes(key))
-    return Number(v).toLocaleString("vi-VN") + " đ";
+    return decimalAmount(v) + (key === "total" ? "" : " đ");
+  if (["amount", "paid", "refunded", "net", "order_total"].includes(key))
+    return decimalAmount(v);
   return typeof v === "object" ? JSON.stringify(v) : String(v);
 }
 function Notice({
@@ -192,6 +211,7 @@ export default function AdminPortal({
   useEffect(() => {
     const refresh = () => {
       setActor(currentAccount()?.id ?? null);
+      setRetry((attempt) => attempt + 1);
       setAccess(undefined);
       setError("");
     };
@@ -332,6 +352,8 @@ export default function AdminPortal({
         </a>
         <button
           className={styles.searchButton}
+          aria-label="Tìm chức năng quản trị"
+          aria-keyshortcuts="Control+k Meta+k"
           onClick={() => setSearching(true)}
         >
           <Search size={18} />
@@ -339,7 +361,7 @@ export default function AdminPortal({
           <kbd>Ctrl K</kbd>
         </button>
         <div className={styles.headerActions}>
-          <button onClick={openAccessibility}>
+          <button onClick={openAccessibility} aria-label="Trợ năng">
             <Accessibility size={20} />
             <span>Trợ năng</span>
           </button>
@@ -479,16 +501,17 @@ export default function AdminPortal({
               params={params}
               permissions={access.permissions}
             />
-            {relatedScreens(screen, active).length > 0 && (
-              <nav className={styles.links} aria-label="Màn liên quan">
-                <strong>Màn liên quan</strong>
-                {relatedScreens(screen, active).map((s) => (
-                  <a key={s.id} href={adminHref(s.id)}>
-                    {s.title}
-                  </a>
-                ))}
-              </nav>
-            )}
+            {showRelatedScreens &&
+              relatedScreens(screen, active).length > 0 && (
+                <nav className={styles.links} aria-label="Màn liên quan">
+                  <strong>Màn liên quan</strong>
+                  {relatedScreens(screen, active).map((s) => (
+                    <a key={s.id} href={adminHref(s.id)}>
+                      {s.title}
+                    </a>
+                  ))}
+                </nav>
+              )}
           </>
         )}
         <footer className={styles.footer}>
@@ -646,9 +669,7 @@ function Dashboard({ data, error, reload }: ReturnType<typeof useSummary>) {
             ) : (
               <p>Không có hồ sơ cần xử lý trong các hàng đợi của bạn.</p>
             )}
-            <p className={styles.muted}>
-              Cập nhật {new Date(data.at).toLocaleString("vi-VN")}
-            </p>
+            <p className={styles.muted}>Cập nhật {adminTime(data.at)}</p>
           </section>
         </>
       ) : (
@@ -846,7 +867,15 @@ function AdminDataTable({
       [
         data.columns.map((c) => csvCell(c.label)).join(","),
         ...data.items.map((r) =>
-          data.columns.map((c) => csvCell(r[c.key])).join(","),
+          data.columns
+            .map((c) =>
+              csvCell(
+                c.key === "rules"
+                  ? categorySummary(r[c.key], true)
+                  : (assessmentSummary(c.key, r[c.key]) ?? r[c.key]),
+              ),
+            )
+            .join(","),
         ),
       ].join("\r\n");
     const u = URL.createObjectURL(
@@ -996,7 +1025,10 @@ function AdminDataTable({
                       {data.columns.map((c) => (
                         <td key={c.key}>
                           {c.key === "status" ? (
-                            <span className={styles.badge}>
+                            <span
+                              className={styles.badge}
+                              data-status={String(r[c.key])}
+                            >
                               {display(r[c.key], c.key)}
                             </span>
                           ) : typeof r[c.key] === "string" &&
@@ -1099,90 +1131,114 @@ function AdminDataTable({
               {data?.columns.map((c) => (
                 <div key={c.key}>
                   <dt>{c.label}</dt>
-                  <dd>{display(row[c.key], c.key)}</dd>
+                  <dd>{display(row[c.key], c.key, true)}</dd>
                 </div>
               ))}
             </dl>
-            {links.length > 0 && !busy && (
-              <nav className={styles.links} aria-label="Hồ sơ liên quan">
-                <strong>Cùng hồ sơ</strong>
-                {links.map((link) => (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setRow(undefined)}
-                  >
-                    {link.title}
-                  </a>
-                ))}
-              </nav>
-            )}
-            {screen.id === "buyers" &&
-              ["active", "locked"].includes(String(row.status)) && (
-                <form
-                  onSubmit={(e) => void decision(e)}
-                  className={styles.command}
-                >
-                  <h3>Cập nhật trạng thái truy cập</h3>
-                  <label className={styles.field}>
-                    Thao tác
-                    <select
-                      required
-                      value={action}
-                      onChange={(e) => setAction(e.target.value)}
-                    >
-                      <option value="">Chọn thao tác</option>
-                      <option
-                        value={row.status === "active" ? "lock" : "activate"}
-                      >
-                        {row.status === "active"
-                          ? "Tạm khóa tài khoản"
-                          : "Kích hoạt tài khoản"}
-                      </option>
-                    </select>
-                  </label>
-                  <label className={styles.field}>
-                    Lý do xử lý
-                    <textarea
-                      required
-                      minLength={10}
-                      maxLength={1000}
-                      value={reason}
-                      onChange={(e) => setReason(e.target.value)}
+            <fieldset disabled={busy} className={styles.actionGroup}>
+              {screen.id === "taxonomy" &&
+                permissions.includes("admin.catalog.manage") &&
+                (validRules(row.rules) ? (
+                  <details>
+                    <summary>Chỉnh sửa danh mục</summary>
+                    <CategoryForm
+                      row={row}
+                      busyChanged={setBusy}
+                      done={() => {
+                        refresh();
+                        setRow(undefined);
+                        setRetry((n) => n + 1);
+                      }}
                     />
-                  </label>
-                  {error && <Notice>{error}</Notice>}
-                  <button className="cta" disabled={busy}>
-                    {busy ? "Đang lưu…" : "Xác nhận thay đổi"}
-                  </button>
-                </form>
+                  </details>
+                ) : (
+                  <p role="alert">
+                    Không thể sửa khi chưa đọc được cấu hình danh mục.
+                  </p>
+                ))}
+              {links.length > 0 && !busy && (
+                <nav className={styles.links} aria-label="Hồ sơ liên quan">
+                  <strong>Cùng hồ sơ</strong>
+                  {links.map((link) => (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setRow(undefined)}
+                    >
+                      {link.title}
+                    </a>
+                  ))}
+                </nav>
               )}
-            <CasePanel
-              screen={screen.id}
-              row={row as CaseRow}
-              permissions={permissions}
-              busyChanged={setBusy}
-              done={() => {
-                refresh();
-                setRow(undefined);
-                setRetry((n) => n + 1);
-              }}
-            />
-            <AdminWorkflow
-              screen={
-                ["b2b-assessments", "capability-review"].includes(screen.id)
-                  ? "b2b-app"
-                  : screen.id
-              }
-              row={row}
-              permissions={permissions}
-              busyChanged={setBusy}
-              done={() => {
-                refresh();
-                setRow(undefined);
-                setRetry((n) => n + 1);
-              }}
-            />
+              {screen.id === "buyers" &&
+                permissions.includes("account.manage") &&
+                row.id !== currentAccount()?.id &&
+                ["active", "locked"].includes(String(row.status)) && (
+                  <form
+                    onSubmit={(e) => void decision(e)}
+                    className={styles.command}
+                  >
+                    <h3>Cập nhật trạng thái truy cập</h3>
+                    <label className={styles.field}>
+                      Thao tác
+                      <select
+                        required
+                        value={action}
+                        onChange={(e) => setAction(e.target.value)}
+                      >
+                        <option value="">Chọn thao tác</option>
+                        <option
+                          value={row.status === "active" ? "lock" : "activate"}
+                        >
+                          {row.status === "active"
+                            ? "Tạm khóa tài khoản"
+                            : "Kích hoạt tài khoản"}
+                        </option>
+                      </select>
+                    </label>
+                    <label className={styles.field}>
+                      Lý do xử lý
+                      <textarea
+                        required
+                        minLength={10}
+                        maxLength={1000}
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                      />
+                    </label>
+                    {error && <Notice>{error}</Notice>}
+                    <button className="cta" disabled={busy}>
+                      {busy ? "Đang lưu…" : "Xác nhận thay đổi"}
+                    </button>
+                  </form>
+                )}
+              <CasePanel
+                screen={screen.id}
+                row={row as CaseRow}
+                permissions={permissions}
+                busyChanged={setBusy}
+                done={() => {
+                  refresh();
+                  setRow(undefined);
+                  setRetry((n) => n + 1);
+                }}
+              />
+              <AdminWorkflow
+                screen={
+                  ["b2b-assessments", "capability-review"].includes(screen.id)
+                    ? "b2b-app"
+                    : screen.id
+                }
+                row={row}
+                permissions={permissions}
+                busyChanged={setBusy}
+                done={() => {
+                  refresh();
+                  setRow(undefined);
+                  setRetry((n) => n + 1);
+                }}
+              />
+            </fieldset>
           </>
         )}
       </dialog>

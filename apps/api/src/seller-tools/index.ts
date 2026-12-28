@@ -19,6 +19,7 @@ import { WorkspaceContext } from "../workspace/context";
 import { SellerDelegations } from "./delegations";
 import {operations,submitOperation} from "./operations";
 import { dashboard } from "./dashboard";
+import { unreadNoticeCount } from "../notification-count";
 import { SellerGrowth } from "./growth";
 export function sellerToolsController(pool: Pool) {
   const ctx = new WorkspaceContext(pool),
@@ -230,12 +231,7 @@ export function sellerToolsController(pool: Pool) {
     @Get("header") header(@Req() r: AuthRequest, @Query("shopId") id: string) {
       return ctx.tx(r.auth.id, async (c) => {
         const shop = await ctx.shop(c, r.auth.id, id);
-        const notices = (
-          await c.query(
-            "SELECT count(*)::int AS n FROM enab.notification WHERE recipient_id=$1 AND read_at IS NULL AND created_at<=now()",
-            [r.auth.id],
-          )
-        ).rows[0].n;
+        const notices = await unreadNoticeCount(c, r.auth.id);
         return { logo: shop.logo_key, status: shop.status, notices };
       });
     }

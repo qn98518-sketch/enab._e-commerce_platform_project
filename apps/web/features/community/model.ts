@@ -18,6 +18,7 @@ export type Post = Entry & {
   author: string;
   avatarUrl: string | null;
   author_id: string;
+  author_tags?: string[];
   group_id: string;
   topic_id: string;
   likes: number;

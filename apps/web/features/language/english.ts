@@ -1,5 +1,7 @@
+import { englishExtra } from "./englishExtra";
+
 // Interface copy only. Keep product data, messages and form values in their original language.
-export const english = new Map<string, string>([
+const baseEnglish: readonly (readonly [string, string])[] = [
   ["Kênh người bán", "Seller Hub"],
   ["Trợ giúp", "Help"],
   ["Mua sắm hòa nhập", "Inclusive shopping"],
@@ -3719,6 +3721,7 @@ export const english = new Map<string, string>([
   ["Tổng đơn:", "Order total:"],
   ["· Thanh toán khi nhận hàng (COD)", "· Cash on delivery (COD)"],
   ["Chính sách áp dụng", "Applicable policies"],
+  ["Tôi đã đọc và đồng ý với các chính sách nêu trên.", "I have read and agree to the policies above."],
   ["Đang xác nhận…", "Confirming…"],
   ["Gửi lại cùng yêu cầu", "Resend request"],
   ["Xác nhận đặt", "Confirm"],
@@ -4378,4 +4381,74 @@ export const english = new Map<string, string>([
   ["Nguồn lực","Resources"],
   ["Sự kiện","Events"],
   ["Tìm bài viết, nhóm, Mentor...","Search posts, groups, mentors..."],
-]);
+  [
+    "Kết nối cơ hội, phát triển kỹ năng và xây dựng sinh kế bền vững.",
+    "Connecting opportunities, building skills, and creating sustainable livelihoods.",
+  ],
+  ["Khám phá enab", "Explore enab"],
+  ["Hỗ trợ khách hàng", "Customer support"],
+  ["Dành cho người bán", "For sellers"],
+  ["Về enab", "About enab"],
+  ["Hướng dẫn bán hàng", "Seller guide"],
+  ["© enab. Bảo lưu mọi quyền.", "© enab. All rights reserved."],
+  ["Danh mục chính sách", "Policy directory"],
+  ["Đang tải chính sách…", "Loading policies…"],
+  ["Hiệu lực", "Effective"],
+  ["KHÁM PHÁ ENAB.", "EXPLORE ENAB."],
+  ["Gian hàng do NKT làm chủ", "Disability-owned stores"],
+  [
+    "Khám phá các gian hàng do người khuyết tật làm chủ. Nhãn này không đồng nghĩa với sản phẩm do NKT sản xuất.",
+    "Explore stores owned by people with disabilities. This badge does not mean every product is made by people with disabilities.",
+  ],
+  ["Doanh nghiệp vì NKT", "Businesses supporting people with disabilities"],
+  [
+    "Khám phá sản phẩm từ doanh nghiệp vì người khuyết tật. Nhãn không xác nhận mức đóng góp cố định hoặc khoản trích trên từng đơn hàng.",
+    "Explore products from businesses supporting people with disabilities. This badge does not certify a fixed contribution or per-order donation.",
+  ],
+  [
+    "Thông tin, sản phẩm và giá chỉ dùng để minh họa.",
+    "Store details, products, and prices are for illustration only.",
+  ],
+  ["Gian hàng và sản phẩm", "Stores and products"],
+  ["Gian hàng và sản phẩm minh họa", "Sample stores and products"],
+  ["NKT làm chủ · Minh họa", "Disability-owned · Sample"],
+  [
+    "Gian hàng hiện chưa có sản phẩm công khai.",
+    "This store has no published products yet.",
+  ],
+  [
+    "Sản phẩm từ doanh nghiệp vì NKT",
+    "Products from businesses supporting people with disabilities",
+  ],
+  [
+    "Sản phẩm minh họa từ doanh nghiệp vì NKT",
+    "Sample products from businesses supporting people with disabilities",
+  ],
+  [
+    "Nhãn chỉ hiển thị khi được duyệt, còn hiệu lực và người bán đồng ý công khai.",
+    "Badges appear only when approved, valid, and publicly consented by the seller.",
+  ],
+  ["Tìm hiểu các nhãn trên enab", "Learn about badges on enab"],
+  [
+    "Hiện chưa có gian hàng NKT làm chủ.",
+    "There are currently no disability-owned stores.",
+  ],
+  [
+    "Các gian hàng có nhãn NKT làm chủ đã được duyệt, còn hiệu lực và đồng ý công khai sẽ hiển thị tại đây.",
+    "Approved, active disability-owned stores with public consent will appear here.",
+  ],
+  [
+    "Hiện chưa có sản phẩm từ doanh nghiệp vì NKT.",
+    "There are currently no products from businesses supporting people with disabilities.",
+  ],
+  [
+    "Các sản phẩm đang bán từ doanh nghiệp có nhãn Doanh nghiệp vì NKT đã được duyệt, còn hiệu lực và đồng ý công khai sẽ hiển thị tại đây.",
+    "Active products from approved businesses supporting people with disabilities with public consent will appear here.",
+  ],
+];
+
+const merged = new Map<string, string>(baseEnglish);
+for (const [vi, en] of englishExtra) {
+  if (!merged.has(vi)) merged.set(vi, en);
+}
+export const english: ReadonlyMap<string, string> = merged;

@@ -9,6 +9,7 @@ import {
   payload,
   type Mine,
   type Entry,
+  type Live,
   type Queue,
   type Send,
 } from "./model";
@@ -23,12 +24,14 @@ export function Composer({
   topics,
   group,
   courses,
+  lives = [],
 }: {
   kind: string;
   groups: Entry[];
   topics: Entry[];
   group: string;
   courses: Course[];
+  lives?: Live[];
 } & Props) {
   const post = kind === "post";
   return (
@@ -37,10 +40,14 @@ export function Composer({
       onSubmit={(e) => {
         e.preventDefault();
         const d = new FormData(e.currentTarget),
-          course = field(d, "course");
-        const body =
-          field(d, "body") +
-          (course ? "\n\n/academy?view=course&course=" + course : "");
+          course = field(d, "course"),
+          live = field(d, "live"),
+          media = field(d, "media");
+        const parts = [field(d, "body")];
+        if (media) parts.push(`![Hình ảnh đính kèm](${media})`);
+        if (course) parts.push("/academy?view=course&course=" + course);
+        if (live) parts.push("/community?view=live&id=" + live);
+        const body = parts.join("\n\n");
         void send(
           "/records",
           payload(
@@ -97,14 +104,37 @@ export function Composer({
             : "Nội dung"}
         <textarea name="body" required maxLength={19000} rows={6} />
       </label>
+      {post && (
+        <label>
+          Ảnh minh họa (tùy chọn, đường dẫn HTTPS hoặc nội bộ)
+          <input
+            name="media"
+            maxLength={500}
+            placeholder="https://... hoặc /story1.jpg"
+          />
+        </label>
+      )}
       {post && courses.length > 0 && (
         <label>
-          Liên kết với Academy
+          Liên kết khóa học Academy
           <select name="course">
             <option value="">Không đính kèm khóa học</option>
             {courses.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {post && lives.length > 0 && (
+        <label>
+          Liên kết phiên livestream
+          <select name="live">
+            <option value="">Không đính kèm livestream</option>
+            {lives.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.title}
               </option>
             ))}
           </select>

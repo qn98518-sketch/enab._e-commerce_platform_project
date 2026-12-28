@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { AdminList } from "@enab/shared/admin";
 import { adminRequest } from "./api";
 import styles from "./admin.module.css";
+import { adminInstant } from "./presentation";
 import CategoryForm from "./CategoryForm";
 const policyFields = [
   ["title", "Tên chính sách", "text"],
@@ -117,7 +118,7 @@ export default function AdminCreate({
       input = {
         userId: String(f.get("userId")),
         roleCode: String(f.get("roleCode")),
-        expiresAt: new Date(String(f.get("expiresAt"))).toISOString(),
+        expiresAt: adminInstant(String(f.get("expiresAt"))),
         reason: String(f.get("reason")).trim(),
       };
     } else if (policy) {
@@ -217,7 +218,7 @@ export default function AdminCreate({
                 </select>
               </label>
               <label className={styles.field}>
-                Hết hiệu lực
+                Hết hiệu lực (giờ Việt Nam)
                 <input name="expiresAt" type="datetime-local" required />
               </label>
               <label className={styles.field}>

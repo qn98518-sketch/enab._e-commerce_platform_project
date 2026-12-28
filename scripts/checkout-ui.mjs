@@ -100,6 +100,23 @@ let lines = [
   },
 ];
 const initialLines = structuredClone(lines);
+const policies = [
+  ["accessibility", "Tuyên bố trợ năng"],
+  ["privacy", "Chính sách bảo mật"],
+  ["buyer_protection", "Chính sách bảo vệ người mua"],
+  ["purchase", "Điều kiện mua hàng"],
+  ["returns", "Chính sách đổi trả và hoàn tiền"],
+  ["shipping", "Chính sách vận chuyển"],
+  ["terms", "Điều khoản sử dụng"],
+].map(([key, title], i) => ({
+  id: id(90 + i),
+  key,
+  title,
+  version: 2,
+  body: "Nội dung chính sách kiểm thử.",
+  owner: "enab",
+  effectiveAt: now,
+}));
 let savedAddresses = [],
   addressWrites = [],
   quoteInputs = [],
@@ -294,7 +311,7 @@ try {
     }
     if (path === "/commerce/quotes") {
       quoteInputs.push(body);
-      const q = { ...priced(body.code, body.delivery), input: body };
+      const q = { ...priced(body.code, body.delivery), input: body, policies };
       quotes.set(q.id, q);
       return json(q);
     }
@@ -308,6 +325,7 @@ try {
         const next = {
           ...priced(q.input.code, q.input.delivery),
           input: q.input,
+          policies,
         };
         quotes.set(next.id, next);
         return json(
@@ -427,6 +445,25 @@ try {
     .locator(".ck-grand dd")
     .filter({ hasText: /409.000/ })
     .waitFor();
+  const summaries = page.locator(".ck-policies summary");
+  assert.deepEqual(
+    await summaries.allTextContents(),
+    policies.map((p) => p.title),
+  );
+  await summaries.first().press("Enter");
+  const link = page.locator(".ck-policy-body a").first();
+  await link.waitFor();
+  assert.equal(
+    await link.getAttribute("href"),
+    "/policy?version=" + policies[0].id,
+  );
+  await summaries.first().press("Enter");
+  const consent = page.getByRole("checkbox", { name: /Tôi đã đọc và đồng ý/ });
+  assert.equal(await consent.isChecked(), false);
+  await checkLayout(consent);
+  await page.locator(".ck-consent").click();
+  assert.equal(await consent.isChecked(), true);
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page
     .getByRole("button", { name: "Xác nhận đặt 2 đơn COD", exact: true })
     .click();
@@ -434,6 +471,16 @@ try {
     .getByText("Báo giá mới cần bạn xác nhận lại", { exact: true })
     .waitFor();
   assert.equal(placed.size, 0);
+  assert.deepEqual(
+    requests[0].policyVersionIds,
+    policies.slice(1).map((p) => p.id),
+  );
+  assert.equal(
+    await consent.isChecked(),
+    false,
+    "New quote requires fresh consent",
+  );
+  await consent.press("Space");
   await page
     .getByRole("button", { name: "Xác nhận đặt 2 đơn COD", exact: true })
     .click();
@@ -453,7 +500,7 @@ try {
   assert.equal(lines.length, 1);
   assert.equal(lines[0].productId, "fixture-c");
   assert.equal(await page.getByText(/Thanh toán thử/).count(), 0);
-  async function checkLayout() {
+  async function checkLayout(consentBox) {
     for (const [width, scale] of [
       [1440, 100],
       [390, 100],
@@ -493,6 +540,11 @@ try {
         });
       }
       assert.equal(overflow, false, `layout overflow ${width}/${scale}`);
+      if (consentBox) {
+        const box = await consentBox.boundingBox();
+        assert.equal(box.width, 20);
+        assert.equal(box.height, 20);
+      }
       const collapsedPrices = await page
         .locator(".ck-cloud .ck-order-items strong")
         .evaluateAll(

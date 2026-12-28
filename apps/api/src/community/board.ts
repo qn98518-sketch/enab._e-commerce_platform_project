@@ -20,7 +20,8 @@ const browse = z
 const visible = `p.kind='post' AND p.status='published' AND (p.group_id IS NULL OR EXISTS(SELECT 1 FROM enab.community_record g WHERE g.id=p.group_id AND g.kind='group' AND g.status='published'))`;
 const byline = `coalesce(nullif(CASE WHEN a.status='active' AND a.closed_at IS NULL AND strpos(a.display_name,'@')=0 THEN a.display_name END,''),'Thành viên enab') AS author,
  CASE WHEN a.status='active' AND a.closed_at IS NULL THEN a.avatar_key END AS avatar_key,
- a.updated_at AS avatar_updated, a.auth_subject AS avatar_subject`;
+ a.updated_at AS avatar_updated, a.auth_subject AS avatar_subject,
+ enab.community_author_tags(a.id) AS author_tags`;
 
 type AuthorRow = {
   author_id: string;
@@ -28,6 +29,7 @@ type AuthorRow = {
   avatar_key: string | null;
   avatar_updated: Date | null;
   avatar_subject: string | null;
+  author_tags?: string[];
 };
 type FeedRow = AuthorRow & {
   saved: boolean;

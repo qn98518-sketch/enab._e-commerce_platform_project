@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import test from "node:test";
+import ts from "typescript";
 import { english } from "./english";
+import { hasVietnameseDiacritics, translateText } from "./translate";
 import { cell, selectedPanel, sellerTabs } from "../seller/operationsModel";
 
 test("Marketplace and Business navigation and Seller Hub settings have English labels", () => {
@@ -57,4 +61,86 @@ test("translate the published story, shopping needs and sample listings", () => 
     assert.ok(english.get(label), label);
     assert.notEqual(english.get(label), label);
   }
+});
+
+test("translateText handles whitespace, dynamic durations, counts, prefixes and compound phrases", () => {
+  assert.equal(translateText("45 phút", english), "45 min");
+  assert.equal(translateText("1 giờ 05 phút", english), "1 hr 05 min");
+  assert.equal(translateText("12 sản phẩm", english), "12 products");
+  assert.equal(translateText("1 gian hàng", english), "1 store");
+  assert.equal(translateText("1 mã ưu đãi", english), "1 offer");
+  assert.equal(translateText("3 mã ưu đãi", english), "3 offers");
+  assert.equal(translateText("NKT", english), "PwD");
+  assert.equal(translateText("DN hòa nhập", english), "Inclusive business");
+  assert.equal(translateText("Trang 2 / 5", english), "Page 2 / 5");
+  assert.equal(
+    translateText("Tham gia nhóm Người bán mới trên enab", english),
+    "Join group New sellers on enab",
+  );
+  assert.equal(
+    translateText("Báo cáo bài viết", english),
+    "Report post",
+  );
+  assert.equal(
+    translateText("  Tất cả nhãn  ", english),
+    "  All badges  ",
+  );
+  assert.equal(
+    translateText("Cơ bản · Miễn phí", english),
+    "Beginner · Free",
+  );
+  assert.equal(
+    translateText("enab. Marketplace | Mua sắm hòa nhập", english),
+    "enab. Marketplace | Inclusive shopping",
+  );
+});
+
+test("every static ui()/t() Vietnamese literal across apps/web/features has an English translation", () => {
+  const featuresRoot = path.resolve(import.meta.dirname, "..");
+  const missing: string[] = [];
+
+  function walk(dir: string) {
+    for (const name of fs.readdirSync(dir)) {
+      const full = path.join(dir, name);
+      const stat = fs.statSync(full);
+      if (stat.isDirectory()) {
+        walk(full);
+      } else if (
+        /\.(tsx|ts)$/.test(name) &&
+        !/\.test\.ts$/.test(name) &&
+        !name.startsWith("english")
+      ) {
+        const src = fs.readFileSync(full, "utf8");
+        const sf = ts.createSourceFile(
+          full,
+          src,
+          ts.ScriptTarget.Latest,
+          true,
+          full.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+        );
+        const visit = (node: ts.Node) => {
+          if (
+            ts.isCallExpression(node) &&
+            ts.isIdentifier(node.expression) &&
+            (node.expression.text === "ui" || node.expression.text === "t") &&
+            node.arguments.length > 0 &&
+            ts.isStringLiteralLike(node.arguments[0])
+          ) {
+            const key = node.arguments[0].text;
+            if (
+              hasVietnameseDiacritics(key) &&
+              translateText(key, english) === key
+            ) {
+              missing.push(`${path.relative(featuresRoot, full)}: ${key}`);
+            }
+          }
+          ts.forEachChild(node, visit);
+        };
+        visit(sf);
+      }
+    }
+  }
+
+  walk(featuresRoot);
+  assert.deepEqual(missing, []);
 });

@@ -1,6 +1,7 @@
 "use client";
-import { LanguageProvider, useLanguage, useTranslation } from "@/features/language/LanguageProvider";
+import { useLanguage, useTranslation } from "@/features/language/LanguageProvider";
 import { sectionMenu, sectionSearch } from "./sectionNavigation";
+import SiteFooter from "./SiteFooter";
 import navigation from "./sectionNavigation.module.css";
 import LanguageSwitch from "@/features/language/LanguageSwitch";
 import { useManagedContent } from "@/features/cms/useManagedContent";
@@ -24,6 +25,16 @@ import {
   Search,
   House,
   LayoutGrid,
+  Package,
+  Building2,
+  BookOpen,
+  BookmarkCheck,
+  Video,
+  CalendarDays,
+  Newspaper,
+  Users,
+  Radio,
+  UserCheck,
   X,
   Pause,
   Play,
@@ -67,6 +78,7 @@ import {
 } from "@/features/checkout/commerce-api";
 import type { CartSnapshot } from "@enab/shared/checkout";
 import ShoppingAccess from "@/features/checkout/ShoppingAccess";
+import { useNoticeCount } from "@/features/portals/notice-count";
 import Portals from "@/features/portals/Portals";
 import {
   HomeClose,
@@ -230,7 +242,10 @@ function Categories() {
 }
 function ServiceSwitcher({ path }: { path: string }) {
   const ui = useTranslation();
-  const active = ecosystem.slice(1).find((x) => x[1] === path)?.[1] ?? "/";
+  const active =
+    ecosystem
+      .slice(1)
+      .find((x) => path === x[1] || path.startsWith(x[1] + "/"))?.[1] ?? "/";
   return (
     <>
       <a className="skip" href="#main">
@@ -286,6 +301,7 @@ function Header({
 
   const { language } = useLanguage();
   const business = path === "/business";
+  const unread = useNoticeCount(path === "/messages");
   const section = sectionMenu(path,params);
   const strip = useRef<HTMLDivElement>(null);
   useEffect(()=>{
@@ -475,16 +491,16 @@ function Header({
               <MessageCircle />
               <span>{ui("Tin nhắn")}</span>
             </a>
-            {section && (
-              <a href="/messages?tab=notifications" aria-label={ui("Thông báo")}>
-                <Bell />
-                <span>{ui("Thông báo")}</span>
-              </a>
-            )}
-            <BuyerAccountMenu
-              placement="header"
-              keepOnMobile={business || Boolean(section)}
-            />
+            <a
+              className={navigation.bell}
+              href="/messages?tab=notifications"
+              aria-label={unread ? ui("Thông báo chưa đọc:") + " " + unread : ui("Thông báo")}
+            >
+              <Bell />
+              <span>{ui("Thông báo")}</span>
+              {!!unread && <b aria-hidden="true">{unread > 99 ? "99+" : unread}</b>}
+            </a>
+            <BuyerAccountMenu placement="header" />
             {!business && !section && (
               <a href="/saved" aria-label={ui("Yêu thích")} aria-current={path === "/saved" ? "page" : undefined}>
                 <Heart />
@@ -497,9 +513,9 @@ function Header({
                 <span>{ui("Yêu cầu báo giá")}</span>
               </a>
             ) : !section && (
-              <a href="/cart" aria-label={ui("Giỏ hàng (") + count + ")"}>
+              <a href="/cart" aria-label={ui("Giỏ hàng") + " " + count}>
                 <ShoppingCart />
-                <span>{ui("Giỏ hàng")}</span>
+                <span>{ui("Giỏ hàng")}</span>{" "}
                 <b aria-live="polite">{count}</b>
               </a>
             )}
@@ -550,36 +566,150 @@ function Header({
           </div>
         </nav>
       </header>
-      {!business && !section && (
-        <nav className="bottomnav" aria-label={ui("Điều hướng nhanh")}>
-          <a aria-current={path === "/" ? "page" : undefined} href="/">
-            <House />
-            {ui("Trang chủ")}
-          </a>
-          <button onClick={() => open("cats")}>
-            <LayoutGrid />
-            {ui("Danh mục")}
-          </button>
-          <button
-            onClick={() => {
-              window.scrollTo(0, 0);
-              document.getElementById("query")?.focus();
-            }}
-          >
-            <Search />
-            {ui("Tìm kiếm")}
-          </button>
-          <a href="/saved" aria-current={path === "/saved" ? "page" : undefined}>
-            <Heart />
-            {ui("Yêu thích")}
-          </a>
-          <a href="/cart">
-            <ShoppingCart />
-            {ui("Giỏ hàng")} {count || ""}
-          </a>
-          <BuyerAccountMenu placement="bottom" />
-        </nav>
-      )}
+      <nav className="bottomnav" aria-label={ui("Điều hướng nhanh")}>
+        {business ? (
+          <>
+            <a aria-current={active === "home" ? "page" : undefined} href="/business">
+              <House />
+              {ui("Tổng quan")}
+            </a>
+            <button type="button" onClick={() => open("cats")}>
+              <LayoutGrid />
+              {ui("Danh mục")}
+            </button>
+            <a
+              aria-current={active === "catalog" ? "page" : undefined}
+              href="/business?view=catalog"
+            >
+              <Package />
+              {ui("Sản phẩm")}
+            </a>
+            <a
+              aria-current={active === "suppliers" ? "page" : undefined}
+              href="/business?view=suppliers"
+            >
+              <Building2 />
+              {ui("Cung ứng")}
+            </a>
+            <a
+              aria-current={active === "requests" ? "page" : undefined}
+              href="/business?view=requests"
+            >
+              <FileText />
+              {ui("Báo giá")}
+            </a>
+            <BuyerAccountMenu placement="bottom" />
+          </>
+        ) : path === "/academy" ? (
+          <>
+            <a
+              aria-current={section?.active === "/academy?view=courses" ? "page" : undefined}
+              href="/academy?view=courses"
+            >
+              <BookOpen />
+              {ui("Khóa học")}
+            </a>
+            <a
+              aria-current={section?.active === "/academy?view=my" ? "page" : undefined}
+              href="/academy?view=my"
+            >
+              <BookmarkCheck />
+              {ui("Của tôi")}
+            </a>
+            <a
+              aria-current={section?.active === "/academy?view=events" ? "page" : undefined}
+              href="/academy?view=events"
+            >
+              <Video />
+              {ui("Workshop")}
+            </a>
+            <a
+              aria-current={section?.active === "/academy?view=schedule" ? "page" : undefined}
+              href="/academy?view=schedule"
+            >
+              <CalendarDays />
+              {ui("Lịch học")}
+            </a>
+            <a
+              aria-current={section?.active === "/academy?view=support" ? "page" : undefined}
+              href="/academy?view=support"
+            >
+              <CircleHelp />
+              {ui("Hỗ trợ")}
+            </a>
+            <BuyerAccountMenu placement="bottom" />
+          </>
+        ) : path === "/community" ? (
+          <>
+            <a
+              aria-current={section?.active === "/community" ? "page" : undefined}
+              href="/community"
+            >
+              <Newspaper />
+              {ui("Bảng tin")}
+            </a>
+            <a
+              aria-current={section?.active === "/community?view=groups" ? "page" : undefined}
+              href="/community?view=groups"
+            >
+              <Users />
+              {ui("Nhóm")}
+            </a>
+            <a
+              aria-current={section?.active === "/community?view=live" ? "page" : undefined}
+              href="/community?view=live"
+            >
+              <Radio />
+              {ui("Livestream")}
+            </a>
+            <a
+              aria-current={section?.active === "/community?view=mentors" ? "page" : undefined}
+              href="/community?view=mentors"
+            >
+              <UserCheck />
+              {ui("Mentor")}
+            </a>
+            <a
+              aria-current={section?.active === "/community?view=events" ? "page" : undefined}
+              href="/community?view=events"
+            >
+              <CalendarDays />
+              {ui("Sự kiện")}
+            </a>
+            <BuyerAccountMenu placement="bottom" />
+          </>
+        ) : (
+          <>
+            <a aria-current={path === "/" ? "page" : undefined} href="/">
+              <House />
+              {ui("Trang chủ")}
+            </a>
+            <button type="button" onClick={() => open("cats")}>
+              <LayoutGrid />
+              {ui("Danh mục")}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                window.scrollTo(0, 0);
+                document.getElementById("query")?.focus();
+              }}
+            >
+              <Search />
+              {ui("Tìm kiếm")}
+            </button>
+            <a href="/saved" aria-current={path === "/saved" ? "page" : undefined}>
+              <Heart />
+              {ui("Yêu thích")}
+            </a>
+            <a href="/cart" aria-current={path === "/cart" ? "page" : undefined}>
+              <ShoppingCart />
+              {ui("Giỏ hàng")} {count || ""}
+            </a>
+            <BuyerAccountMenu placement="bottom" />
+          </>
+        )}
+      </nav>
     </>
   );
 }
@@ -871,7 +1001,7 @@ const titles: Record<string, string> = {
   share: "Chia sẻ sản phẩm",
 };
 export default function Marketplace(props: {initialRoute:string}) {
-  return <LanguageProvider><MarketplaceContent {...props}/></LanguageProvider>;
+  return <MarketplaceContent {...props}/>;
 }
 function MarketplaceContent({
   initialRoute,
@@ -1329,7 +1459,10 @@ function MarketplaceContent({
               products={products}
             />
           ) : path === "/policy" ? (
-            <WorkspacePolicyPage id={params.get("version") ?? undefined} />
+            <WorkspacePolicyPage
+              id={params.get("version") ?? undefined}
+              section={params.get("id") ?? params.get("section") ?? undefined}
+            />
           ) : ["/account", "/profile"].includes(path) ? (
             <BuyerAccount
               key={path === "/account" && !params.get("view") ? route + sessionRevision : route}
@@ -1482,44 +1615,7 @@ function MarketplaceContent({
             <Empty />
           )}
         </Wrapper>
-        {path !== "/seller" && path !== "/admin" && (
-          <footer className="sitefoot">
-            <div className="shell">
-              <img src="/reverse.svg" alt="enab." />
-              <a href="/seller">{ui("Kênh người bán")}</a>
-              {path === "/business" ? (
-                <>
-                  <a href="/business?view=catalog">{ui("Danh mục B2B")}</a>
-                  <a href="/business?view=suppliers">{ui("Nhà cung cấp")}</a>
-                  <a href="/business?view=requests">{ui("Yêu cầu của tôi")}</a>
-                  {!params.has("view") && (
-                    <>
-                      <a href="#biz-solutions">{ui("Giải pháp")}</a>
-                      <a href="#biz-faq">{ui("Câu hỏi thường gặp")}</a>
-                    </>
-                  )}
-                </>
-              ) : (
-                <a href="/business">Business</a>
-              )}
-              <a href="/help">{ui("Trợ giúp")}</a>
-              <a href="/policy">{ui("Chính sách")}</a>
-              <a href="/about">{ui("Về enab.")}</a>
-              <a href="/impact">{ui("Tác động xã hội")}</a>
-              <a href="/contact">{ui("Liên hệ")}</a>
-              <button onClick={() => open("trust")}>{ui("Nhãn xác minh")}</button>
-              {path !== "/business" && (
-                <a href="/admin?section=login">{ui("Quản trị")}</a>
-              )}
-              <p>
-                {remote
-                  ? ui("Bản trải nghiệm · Kiểm tra mô tả sản phẩm và thông tin gian hàng trước khi đặt mua.")
-                  : ui("Bản trải nghiệm · Ảnh mang tính minh họa. Không có giao dịch thật.")}{" "}
-                {ui("NKT là người khuyết tật.")}
-              </p>
-            </div>
-          </footer>
-        )}
+        {path !== "/seller" && path !== "/admin" && <SiteFooter />}
         {sheet && (
           <Sheet key={sheet} title={titles[sheet]} close={() => open("")}>
             {sheet === "cats" && path === "/business" ? (
@@ -1562,7 +1658,7 @@ function MarketplaceContent({
                   ...(path === "/business" || menu
                     ? []
                     : [...availableNav(products), ["Danh mục", "/categories"]]),
-                  ...(menu ? [["Thông báo", "/messages?tab=notifications"]] : []),
+                  ["Thông báo", "/messages?tab=notifications"],
                   ["Tài khoản", "/account"],
                 ].map(([n, u]) =>
                   u === "/inclusive" ? (

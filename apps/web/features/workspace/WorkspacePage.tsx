@@ -20,11 +20,13 @@ export default function WorkspacePage({
   onReviewed,
   params = new URLSearchParams(),
   products = [],
+  hideUtilityNav = false,
 }: {
   mode: string;
   onReviewed?: () => void;
   params?: URLSearchParams;
   products?: Product[];
+  hideUtilityNav?: boolean;
 }) {
   const ui = useTranslation();
   const [actor, setActor] = useState<string | null | undefined>(),
@@ -109,7 +111,7 @@ export default function WorkspacePage({
     productQueue = section === "product-review";
   return (
     <div key={actor} className="lam-workspace">
-      {!params.has("section") && (
+      {!hideUtilityNav && !params.has("section") && (
         <nav className="shell review-actions" aria-label="Tiện ích tài khoản">
           <a href="/support">{ui("Phiếu hỗ trợ")}</a>
           <a href="/history">Đã xem</a>
@@ -185,6 +187,7 @@ export default function WorkspacePage({
             }
             onReviewed={onReviewed}
             caps={caps}
+            hideHeading={hideUtilityNav}
           />
         </>
       )}

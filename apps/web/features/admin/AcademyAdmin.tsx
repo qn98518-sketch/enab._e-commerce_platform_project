@@ -8,6 +8,7 @@ import {
 } from "@enab/shared/academy";
 import { adminRequest, academyRequest } from "./api";
 import styles from "./admin.module.css";
+import { adminTime, adminInstant, adminDateInput } from "./presentation";
 import AcademyQuizEditor from "./AcademyQuizEditor";
 const entityMap: Record<string, { entity: AcademyEntity; kind?: string }> = {
   courses: { entity: "courses" },
@@ -295,7 +296,7 @@ export default function AcademyAdmin({
               : Number(v)
             : field.type === "datetime-local"
               ? v
-                ? new Date(v).toISOString()
+                ? adminInstant(v)
                 : null
               : v;
     }
@@ -456,7 +457,7 @@ export default function AcademyAdmin({
                         {statuses[r.status] ?? r.status}
                       </span>
                     </td>
-                    <td>{new Date(r.updated_at).toLocaleString("vi-VN")}</td>
+                    <td>{adminTime(r.updated_at)}</td>
                     <td>
                       <button
                         onClick={() => {
@@ -564,12 +565,7 @@ export default function AcademyAdmin({
                         ? ""
                         : String(val);
                   if (f.type === "datetime-local" && value) {
-                    const d = new Date(value);
-                    value = new Date(
-                      d.getTime() - d.getTimezoneOffset() * 60000,
-                    )
-                      .toISOString()
-                      .slice(0, 16);
+                    value = adminDateInput(value);
                   }
                   return f.type === "checkbox" ? (
                     <label key={f.key} className={styles.checkbox}>
@@ -583,6 +579,7 @@ export default function AcademyAdmin({
                   ) : (
                     <label key={f.key} className={styles.field}>
                       {f.label}
+                      {f.type === "datetime-local" ? " (giờ Việt Nam)" : ""}
                       {f.required ? " *" : ""}
                       {options ? (
                         <select

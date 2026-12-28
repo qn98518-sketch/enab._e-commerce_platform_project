@@ -103,9 +103,20 @@ export const operationTables: Record<string, AdminTable> = {
     reference: "order_id",
     newest: "created_at",
     select:
-      "select id,order_id,provider,external_ref,failure_code,amount,currency,status,created_at from enab.payment where status='failed' or failure_code is not null",
+      `SELECT p.id,p.order_id,p.provider,p.external_ref,p.failure_code,p.amount,p.currency,
+        p.status,p.created_at,o.order_no,o.total AS order_total,o.currency AS order_currency,
+        CASE WHEN p.currency <> o.currency THEN 'Khác tiền tệ'
+             WHEN p.amount <> o.total THEN 'Lệch số tiền'
+             ELSE 'Lỗi giao dịch' END AS discrepancy
+       FROM enab.payment p JOIN enab.sales_order o ON o.id=p.order_id
+       WHERE p.status='failed' OR p.failure_code IS NOT NULL
+          OR p.currency <> o.currency OR p.amount <> o.total`,
     columns: [
       ["external_ref", "Mã giao dịch"],
+      ["order_no", "Đơn hàng"],
+      ["discrepancy", "Cần kiểm tra"],
+      ["order_total", "Tổng đơn"],
+      ["order_currency", "Tiền tệ đơn"],
       ["provider", "Kênh"],
       ["failure_code", "Mã lỗi"],
       ["amount", "Số tiền"],
@@ -113,7 +124,7 @@ export const operationTables: Record<string, AdminTable> = {
       ["created_at", "Thời điểm"],
       status,
     ],
-    search: ["id", "order_id", "external_ref", "provider", "failure_code"],
+    search: ["id", "order_id", "order_no", "external_ref", "provider", "failure_code"],
   },
   "finance-report": {
     permission: finance,
@@ -189,7 +200,7 @@ export const operationTables: Record<string, AdminTable> = {
     reference: "id",
     search: ["id", "display_name", "course"],
     statuses: ["eligible", "incomplete", "disabled", "issued", "revoked"],
-    select: `SELECT e.id,a.display_name,r.title AS course,progress.*,
+    select: `SELECT e.id,a.display_name,r.title AS course,progress.*,progress.required-progress.passed AS remaining,
      CASE WHEN cert.id IS NOT NULL THEN cert.status
        WHEN r.status<>'published' OR r.data->>'certificateEnabled' IS DISTINCT FROM 'true' THEN 'disabled'
        WHEN progress.required>0 AND progress.passed=progress.required THEN 'eligible' ELSE 'incomplete' END AS status
@@ -203,6 +214,7 @@ export const operationTables: Record<string, AdminTable> = {
       ["display_name", "Học viên"],
       course,
       ["passed", "Đã đạt"],
+      ["remaining", "Còn phải đạt"],
       ["required", "Bắt buộc"],
       status,
     ],

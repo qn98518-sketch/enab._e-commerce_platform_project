@@ -51,6 +51,7 @@ import {
   type Queue,
   type BoardData,
   type Entry,
+  type Live,
   type Post,
   type Story,
   type Send,
@@ -126,17 +127,189 @@ const partnerVisual = (p: Entry) => {
     return { category: "Đào tạo", image: "/business/tailor.webp" };
   return { category: "Đối tác hỗ trợ", image: "/business/fair.webp" };
 };
-function Body({ text }: { text: string }) {
-  const course = text.match(
-    /\n\n(\/academy\?view=course&course=[a-f0-9-]{36})$/i,
-  );
+type PostMedia = {
+  kind: "image" | "video";
+  src: string;
+  alt: string;
+};
+type ParsedPost = {
+  text: string;
+  media: PostMedia[];
+  courseHref: string | null;
+  courseId: string | null;
+  liveHref: string | null;
+  liveId: string | null;
+};
+const mediaVideoExt = /\.(mp4|webm|ogg)(\?.*)?$/i;
+const mediaImageExt = /\.(jpe?g|png|webp|gif|avif)(\?.*)?$/i;
+function parsePostContent(raw: string): ParsedPost {
+  const media: PostMedia[] = [];
+  let courseHref: string | null = null;
+  let courseId: string | null = null;
+  let liveHref: string | null = null;
+  let liveId: string | null = null;
+  const kept: string[] = [];
+
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    const courseMatch = trimmed.match(
+      /^(\/academy\?view=course&course=([a-f0-9-]{36}))$/i,
+    );
+    if (courseMatch) {
+      courseHref = courseMatch[1];
+      courseId = courseMatch[2];
+      continue;
+    }
+    const liveMatch = trimmed.match(
+      /^(\/community\?view=live(?:&id=([a-f0-9-]{36}))?)$/i,
+    );
+    if (liveMatch) {
+      liveHref = liveMatch[1];
+      liveId = liveMatch[2] ?? null;
+      continue;
+    }
+    const mdImg = trimmed.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
+    if (mdImg) {
+      const safe = safeCoverImage(mdImg[2]);
+      if (safe) {
+        media.push({
+          kind: mediaVideoExt.test(safe) ? "video" : "image",
+          src: safe,
+          alt: mdImg[1].trim() || "Hình ảnh bài viết",
+        });
+        continue;
+      }
+    }
+    if (
+      (trimmed.startsWith("/") || trimmed.startsWith("https://")) &&
+      (mediaImageExt.test(trimmed) || mediaVideoExt.test(trimmed))
+    ) {
+      const safe = safeCoverImage(trimmed);
+      if (safe) {
+        media.push({
+          kind: mediaVideoExt.test(safe) ? "video" : "image",
+          src: safe,
+          alt: "Hình ảnh bài viết",
+        });
+        continue;
+      }
+    }
+    kept.push(line);
+  }
+  return {
+    text: kept.join("\n").replace(/\n{3,}/g, "\n\n").trim(),
+    media,
+    courseHref,
+    courseId,
+    liveHref,
+    liveId,
+  };
+}
+const topicTone = (label: string) => {
+  const n = normalize(label);
+  if (n.includes("kinh nghiem")) return "experience";
+  if (n.includes("hoc tap")) return "learning";
+  if (n.includes("hoi dap")) return "qa";
+  if (n.includes("su kien")) return "event";
+  return "default";
+};
+const authorTagLabel: Record<string, string> = {
+  pwd: "NKT",
+  support_center: "TT hỗ trợ NKT",
+};
+function Body({
+  text,
+  truncate,
+  readMoreHref,
+  courses = [],
+  lives = [],
+}: {
+  text: string;
+  truncate?: number;
+  readMoreHref?: string;
+  courses?: Course[];
+  lives?: Live[];
+}) {
+  const parsed = parsePostContent(text);
+  const clipped =
+    truncate && parsed.text.length > truncate
+      ? parsed.text.slice(0, truncate).trimEnd()
+      : null;
+  const linkedCourse = parsed.courseId
+    ? courses.find((c) => c.id === parsed.courseId)
+    : undefined;
+  const linkedLive = parsed.liveId
+    ? lives.find((l) => l.id === parsed.liveId)
+    : undefined;
   return (
-    <div className={s.body}>
-      {course ? text.slice(0, course.index) : text}
-      {course && (
-        <a className={s.secondary} href={course[1]}>
-          <BookOpen size={17} /> Xem khóa học Academy
-        </a>
+    <div className={s.postContent}>
+      {parsed.text && (
+        <p className={s.body}>
+          {clipped ? (
+            <>
+              {clipped}…{" "}
+              {readMoreHref && <a href={readMoreHref}>Đọc tiếp</a>}
+            </>
+          ) : (
+            parsed.text
+          )}
+        </p>
+      )}
+      {parsed.media.length > 0 && (
+        <div
+          className={
+            parsed.media.length > 1
+              ? `${s.postMedia} ${s.postMediaGrid}`
+              : s.postMedia
+          }
+        >
+          {parsed.media.map((m, idx) =>
+            m.kind === "video" ? (
+              <video
+                key={m.src + idx}
+                className={s.postMediaItem}
+                src={m.src}
+                controls
+                playsInline
+                preload="metadata"
+              />
+            ) : (
+              <img
+                key={m.src + idx}
+                className={s.postMediaItem}
+                src={m.src}
+                alt={m.alt}
+                loading="lazy"
+                decoding="async"
+              />
+            ),
+          )}
+        </div>
+      )}
+      {(parsed.courseHref || parsed.liveHref) && (
+        <div className={s.postAttachments}>
+          {parsed.courseHref && (
+            <a className={s.courseLink} href={parsed.courseHref}>
+              <BookOpen size={17} aria-hidden="true" />
+              <span>
+                <strong>Học khóa liên quan</strong>
+                {linkedCourse && <small>{linkedCourse.title}</small>}
+              </span>
+              <ArrowRight size={15} aria-hidden="true" />
+            </a>
+          )}
+          {parsed.liveHref && (
+            <a
+              className={s.liveBtn}
+              href={parsed.liveHref}
+              title={linkedLive?.title}
+            >
+              <Video size={17} aria-hidden="true" />
+              <span>Xem phiên livestream</span>
+              <ArrowRight size={15} aria-hidden="true" />
+            </a>
+          )}
+        </div>
       )}
     </div>
   );
@@ -289,7 +462,7 @@ function Space({
       .catch(() => {
         if (!ctrl.signal.aborted) eventFail(true);
       });
-    if (view === "board" || view === "compose")
+    if (["board", "compose", "post", "group", "saved", "profile", "search"].includes(view))
       void academyPublic<{ items: Course[] }>(
         "/catalog?page=1&sort=newest",
         ctrl.signal,
@@ -389,11 +562,13 @@ function Space({
   const postLink = (id: string) => link("post", { id });
   const report = (p: Entry) => (
     <a
+      className={s.reportBtn}
       href={link("report", { id: p.id })}
       title="Báo cáo vi phạm"
       aria-label={"Báo cáo " + (p.title || "bình luận")}
     >
-      <Flag size={16} />
+      <Flag size={15} aria-hidden="true" />
+      <span>Báo cáo</span>
     </a>
   );
   const identity = (
@@ -406,9 +581,12 @@ function Space({
       <strong>{owner}</strong>
     </div>
   );
-  const author = (p: Post) => {
+  const author = (p: Post, groupEntry?: Entry) => {
     const own = !!actor && actor === p.author_id;
     const name = own ? owner : p.author;
+    const tags = (p.author_tags || []).filter((t) =>
+      Object.hasOwn(authorTagLabel, t),
+    );
     return (
       <div className={s.person}>
         <AvatarImage
@@ -416,9 +594,42 @@ function Space({
           className={s.avatar}
           fallback={name[0]?.toUpperCase()}
         />
-        <div>
-          <a href={link("profile", { id: p.author_id })}>{name}</a>
-          <small>{date(p.created_at)}</small>
+        <div className={s.authorMeta}>
+          <div className={s.authorRow}>
+            <a className={s.authorName} href={link("profile", { id: p.author_id })}>
+              {name}
+            </a>
+            {tags.map((kind) => (
+              <span
+                key={kind}
+                className={s.verifyTag}
+                data-kind={kind}
+                title={
+                  kind === "pwd"
+                    ? "Đã xác minh Người khuyết tật"
+                    : "Đã xác minh Trung tâm hỗ trợ NKT"
+                }
+              >
+                <ShieldCheck size={13} aria-hidden="true" />
+                {authorTagLabel[kind]}
+              </span>
+            ))}
+          </div>
+          <div className={s.authorSub}>
+            {groupEntry && (
+              <>
+                <a
+                  className={s.groupChipLink}
+                  href={link("group", { id: groupEntry.id })}
+                >
+                  <Users size={13} aria-hidden="true" />
+                  {groupEntry.title}
+                </a>
+                <span aria-hidden="true">·</span>
+              </>
+            )}
+            <time dateTime={p.created_at}>{date(p.created_at)}</time>
+          </div>
         </div>
         {report(p)}
       </div>
@@ -426,31 +637,32 @@ function Space({
   };
   function card(p: Post) {
     const url = postLink(p.id);
+    const groupEntry = p.group_id
+      ? groups.find((g) => g.id === p.group_id)
+      : undefined;
+    const topicTitle =
+      topics.find((t) => t.id === p.topic_id)?.title || "Thảo luận";
     return (
-      <article className={s.box} key={p.id}>
-        {author(p)}
-        <div className={s.actions}>
-          {p.group_id && (
-            <a className={s.tag} href={link("group", { id: p.group_id })}>
-              {groups.find((g) => g.id === p.group_id)?.title || "Nhóm"}
-            </a>
-          )}
-          <span className={s.tag}>
-            {topics.find((g) => g.id === p.topic_id)?.title || "Thảo luận"}
+      <article className={`${s.box} ${s.postCard}`} key={p.id}>
+        {author(p, groupEntry)}
+        <div className={s.postBadges}>
+          <span className={s.topicTag} data-topic={topicTone(topicTitle)}>
+            {topicTitle}
           </span>
         </div>
-        <h2>
+        <h2 className={s.postTitle}>
           <a href={url}>{p.title}</a>
         </h2>
-        {view !== "post" && p.body.length > 420 ? (
-          <p>
-            {p.body.slice(0, 420)}… <a href={url}>Đọc tiếp</a>
-          </p>
-        ) : (
-          <Body text={p.body} />
-        )}
+        <Body
+          text={p.body}
+          truncate={view !== "post" ? 420 : undefined}
+          readMoreHref={view !== "post" ? url : undefined}
+          courses={courses}
+          lives={data?.lives}
+        />
         <div className={s.tools}>
           <button
+            type="button"
             disabled={busy}
             aria-pressed={p.liked}
             onClick={() =>
@@ -461,13 +673,17 @@ function Space({
               )
             }
           >
-            <Heart fill={p.liked ? "currentColor" : "none"} /> Thích {p.likes}
+            <Heart fill={p.liked ? "currentColor" : "none"} aria-hidden="true" />
+            <span>Thích</span>
+            <span className={s.toolCount}>{p.likes}</span>
           </button>
           <a href={url}>
-            <MessageCircle />
-            Bình luận {p.comments}
+            <MessageCircle aria-hidden="true" />
+            <span>Bình luận</span>
+            <span className={s.toolCount}>{p.comments}</span>
           </a>
           <button
+            type="button"
             disabled={busy}
             aria-pressed={p.saved}
             onClick={() =>
@@ -478,10 +694,11 @@ function Space({
               )
             }
           >
-            <Bookmark fill={p.saved ? "currentColor" : "none"} />
-            {p.saved ? "Đã lưu" : "Lưu"}
+            <Bookmark fill={p.saved ? "currentColor" : "none"} aria-hidden="true" />
+            <span>{p.saved ? "Đã lưu" : "Lưu bài"}</span>
           </button>
           <button
+            type="button"
             onClick={async () => {
               const v = new URL(url, location.origin).href;
               try {
@@ -492,8 +709,8 @@ function Space({
               }
             }}
           >
-            <Share2 />
-            Chia sẻ
+            <Share2 aria-hidden="true" />
+            <span>Chia sẻ</span>
           </button>
         </div>
         {copy.endsWith(url) && (
@@ -1117,6 +1334,7 @@ function Space({
             groups={groups}
             topics={topics}
             courses={courses}
+            lives={data.lives}
           />
         </>
       );

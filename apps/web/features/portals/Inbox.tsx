@@ -28,6 +28,7 @@ import EmptyState from "@/features/marketplace/EmptyState";
 import { Heading, type Go } from "./PortalUI";
 import { InboxError, inboxRequest } from "./inbox-api";
 import { sellerToolsRequest } from "@/features/workspace/api";
+import { publishNoticeCount } from "./notice-count";
 import { inboxCache } from "./inbox-cache";
 import { AvatarImage } from "@/features/account/AccountAvatar";
 import "./inbox.css";
@@ -420,6 +421,10 @@ function CloudInbox({
 
   const selectedThread = threads.data?.items.find((item) => item.id === active);
   const unread = notices.data?.unread ?? 0;
+  useEffect(() => {
+    if (notices.data && !notices.loading && !notices.error)
+      publishNoticeCount(accountId, notices.data.unread);
+  }, [accountId, notices.data, notices.loading, notices.error]);
   const lastSequence = history.data?.items.at(-1)?.sequence ?? 0;
 
   useEffect(() => {
@@ -515,6 +520,7 @@ function CloudInbox({
       throughSequence: lastSequence,
     })
       .then(() => {
+        publishNoticeCount(accountId);
         if (live) {
           threads.reload();
           notices.reload();
@@ -616,6 +622,7 @@ function CloudInbox({
         "PATCH",
         id ? {} : { through: notices.data.through },
       );
+      publishNoticeCount(accountId);
       notices.reload();
     } catch (e) {
       setActionError(errorText(e));
@@ -678,7 +685,7 @@ function CloudInbox({
       {notifications ? (
         <section className="pt-card pt-notice-list" aria-label={ui("Thông báo")}>
           <div className="pt-section-top">
-            <h2>{ui("Cập nhật gần đây")}{embedded && unread>0 && <span className="pt-count">{unread} {ui("chưa đọc")}</span>}</h2>
+            <h2>{ui("Cập nhật gần đây")}{unread > 0 && <span className="pt-count">{unread} {ui("chưa đọc")}</span>}</h2>
             {embedded && (
               <button className="pt-button pt-outline" onClick={() => go("/messages")}>
                 <MessageCircle size={17} /> {ui("Tin nhắn")}

@@ -44,6 +44,7 @@ export const workflowTables: Record<string, AdminTable> = {
     columns: [
       ["id", "Mã thành viên"],
       ["display_name", "Tên hiển thị"],
+      ["revision", "Phiên bản quyền"],
       ["updated_at", "Thay đổi gần nhất"],
       state,
     ],

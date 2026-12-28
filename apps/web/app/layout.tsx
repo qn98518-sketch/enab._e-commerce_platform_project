@@ -6,6 +6,7 @@ import "@fontsource/be-vietnam-pro/800.css";
 import "@/styles/styles.css";
 import "@/styles/motion.css";
 import type { ReactNode } from "react";
+import { LanguageProvider } from "@/features/language/LanguageProvider";
 export const metadata = {
   title: "enab. Marketplace | Mua sắm hòa nhập",
   description:
@@ -17,7 +18,9 @@ export const viewport = { themeColor: "#00574F" };
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="vi">
-      <body>{children}</body>
+      <body>
+        <LanguageProvider>{children}</LanguageProvider>
+      </body>
     </html>
   );
 }

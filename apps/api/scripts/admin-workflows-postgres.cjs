@@ -11,6 +11,7 @@ const { AdminTrial } = require("../src/admin/trial.ts");
 const { B2BService } = require("../src/b2b/service.ts");
 const { caseQueueSpecs } = require("../src/admin/queues.ts");
 const { AdminService } = require("../src/admin/service.ts");
+const { AdminCatalog } = require("../src/admin/catalog.ts");
 const { WorkspaceContext } = require("../src/workspace/context.ts");
 const { workflowTables } = require("../src/admin/workflow-tables.ts");
 const A = id(),
@@ -39,13 +40,19 @@ const main = async () => {
  CREATE TABLE enab.b2b_assessment(id uuid PRIMARY KEY,shop_id uuid,submitted_by uuid,capability text,status text,gates jsonb,revision int,updated_at timestamptz);
  CREATE TABLE enab.b2b_offer(id uuid,grant_id uuid,status text,revision int,updated_at timestamptz);
  CREATE TABLE enab.external_event(provider text,event_key text,event_type text,correlation_id uuid,received_at timestamptz,processed_at timestamptz,last_error_code text,attempts int);
- CREATE TABLE enab.payment(id uuid,amount bigint,provider text,currency text);
+ CREATE TABLE enab.payment(id uuid DEFAULT gen_random_uuid(),amount bigint,provider text,currency text,order_id uuid,external_ref text,failure_code text,status text,created_at timestamptz DEFAULT now());
+ CREATE TABLE enab.category(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),name text,parent_id uuid,active boolean,rules jsonb);
+ CREATE TABLE enab.admin_command(actor_id uuid,request_key uuid,input jsonb,result jsonb,PRIMARY KEY(actor_id,request_key));
  CREATE TABLE enab.community_live(host_id uuid,status text,revision int);
  CREATE TABLE enab.community_record(author_id uuid);
  CREATE TABLE enab.community_membership(account_id uuid);
  CREATE TABLE enab.community_tag(account_id uuid);
- CREATE TABLE enab.academy_resource(kind text,data jsonb);
- CREATE TABLE enab.sales_order(created_at timestamptz);
+ CREATE TABLE enab.academy_resource(kind text,data jsonb,id uuid,title text,status text);
+ CREATE TABLE enab.academy_enrollment(id uuid,account_id uuid,course_id uuid,passing_score int,required_units jsonb);
+ CREATE TABLE enab.academy_certificate(id uuid,enrollment_id uuid,status text);
+ CREATE TABLE enab.academy_submission(enrollment_id uuid,unit_id uuid,status text,score int);
+ CREATE TABLE enab.academy_learning_event(enrollment_id uuid,unit_id uuid);
+ CREATE TABLE enab.sales_order(created_at timestamptz,id uuid,order_no text,total bigint,currency text);
  CREATE TABLE enab.ticket(workspace_managed boolean,created_at timestamptz,resolved_at timestamptz,due_at timestamptz);
  CREATE TABLE enab.claim(id uuid,shop_id uuid,kind text,status text,withdrawn_at timestamptz,valid_until date);
  CREATE TABLE enab.account_roles(user_id uuid,role_code text,revoked_at timestamptz,expires_at timestamptz);
@@ -98,6 +105,56 @@ const main = async () => {
     await admin.list(A, screen, { q: "x", status: "" });
   }
   console.log("PASS 24 workflow projections and filters");
+  stage = "taxonomy edit";
+  const catalog = new AdminCatalog(ctx);
+  const category = {
+    name: "Thủ công", parentId: null, originEvidenceRequired: false,
+    attributes: [], reason: "Kiểm thử sửa danh mục", requestKey: id(),
+  };
+  const created = await catalog.category(A, category);
+  const edit = { ...category, name: "Thủ công mỹ nghệ", revision: 1, requestKey: id() };
+  const updated = await catalog.category(A, edit, created.id);
+  assert.deepEqual(await catalog.category(A, edit, created.id), updated);
+  await assert.rejects(catalog.category(B, { ...edit, requestKey: id() }, created.id), /đã thay đổi/);
+  await assert.rejects(catalog.category(user, { ...edit, revision: 2, requestKey: id() }, created.id));
+  const saved = (await admin.list(A, "taxonomy", { q: edit.name })).items[0];
+  assert.equal(saved.revision, 2);
+  assert.equal(saved.rules.origin_evidence_required, false);
+  assert.equal(saved.status, "false");
+  console.log("PASS category edit, replay, stale revision and permission");
+  stage = "audit and payment exceptions";
+  const order = id();
+  await db.exec(`
+    INSERT INTO enab.audit_event(action,reason) VALUES
+      ('admin.account.status','{"before":"active","after":"locked","reason":"private"}'),
+      ('admin.account.status','private');
+    INSERT INTO enab.sales_order(id,order_no,total,currency) VALUES ('${order}','QA-01',350000,'VND');
+    INSERT INTO enab.payment(order_id,amount,currency,status) VALUES
+      ('${order}',350000,'VND','succeeded'), ('${order}',350001,'VND','succeeded'),
+      ('${order}',350000,'USD','succeeded'), ('${order}',350000,'VND','failed');
+  `);
+  const audit = await admin.list(A, "audit", { q: "admin.account.status" });
+  assert.equal(audit.total, 2);
+  assert.equal(audit.items.filter(x => x.before_status === "active" && x.after_status === "locked").length, 1);
+  assert.doesNotMatch(JSON.stringify(audit), /private|status_change/);
+  const anomalies = await admin.list(A, "payment-exceptions", { ref: order, q: "QA-01" });
+  assert.equal(anomalies.total, 3);
+  assert.deepEqual(new Set(anomalies.items.map(x => x.discrepancy)),
+    new Set(["Lệch số tiền", "Khác tiền tệ", "Lỗi giao dịch"]));
+  console.log("PASS redacted audit and order-scoped payment discrepancies");
+  stage = "certificate-eligibility";
+  const course = id(), enrollment = id(), quiz = id();
+  await db.exec(`
+    INSERT INTO enab.academy_resource VALUES ('course','{"certificateEnabled":true}','${course}','Test','published');
+    INSERT INTO enab.academy_enrollment VALUES ('${enrollment}','${user}','${course}',60,'[{"kind":"question","id":"${quiz}","passingScore":80}]');
+    INSERT INTO enab.academy_submission VALUES ('${enrollment}','${quiz}','graded',79);
+  `);
+  const eligibility = async () => (await admin.list(A, "certificate-eligibility", {})).items[0];
+  assert.equal((await eligibility()).remaining, 1);
+  await db.exec("UPDATE enab.academy_submission SET score=80");
+  assert.equal((await eligibility()).remaining, 0);
+  assert.equal((await eligibility()).status, "eligible");
+  console.log("PASS certificate eligibility at unit threshold");
   const send = (actor, screen, action, fields = {}, row = {}, key = id()) => {
     stage = screen + " " + action;
     return api.command(actor, {
@@ -119,7 +176,7 @@ const main = async () => {
     d = { service: "Lấy hàng", region: "Hà Nội", contact: "Office" };
   let t = await send(A, "support-teams", "create", d, {}, key);
   assert.deepEqual(await send(A, "support-teams", "create", d, {}, key), t);
-  await send(A, "support-teams", "activate", {}, t);
+  const activeTeam = await send(A, "support-teams", "activate", {}, t);
   await assert.rejects(
     send(A, "support-teams", "activate", {}, t),
     (e) => e.getStatus() === 409,
@@ -140,6 +197,7 @@ const main = async () => {
     p,
   );
   await assert.rejects(send(B, "physical", "accept", { agreement: true }, p));
+  await assert.rejects(send(A, "support-teams", "lock", {}, activeTeam), /Đội còn lịch/);
   p = await send(user, "physical", "accept", { agreement: true }, p);
   assert.equal(p.status, "confirmed");
   await assert.rejects(
@@ -313,7 +371,17 @@ const main = async () => {
   });
   x = await send(A, "beneficiaries", "approve", {}, x);
   assert.equal((await admin.list(A, "beneficiaries", {})).total, 1);
+  const impactCount = async (expected) => {
+    const date = (await db.query("SELECT (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date::text AS day")).rows[0].day;
+    const report = await send(A, "impact-report", "create", {
+      from: date, to: date, method: "Daily",
+    });
+    const row = (await admin.list(A, "impact-report", {})).items.find(r => r.id === report.id);
+    assert.equal(row.summary, expected + " chủ thể đã xác minh và đồng thuận tại thời điểm tổng hợp");
+  };
+  await impactCount(1);
   await send(user, "beneficiaries", "withdraw", {}, x);
+  await impactCount(0);
   assert.equal((await admin.list(A, "beneficiaries", {})).total, 0);
   for (const screen of ["impact-report", "ops-report"]) {
     const report = await send(A, screen, "create", {
@@ -343,7 +411,12 @@ const main = async () => {
     (await db.query("SELECT id FROM enab.admin_visit")).rows.length,
     0,
   );
+  await assert.rejects(send(A, "community-accounts", "lock", {}, { id: A, revision: 0 }));
   await send(A, "community-accounts", "lock", {}, { id: user, revision: 0 });
+  await assert.rejects(
+    send(B, "community-accounts", "activate", {}, { id: user, revision: 0 }),
+    (e) => e.getStatus() === 409,
+  );
   assert.equal(
     (await admin.list(A, "community-accounts", {})).items[0].status,
     "locked",

@@ -6,6 +6,7 @@ import { gateway, type Product } from "@/features/catalog/model";
 import type { AdminScreen } from "@enab/shared/admin";
 import { cmsRequest } from "./api";
 import styles from "./admin.module.css";
+import { adminDateInput, adminInstant, adminTime } from "./presentation";
 const kinds: Record<string, string> = {
   banner: "Banner",
   story: "Câu chuyện",
@@ -37,13 +38,6 @@ const source: Record<
   collections: { kind: "collection" },
   "b2b-cms": { kind: "need", channel: "business" },
   "featured-stores": { kind: "collection", slot: "featured-shops" },
-};
-const dateInput = (s: string | null | undefined) => {
-  if (!s) return "";
-  const d = new Date(s);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 16);
 };
 export default function CmsAdmin({
   screen,
@@ -84,30 +78,33 @@ export default function CmsAdmin({
     request = useRef({ input: "", key: "" });
   useEffect(() => {
     const ac = new AbortController();
-    const t = setTimeout(() => {
-      setLoading(true);
-      setError("");
-      void cmsRequest<{ items: CmsRecord[]; total: number }>(
-        "/entries?" +
-          new URLSearchParams({ q, status, page: String(page), ...conf }),
-        { signal: ac.signal },
-      )
-        .then((v) => {
-          if (!ac.signal.aborted) {
-            setItems(v.items);
-            setTotal(v.total);
-          }
-        })
-        .catch((e) => {
-          if (!ac.signal.aborted) {
-            setItems([]);
-            setError(e.message);
-          }
-        })
-        .finally(() => {
-          if (!ac.signal.aborted) setLoading(false);
-        });
-    }, q ? 250 : 0);
+    const t = setTimeout(
+      () => {
+        setLoading(true);
+        setError("");
+        void cmsRequest<{ items: CmsRecord[]; total: number }>(
+          "/entries?" +
+            new URLSearchParams({ q, status, page: String(page), ...conf }),
+          { signal: ac.signal },
+        )
+          .then((v) => {
+            if (!ac.signal.aborted) {
+              setItems(v.items);
+              setTotal(v.total);
+            }
+          })
+          .catch((e) => {
+            if (!ac.signal.aborted) {
+              setItems([]);
+              setError(e.message);
+            }
+          })
+          .finally(() => {
+            if (!ac.signal.aborted) setLoading(false);
+          });
+      },
+      q ? 250 : 0,
+    );
     return () => {
       clearTimeout(t);
       ac.abort();
@@ -163,7 +160,16 @@ export default function CmsAdmin({
   const editable =
     canManage &&
     (!entry || ["draft", "needs_info", "rejected"].includes(entry.status));
+  const [mobile, setMobile] = useState(false);
+  const [draft, setDraft] = useState({ title: "", summary: "", body: "" });
+
   function open(r: CmsRecord | null) {
+    setMobile(false);
+    setDraft({
+      title: r?.title ?? "",
+      summary: r?.data.summary ?? "",
+      body: r?.body ?? "",
+    });
     request.current = { input: "", key: "" };
     setError("");
     setIsNewVersion(false);
@@ -197,8 +203,7 @@ export default function CmsAdmin({
     setError("");
     const f = new FormData(e.currentTarget),
       value = (key: string) => String(f.get(key) ?? "").trim(),
-      at = (key: string) =>
-        value(key) ? new Date(value(key)).toISOString() : null;
+      at = (key: string) => (value(key) ? adminInstant(value(key)) : null);
     const input = {
       kind,
       channel,
@@ -386,9 +391,7 @@ export default function CmsAdmin({
                       </span>
                     </td>
                     <td>
-                      {r.publishedAt
-                        ? new Date(r.publishedAt).toLocaleString("vi-VN")
-                        : "Khi công bố"}
+                      {r.publishedAt ? adminTime(r.publishedAt) : "Khi công bố"}
                     </td>
                     <td>
                       <button onClick={() => open(r)}>Chi tiết</button>
@@ -457,6 +460,16 @@ export default function CmsAdmin({
         {entry !== undefined && (
           <>
             <form
+              onInput={({ target }) => {
+                if (
+                  (target instanceof HTMLInputElement ||
+                    target instanceof HTMLTextAreaElement) &&
+                  ["title", "summary", "body"].includes(target.name)
+                ) {
+                  const { name, value } = target;
+                  setDraft((previous) => ({ ...previous, [name]: value }));
+                }
+              }}
               onSubmit={(e) => void save(e)}
               key={(entry?.id ?? "new") + "-" + isNewVersion}
             >
@@ -604,19 +617,19 @@ export default function CmsAdmin({
                   />
                 </label>
                 <label className={styles.field}>
-                  Bắt đầu hiển thị
+                  Bắt đầu hiển thị (giờ Việt Nam)
                   <input
                     name="publishAt"
                     type="datetime-local"
-                    defaultValue={dateInput(entry?.publishedAt)}
+                    defaultValue={adminDateInput(entry?.publishedAt)}
                   />
                 </label>
                 <label className={styles.field}>
-                  Kết thúc (để trống nếu không ấn định)
+                  Kết thúc (giờ Việt Nam, để trống nếu không ấn định)
                   <input
                     name="endsAt"
                     type="datetime-local"
-                    defaultValue={dateInput(entry?.endsAt)}
+                    defaultValue={adminDateInput(entry?.endsAt)}
                   />
                 </label>
                 <label className={styles.field}>
@@ -725,27 +738,40 @@ export default function CmsAdmin({
                 )}
               </fieldset>
             </form>
+            <section className={styles.command}>
+              <h3>Xem trước nội dung</h3>
+              <button
+                type="button"
+                aria-pressed={mobile}
+                onClick={() => setMobile(!mobile)}
+              >
+                Chế độ điện thoại
+              </button>
+              <p>
+                Văn bản đang nhập và ảnh đã lưu. Đây là bản xem trước trong quản
+                trị.
+              </p>
+              <article className={styles.draftPreview} data-mobile={mobile}>
+                {entry?.data.image && (
+                  <img
+                    className={styles.previewImage}
+                    src={entry.data.image}
+                    alt={entry.data.alt}
+                    referrerPolicy="no-referrer"
+                  />
+                )}
+                <h4>{draft.title}</h4>
+                <p>{draft.summary}</p>
+                <p>{draft.body}</p>
+              </article>
+              {entry?.kind === "story" && (
+                <a href={"/content/consent?id=" + entry.id}>
+                  Trang đọc và quản lý đồng thuận của chủ thể
+                </a>
+              )}
+            </section>
             {entry && (
               <>
-                <section className={styles.command}>
-                  <h3>Xem trước nội dung</h3>
-                  {entry.data.image && (
-                    <img
-                      className={styles.previewImage}
-                      src={entry.data.image}
-                      alt={entry.data.alt}
-                      referrerPolicy="no-referrer"
-                    />
-                  )}
-                  <h4>{entry.title}</h4>
-                  <p>{entry.data.summary}</p>
-                  <p style={{ whiteSpace: "pre-line" }}>{entry.body}</p>
-                  {entry.kind === "story" && (
-                    <a href={"/content/consent?id=" + entry.id}>
-                      Trang đọc và quản lý đồng thuận của chủ thể
-                    </a>
-                  )}
-                </section>
                 {canManage &&
                   !isNewVersion &&
                   ["published", "hidden", "approved", "rejected"].includes(
@@ -812,9 +838,7 @@ export default function CmsAdmin({
                   <summary>Lịch sử phiên bản này</summary>
                   {history.map((h) => (
                     <p key={h.revision}>
-                      Lần {h.revision} ·{" "}
-                      {new Date(h.created_at).toLocaleString("vi-VN")} ·{" "}
-                      {h.reason}
+                      Lần {h.revision} · {adminTime(h.created_at)} · {h.reason}
                     </p>
                   ))}
                 </details>

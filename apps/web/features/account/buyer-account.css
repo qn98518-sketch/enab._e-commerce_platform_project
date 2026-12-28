@@ -9,6 +9,26 @@
 }
 .buyer-account .buyer-group {
   padding: 18px;
+  transition:
+    border-color 180ms,
+    box-shadow 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    transform 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+@media (hover: hover) and (pointer: fine) {
+  .buyer-account .buyer-group:hover {
+    box-shadow: 0 0.8px 20px rgba(0, 0, 0, 0.12);
+    border-color: var(--control, #6d8580);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    body:not(.still) .buyer-account .buyer-group:hover {
+      transform: translateY(-2px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .buyer-account .buyer-group {
+    transition: none;
+  }
 }
 .buyer-account .buyer-group h2 {
   margin: 0 0 8px;

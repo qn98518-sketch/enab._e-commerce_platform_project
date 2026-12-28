@@ -254,7 +254,7 @@ export default function OffersPage({
             <p>{ui("Điều kiện và thời hạn rõ ràng để bạn dễ lựa chọn.")}</p>
           </div>
           {data && (
-            <span className={styles.count}>{vouchers.length} {ui("mã ưu đãi")}</span>
+            <span className={styles.count}>{ui(`${vouchers.length} mã ưu đãi`)}</span>
           )}
         </div>
         <p className={styles.announcement} role="status" aria-live="polite">

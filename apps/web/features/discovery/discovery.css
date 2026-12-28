@@ -552,6 +552,77 @@ body.still .ds-ecosystem-title svg {
 .ds-hero h1 {
   margin: 0 0 16px;
 }
+.ds-links.ds-home-entrances > a,
+.ds-values a:not(.ds-link),
+.ds-collections a,
+.ds-metrics article,
+.ds-business,
+.ds-journey,
+.ds-offer {
+  transition:
+    border-color 180ms,
+    box-shadow 180ms var(--ease),
+    transform 180ms var(--ease);
+}
+.ds-home-entrances > a > svg,
+.ds-collections strong svg {
+  transition: transform 180ms var(--ease);
+}
+.ds-collections img {
+  transition: transform 220ms var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(
+    .ds-links.ds-home-entrances > a,
+    .ds-values a:not(.ds-link),
+    .ds-collections a,
+    .ds-metrics article,
+    .ds-business,
+    .ds-journey,
+    .ds-offer
+  ):hover {
+    box-shadow: 0 0.8px 20px rgba(0, 0, 0, 0.12);
+    border-color: var(--control);
+  }
+  .ds-scroll a:hover {
+    border-color: var(--control);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    body:not(.still)
+      :is(
+        .ds-links.ds-home-entrances > a,
+        .ds-values a:not(.ds-link),
+        .ds-collections a,
+        .ds-metrics article,
+        .ds-business,
+        .ds-journey,
+        .ds-offer
+      ):hover {
+      transform: translateY(-2px);
+    }
+    body:not(.still) .ds-home-entrances > a:hover > svg,
+    body:not(.still) .ds-collections a:hover strong svg {
+      transform: translateX(3px);
+    }
+    body:not(.still) .ds-collections a:hover img {
+      transform: scale(1.03);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-links.ds-home-entrances > a,
+  .ds-values a:not(.ds-link),
+  .ds-collections a,
+  .ds-metrics article,
+  .ds-business,
+  .ds-journey,
+  .ds-offer,
+  .ds-home-entrances > a > svg,
+  .ds-collections strong svg,
+  .ds-collections img {
+    transition: none;
+  }
+}
 @media (hover: hover) {
   .ds-rail a:hover,
   .ds-branches a:hover,
@@ -677,45 +748,55 @@ html:is([style*="150%"], [style*="200%"])
   grid-template-columns: minmax(0, 1fr);
 }
 .ds-need {
-  margin-top: 40px;
-  padding: 24px 12px 8px;
-  border-radius: 20px;
+  margin-top: 32px;
+  padding: 24px;
+  border-radius: 16px;
   background: var(--aqua);
 }
+.ds-need-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
 .ds-need h2 {
-  margin: 0 52px 4px;
-  font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+  margin: 0;
+  font-size: clamp(1.25rem, 2.2vw, 1.625rem);
   line-height: 1.3;
   letter-spacing: -0.025em;
+  min-width: 0;
+}
+.ds-need-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
 }
 .ds-need-track {
   position: relative;
-  padding-inline: 52px;
 }
 .ds-need-arrow {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 2;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 50%;
   background: white;
   color: var(--teal);
-  box-shadow: 0 2px 8px rgb(16 44 42 / 10%);
+  box-shadow: 0 2px 6px rgb(16 44 42 / 8%);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    opacity 160ms ease,
+    transform 160ms var(--ease);
 }
-.ds-need-arrow[hidden] {
-  display: none;
-}
-.ds-need-previous {
-  left: 0;
-}
-.ds-need-next {
-  right: 0;
+.ds-need-arrow:disabled {
+  opacity: 0.42;
+  cursor: default;
+  box-shadow: none;
 }
 .ds-scroll {
   display: grid;
@@ -726,54 +807,91 @@ html:is([style*="150%"], [style*="200%"])
   overflow-y: hidden;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
-  padding-block: 16px;
+  padding: 4px 0 6px;
   scrollbar-width: none;
 }
 .ds-scroll::-webkit-scrollbar {
   display: none;
 }
 .ds-scroll a {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   scroll-snap-align: start;
-  border-radius: 16px;
+  border-radius: 14px;
   background: white;
   border: 1px solid var(--line);
   overflow: hidden;
-  box-shadow: 0 2px 4px rgb(16 44 42 / 4%);
+  box-shadow: 0 2px 6px rgb(16 44 42 / 5%);
 }
 .ds-scroll a:focus-visible {
   outline-offset: -4px;
 }
 .ds-scroll img {
   width: 100%;
-  height: 200px;
+  aspect-ratio: 4 / 3;
+  height: auto;
   object-fit: cover;
+  display: block;
 }
-.ds-scroll strong,
+.ds-scroll strong {
+  display: block;
+  margin: 14px 16px 6px;
+  font-size: 1rem;
+  line-height: 1.35;
+  color: var(--ink);
+}
 .ds-scroll span {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 14px 18px;
-}
-.ds-scroll span {
-  font-size: 0.9rem;
+  gap: 6px;
+  margin: auto 16px 14px;
+  padding-top: 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
   color: var(--teal);
 }
 @media (hover: hover) {
-  .ds-need-arrow:hover {
-    opacity: 0.7;
+  .ds-need-arrow:not(:disabled):hover {
+    background: #f3fbf9;
+    border-color: var(--teal);
   }
   .ds-scroll a:hover {
-    box-shadow: 0 10px 24px -12px rgb(16 44 42 / 32%);
+    box-shadow: 0 10px 24px -12px rgb(16 44 42 / 28%);
+    border-color: var(--control);
   }
 }
-@media (max-width: 780px) {
+@media (max-width: 960px) {
   .ds-scroll {
-    grid-auto-columns: 90%;
+    grid-auto-columns: calc((100% - 14px) / 2.15);
+    gap: 14px;
   }
-  .ds-scroll img {
-    height: 180px;
+}
+@media (max-width: 680px) {
+  .ds-need {
+    margin-top: 24px;
+    padding: 16px;
+    border-radius: 16px;
+  }
+  .ds-need-head {
+    margin-bottom: 12px;
+  }
+  .ds-need-arrow {
+    width: 38px;
+    height: 38px;
+  }
+  .ds-scroll {
+    grid-auto-columns: 78%;
+    gap: 12px;
+    padding: 2px 0 4px;
+  }
+  .ds-scroll strong {
+    margin: 12px 14px 4px;
+    font-size: 0.9375rem;
+  }
+  .ds-scroll span {
+    margin: auto 14px 12px;
+    font-size: 0.84375rem;
   }
 }
 html:is([style*="150%"], [style*="200%"]) .ds-scroll {
@@ -786,12 +904,18 @@ html:is([style*="150%"], [style*="200%"]) .ds-scroll {
   body:not(.still) .ds-scroll a {
     transition:
       transform 180ms var(--ease),
-      box-shadow 180ms var(--ease);
+      box-shadow 180ms var(--ease),
+      border-color 180ms ease;
   }
   @media (hover: hover) {
     body:not(.still) .ds-scroll a:hover {
-      transform: translateY(-4px);
+      transform: translateY(-3px);
     }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-need-arrow {
+    transition: none;
   }
 }
 

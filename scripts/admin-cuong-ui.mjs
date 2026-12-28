@@ -52,7 +52,10 @@ const permissions = [
     ...adminGroups.map((g) => "admin." + g.id + ".manage"),
   ]),
 ];
-const browser = await chromium.launch({ channel: "chrome", headless: true }),
+const browser = await chromium.launch({
+    channel: process.env.ADMIN_BROWSER || "chrome",
+    headless: true,
+  }),
   checks = [],
   errors = [],
   unexpected = [],
@@ -135,6 +138,11 @@ async function context({ auth = true, restricted = false } = {}) {
     if (path === "/workspace/tickets") return json([]);
     if (r.method() !== "GET") {
       mockWrites.push({ path, body: r.postDataJSON() });
+      if (
+        path === "/admin/catalog/categories/" + row.id &&
+        r.method() === "PATCH"
+      )
+        return json({ id: row.id, revision: 3 });
       if (path === "/admin/workflows")
         return json({ id: id(70), revision: 0, status: "draft" });
       if (path.startsWith("/workspace/submissions/")) return json({ ok: true });
@@ -142,11 +150,31 @@ async function context({ auth = true, restricted = false } = {}) {
     }
     if (path === "/workspace/capabilities")
       return json({
+        supportManage: true,
+        contentManage: true,
         applicationReview: true,
         listingReview: true,
         shops: [],
         reviewShops: [{ id: other, name: "Shop QA" }],
       });
+    if (path === "/inbox/notifications/unread") return json({ unread: 0 });
+    if (path === "/cms/entries" || path.startsWith("/academy/manage/"))
+      return json({ items: [], total: 0 });
+    if (["/workspace/policies/drafts", "/workspace/help/admin"].includes(path))
+      return json([]);
+    if (path === "/seller-tools/finance-shops")
+      return json({ review: true, shops: [] });
+    if (path === "/verification/review")
+      return json({
+        actorId: actor,
+        canAssign: false,
+        claims: [],
+        reports: [],
+        assignments: [],
+        officers: [],
+      });
+    if (["/fulfilment/review", "/seller-tools/shipments/review"].includes(path))
+      return json({ items: [], hasMore: false });
     if (path === "/workspace/bootstrap")
       return json({
         applications: [],
@@ -220,6 +248,31 @@ async function context({ auth = true, restricted = false } = {}) {
         ],
         at: now,
       });
+    if (path === "/admin/tables/taxonomy") {
+      return json({
+        columns: [
+          { key: "name", label: "Ngành hàng" },
+          { key: "rules", label: "Thuộc tính và quy tắc" },
+        ],
+        items: [
+          {
+            ...row,
+            name: "Thủ công",
+            parent_id: null,
+            status: "true",
+            rules: {
+              revision: 2,
+              attributes: [],
+              origin_evidence_required: false,
+            },
+          },
+        ],
+        total: 1,
+        page: 1,
+        size: 12,
+        statuses: ["true", "false"],
+      });
+    }
     if (path.startsWith("/admin/tables/")) {
       return json({
         columns,
@@ -309,6 +362,107 @@ try {
   ok("Mobile record navigation works without overflow");
   page.setDefaultTimeout(15000);
   const button = (name) => page.getByRole("button", { name, exact: true });
+  if (process.env.ADMIN_ALL_SCREENS === "1") {
+    const endpoints = {
+      cms: ["/cms/entries"],
+      academy: ["/academy/manage/"],
+      applications: ["/workspace/bootstrap"],
+      products: ["/workspace/bootstrap"],
+      finance: ["/seller-tools/finance-shops"],
+      verification: ["/verification/review"],
+      support: ["/workspace/tickets"],
+      policies: ["/workspace/policies/drafts", "/workspace/help/admin"],
+      fulfilment: ["/fulfilment/review", "/seller-tools/shipments/review"],
+      lab: ["/admin/practice"],
+      preview: ["/admin/practice"],
+    };
+    const pending = [...adminScreens];
+    const failures = [];
+    let checked = 0;
+    await Promise.all(
+      Array.from({ length: 3 }, async () => {
+        const tab = await ctx.newPage();
+        tab.setDefaultTimeout(12000);
+        tab.on("pageerror", (e) => errors.push(e.message));
+        while (pending.length) {
+          const screen = pending.shift();
+          const seen = new Set();
+          const observe = (response) => {
+            if (response.ok())
+              seen.add(
+                new URL(response.url()).pathname.replace(/^\/api\/backend/, ""),
+              );
+          };
+          tab.on("response", observe);
+          try {
+            const expected =
+              screen.adapter === "table"
+                ? ["/admin/tables/" + screen.id]
+                : endpoints[screen.adapter];
+            await tab.goto(base + "/admin?section=" + screen.id, {
+              waitUntil: "domcontentloaded",
+            });
+            await tab.locator("[data-admin-content] h1").first().waitFor();
+            assert.equal(
+              await tab
+                .locator("[data-admin-content] h1")
+                .first()
+                .textContent(),
+              screen.title,
+            );
+            for (const path of expected) {
+              const matches = (p) =>
+                path.endsWith("/") ? p.startsWith(path) : p === path;
+              if (![...seen].some(matches))
+                await tab.waitForResponse(
+                  (r) =>
+                    r.ok() &&
+                    matches(
+                      new URL(r.url()).pathname.replace(/^\/api\/backend/, ""),
+                    ),
+                );
+            }
+            if (screen.adapter === "table") {
+              await tab
+                .getByRole("button", { name: "Chi tiết", exact: true })
+                .first()
+                .click();
+              await tab.locator("dialog[open]").waitFor();
+              await tab.keyboard.press("Escape");
+            }
+            for (const width of [390, 1440]) {
+              await tab.setViewportSize({ width, height: 900 });
+              assert.ok(
+                await tab.evaluate(
+                  () => document.documentElement.scrollWidth <= innerWidth + 1,
+                ),
+                "overflow at " + width,
+              );
+            }
+            assert.equal(
+              await tab
+                .locator('[data-admin-content] [role="alert"]:visible')
+                .count(),
+              0,
+            );
+          } catch (e) {
+            failures.push([
+              screen.id,
+              e.message.slice(0, 180),
+              [...seen].filter((p) => !p.startsWith("/_next/")).slice(-5),
+            ]);
+          } finally {
+            if (++checked % 25 === 0)
+              console.log("Checked screens", checked, "/", adminScreens.length);
+            tab.off("response", observe);
+          }
+        }
+        await tab.close();
+      }),
+    );
+    assert.deepEqual(failures, []);
+    ok(adminScreens.length + " screens and adapters on desktop and mobile");
+  }
   const targets = adminScreens.filter(
     (s) =>
       caseSpecs[s.id] ||
@@ -343,6 +497,46 @@ try {
     ok(s.id + " mobile");
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(base + "/admin?section=taxonomy");
+  await page
+    .getByText("Chưa thiết lập thuộc tính · Không yêu cầu minh chứng xuất xứ", {
+      exact: true,
+    })
+    .waitFor();
+  assert.equal(await page.getByText(/origin_evidence_required/).count(), 0);
+  await button("Chi tiết").click();
+  await page
+    .locator("dialog[open]")
+    .getByText(/Phiên bản 2/)
+    .waitFor();
+  await page.getByText("Chỉnh sửa danh mục", { exact: true }).click();
+  const evidence = page.locator('dialog [name="originEvidenceRequired"]');
+  await evidence.waitFor();
+  assert.deepEqual(
+    await evidence.evaluate((el) => [el.offsetWidth, el.offsetHeight]),
+    [20, 20],
+  );
+  await page.locator('dialog [name="name"]').fill("Thủ công QA");
+  await page
+    .locator('dialog form:has([name="name"]) [name="reason"]')
+    .fill("Kiểm tra sửa danh mục");
+  await button("Lưu danh mục").click();
+  await page.locator("dialog[open]").waitFor({ state: "detached" });
+  assert.equal(mockWrites.at(-1).path, "/admin/catalog/categories/" + row.id);
+  assert.equal(mockWrites.at(-1).body.revision, 2);
+  assert.equal(mockWrites.at(-1).body.originEvidenceRequired, false);
+  ok("Category edit retains revision and false evidence flag");
+  await page.goto(base + "/admin?section=reviews");
+  await button("Chi tiết").waitFor();
+  await page.locator('td [data-status="active"]').waitFor();
+  assert.equal(
+    await page.getByText("Màn liên quan", { exact: true }).count(),
+    0,
+  );
+  await page.goto(base + "/admin?section=permissions");
+  await button("Chi tiết").waitFor();
+  assert.equal(await page.getByText(/Xuất trang CSV/).count(), 0);
+  ok("Category summary and details, related strip and permission matrix CSV");
   await page.goto(base + "/admin?section=course-categories");
   await button("Tạo hồ sơ").click();
   await page.locator("[name=title]").fill("Danh mục QA");
@@ -377,7 +571,25 @@ try {
   await button("Khởi tạo thanh toán").waitFor();
   ok("Trial lot, bid and winner continue across screens");
   await page.goto(base + "/admin?section=channel-preview");
-  await page.locator("summary").filter({hasText:"ADM-SYS-023"}).click();
+  await page.getByText("59 luồng", { exact: true }).waitFor();
+  const destinations = await page
+    .locator("[data-admin-content] details:has(nav)")
+    .evaluateAll((elements) =>
+      elements.map((el) =>
+        [...el.querySelectorAll("nav a")].map((a) =>
+          new URL(a.href).searchParams.get("section"),
+        ),
+      ),
+    );
+  assert.equal(destinations.length, 59);
+  assert.ok(
+    destinations.every(
+      (ids) =>
+        ids.length && ids.every((id) => adminScreens.some((s) => s.id === id)),
+    ),
+  );
+  ok("All 59 flow guides have valid admin destinations");
+  await page.locator("summary").filter({ hasText: "ADM-SYS-023" }).click();
   await page.getByText(/Chưa tới lịch phát/).waitFor();
   await button("+ 30 phút").click();
   await page.getByText(/Đã tới lịch phát/).waitFor();
@@ -393,13 +605,77 @@ try {
   await page.getByText("Đã cập nhật danh sách.").waitFor();
   assert.equal(mockWrites.at(-1).body.screen, "privacy");
   ok("Support opens the notified case and submits a member request");
+  await page.goto(base + "/admin?section=banners");
+  await button("Tạo phiên bản nội dung").click();
+  await page.locator('dialog [name="title"]').fill("Bản nháp kiểm thử");
+  await page
+    .locator("dialog article h4")
+    .getByText("Bản nháp kiểm thử")
+    .waitFor();
+  await button("Chế độ điện thoại").click();
+  assert.ok((await page.locator("dialog article").boundingBox()).width <= 375);
+  await page.keyboard.press("Escape");
+  ok("CMS live draft preview on mobile");
+  await page.goto(base + "/admin");
+  const metric = page
+    .locator('[data-admin-content] a[href*="seller-app"]')
+    .first();
+  await metric.waitFor();
+  const previous = requests.filter((r) => r.path === "/admin/access").length;
+  await Promise.all([
+    page.waitForResponse((r) =>
+      new URL(r.url()).pathname.endsWith("/admin/summary"),
+    ),
+    page.evaluate(() =>
+      window.dispatchEvent(new Event("enab:session-changed")),
+    ),
+  ]);
+  await metric.waitFor();
+  assert.ok(
+    requests.filter((r) => r.path === "/admin/access").length > previous,
+  );
+  await metric.hover();
+  assert.equal(
+    await metric.evaluate((el) => getComputedStyle(el).transform),
+    "none",
+  );
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.evaluate(() => document.body.classList.remove("still"));
+  await page.waitForFunction(() => {
+    const el = document.querySelector(
+      '[data-admin-content] a[href*="seller-app"]',
+    );
+    return el && getComputedStyle(el).transform !== "none";
+  });
+  await page.evaluate(() => document.body.classList.add("still"));
+  assert.equal(
+    await metric.evaluate((el) => getComputedStyle(el).transform),
+    "none",
+  );
+  ok("Same-account access reload and both reduced-motion options");
+  await page.setViewportSize({ width: 320, height: 800 });
+  await button("Mở menu quản trị").click();
+  await page.getByRole("navigation", { name: "Điều hướng quản trị" }).waitFor();
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+  );
+  await page.keyboard.press("Escape");
+  await button("Tìm chức năng quản trị").click();
+  await page.locator("dialog[open] input").fill("taxonomy");
+  await page.locator('dialog[open] a[href*="taxonomy"]').waitFor();
+  ok("Keyboard navigation, admin menu and search at 320px");
   await ctx.close();
+  const restrictedStart = requests.length;
   const limited = await context({ restricted: true });
   page = await limited.newPage();
   await page.goto(base + "/admin/portal#payment-exceptions");
   await page.getByText(/không có quyền truy cập/).waitFor();
   assert.ok(
-    !requests.some((r) => r.path === "/admin/tables/payment-exceptions"),
+    !requests
+      .slice(restrictedStart)
+      .some((r) => r.path === "/admin/tables/payment-exceptions"),
   );
   await limited.close();
   ok("Restricted role does not request hidden reports");

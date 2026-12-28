@@ -11,6 +11,7 @@ test("BFF rejects guest access to every inbox route before contacting upstream",
     ["POST", `conversations/${roomId}/messages`],
     ["PATCH", `conversations/${roomId}/read`],
     ["GET", "notifications"],
+    ["GET", "notifications/unread"],
     ["PATCH", "notifications/read"],
     ["PATCH", `notifications/${key}/read`],
   ];

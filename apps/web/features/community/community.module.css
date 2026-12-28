@@ -514,7 +514,62 @@
   background: #00473e;
   text-decoration: none;
 }
+.story,
+.postCard,
+.eventCard,
+.stack > article.box,
+.stack > section.box,
+.promo {
+  transition:
+    border-color 180ms,
+    box-shadow 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    transform 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+.space .extraResourceLink {
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    transform 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(
+    .story,
+    .postCard,
+    .eventCard,
+    .stack > article.box,
+    .stack > section.box,
+    .extraResourceLink
+  ):hover {
+    box-shadow: 0 0.8px 20px rgba(0, 0, 0, 0.12);
+    border-color: var(--pt-control);
+  }
+  .promo:hover {
+    box-shadow: 0 10px 26px rgb(0 87 79 / 28%);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(body:not(.still))
+      :is(
+        .story,
+        .postCard,
+        .eventCard,
+        .stack > article.box,
+        .stack > section.box,
+        .promo,
+        .extraResourceLink
+      ):hover {
+      transform: translateY(-2px);
+    }
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .story,
+  .postCard,
+  .eventCard,
+  .stack > article.box,
+  .stack > section.box,
+  .promo,
+  .space .extraResourceLink,
   .space .promoCta,
   .space .joinBtn,
   .eventCover,
@@ -824,7 +879,215 @@
 }
 .person > a:last-child {
   margin-left: auto;
-  padding: 9px;
+  padding: 6px 10px;
+}
+.authorMeta {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.authorRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.space .authorName {
+  color: var(--pt-ink);
+  font-weight: 700;
+  font-size: 0.94rem;
+}
+.space .authorName:hover {
+  color: var(--pt-teal);
+}
+.verifyTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.3;
+  background: #e5f5f3;
+  color: #00574f;
+  border: 1px solid #b9ddd7;
+  white-space: nowrap;
+}
+.verifyTag[data-kind="support_center"] {
+  background: #fff3d4;
+  color: #6b4600;
+  border-color: #f0cf80;
+}
+.authorSub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  font-size: 0.8rem;
+  color: var(--pt-muted);
+}
+.space .groupChipLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--pt-teal);
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+.space .reportBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 8px;
+  color: var(--pt-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  min-height: 36px;
+  white-space: nowrap;
+  flex: none;
+}
+.space .reportBtn:hover {
+  background: #fff1e4;
+  color: #8f3a15;
+  text-decoration: none;
+}
+.postCard {
+  gap: 12px;
+}
+.postBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.topicTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: #e5f5f3;
+  color: #00574f;
+}
+.topicTag[data-topic="experience"] {
+  background: #e5f5f3;
+  color: #00574f;
+}
+.topicTag[data-topic="learning"] {
+  background: #fff3d4;
+  color: #6b4600;
+}
+.topicTag[data-topic="qa"] {
+  background: #e8f1fb;
+  color: #16497a;
+}
+.topicTag[data-topic="event"] {
+  background: #fdece6;
+  color: #8b3317;
+}
+.space .postTitle {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.38;
+}
+.space .postTitle a {
+  color: var(--pt-ink);
+  font-weight: 700;
+}
+.space .postTitle a:hover {
+  color: var(--pt-teal);
+}
+.postContent {
+  display: grid;
+  gap: 12px;
+}
+.postContent .body {
+  margin: 0;
+}
+.postMedia {
+  display: grid;
+  gap: 8px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.postMediaGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.postMediaItem {
+  width: 100%;
+  max-height: 360px;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  display: block;
+  border-radius: 12px;
+  background: #edf5f3;
+}
+.postAttachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.space .courseLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid #b9ddd7;
+  background: #f2faf8;
+  color: #00574f;
+  font-size: 0.86rem;
+  font-weight: 600;
+  flex: 1 1 240px;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+.space .courseLink > span {
+  display: grid;
+  gap: 1px;
+  flex: 1;
+}
+.space .courseLink strong {
+  color: #00574f;
+  font-size: 0.85rem;
+}
+.space .courseLink small {
+  color: var(--pt-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+.space .courseLink:hover {
+  background: #e1f3ef;
+  border-color: #00574f;
+  text-decoration: none;
+}
+.space .liveBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  min-height: 44px;
+  border-radius: 10px;
+  background: #00574f;
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 600;
+  flex: 1 1 220px;
+  transition: background-color 180ms ease;
+}
+.space .liveBtn:hover {
+  background: #00433c;
+  text-decoration: none;
+}
+.liveBtnSub {
+  display: none;
+}
+.toolCount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 .actions,
 .tools {
@@ -957,16 +1220,36 @@
   }
   .left nav {
     display: flex;
-    overflow: auto;
-    scrollbar-width: thin;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
-  .left nav a {
+  .left nav::-webkit-scrollbar {
+    display: none;
+  }
+  .left nav a,
+  .left nav a:nth-child(8) {
     white-space: nowrap;
     flex: none;
     min-height: 44px;
     padding: 9px 12px;
     border: 0;
     margin: 0;
+  }
+  .left nav a:nth-child(8) {
+    position: relative;
+    margin-left: 8px;
+  }
+  .left nav a:nth-child(8)::before {
+    content: "";
+    position: absolute;
+    left: -5px;
+    top: 10px;
+    bottom: 10px;
+    width: 1px;
+    background: var(--pt-line);
+    pointer-events: none;
   }
   .space .search input:not([type="checkbox"]) {
     font-size: 1rem;
@@ -1016,6 +1299,12 @@
   .tools {
     display: grid;
     grid-template-columns: 1fr 1fr;
+  }
+  .space .reportBtn span {
+    display: none;
+  }
+  .postMediaGrid {
+    grid-template-columns: 1fr;
   }
   .tabs {
     flex-wrap: wrap;

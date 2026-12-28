@@ -123,6 +123,47 @@
 .checkout .ck-secondary:active {
   background: #d5ece8;
 }
+.checkout .ck-order-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.checkout .ck-button.ck-danger-outline {
+  color: #9e1b24;
+  background: #ffffff;
+  border: 1.5px solid #9e1b24;
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 10px 22px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    color 150ms ease-out,
+    transform 120ms ease-out;
+}
+.checkout .ck-button.ck-danger-outline:hover {
+  background: #fef2f2;
+  border-color: #7f151d;
+  color: #7f151d;
+}
+.checkout .ck-button.ck-danger-outline:active {
+  background: #fee2e2;
+  transform: scale(0.98);
+}
+@media (prefers-reduced-motion: reduce) {
+  .checkout .ck-button.ck-danger-outline {
+    transition: none;
+  }
+  .checkout .ck-button.ck-danger-outline:active {
+    transform: none;
+  }
+}
 .checkout .ck-block {
   width: 100%;
 }
@@ -409,7 +450,7 @@
   font-weight: 600;
   font-size: 0.875rem;
 }
-.checkout label input:not([type="radio"]),
+.checkout label input:not([type="radio"], [type="checkbox"]),
 .checkout label select,
 .checkout .ck-cloud-field > select {
   min-width: 0;
@@ -801,6 +842,129 @@
 .ck-cloud .ck-summary > .ck-button {
   width: 100%;
   margin-block: 12px;
+}
+.ck-cloud .ck-review {
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 36%, 400px);
+}
+@media (max-width: 900px) {
+  .ck-cloud .ck-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ck-review .ck-summary {
+  border-radius: 10px;
+  box-shadow: 0 3px 14px rgb(16 44 42 / 4%);
+}
+.ck-review .ck-totals {
+  margin: 0 0 20px;
+}
+.ck-review .ck-totals div {
+  row-gap: 2px;
+  margin: 0 0 9px;
+}
+.ck-review .ck-totals dd {
+  margin-inline-start: auto;
+  text-align: end;
+  white-space: normal;
+}
+.ck-review .ck-totals .ck-grand {
+  margin: 18px 0 0;
+  font-size: 1rem;
+}
+.ck-review .ck-grand dd {
+  font-size: 1.3125rem;
+}
+.ck-policies h2 {
+  margin-bottom: 12px;
+}
+.ck-policies summary {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  list-style: none;
+  padding-block: 3px;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.ck-policies summary::-webkit-details-marker {
+  display: none;
+}
+.ck-policies summary::before {
+  content: "";
+  flex: none;
+  border-block: 0.32em solid transparent;
+  border-inline-start: 0.54em solid currentColor;
+  transition: transform 180ms var(--ease);
+}
+.ck-policies details[open] summary::before {
+  transform: rotate(90deg);
+}
+.ck-policies details[open] summary,
+.ck-policies summary:is(:hover, :focus-visible),
+.ck-policies .ck-consent:hover {
+  color: var(--ck-teal);
+}
+.ck-policy-body {
+  margin-block: 6px 10px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f5f8f7;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.ck-policy-body p {
+  white-space: pre-wrap;
+}
+.ck-policy-body a {
+  display: inline-block;
+  margin-top: 8px;
+  color: var(--ck-teal);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ck-policies .ck-consent {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ck-line);
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  cursor: pointer;
+  transition: color 150ms ease-out;
+}
+.ck-policies .ck-consent input[type="checkbox"] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin-top: max(2px, 0.75em - 10px);
+  cursor: inherit;
+}
+.ck-consent input:checked {
+  animation: ck-tick 200ms var(--ease);
+}
+@keyframes ck-tick {
+  from {
+    scale: 0.85;
+  }
+  60% {
+    scale: 1.08;
+  }
+}
+.ck-review .ck-summary > .ck-button {
+  margin: 20px 0 0;
+  font-size: 1rem;
+  transition:
+    background-color 160ms ease-out,
+    box-shadow 160ms ease-out,
+    scale 150ms var(--ease);
+}
+.ck-review .ck-summary > .ck-button:enabled:is(:hover, :focus-visible) {
+  box-shadow: 0 4px 12px rgb(0 87 79 / 20%);
 }
 .ck-cloud .ck-payment-state {
   margin-block: 12px;

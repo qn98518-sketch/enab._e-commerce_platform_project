@@ -113,10 +113,52 @@
 }
 .biz-company {
   padding: 18px;
-  transition: border-color 0.18s;
+  transition:
+    border-color 180ms,
+    box-shadow 180ms var(--ease),
+    transform 180ms var(--ease);
 }
-.biz-company:hover {
-  border-color: var(--teal);
+.biz-teaser,
+.biz-needs a,
+.biz-fair {
+  transition:
+    border-color 180ms,
+    box-shadow 180ms var(--ease),
+    transform 180ms var(--ease);
+}
+.biz-needs a {
+  display: block;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: white;
+}
+.biz-needs img {
+  transition: transform 220ms var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.biz-company, .biz-needs a, .biz-teaser, .biz-fair):hover {
+    box-shadow: 0 0.8px 20px rgba(0, 0, 0, 0.12);
+    border-color: var(--control);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    body:not(.still)
+      :is(.biz-company, .biz-needs a, .biz-teaser, .biz-fair):hover {
+      transform: translateY(-2px);
+    }
+    body:not(.still) .biz-needs a:hover img {
+      transform: scale(1.03);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .biz-company,
+  .biz-teaser,
+  .biz-needs a,
+  .biz-needs img,
+  .biz-fair {
+    transition: none;
+  }
 }
 .biz-strip {
   display: flex;
@@ -323,6 +365,20 @@
 }
 .biz-intro .pt-button:hover {
   background: #ffc757;
+}
+.biz-intro .pt-button.biz-hero-secondary {
+  background: #ffffff;
+  color: var(--teal, #00574f);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  padding-inline: 20px;
+  transition:
+    background-color 180ms,
+    color 180ms,
+    transform 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+.biz-intro .pt-button.biz-hero-secondary:hover {
+  background: #e5f5f3;
+  color: #00433d;
 }
 .biz-intro .biz-link {
   color: white;

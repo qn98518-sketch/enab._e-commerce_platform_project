@@ -5,7 +5,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from "@nestjs/common";
-import type { PoolClient } from "pg";
+import type { PoolClient, QueryResultRow } from "pg";
 import {
   adminScreens,
   adminGroups,
@@ -131,7 +131,7 @@ export class AdminService {
       );
       return {
         columns: t.columns.map(([key, label]) => ({ key, label })),
-        items: rows.rows,
+        items: rows.rows.map((row) => publicAdminRow(screen, row)),
         total: count.rows[0].total,
         page: q.page,
         size: q.size,
@@ -342,4 +342,48 @@ export class AdminService {
   ) {
     return portalCommand(c, "admin_command", actor, key, input, work);
   }
+}
+
+function publicAdminRow(screen: string, row: QueryResultRow): QueryResultRow {
+  if (screen === "audit") return publicAuditChange(row);
+  if (!["b2b-app", "b2b-assessments", "capability-review"].includes(screen))
+    return row;
+  // Only the named evidence and capacity fields belong in the review panels.
+  const { gates, data, ...fields } = row;
+  if (screen === "capability-review") {
+    const { moq, maxLot, capacity, leadDays, evidence } = data ?? {};
+    return { ...fields, data: { moq, maxLot, capacity, leadDays, evidence } };
+  }
+  const visible = Object.fromEntries(
+    ["performance", "identity", "capacity", "commitment"].flatMap((key) => {
+      const gate = gates?.[key];
+      return gate
+        ? [[key, { result: gate.result, evidence: gate.evidence }]]
+        : [];
+    }),
+  );
+  return { ...fields, gates: visible };
+}
+
+// Audit reasons may contain private free text. Only expose the known state pair.
+function publicAuditChange(row: Record<string, unknown>) {
+  const { status_change, ...fields } = row;
+  const empty = { ...fields, before_status: null, after_status: null };
+  if (
+    fields.action !== "admin.account.status" ||
+    typeof status_change !== "string"
+  )
+    return empty;
+  try {
+    const { before, after } = JSON.parse(status_change);
+    if (
+      (before === "active" && after === "locked") ||
+      (before === "locked" && after === "active")
+    ) {
+      return { ...fields, before_status: before, after_status: after };
+    }
+  } catch {
+    // Older rows used unstructured reasons.
+  }
+  return empty;
 }

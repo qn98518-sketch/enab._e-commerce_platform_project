@@ -70,6 +70,7 @@ const conversation = {
   lastAt: null,
   unread: 0,
 };
+let unread = 0, countCalls = 0, listCalls = 0;
 async function context(authenticated) {
   const ctx = await browser.newContext({ serviceWorkers: "block" });
   if (authenticated)
@@ -142,13 +143,29 @@ async function context(authenticated) {
       mode = "conversation";
       return json(conversation);
     }
-    if (path === "/inbox/notifications")
+    if (path === "/inbox/notifications/unread") {
+      countCalls++;
+      return json({ unread });
+    }
+    if (path === "/inbox/notifications") {
+      listCalls++;
       return json({
-        items: [],
+        items: unread ? [{
+          id: room,
+          title: "Thông báo mẫu",
+          body: "Cập nhật đơn hàng",
+          createdAt: now,
+          readAt: null,
+        }] : [],
         hasMore: false,
-        unread: 0,
-        through: new Date().toISOString(),
+        unread,
+        through: now,
       });
+    }
+    if (request.method() === "PATCH" && path.startsWith("/inbox/notifications/")) {
+      unread = path === "/inbox/notifications/read" ? 0 : unread - 1;
+      return json({ ok: true });
+    }
     if (
       path === `/inbox/conversations/${room}/messages` &&
       request.method() === "GET"
@@ -185,12 +202,67 @@ async function context(authenticated) {
 }
 try {
   const guest = await context(false);
-  await guest.page.goto(base + "/messages");
+  const bellSelector = '.quick a[href="/messages?tab=notifications"]';
+  await guest.page.goto(base + "/products");
+  await guest.page.locator(bellSelector).click();
   await guest.page
     .getByRole("heading", { name: "Đăng nhập để xem tin nhắn và thông báo" })
     .waitFor();
   assert.equal(await guest.page.getByPlaceholder("Nhập tin nhắn…").count(), 0);
+  assert.equal(countCalls, 0);
+  assert.equal(listCalls, 0);
   await guest.ctx.close();
+
+  unread = 3;
+  const buyer = await context(true);
+  const bell = buyer.page.locator(bellSelector);
+  buyer.page.setDefaultTimeout(12000);
+  await buyer.page.goto(base + "/products");
+  await bell.getByText("3", { exact: true }).waitFor();
+  assert.equal(await bell.getAttribute("aria-label"), "Thông báo chưa đọc: 3");
+  assert.equal(listCalls, 0);
+  for (const width of [1280, 1024, 768, 390, 320]) {
+    await buyer.page.setViewportSize({ width, height: 844 });
+    assert.ok(await bell.isVisible());
+    assert.ok(await bell.locator("b").isVisible());
+    assert.ok(await buyer.page.locator(".topbar").evaluate(
+      (bar) => bar.scrollWidth <= bar.clientWidth + 1,
+    ), "Header overflow at " + width);
+  }
+  unread = 101;
+  await buyer.page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await bell.getByText("99+", { exact: true }).waitFor();
+  assert.equal(await bell.getAttribute("aria-label"), "Thông báo chưa đọc: 101");
+  unread = 2;
+  const before = countCalls;
+  await bell.click();
+  await bell.getByText("2", { exact: true }).waitFor();
+  await buyer.page.locator(".pt-notice").first().click();
+  await bell.getByText("1", { exact: true }).waitFor();
+  await buyer.page.getByRole("button", { name: "Đánh dấu đã đọc tất cả" }).click();
+  await bell.locator("b").waitFor({ state: "detached" });
+  assert.equal(await bell.getAttribute("aria-label"), "Thông báo");
+  assert.equal(countCalls, before, "No duplicate unread polling inside Inbox");
+  unread = 6;
+  for (const path of ["/", "/academy", "/community", "/business"]) {
+    await buyer.page.goto(base + path);
+    await bell.getByText("6", { exact: true }).waitFor();
+    for (const width of [320, 390, 1024, 1280]) {
+      await buyer.page.setViewportSize({ width, height: 844 });
+      assert.ok(await bell.isVisible(), path);
+      const rect = await bell.boundingBox();
+      assert.ok(rect && rect.x + rect.width <= width, path + " bell off screen");
+    }
+    if (process.env.NOTICE_SHOTS)
+      await buyer.page.locator(".mast .topbar").screenshot({
+        path: process.env.NOTICE_SHOTS + "/" + (path.slice(1) || "home") + "-bell.png",
+        animations: "disabled",
+      });
+  }
+  unread = 0;
+  await buyer.ctx.close();
+  console.log("Notification badge passed guest, mobile, focus, inbox, single and bulk read");
+
   mode = "own-shop";
   const owner = await context(true);
   await owner.page.goto(base + "/messages?shopId=" + shop);

@@ -294,12 +294,14 @@
   overflow: hidden;
   box-shadow: 0 2px 8px #102c2a0a;
   transition:
-    transform 0.2s,
-    box-shadow 0.2s;
+    border-color 180ms,
+    transform 0.2s var(--ease),
+    box-shadow 0.2s var(--ease);
 }
 .courseCard:hover {
   transform: translateY(-4px);
   box-shadow: 0 10px 25px #102c2a15;
+  border-color: var(--control);
 }
 .cover {
   display: block;
@@ -605,10 +607,13 @@
   padding: 28px;
   border-radius: 12px;
   box-shadow: 0 4px 12px #102c2a14;
-  transition: box-shadow 0.2s var(--ease);
+  transition:
+    box-shadow 0.2s var(--ease),
+    transform 0.2s var(--ease);
 }
 .supportBand:hover {
   box-shadow: 0 10px 24px #102c2a29;
+  transform: translateY(-2px);
 }
 .supportContent {
   display: flex;

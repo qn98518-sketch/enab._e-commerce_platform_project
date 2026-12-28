@@ -155,8 +155,30 @@
 }
 
 .biz-guide .bgd-steps li {
-  border-top: 1px solid var(--line);
-  padding-top: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  padding: 1.125rem;
+  transition:
+    border-color 180ms,
+    box-shadow 180ms var(--ease),
+    transform 180ms var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .biz-guide .bgd-steps li:hover {
+    box-shadow: 0 0.8px 20px rgba(0, 0, 0, 0.12);
+    border-color: var(--control);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    body:not(.still) .biz-guide .bgd-steps li:hover {
+      transform: translateY(-2px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .biz-guide .bgd-steps li {
+    transition: none;
+  }
 }
 
 .biz-guide .bgd-step-number {

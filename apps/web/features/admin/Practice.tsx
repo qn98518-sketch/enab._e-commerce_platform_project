@@ -59,57 +59,60 @@ function Flows({
   const [deadline, setDeadline] = useState(30);
   const time = adminRequirements.find((r) => r.kind === "Mô phỏng");
   const [find, set] = useState("");
+  const query = find.trim().toLocaleLowerCase("vi");
+  const matches = (r: (typeof adminRequirements)[number]) =>
+    [r.id, r.title, r.group, r.ref, r.screen]
+      .join(" ")
+      .toLocaleLowerCase("vi")
+      .includes(query);
   const flows = adminRequirements.filter(
-    (r) =>
-      r.kind.includes("Luồng") &&
-      (r.id + " " + r.title).toLowerCase().includes(find.toLowerCase()),
+    (r) => r.kind.includes("Luồng") && matches(r),
   );
   return (
     <section className={styles.card}>
       <h2>Tra cứu luồng liên thông</h2>
       <label className={styles.field}>
-        Tìm theo mã hoặc nghiệp vụ
+        Tìm theo mã hoặc nghiệp vụ (nhóm, mã FR, màn hình)
         <input
           type="search"
           value={find}
           onChange={(e) => set(e.target.value)}
         />
       </label>
-      <p>{flows.length} luồng</p>
-      {time &&
-        (!find ||
-          (time.id + " " + time.title)
-            .toLowerCase()
-            .includes(find.toLowerCase())) && (
-          <details className={styles.flow}>
-            <summary>
-              {time.id} · {time.title}
-            </summary>
-            <p>
-              Chọn mốc tính từ lúc bắt đầu phiên thử. Dùng nút tăng thời gian ở
-              trên để kiểm tra khi qua mốc. Đồng hồ này chỉ áp dụng trong phiên
-              thử.
+      <p role="status">{flows.length} luồng</p>
+      <p>
+        Đây là hướng dẫn kiểm tra. Mở màn hình chưa xác nhận dữ liệu đã đồng bộ.
+      </p>
+      {time && matches(time) && (
+        <details className={styles.flow}>
+          <summary>
+            {time.id} · {time.title}
+          </summary>
+          <p>
+            Chọn mốc tính từ lúc bắt đầu phiên thử. Dùng nút tăng thời gian ở
+            trên để kiểm tra khi qua mốc. Đồng hồ này chỉ áp dụng trong phiên
+            thử.
+          </p>
+          <label className={styles.field}>
+            Mốc thử (phút)
+            <input
+              type="number"
+              min={1}
+              max={1440}
+              value={deadline || ""}
+              onChange={(e) => setDeadline(Number(e.target.value))}
+            />
+          </label>
+          {deadline >= 1 && deadline <= 1440 && (
+            <p role="status">
+              Phút {minute} ·{" "}
+              {minute >= deadline
+                ? "Đã tới lịch phát. Lời mời và quyền có thời hạn đã hết hạn. Đã hết thời gian hạn chế."
+                : "Chưa tới lịch phát. Lời mời và quyền có thời hạn còn hiệu lực. Hạn chế vẫn áp dụng."}
             </p>
-            <label className={styles.field}>
-              Mốc thử (phút)
-              <input
-                type="number"
-                min={1}
-                max={1440}
-                value={deadline || ""}
-                onChange={(e) => setDeadline(Number(e.target.value))}
-              />
-            </label>
-            {deadline >= 1 && deadline <= 1440 && (
-              <p role="status">
-                Phút {minute} ·{" "}
-                {minute >= deadline
-                  ? "Đã tới lịch phát. Lời mời và quyền có thời hạn đã hết hạn. Đã hết thời gian hạn chế."
-                  : "Chưa tới lịch phát. Lời mời và quyền có thời hạn còn hiệu lực. Hạn chế vẫn áp dụng."}
-              </p>
-            )}
-          </details>
-        )}
+          )}
+        </details>
+      )}
       {flows.map((r) => {
         const links = visible.filter(
           (s) =>
@@ -121,6 +124,9 @@ function Flows({
             <summary>
               {r.id} · {r.title}
             </summary>
+            <p>
+              {r.group} · {r.ref}
+            </p>
             <p>{r.rules}</p>
             {links.length ? (
               <nav className={styles.links}>

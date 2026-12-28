@@ -1,6 +1,8 @@
 "use client";
 import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CheckCircle2, Flag, Lock, Send, ShieldCheck } from "lucide-react";
+import FilePicker from "@/features/seller/FilePicker";
 import { currentAccount } from "@/lib/auth/session";
 import { gateway, type Product } from "@/features/catalog/model";
 import { labelDefinitions } from "@enab/shared/verification";
@@ -164,11 +166,18 @@ export function VerificationReport({
     }
   }
   return (
-    <section className="verification-card" id="report">
-      <h2>{ui("Báo cáo thông tin xác minh")}</h2>
-      <p>
-        {ui("Nêu đúng gian hàng, SKU hoặc hồ sơ nhãn cần kiểm tra. Bằng chứng là tùy chọn. Danh tính người gửi và tệp đính kèm được giữ kín với công chúng.")}
-      </p>
+    <section className="verification-card trust-report-card" id="report">
+      <div className="trust-report-head">
+        <span className="trust-report-icon" aria-hidden="true">
+          <Flag size={20} />
+        </span>
+        <div>
+          <h2>{ui("Báo cáo thông tin xác minh")}</h2>
+          <p>
+            {ui("Nêu đúng gian hàng, SKU hoặc hồ sơ nhãn cần kiểm tra. Bằng chứng là tùy chọn. Danh tính người gửi và tệp đính kèm được giữ kín với công chúng.")}
+          </p>
+        </div>
+      </div>
       {error && (
         <div role="alert" className="verification-error">
           <p>{ui(error)}</p>
@@ -187,85 +196,139 @@ export function VerificationReport({
         </p>
       )}
       {!currentAccount() ? (
-        <a className="verification-button" href="/account?view=signin">
-          {ui("Đăng nhập để gửi báo cáo")}
-        </a>
+        <div className="trust-report-guest">
+          <a className="verification-button" href="/account?view=signin">
+            {ui("Đăng nhập để gửi báo cáo")}
+          </a>
+        </div>
       ) : (
-        <form
-          className="verification-form"
-          onSubmit={submit}
-          onChange={() => {
-            requestId.current = "";
-          }}
-          aria-busy={busy}
-        >
-          <label>
-            Đối tượng báo cáo
-            <select
-              value={type}
-              onChange={(e) => {
-                setType(e.target.value);
-                setTarget("");
-                requestId.current = "";
-              }}
-            >
-              <option value="shop">{ui("Gian hàng")}</option>
-              <option value="sku">SKU sản phẩm</option>
-              <option value="claim">{ui("Hồ sơ nhãn công khai")}</option>
-            </select>
-          </label>
-          <label>
-            Chọn đối tượng
-            <select
-              required
-              name="targetId"
-              {...validation.field("targetId")}
-              value={target}
-              onChange={(e) => {
-                setTarget(e.target.value);
-                requestId.current = "";
-              }}
-            >
-              <option value="">Chọn đối tượng cần kiểm tra</option>
-              {options.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
-              ))}
-            </select>
-            {validation.error("targetId")}
-          </label>
-          {!options.length && (
-            <p role="status">Chưa có đối tượng công khai thuộc loại này.</p>
-          )}
-          <label>
-            Lý do báo cáo
-            <textarea
-              name="reason"
-              required
-              maxLength={2000}
-              {...validation.field("reason")}
-            />
-            {validation.error("reason")}
-          </label>
-          <label>
-            Bằng chứng đính kèm (không bắt buộc)
-            <input
-              name="evidence"
-              {...validation.field("evidence")}
-              type="file"
-              accept="image/jpeg,image/png,application/pdf"
-            />
-            {validation.error("evidence")}
-          </label>
-          <p className="verification-private">
-            PDF, PNG hoặc JPEG, tối đa 2 MB. Chỉ gửi tài liệu liên quan đến nội
-            dung cần kiểm tra.
-          </p>
-          <button className="verification-button" disabled={busy || !target}>
-            {busy ? ui("Đang gửi…") : "Gửi báo cáo"}
-          </button>
-        </form>
+        <div className="trust-report-grid">
+          <form
+            className="verification-form"
+            onSubmit={submit}
+            onChange={() => {
+              requestId.current = "";
+            }}
+            aria-busy={busy}
+          >
+            <div className="trust-form-row">
+              <label>
+                Đối tượng báo cáo
+                <select
+                  value={type}
+                  onChange={(e) => {
+                    setType(e.target.value);
+                    setTarget("");
+                    requestId.current = "";
+                  }}
+                >
+                  <option value="shop">{ui("Gian hàng")}</option>
+                  <option value="sku">SKU sản phẩm</option>
+                  <option value="claim">{ui("Hồ sơ nhãn công khai")}</option>
+                </select>
+              </label>
+              <label>
+                Chọn đối tượng
+                <select
+                  required
+                  name="targetId"
+                  {...validation.field("targetId")}
+                  value={target}
+                  onChange={(e) => {
+                    setTarget(e.target.value);
+                    requestId.current = "";
+                  }}
+                >
+                  <option value="">Chọn đối tượng cần kiểm tra</option>
+                  {options.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.name}
+                    </option>
+                  ))}
+                </select>
+                {validation.error("targetId")}
+              </label>
+            </div>
+            {!options.length && (
+              <p role="status" className="trust-report-empty-note">
+                Chưa có đối tượng công khai thuộc loại này.
+              </p>
+            )}
+            <label>
+              Lý do báo cáo
+              <textarea
+                name="reason"
+                required
+                maxLength={2000}
+                placeholder="Mô tả cụ thể thông tin chưa chính xác hoặc cần đội ngũ enab. kiểm tra lại…"
+                {...validation.field("reason")}
+              />
+              {validation.error("reason")}
+            </label>
+            <label>
+              Bằng chứng đính kèm (không bắt buộc)
+              <FilePicker
+                name="evidence"
+                {...validation.field("evidence")}
+                accept="image/jpeg,image/png,application/pdf"
+              />
+              {validation.error("evidence")}
+            </label>
+            <p className="verification-private trust-private-note">
+              <Lock size={14} aria-hidden="true" />
+              <span>
+                PDF, PNG hoặc JPEG, tối đa 2 MB. Chỉ gửi tài liệu liên quan đến
+                nội dung cần kiểm tra.
+              </span>
+            </p>
+            <div className="trust-form-footer">
+              <button
+                className="verification-button"
+                disabled={busy || !target}
+              >
+                <Send size={15} aria-hidden="true" />
+                {busy ? ui("Đang gửi…") : "Gửi báo cáo"}
+              </button>
+              {!target && (
+                <span className="trust-form-hint">
+                  Chọn đối tượng cần kiểm tra ở trên để kích hoạt nút gửi.
+                </span>
+              )}
+            </div>
+          </form>
+          <aside className="trust-report-aside" aria-label={ui("Cam kết xử lý báo cáo")}>
+            <h3>{ui("Cách enab. xử lý báo cáo")}</h3>
+            <ul>
+              <li>
+                <Lock size={16} aria-hidden="true" />
+                <div>
+                  <strong>{ui("Giữ kín danh tính")}</strong>
+                  <p>
+                    {ui("Thông tin người gửi và tệp bằng chứng chỉ dùng cho xét duyệt nội bộ, không hiển thị công khai.")}
+                  </p>
+                </div>
+              </li>
+              <li>
+                <ShieldCheck size={16} aria-hidden="true" />
+                <div>
+                  <strong>{ui("Đối chiếu độc lập")}</strong>
+                  <p>
+                    {ui("Đội ngũ xác minh kiểm tra lại hồ sơ gốc, chứng từ và phạm vi nhãn đang công bố.")}
+                  </p>
+                </div>
+              </li>
+              <li>
+                <CheckCircle2 size={16} aria-hidden="true" />
+                <div>
+                  <strong>{ui("Cấp mã theo dõi")}</strong>
+                  <p>
+                    {ui("Mỗi báo cáo đều có mã tiếp nhận riêng và cập nhật trạng thái ngay tại mục này.")}
+                  </p>
+                </div>
+              </li>
+            </ul>
+          </aside>
+        </div>
       )}
       {reports.length > 0 && (
         <>

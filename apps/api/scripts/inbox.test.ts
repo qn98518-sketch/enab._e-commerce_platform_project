@@ -64,6 +64,8 @@ function fixture(
         rows = options.denied ? [] : [{ ...thread, ...options.peer }];
       else if (sql.includes("WHERE sender_id=$1 AND client_key=$2"))
         rows = options.existing ? [options.existing] : [];
+      else if (sql.includes("count(*)::int AS n FROM enab.notification"))
+        rows = [{ n: 7 }];
       else if (sql.includes("count(*)::int AS n FROM enab.message"))
         rows = [{ n: options.rate ?? 0 }];
       else if (sql.includes("RETURNING next_sequence"))
@@ -85,6 +87,17 @@ function fixture(
 }
 const status = (n: number) => (e: unknown) =>
   e instanceof HttpException && e.getStatus() === n;
+
+test("the header counts only the signed-in recipient's unread notifications without doing inbox work", async () => {
+  const f = fixture();
+  assert.deepEqual(await f.service.unread(actor), { unread: 7 });
+  const calls = f.calls.filter(({ sql }) => sql.includes("notification"));
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].sql, /recipient_id=\$1 AND read_at IS NULL/);
+  assert.match(calls[0].sql, /created_at<=/);
+  assert.deepEqual(calls[0].args, [actor, null]);
+  assert.equal(f.calls.at(-1)?.sql, "COMMIT");
+});
 
 test("own-shop opens return an actionable forbidden code without creating a conversation", async () => {
   const f = fixture({ shopOwner: actor });

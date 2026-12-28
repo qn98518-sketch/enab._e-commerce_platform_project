@@ -437,8 +437,8 @@ function BusinessHome({ products, pending }: { products: Product[]; pending?: bo
             <a href="#biz-needs" className="pt-button">
               {ui("Khám phá nguồn cung")} <ArrowRight size={19} />
             </a>
-            <a href={link("new")} className="biz-link">
-              {ui("Gửi yêu cầu báo giá")} <ArrowRight size={17} />
+            <a href={link("new")} className="pt-button biz-hero-secondary">
+              {ui("Gửi yêu cầu báo giá")} <ArrowRight size={19} />
             </a>
           </div>
         </div>

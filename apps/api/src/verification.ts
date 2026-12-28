@@ -30,6 +30,7 @@ import {
 import { consentSchema, idSchema } from "@enab/shared/account";
 import { createAuthGuard, type AuthRequest } from "./auth-context";
 import { validate } from "./account";
+import { catalogMedia } from "./catalog-presentation";
 import { publicSampleGroups } from "./sample-inclusion";
 type Client = Pool | PoolClient;
 function invalid(field: string, message: string): never {
@@ -78,9 +79,20 @@ export function publicVerificationController(pool: Pool) {
       const claims = (await pool.query(publicClaimsSql)).rows;
       const shops = (
         await pool.query(
-          `SELECT s.id,s.name,s.description FROM enab.shop s WHERE EXISTS(SELECT FROM enab.visible_claim v WHERE v.shop_id=s.id AND v.sku_id IS NULL) ORDER BY s.name,s.id`,
+          `SELECT s.id,s.name,s.description,s.logo_key FROM enab.shop s WHERE s.status='active' AND EXISTS(SELECT FROM enab.visible_claim v WHERE v.shop_id=s.id AND v.sku_id IS NULL) ORDER BY s.name,s.id`,
         )
-      ).rows;
+      ).rows.map((r) => {
+        const logo = catalogMedia(
+          r.logo_key,
+          process.env.PRODUCT_IMAGE_BASE_URL,
+        );
+        return {
+          id: r.id,
+          name: r.name,
+          description: r.description,
+          ...(logo ? { logo } : {}),
+        };
+      });
       const sampleGroups = publicSampleGroups(
         (
           await pool.query(`

@@ -613,6 +613,34 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  transition:
+    border-color 180ms,
+    box-shadow 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    transform 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+.portals .pt-stat {
+  transition:
+    background-color 180ms,
+    border-color 180ms,
+    box-shadow 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    transform 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+@media (hover: hover) and (pointer: fine) {
+  .portals :is(.pt-tile, .pt-stat):hover {
+    box-shadow: 0 0.8px 20px rgba(0, 0, 0, 0.12);
+    border-color: var(--pt-control);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    body:not(.still) .portals :is(.pt-tile, .pt-stat):hover {
+      transform: translateY(-2px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portals .pt-tile,
+  .portals .pt-stat {
+    transition: none;
+  }
 }
 .portals .pt-tile > img {
   width: 100%;

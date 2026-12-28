@@ -2,6 +2,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { adminRequest } from "./api";
 import styles from "./admin.module.css";
+import { adminInstant } from "./presentation";
 type Field = {
   key: string;
   label: string;
@@ -439,7 +440,7 @@ export default function AdminWorkflow({
           : field.type === "checkbox"
             ? f.has(field.key)
             : field.type === "datetime-local"
-              ? new Date(v).toISOString()
+              ? adminInstant(v)
               : v;
     }
     const signature = JSON.stringify({
@@ -498,6 +499,7 @@ export default function AdminWorkflow({
           ) : (
             <label key={f.key} className={styles.field}>
               {f.label}
+              {f.type === "datetime-local" ? " (giờ Việt Nam)" : ""}
               {f.options ? (
                 <select required name={f.key}>
                   <option value="">Chọn…</option>

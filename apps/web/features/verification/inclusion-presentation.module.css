@@ -155,6 +155,7 @@
 @media (hover: hover) {
   .cards > a:hover {
     box-shadow: 0 10px 24px -12px rgb(16 44 42 / 32%);
+    border-color: var(--control);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -260,6 +261,10 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   background: #fff;
+  transition:
+    border-color 180ms,
+    box-shadow 180ms var(--ease),
+    transform 180ms var(--ease);
 }
 .impactCards .icon {
   flex-shrink: 0;
@@ -308,6 +313,30 @@
   min-width: 0;
   padding: 24px;
   border-radius: 16px;
+  transition:
+    box-shadow 180ms var(--ease),
+    transform 180ms var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .impactCards > li:hover {
+    box-shadow: 0 0.8px 20px rgba(0, 0, 0, 0.12);
+    border-color: var(--control);
+  }
+  .businessCards > article:hover {
+    box-shadow: 0 10px 26px rgb(16 44 42 / 22%);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(body:not(.still)) .impactCards > li:hover,
+    :global(body:not(.still)) .businessCards > article:hover {
+      transform: translateY(-2px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .impactCards > li,
+  .businessCards > article {
+    transition: none;
+  }
 }
 .businessBuyer {
   background: var(--teal);

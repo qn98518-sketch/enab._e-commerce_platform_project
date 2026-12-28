@@ -35,6 +35,7 @@ import type { Product } from "@/features/catalog/model";
 import { initial, remote } from "@/features/catalog/model";
 
 import "./seller.css";
+import FilePicker from "./FilePicker";
 import SellerBusiness from "@/features/workspace/SellerBusiness";
 import SellerDelegations from "@/features/workspace/SellerDelegations";
 import WorkspacePage from "@/features/workspace/WorkspacePage";
@@ -954,9 +955,8 @@ export default function Seller({
                             <ImagePlus size={35} aria-hidden="true" />
                           )}
                           <div>
-                            <input
+                            <FilePicker
                               {...fieldProps("image")}
-                              type="file"
                               accept="image/jpeg,image/png,image/webp"
                               onChange={upload}
                             />

@@ -12,6 +12,7 @@ import {
 import { currentAccount } from "@/lib/auth/session";
 import { adminRequest } from "./api";
 import styles from "./admin.module.css";
+import { adminDateInput, adminInstant, adminTime } from "./presentation";
 type Option = { field: string; id: string; name: string; shop_id?: string };
 type Mine = {
   rows: CaseRow[];
@@ -51,7 +52,13 @@ function Field({
   initial?: unknown;
 }) {
   const [key, label, type] = field,
-    props = { required: true, name: key, defaultValue: String(initial ?? "") };
+    props = {
+      required: true,
+      name: key,
+      defaultValue: type === "time"
+        ? adminDateInput(String(initial ?? ""))
+        : String(initial ?? ""),
+    };
   const choices = options.filter((o) => o.field === key);
   if (type === "consent")
     return (
@@ -63,6 +70,7 @@ function Field({
   return (
     <label className={styles.field}>
       {label}
+      {type === "time" ? " (giờ Việt Nam)" : ""}
       {Array.isArray(type) ? (
         <select {...props}>
           <option value="">Chọn…</option>
@@ -196,7 +204,7 @@ export function CasePanel({
               : kind === "number"
                 ? Number(v)
                 : kind === "time"
-                  ? new Date(v).toISOString()
+                  ? adminInstant(v)
                   : v,
           ];
         }),
@@ -382,14 +390,14 @@ export function MyRequests({ caseId }: { caseId: string | null }) {
             </summary>
             <p>
               {title(r.screen)} ·{" "}
-              {new Date(r.updated_at).toLocaleString("vi-VN")}
+              {adminTime(r.updated_at)}
             </p>
             <p>{r.reason}</p>
             {caseSpecs[r.screen]?.fields.map(([key, label, kind]) => (
               <p key={key}>
                 {label} ·{" "}
                 {kind === "time"
-                  ? new Date(String(r.data[key])).toLocaleString("vi-VN")
+                  ? adminTime(String(r.data[key]))
                   : kind === "consent"
                     ? "Đã xác nhận"
                     : String(r.data[key])}

@@ -232,7 +232,7 @@ const routes: [string, RegExp, boolean][] = [
   ["GET", /^account$/, false],
   ["POST", /^account\/avatar$/, false],
   ["DELETE", /^account\/avatar$/, false],
-  ["GET", /^inbox\/(conversations|notifications)$/, false],
+  ["GET", /^inbox\/(conversations|notifications|notifications\/unread)$/, false],
   ["POST", /^inbox\/conversations$/, false],
   ["GET", new RegExp(`^inbox/conversations/${uuid}/messages$`), false],
   ["POST", new RegExp(`^inbox/conversations/${uuid}/messages$`), false],

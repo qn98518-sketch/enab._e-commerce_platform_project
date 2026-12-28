@@ -1288,3 +1288,46 @@ test("An already decided assessment cannot issue a second Pilot grant", async ()
   );
   noWrite(f.queries);
 });
+
+test("Audit projects only account status transitions, never private reasons", async () => {
+  const action = "admin.account.status";
+  const status_change = JSON.stringify({before:"active",after:"locked",reason:"private"});
+  const f = fake(["admin.audit.read"], sql => sql.startsWith("SELECT count") ? [{total:3}] : [
+    {action,status_change}, {action,status_change:"private"}, {action:"other",status_change},
+  ]);
+  const result = await new AdminService(f.ctx).list(actor,"audit",{});
+  assert.deepEqual(result.items.map(r=>[r.before_status,r.after_status]),[["active","locked"],[null,null],[null,null]]);
+  assert.doesNotMatch(JSON.stringify(result),/private|status_change/);
+});
+
+test("B2B admin responses only carry the evidence needed by the selected review", async () => {
+  const record = {
+    id, revision: 3, status: "submitted",
+    gates: { identity: { result: "pass", evidence: "Đã đối chiếu", reviewedBy: "private" } },
+    data: { moq: 5, capacity: 10, requestKey: "private", shopId: "private" },
+  };
+  const f = fake(["admin.b2b.read"], (sql) =>
+    sql.startsWith("SELECT count") ? [{ total: 1 }] : [record],
+  );
+  for (const screen of ["b2b-assessments", "b2b-app", "capability-review"]) {
+    const result = await new AdminService(f.ctx).list(actor, screen, {});
+    assert.doesNotMatch(JSON.stringify(result), /private/);
+    const item = result.items[0];
+    assert.equal(item.revision, 3);
+    if (screen === "capability-review") {
+      assert.equal(item.data.capacity, 10);
+      assert.ok(!("gates" in item));
+    } else {
+      assert.equal(item.gates.identity.result, "pass");
+      assert.ok(!("data" in item));
+    }
+  }
+});
+
+test("Finance exceptions include value and currency mismatches without modifying orders", async () => {
+  const t = operationTables["payment-exceptions"];
+  assert.match(t.select,/p.amount <> o.total/);
+  assert.match(t.select,/p.currency <> o.currency/);
+  assert.doesNotMatch(t.select,/\b(update|delete|insert)\b/i);
+  await assert.rejects(new AdminService(fake(["admin.orders.read"]).ctx).list(actor,"payment-exceptions",{}),denied(403));
+});

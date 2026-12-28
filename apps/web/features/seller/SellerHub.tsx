@@ -38,6 +38,7 @@ import SellerOperations from "./SellerOperations";
 import { useSellerSimple } from "@/features/workspace/useSellerSimple";
 import { sellerToolsRequest } from "@/features/workspace/api";
 import { SwitchAccount } from "./SellerAccountActions";
+import { onNoticeCount } from "@/features/portals/notice-count";
 import SellerOverview from "./SellerOverview";
 import {
   sellerHref,
@@ -156,6 +157,10 @@ export default function SellerHub({
           if (live) setInfo(undefined);
         });
     }
+    const stop = onNoticeCount((count) => {
+      if (count !== undefined)
+        setInfo((old) => old && { ...old, notices: count });
+    });
     refresh();
     const timer = setInterval(() => {
       if (!document.hidden) refresh();
@@ -176,6 +181,7 @@ export default function SellerHub({
     window.addEventListener("focus", refresh);
     return () => {
       live = false;
+      stop();
       clearInterval(timer);
       window.removeEventListener("keydown", key);
       window.removeEventListener("focus", refresh);

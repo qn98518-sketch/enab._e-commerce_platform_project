@@ -1,7 +1,24 @@
 "use client";
-import { useTranslation } from "@/features/language/LanguageProvider";
+import {
+  useLanguage,
+  useTranslation,
+} from "@/features/language/LanguageProvider";
 import { useEffect, useState, type ReactNode } from "react";
-import { ChevronRight, Store, Info } from "lucide-react";
+import {
+  Accessibility,
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  Building2,
+  CheckCircle2,
+  ChevronRight,
+  Flag,
+  HeartHandshake,
+  Info,
+  ShieldCheck,
+  Store,
+} from "lucide-react";
 import ProductPagination from "@/features/marketplace/ProductPagination";
 import { productPage } from "@/features/marketplace/productPages";
 import EmptyState from "@/features/marketplace/EmptyState";
@@ -21,15 +38,33 @@ import {
   InclusionImpact,
   InclusionBusiness,
 } from "./InclusionPresentation";
+import { InclusiveLabelDirectory } from "./InclusiveLabelDirectory";
+
+const trustMeta: Record<
+  ClaimKind,
+  {
+    tone: "blue" | "amber" | "purple";
+    Icon: typeof ShieldCheck;
+  }
+> = {
+  verified: { tone: "blue", Icon: ShieldCheck },
+  inclusive: { tone: "amber", Icon: Building2 },
+  owned: { tone: "purple", Icon: Award },
+  made: { tone: "purple", Icon: Accessibility },
+  benefit: { tone: "purple", Icon: HeartHandshake },
+};
 export type PublicVerificationData = {
   serverTime: string;
   claims: PublicClaim[];
-  shops: { id: string; name: string; description: string | null }[];
+  shops: { id: string; name: string; description: string | null; logo?: string }[];
   sampleGroups?: SampleInclusionGroup[];
   policy: { id: string; version: number; title: string; body: string } | null;
 };
+let cachedPublicVerification: PublicVerificationData | undefined;
 export function usePublicVerification(enabled = true) {
-  const [data, setData] = useState<PublicVerificationData>(),
+  const [data, setData] = useState<PublicVerificationData | undefined>(() =>
+      enabled ? cachedPublicVerification : undefined,
+    ),
     [error, setError] = useState(""),
     [revision, setRevision] = useState(0);
   useEffect(() => {
@@ -43,12 +78,14 @@ export function usePublicVerification(enabled = true) {
         false,
       )
         .then((x) => {
+          cachedPublicVerification = x;
           if (live) {
             setData(x);
             setError("");
           }
         })
         .catch((e) => {
+          cachedPublicVerification = undefined;
           if (live) {
             setData(undefined);
             setError(e.message);
@@ -66,17 +103,36 @@ export function usePublicVerification(enabled = true) {
   }, [revision, enabled]);
   return { data, error, retry: () => setRevision((x) => x + 1) };
 }
+const badgeCompactNames: Partial<Record<ClaimKind, string>> = {
+  benefit: "Vì NKT",
+  inclusive: "DN hòa nhập",
+};
+const badgeCompactEnglish: Partial<Record<ClaimKind, string>> = {
+  made: "Made by PwD",
+  benefit: "Supporting PwD",
+  inclusive: "Inclusive business",
+};
+
 export function LabelBadge({
   kind,
   claim,
   active = false,
+  compact = false,
 }: {
   kind: ClaimKind;
   claim?: PublicClaim;
   active?: boolean;
+  compact?: boolean;
 }) {
+  const { language } = useLanguage();
   const ui = useTranslation();
   const d = labelDefinitions[kind];
+  const { Icon } = trustMeta[kind];
+  const text = compact && badgeCompactNames[kind] ? badgeCompactNames[kind]! : d.name;
+  const label =
+    compact && language === "en" && badgeCompactEnglish[kind]
+      ? badgeCompactEnglish[kind]!
+      : ui(text);
   return (
     <a
       className={
@@ -85,8 +141,10 @@ export function LabelBadge({
           ? "purple"
           : kind === "inclusive"
             ? "inclusive-label"
-            : "")
+            : "") +
+        (compact ? " compact" : "")
       }
+      data-kind={kind}
       href={
         "/trust?" +
         new URLSearchParams({
@@ -95,10 +153,17 @@ export function LabelBadge({
         })
       }
       aria-current={active ? "page" : undefined}
-      aria-label={ui(d.name) + " · " + ui(d.scope) + " · " + ui("Xem ý nghĩa và giới hạn")}
-      title={ui(d.meaning)}
+      aria-label={
+        (label !== ui(d.name) ? label + " (" + ui(d.name) + ")" : label) +
+        " · " +
+        ui(d.scope) +
+        " · " +
+        ui("Xem ý nghĩa và giới hạn")
+      }
+      title={ui(d.name) + " — " + ui(d.meaning)}
     >
-      {ui(d.name)}
+      <Icon size={compact ? 13 : 15} aria-hidden="true" />
+      <span>{label}</span>
     </a>
   );
 }
@@ -159,23 +224,22 @@ export function VerificationDirectory({
 }) {
   const ui = useTranslation();
   const { data, error, retry } = usePublicVerification();
-  const claims =
-    data?.claims.filter(
-      (c) =>
-        c.skuId === null &&
-        validClaim(c) &&
-        (kind
-          ? c.kind === kind
-          : ["inclusive", "owned", "benefit"].includes(c.kind)),
-    ) ?? [];
-  const shops =
-    data?.shops.filter((s) => claims.some((c) => c.shopId === s.id)) ?? [];
-  const sampleGroups = (data?.sampleGroups ?? []).filter(
-    (g) =>
-      (!kind || g.kind === kind) &&
-      products.some(
-        (p) => p.shopId === g.shopId && g.productIds.includes(p.id),
-      ),
+  if (kind) {
+    return (
+      <InclusiveLabelDirectory
+        kind={kind}
+        params={params}
+        data={data}
+        error={error}
+        retry={retry}
+        products={products}
+      />
+    );
+  }
+  const sampleGroups = (data?.sampleGroups ?? []).filter((g) =>
+    products.some(
+      (p) => p.shopId === g.shopId && g.productIds.includes(p.id),
+    ),
   );
   const listing = productPage(products, params);
   const sampleIds = products
@@ -190,119 +254,56 @@ export function VerificationDirectory({
       <nav className="crumb" aria-label={ui("Đường dẫn")}>
         <a href="/">{ui("Trang chủ")}</a>
         <ChevronRight size={15} aria-hidden="true" />
-        {kind && (
-          <>
-            <a href="/inclusive">{ui("Mua sắm hòa nhập")}</a>
-            <ChevronRight size={15} aria-hidden="true" />
-          </>
-        )}
-        <span aria-current="page">
-          {kind ? ui(labelDefinitions[kind].name) : ui("Mua sắm hòa nhập")}
-        </span>
+        <span aria-current="page">{ui("Mua sắm hòa nhập")}</span>
       </nav>
       <header className="verification-directory-heading">
         <p className="verification-directory-kicker">{ui("Khám phá enab.")}</p>
-        <h1>{kind ? ui(labelDefinitions[kind].name) : ui("Mua sắm hòa nhập")}</h1>
-        {kind && <p>{ui(labelDefinitions[kind].limits)}</p>}
+        <h1>{ui("Mua sắm hòa nhập")}</h1>
       </header>
-      {!kind && <InclusionBanner />}
-      {!kind ? (
-        <section
-          className="inclusive-products"
-          aria-labelledby="inclusive-products-title"
-        >
-          <header className="inclusive-products-heading">
-            <div>
-              <h2 id="inclusive-products-title" tabIndex={-1}>{ui("Tất cả sản phẩm")}</h2>
-              <p>
-                {ui("Khám phá các sản phẩm đang được công khai trên enab. Nhãn xác minh chỉ hiển thị khi đủ điều kiện.")}
-              </p>
-            </div>
-            <span role="status">{listing.count} {ui("sản phẩm")}</span>
-          </header>
-          {error && <Loading {...{ error, retry }} />}
-          {sampleIds.length > 0 && (
-            <p className="inclusive-sample-notice">
-              <Info size={18} aria-hidden="true" />
-              {ui("Các sản phẩm thử nghiệm được ghi rõ “Sản phẩm mẫu”. Các nhóm minh họa không phải kết quả xác minh về nhãn hòa nhập.")}
+      <InclusionBanner />
+      <section
+        className="inclusive-products"
+        aria-labelledby="inclusive-products-title"
+      >
+        <header className="inclusive-products-heading">
+          <div>
+            <h2 id="inclusive-products-title" tabIndex={-1}>{ui("Tất cả sản phẩm")}</h2>
+            <p>
+              {ui("Khám phá các sản phẩm đang được công khai trên enab. Nhãn xác minh chỉ hiển thị khi đủ điều kiện.")}
             </p>
-          )}
-          {products.length ? (
-            <>
-              {renderProducts(listing.items, sampleIds)}
-              <ProductPagination
-                path="/inclusive"
-                params={params}
-                heading="inclusive-products-title"
-                page={listing.page}
-                pages={listing.pages}
-              />
-            </>
-          ) : (
-            <EmptyState
-              icon={Store}
-              title={ui("Chưa có sản phẩm được công khai")}
-              description={ui("Các sản phẩm mới sẽ xuất hiện tại đây khi được công bố. Bạn có thể tìm hiểu các nhãn hoặc khám phá gian hàng.")}
-              actions={[
-                { label: "Khám phá gian hàng", href: "/stores" },
-                { label: "Hiểu các nhãn", href: "/trust" },
-              ]}
+          </div>
+          <span role="status">{listing.count} {ui("sản phẩm")}</span>
+        </header>
+        {error && <Loading {...{ error, retry }} />}
+        {sampleIds.length > 0 && (
+          <p className="inclusive-sample-notice">
+            <Info size={18} aria-hidden="true" />
+            {ui("Các sản phẩm thử nghiệm được ghi rõ “Sản phẩm mẫu”. Các nhóm minh họa không phải kết quả xác minh về nhãn hòa nhập.")}
+          </p>
+        )}
+        {products.length ? (
+          <>
+            {renderProducts(listing.items, sampleIds)}
+            <ProductPagination
+              path="/inclusive"
+              params={params}
+              heading="inclusive-products-title"
+              page={listing.page}
+              pages={listing.pages}
             />
-          )}
-        </section>
-      ) : (
-        <>
-          {!data ? (
-            <Loading {...{ error, retry }} />
-          ) : !shops.length ? (
-            sampleGroups.length ? null : (
-              <EmptyState
-                icon={Store}
-                title={
-                  kind
-                    ? ui("Chưa có gian hàng phù hợp với nhãn này")
-                    : ui("Chưa có gian hàng được công bố tại đây")
-                }
-                description={ui("Hiện chưa có gian hàng có nhãn phù hợp đang được công khai. Bạn vẫn có thể khám phá sản phẩm hoặc xem các gian hàng khác trên enab.")}
-                actions={[
-                  { label: "Khám phá sản phẩm", href: "/products" },
-                  { label: "Xem tất cả gian hàng", href: "/stores" },
-                ]}
-              />
-            )
-          ) : (
-            <div className="verification-grid">
-              {shops.map((s) => (
-                <article className="verification-card" key={s.id}>
-                  <h2>
-                    <a href={"/store?shopId=" + s.id}>{ui(s.name)}</a>
-                  </h2>
-                  {s.description && <p>{ui(s.description)}</p>}
-                  {claims
-                    .filter((c) => c.shopId === s.id)
-                    .map((c) => (
-                      <div key={c.id}>
-                        <LabelBadge kind={c.kind} claim={c} />
-                        <p>{c.summary}</p>
-                        <p>
-                          {ui("Hiệu lực đến")}{" "}
-                          {new Date(c.validUntil).toLocaleDateString("vi-VN")}.
-                        </p>
-                      </div>
-                    ))}
-                  <a
-                    className="verification-button secondary"
-                    href={"/store?shopId=" + s.id}
-                  >
-                    {ui("Xem gian hàng")}
-                  </a>
-                </article>
-              ))}
-            </div>
-          )}
-          <InclusionSamples groups={sampleGroups} products={products} />
-        </>
-      )}
+          </>
+        ) : (
+          <EmptyState
+            icon={Store}
+            title={ui("Chưa có sản phẩm được công khai")}
+            description={ui("Các sản phẩm mới sẽ xuất hiện tại đây khi được công bố. Bạn có thể tìm hiểu các nhãn hoặc khám phá gian hàng.")}
+            actions={[
+              { label: "Khám phá gian hàng", href: "/stores" },
+              { label: "Hiểu các nhãn", href: "/trust" },
+            ]}
+          />
+        )}
+      </section>
       <aside className="verification-directory-note">
         <Info size={22} aria-hidden="true" />
         <div>
@@ -313,12 +314,8 @@ export function VerificationDirectory({
           <a href="/trust">{ui("Tìm hiểu các nhãn trên enab.")}</a>
         </div>
       </aside>
-      {!kind && (
-        <>
-          <InclusionImpact />
-          <InclusionBusiness />
-        </>
-      )}
+      <InclusionImpact />
+      <InclusionBusiness />
     </section>
   );
 }
@@ -407,6 +404,29 @@ export function MadeSampleProducts({
     fallback
   );
 }
+const reviewSteps = [
+  {
+    num: "01",
+    title: "Nộp hồ sơ & bằng chứng",
+    text: "Chủ gian hàng chọn từng loại nhãn, đúng phạm vi và nộp bằng chứng riêng.",
+  },
+  {
+    num: "02",
+    title: "Xét duyệt độc lập",
+    text: "Người có quyền xét duyệt độc lập kiểm tra hồ sơ; có thể yêu cầu bổ sung hoặc từ chối.",
+  },
+  {
+    num: "03",
+    title: "Công khai có điều kiện",
+    text: "Hồ sơ được duyệt chỉ xuất hiện khi còn hiệu lực, chủ thể hợp lệ và đã đồng ý công khai.",
+  },
+  {
+    num: "04",
+    title: "Cập nhật & thu hồi minh bạch",
+    text: "Hết hạn, thu hồi hoặc rút đồng thuận sẽ dừng công khai. Thay phạm vi hoặc chứng từ cần hồ sơ mới.",
+  },
+];
+
 export function VerificationCenter({ params }: { params: URLSearchParams }) {
   const ui = useTranslation();
   const { data, error, retry } = usePublicVerification();
@@ -423,39 +443,107 @@ export function VerificationCenter({ params }: { params: URLSearchParams }) {
   const claim = data?.claims.find(
     (c) => c.id === params.get("claimId") && validClaim(c),
   );
+  const visibleKinds = selected ? [selected] : kinds;
   return (
-    <section className="verification-page">
-      <a href="/">{ui("Trang chủ")}</a>
-      <h1>{ui("Trung tâm xác minh")}</h1>
-      <p>
-        {ui("NKT là người khuyết tật. Nhãn theo chủ thể kinh doanh và nhãn theo SKU có phạm vi riêng. Nhãn chỉ được công khai sau xét duyệt, trong thời hạn và theo đồng thuận của người bán.")}
-      </p>
-      <nav className="verification-actions" aria-label={ui("Ý nghĩa các nhãn")}>
-        {kinds.map((k) => (
-          <LabelBadge key={k} kind={k} active={selected === k} />
-        ))}
+    <section className="verification-page trust-center">
+      <nav className="crumb trust-crumb" aria-label={ui("Đường dẫn")}>
+        <a href="/">{ui("Trang chủ")}</a>
+        <ChevronRight size={14} aria-hidden="true" />
+        {selected ? (
+          <>
+            <a href="/trust">{ui("Trung tâm xác minh")}</a>
+            <ChevronRight size={14} aria-hidden="true" />
+            <span aria-current="page">{ui(labelDefinitions[selected].name)}</span>
+          </>
+        ) : (
+          <span aria-current="page">{ui("Trung tâm xác minh")}</span>
+        )}
       </nav>
+
+      <header className="trust-hero">
+        <div className="trust-hero-copy">
+          <span className="trust-hero-eyebrow">
+            <ShieldCheck size={15} aria-hidden="true" />
+            {ui("Minh bạch & xác thực trên enab.")}
+          </span>
+          <h1>{ui("Trung tâm xác minh")}</h1>
+          <p>
+            {ui("NKT là người khuyết tật. Nhãn theo chủ thể kinh doanh và nhãn theo SKU có phạm vi riêng. Nhãn chỉ được công khai sau xét duyệt, trong thời hạn và theo đồng thuận của người bán.")}
+          </p>
+        </div>
+        <div className="trust-hero-actions">
+          <a className="trust-hero-primary" href="/seller?section=claims">
+            {ui("Gửi yêu cầu xác minh")}
+            <ArrowRight size={16} aria-hidden="true" />
+          </a>
+          <a className="trust-hero-ghost" href="#trust-report">
+            <Flag size={15} aria-hidden="true" />
+            {ui("Báo cáo thông tin nhãn")}
+          </a>
+        </div>
+      </header>
+
+      <nav className="trust-filter-bar" aria-label={ui("Ý nghĩa các nhãn")}>
+        <a
+          className="trust-filter-pill"
+          data-tone="teal"
+          href="/trust"
+          aria-current={!selected ? "page" : undefined}
+        >
+          <span>{ui("Tất cả nhãn")}</span>
+          <span className="trust-filter-count">{kinds.length}</span>
+        </a>
+        {kinds.map((k) => {
+          const d = labelDefinitions[k];
+          const { tone, Icon } = trustMeta[k];
+          return (
+            <a
+              key={k}
+              className="trust-filter-pill"
+              data-tone={tone}
+              href={"/trust?" + new URLSearchParams({ id: k })}
+              aria-current={selected === k ? "page" : undefined}
+              title={ui(d.meaning)}
+            >
+              <Icon size={15} aria-hidden="true" />
+              <span>{ui(d.name)}</span>
+            </a>
+          );
+        })}
+      </nav>
+
       {params.get("claimId") && (
         <section
-          className="verification-card"
+          className="verification-card trust-claim-card"
           aria-label={ui("Hồ sơ nhãn công khai")}
         >
           {!data ? (
             <Loading {...{ error, retry }} />
           ) : claim ? (
             <>
+              <div className="trust-claim-head">
+                <LabelBadge kind={claim.kind} claim={claim} />
+                <span className="trust-claim-valid">
+                  <CheckCircle2 size={14} aria-hidden="true" />
+                  {ui("Đang hiệu lực đến")}{" "}
+                  {new Date(claim.validUntil).toLocaleString("vi-VN")}
+                </span>
+              </div>
               <h2>{ui(labelDefinitions[claim.kind].name)}</h2>
-              <p>
+              <p className="trust-claim-shop">
+                <Store size={15} aria-hidden="true" />
                 {data.shops.find((s) => s.id === claim.shopId)?.name ??
                   ui("Gian hàng")}
                 {claim.skuId ? " · SKU " + claim.skuId : ""}
               </p>
               <p>{claim.summary}</p>
-              <p>
-                {ui("Hiệu lực đến")}{" "}
-                {new Date(claim.validUntil).toLocaleString("vi-VN")}.
-              </p>
-              <a href={"/store?shopId=" + claim.shopId}>{ui("Xem gian hàng")}</a>
+              <a
+                className="verification-button secondary"
+                href={"/store?shopId=" + claim.shopId}
+              >
+                {ui("Xem gian hàng")}
+                <ArrowRight size={15} aria-hidden="true" />
+              </a>
             </>
           ) : (
             <p role="status">
@@ -464,45 +552,103 @@ export function VerificationCenter({ params }: { params: URLSearchParams }) {
           )}
         </section>
       )}
-      <div className="verification-grid">
-        {(selected ? [selected] : kinds).map((k) => {
+
+      <div
+        className={
+          "trust-cards-grid" + (selected ? " trust-cards-single" : "")
+        }
+      >
+        {visibleKinds.map((k) => {
           const d = labelDefinitions[k];
+          const { tone, Icon } = trustMeta[k];
           return (
-            <article className="verification-card" key={k}>
-              <h2>{ui(d.name)}</h2>
-              <p className="verification-scope">{ui("Phạm vi ·")} {ui(d.scope)}</p>
-              <p>{ui(d.meaning)}</p>
-              <h3>{ui("Tiêu chí xét duyệt")}</h3>
-              <p>{ui(d.criteria)}</p>
-              <h3>{ui("Giới hạn")}</h3>
-              <p>{ui(d.limits)}</p>
+            <article
+              className="verification-card trust-label-card"
+              data-tone={tone}
+              key={k}
+            >
+              <div className="trust-label-head">
+                <span className="trust-label-icon" aria-hidden="true">
+                  <Icon size={20} />
+                </span>
+                <div className="trust-label-titles">
+                  <h2>{ui(d.name)}</h2>
+                  <span className="trust-scope-chip">
+                    {ui("Phạm vi ·")} {ui(d.scope)}
+                  </span>
+                </div>
+              </div>
+              <p className="trust-label-meaning">{ui(d.meaning)}</p>
+              <div className="trust-label-blocks">
+                <div className="trust-detail-box criteria">
+                  <h3>
+                    <CheckCircle2 size={15} aria-hidden="true" />
+                    {ui("Tiêu chí xét duyệt")}
+                  </h3>
+                  <p>{ui(d.criteria)}</p>
+                </div>
+                <div className="trust-detail-box limits">
+                  <h3>
+                    <AlertCircle size={15} aria-hidden="true" />
+                    {ui("Giới hạn")}
+                  </h3>
+                  <p>{ui(d.limits)}</p>
+                </div>
+              </div>
+              <div className="trust-label-foot">
+                {selected ? (
+                  <a className="trust-card-link" href="/trust">
+                    <ArrowLeft size={15} aria-hidden="true" />
+                    {ui("Xem tất cả 5 loại nhãn")}
+                  </a>
+                ) : (
+                  <a
+                    className="trust-card-link"
+                    href={"/trust?" + new URLSearchParams({ id: k })}
+                  >
+                    {ui("Xem chi tiết nhãn")}
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </a>
+                )}
+              </div>
             </article>
           );
         })}
       </div>
-      <section className="verification-card">
-        <h2>{ui("Quy trình xét duyệt")}</h2>
-        <ol>
-          <li>
-            {ui("Chủ gian hàng chọn từng loại nhãn, đúng phạm vi và nộp bằng chứng riêng.")}
-          </li>
-          <li>
-            {ui("Người có quyền xét duyệt độc lập kiểm tra hồ sơ; có thể yêu cầu bổ sung hoặc từ chối.")}
-          </li>
-          <li>
-            {ui("Hồ sơ được duyệt chỉ xuất hiện khi còn hiệu lực, chủ thể hợp lệ và đã đồng ý công khai.")}
-          </li>
-          <li>
-            {ui("Hết hạn, thu hồi hoặc rút đồng thuận sẽ dừng công khai. Thay phạm vi hoặc chứng từ cần hồ sơ mới.")}
-          </li>
+
+      <section className="verification-card trust-process-card">
+        <div className="trust-section-head">
+          <div>
+            <span className="trust-section-kicker">{ui("Minh bạch từng bước")}</span>
+            <h2>{ui("Quy trình xét duyệt")}</h2>
+          </div>
+          <a className="verification-button" href="/seller?section=claims">
+            {ui("Gửi yêu cầu trong Seller Hub")}
+            <ArrowRight size={16} aria-hidden="true" />
+          </a>
+        </div>
+        <ol className="trust-steps-grid">
+          {reviewSteps.map((s) => (
+            <li key={s.num}>
+              <span className="trust-step-num">{s.num}</span>
+              <h3>{ui(s.title)}</h3>
+              <p>{ui(s.text)}</p>
+            </li>
+          ))}
         </ol>
-        <p>
-          {ui("Xác minh không bảo đảm chất lượng sản phẩm hoặc thời gian giao hàng. Từ chối một loại nhãn không thay đổi kết quả loại nhãn khác.")}
-        </p>
-        <a href="/seller?section=claims">{ui("Gửi yêu cầu trong Seller Hub")}</a>
+        <div className="trust-process-note">
+          <Info size={18} aria-hidden="true" />
+          <p>
+            {ui("Xác minh không bảo đảm chất lượng sản phẩm hoặc thời gian giao hàng. Từ chối một loại nhãn không thay đổi kết quả loại nhãn khác.")}
+          </p>
+        </div>
       </section>
+
       {error && !params.get("claimId") && <Loading {...{ error, retry }} />}
-      <VerificationReport params={params} publicData={data} embedded />
+
+      <div id="trust-report" className="trust-report-wrap">
+        <VerificationReport params={params} publicData={data} embedded />
+      </div>
     </section>
   );
 }

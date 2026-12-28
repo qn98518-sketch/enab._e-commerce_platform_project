@@ -90,6 +90,26 @@
   border: 1px solid #cce0dc;
   border-radius: 16px;
   background: #fff;
+  transition:
+    border-color 180ms,
+    box-shadow 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    transform 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+@media (hover: hover) and (pointer: fine) {
+  .ticket:hover {
+    box-shadow: 0 0.8px 20px rgba(0, 0, 0, 0.12);
+    border-color: var(--control, #6d8580);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(body:not(.still)) .ticket:hover {
+      transform: translateY(-2px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticket {
+    transition: none;
+  }
 }
 .discount {
   background: var(--aqua, #e5f5f3);

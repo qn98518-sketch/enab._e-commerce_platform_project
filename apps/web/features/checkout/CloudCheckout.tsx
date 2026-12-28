@@ -66,11 +66,20 @@ const emptyPricing: Pricing = {
   extraFees: 0,
   total: 0,
 };
-function Totals({ value, children }: { value: Pricing; children?: ReactNode }) {
+function Totals({
+  value,
+  children,
+  showHeading = true,
+}: {
+  value: Pricing;
+  children?: ReactNode;
+  showHeading?: boolean;
+}) {
   const ui = useTranslation();
+  const title = ui("Tóm tắt thanh toán");
   return (
-    <aside className="ck-summary ck-panel">
-      <h2>{ui("Tóm tắt thanh toán")}</h2>
+    <aside className="ck-summary ck-panel" aria-label={title}>
+      {showHeading && <h2>{title}</h2>}
       <dl className="ck-totals">
         <div>
           <dt>{ui("Tiền hàng")}</dt>
@@ -232,12 +241,15 @@ function OrderCards({
                 </button>
               </form>
             ) : (
-              <button
-                className="ck-text-action"
-                onClick={() => setCancel(o.id)}
-              >
-                {ui("Hủy đơn chờ xác nhận")}
-              </button>
+              <div className="ck-order-actions">
+                <button
+                  type="button"
+                  className="ck-button ck-danger-outline"
+                  onClick={() => setCancel(o.id)}
+                >
+                  {ui("Hủy đơn chờ xác nhận")}
+                </button>
+              </div>
             ))}
         </article>
       ))}
@@ -1152,7 +1164,7 @@ function CloudPurchase({
               </button>
             </Empty>
           ) : review && quote ? (
-            <div className="ck-layout">
+            <div className="ck-layout ck-review">
               <div className="ck-stack">
                 <section className="ck-panel ck-section">
                   <h2>
@@ -1232,35 +1244,36 @@ function CloudPurchase({
                   </button>
                 </section>
               </div>
-              <Totals value={quote}>
+              <Totals value={quote} showHeading={false}>
                 {!!quote.policies?.length && (
-                  <section>
-                    <h3>{ui("Chính sách áp dụng")}</h3>
+                  <section className="ck-policies">
+                    <h2>{ui("Chính sách áp dụng")}</h2>
                     {quote.policies.map((p) => (
                       <details key={p.id}>
-                        <summary>
-                          {p.title} · v{p.version}
-                        </summary>
-                        <p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
-                        <a
-                          href={"/policy?version=" + p.id}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {ui("Xem phiên bản")}
-                        </a>
+                        <summary>{p.title}</summary>
+                        <div className="ck-policy-body">
+                          <p>{p.body}</p>
+                          <a
+                            href={"/policy?version=" + p.id}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {ui("Xem chi tiết")}
+                          </a>
+                        </div>
                       </details>
                     ))}
                     {quote.policies.some((p) => p.key !== "accessibility") && (
-                      <label>
+                      <label className="ck-check-label ck-consent">
                         <input
                           type="checkbox"
+                          disabled={busy}
                           checked={acceptedQuote === quote.id}
                           onChange={(e) =>
                             setAcceptedQuote(e.target.checked ? quote.id : "")
                           }
                         />
-                        Tôi đã đọc và đồng ý các chính sách nêu trên.
+                        {ui("Tôi đã đọc và đồng ý với các chính sách nêu trên.")}
                       </label>
                     )}
                   </section>
@@ -1277,9 +1290,6 @@ function CloudPurchase({
                       ? ui("Gửi lại cùng yêu cầu")
                       : ui("Xác nhận đặt") + " " + quote.groups.length + " " + ui("đơn COD")}
                 </button>
-                <p className="ck-muted">
-                  Chỉ xóa khỏi giỏ những dòng máy chủ đã ghi vào đơn thành công.
-                </p>
               </Totals>
             </div>
           ) : (

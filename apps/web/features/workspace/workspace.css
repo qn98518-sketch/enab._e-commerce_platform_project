@@ -5,6 +5,16 @@
   min-width: 0;
   line-height: 1.55;
 }
+.lam-workspace .lam-workspace {
+  padding-block: 0;
+}
+.lam-workspace .cta:disabled {
+  background: #e6efec;
+  border-color: #c5d9d3;
+  color: var(--muted, #536864);
+  opacity: 1;
+  cursor: not-allowed;
+}
 .lam-workspace > h1,
 .lam-workspace > h2 {
   margin: 0 0 12px;
@@ -28,13 +38,43 @@
   max-width: 480px;
 }
 .lam-workspace .review-card {
-  padding: 24px;
+  padding: 24px 26px;
   margin-block: 16px;
   display: grid;
   gap: 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 16px;
   background: white;
+  box-shadow: 0 2px 10px rgba(16, 44, 42, 0.03);
+  transition:
+    border-color 180ms,
+    box-shadow 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    transform 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+.lam-workspace .review-card > h2,
+.lam-workspace .review-card > h3,
+.lam-workspace .review-card > p {
+  margin: 0;
+}
+.lam-workspace .review-card > p {
+  color: var(--muted, #536864);
+  line-height: 1.6;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lam-workspace .review-card:hover {
+    box-shadow: 0 0.8px 20px rgba(0, 0, 0, 0.12);
+    border-color: var(--control, #6d8580);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    body:not(.still) .lam-workspace .review-card:hover {
+      transform: translateY(-2px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lam-workspace .review-card {
+    transition: none;
+  }
 }
 .lam-workspace form.review-card {
   max-width: 840px;
@@ -175,15 +215,24 @@
 .lam-workspace nav.review-actions > a:not(.cta) {
   display: inline-flex;
   align-items: center;
-  min-height: 48px;
-  padding: 8px 14px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 15px;
   border: 1px solid var(--line, #d8e5e1);
-  border-radius: 8px;
+  border-radius: 10px;
   background: white;
+  text-decoration: none;
+  font-size: 0.875rem;
+  transition:
+    background-color 180ms,
+    border-color 180ms,
+    box-shadow 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1)),
+    transform 180ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
 }
 .lam-workspace nav.review-actions > a:not(.cta):hover {
   background: var(--aqua, #e5f5f3);
   border-color: var(--control, #6d8580);
+  box-shadow: 0 2px 10px rgba(0, 87, 79, 0.08);
 }
 .lam-workspace [role="alert"]:not(.seller-application-duplicate) {
   display: grid;
@@ -331,6 +380,57 @@
 }
 .lam-workspace .policy-article {
   display: block;
+  scroll-margin-top: 24px;
+}
+.lam-workspace .policy-article-active {
+  border-color: var(--teal, #00574f);
+  box-shadow: 0 4px 18px rgba(0, 87, 79, 0.08);
+}
+.lam-workspace .policy-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  min-height: 44px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--ink, #102c2a);
+}
+.lam-workspace .policy-summary::-webkit-details-marker {
+  display: none;
+}
+.lam-workspace .policy-chevron {
+  flex: none;
+  color: var(--teal, #00574f);
+  transition: transform 200ms ease;
+}
+.lam-workspace .policy-article[open] .policy-chevron {
+  transform: rotate(180deg);
+}
+.lam-workspace .policy-meta {
+  margin: 12px 0 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, #d8e5e1);
+  font-size: 0.875rem;
+  color: var(--muted, #536864);
+}
+.lam-workspace .policy-article .policy-body {
+  margin: 0 0 16px;
+  color: var(--ink, #102c2a);
+  line-height: 1.7;
+}
+.lam-workspace .policy-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0 20px;
+}
+.lam-workspace .policy-pill {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
 }
 .lam-workspace summary {
   cursor: pointer;
@@ -532,10 +632,92 @@
   flex: none;
 }
 
+.lam-workspace .seller-registration {
+  display: grid;
+  gap: 18px;
+}
+.lam-workspace .seller-registration > .review-card {
+  margin-block: 0;
+}
+.lam-workspace .seller-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.lam-workspace .seller-card-head h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  color: var(--ink, #102c2a);
+}
+.lam-workspace .seller-card-head p {
+  margin: 6px 0 0;
+  color: var(--muted, #536864);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+.lam-workspace .seller-card-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--aqua, #e5f5f3);
+  color: var(--teal, #00574f);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.lam-workspace .seller-card-icon.small {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.lam-workspace .seller-registration-empty {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding: 18px 20px;
+  border-radius: 12px;
+  border: 1px dashed #b9d7d1;
+  background: #f8fbfa;
+}
+.lam-workspace .seller-registration-empty p {
+  margin: 0;
+  color: var(--muted, #536864);
+  font-size: 0.9375rem;
+}
 .lam-workspace .seller-admission-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 14px;
+}
+.lam-workspace .seller-admission-grid > div {
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--line, #d8e5e1);
+  background: #f8fbfa;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.lam-workspace .seller-admission-grid > div :is(h3, h4) {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--ink, #102c2a);
+}
+.lam-workspace .seller-admission-grid > div p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--muted, #536864);
+  line-height: 1.55;
+}
+.lam-workspace .seller-admission-grid > div ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 0.875rem;
+  color: var(--muted, #536864);
+  line-height: 1.5;
 }
 .lam-workspace .seller-registration-status {
   display: flex;
@@ -543,8 +725,15 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 16px;
-  border-top: 1px solid #d5e5e2;
-  padding-block: 18px;
+  border: 1px solid #d5e5e2;
+  border-radius: 12px;
+  background: #f8fbfa;
+  padding: 18px 20px;
+}
+.lam-workspace .seller-registration-status h3 {
+  margin: 0 0 8px;
+  font-size: 1.0625rem;
+  color: var(--ink, #102c2a);
 }
 .lam-workspace .seller-registration-status > div {
   flex: 1 1 260px;
@@ -636,13 +825,64 @@
 }
 
 .lam-workspace .seller-admission-benefits {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
 }
 .lam-workspace .seller-admission-collapsed > .seller-admission-info {
   border: 0;
-  padding: 0;
-  margin-top: 24px;
+  padding: 16px 0 0;
+  margin-top: 14px;
+  border-top: 1px solid var(--line, #d8e5e1);
+  border-radius: 0;
   box-shadow: none;
+  transform: none;
+}
+.lam-workspace .seller-admission-collapsed > .seller-admission-info:hover {
+  box-shadow: none;
+  border-color: var(--line, #d8e5e1);
+  transform: none;
+}
+.lam-workspace .seller-accordion > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  cursor: pointer;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--ink, #102c2a);
+}
+.lam-workspace .seller-accordion > summary::-webkit-details-marker {
+  display: none;
+}
+.lam-workspace .seller-accordion > summary > svg:last-child {
+  color: var(--muted, #536864);
+  flex: none;
+  transition: transform 200ms var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+.lam-workspace .seller-accordion[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+  color: var(--teal, #00574f);
+}
+.lam-workspace .seller-accordion-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.lam-workspace .seller-accordion-title strong {
+  display: block;
+  font-size: 0.96875rem;
+  line-height: 1.35;
+  color: var(--ink, #102c2a);
+}
+.lam-workspace .seller-accordion-title small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--muted, #536864);
+  line-height: 1.45;
 }
 .lam-workspace .seller-admission-collapsed > summary {
   cursor: pointer;

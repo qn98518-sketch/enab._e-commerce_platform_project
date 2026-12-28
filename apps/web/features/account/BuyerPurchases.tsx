@@ -17,6 +17,7 @@ import {
 import { currentAccount } from "@/lib/auth/session";
 import type { BuyerOrder } from "@enab/shared/checkout";
 import { money } from "@/features/catalog/model";
+import FilePicker from "@/features/seller/FilePicker";
 import "./buyer-purchases.css";
 const names: Record<string, string> = {
   pending: "Chờ xác nhận",
@@ -492,8 +493,7 @@ export default function BuyerPurchases({
   const fileInput = (
     <label>
       {ui("Ảnh chứng cứ (tùy chọn)")}
-      <input
-        type="file"
+      <FilePicker
         accept="image/jpeg,image/png,image/webp"
         disabled={busy || fileBusy}
         onChange={(e) => void fileChange(e.target.files?.[0])}

@@ -25,6 +25,14 @@ import {
   marketplaceCategoryId,
 } from "@/features/catalog/categories";
 import { LabelBadge } from "@/features/verification/PublicVerification";
+import type { ClaimKind } from "@enab/shared/verification";
+
+const shopBadgeOrder: readonly ClaimKind[] = [
+  "verified",
+  "owned",
+  "inclusive",
+  "benefit",
+];
 
 export type Go = (url: string) => void;
 type Bag = Record<string, number>;
@@ -110,42 +118,73 @@ export function Cards({
   const { add } = useMarket();
   return (
     <div className="tiles">
-      {items.map((p) => (
-        <article className="tile" key={p.id}>
-          <a className="pLink" href={"/product/" + p.id}>
-            <img loading="lazy" alt="" src={p.image} />
-            <span>{ui(p.name)}</span>
-          </a>
-          <Like p={p} />
-          <div className="info">
-            {sampleIds.includes(p.id) && (
-              <span className="inclusion-sample-tag">{ui("Sản phẩm mẫu")}</span>
+      {items.map((p) => {
+        const hasMade = hasValidClaim(p, "made");
+        const madeClaim = hasMade
+          ? p.verificationClaims?.find(
+              (c) => c.kind === "made" && c.skuId === (p.skuId ?? p.id),
+            )
+          : undefined;
+        const shopKinds = shopBadgeOrder.filter((k) => hasValidClaim(p, k));
+        return (
+          <article className="tile" key={p.id}>
+            <a className="pLink" href={"/product/" + p.id}>
+              <img loading="lazy" alt="" src={p.image} />
+              <span>{ui(p.name)}</span>
+            </a>
+            {hasMade && (
+              <div className="tile-sku-badge">
+                <LabelBadge kind="made" claim={madeClaim} compact />
+              </div>
             )}
-            <strong>{money(p.price)}</strong>
-            {hasValidClaim(p, "made") && <Badge made p={p} />}
-            <a href={storeUrl(p.shopId!)}>{ui(p.shop)}</a>
-            {hasValidClaim(p, "verified") && <Badge p={p} />}
-          </div>
-          <button
-            className="cta"
-            disabled={
-              !p.stock || p.shopStatus === "suspended" || p.discontinued
-            }
-            aria-label={
-              p.stock && p.shopStatus !== "suspended" && !p.discontinued
-                ? ui("Mua ngay") + " " + ui(p.name)
-                : undefined
-            }
-            onClick={() => add(p, 1, true)}
-          >
-            {p.shopStatus === "suspended"
-              ? ui("Tạm ngừng bán")
-              : p.stock
-                ? ui("Mua ngay")
-                : ui("Hết hàng")}
-          </button>
-        </article>
-      ))}
+            <Like p={p} />
+            <div className="info">
+              {sampleIds.includes(p.id) && (
+                <span className="inclusion-sample-tag">
+                  {ui("Sản phẩm mẫu")}
+                </span>
+              )}
+              <strong>{money(p.price)}</strong>
+              <a className="tile-shop" href={storeUrl(p.shopId!)}>
+                <Store size={13} aria-hidden="true" />
+                <span>{ui(p.shop)}</span>
+              </a>
+              {shopKinds.length > 0 && (
+                <div className="tile-badges">
+                  {shopKinds.map((k) => (
+                    <LabelBadge
+                      key={k}
+                      kind={k}
+                      claim={p.verificationClaims?.find(
+                        (c) => c.kind === k && c.skuId === null,
+                      )}
+                      compact
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+            <button
+              className="cta"
+              disabled={
+                !p.stock || p.shopStatus === "suspended" || p.discontinued
+              }
+              aria-label={
+                p.stock && p.shopStatus !== "suspended" && !p.discontinued
+                  ? ui("Mua ngay") + " " + ui(p.name)
+                  : undefined
+              }
+              onClick={() => add(p, 1, true)}
+            >
+              {p.shopStatus === "suspended"
+                ? ui("Tạm ngừng bán")
+                : p.stock
+                  ? ui("Mua ngay")
+                  : ui("Hết hàng")}
+            </button>
+          </article>
+        );
+      })}
     </div>
   );
 }
@@ -197,9 +236,26 @@ export function Stores({ names }: { names: string[] }) {
               <ChevronRight size={18} />
             </strong>
           </a>
-          {products.some((x) => x.shopId === n && x.verified) && (
-            <Badge p={products.find((x) => x.shopId === n && x.verified)} />
-          )}
+          {(() => {
+            const sample = products.find((x) => x.shopId === n);
+            if (!sample) return null;
+            const kinds = shopBadgeOrder.filter((k) => hasValidClaim(sample, k));
+            if (!kinds.length) return null;
+            return (
+              <div className="tile-badges">
+                {kinds.map((k) => (
+                  <LabelBadge
+                    key={k}
+                    kind={k}
+                    claim={sample.verificationClaims?.find(
+                      (c) => c.kind === k && c.skuId === null,
+                    )}
+                    compact
+                  />
+                ))}
+              </div>
+            );
+          })()}
         </article>
       ))}
     </div>

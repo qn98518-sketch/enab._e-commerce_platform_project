@@ -1,6 +1,7 @@
 "use client";
 import { useTranslation } from "@/features/language/LanguageProvider";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { BookOpen, ChevronDown, FileCheck2 } from "lucide-react";
 import {
   applicationFields,
   applicationReady,
@@ -473,26 +474,37 @@ export default function SellerRegistration({
         undefined
       }
     >
-      {open || own.length ? (
-        <details className="surface review-card seller-admission-collapsed">
-          <summary>Điều kiện, quyền lợi và hồ sơ cần chuẩn bị</summary>
-          <SellerRegistrationInfo />
-        </details>
-      ) : (
-        <SellerRegistrationInfo />
-      )}
-      <section className="surface review-card">
-        <h2>Hồ sơ đăng ký của bạn</h2>
-        <p>
-          Mỗi tài khoản chỉ được có một hồ sơ bán hàng. Vai trò được cố định khi
-          lưu lần đầu. Bạn chỉ có thể đăng ký lại sau khi tự xóa gian hàng đủ
-          điều kiện trong Cài đặt.
-        </p>
+      <section className="surface review-card seller-registration-card">
+        <div className="seller-card-head">
+          <span className="seller-card-icon" aria-hidden="true">
+            <FileCheck2 size={20} />
+          </span>
+          <div>
+            <h2>{ui("Hồ sơ đăng ký của bạn")}</h2>
+            <p>
+              Mỗi tài khoản chỉ được có một hồ sơ bán hàng. Vai trò được cố định
+              khi lưu lần đầu. Bạn chỉ có thể đăng ký lại sau khi tự xóa gian
+              hàng đủ điều kiện trong Cài đặt.
+            </p>
+          </div>
+        </div>
         {!own.length ? (
-          <p>
-            Bạn chưa có hồ sơ bán hàng. Đọc điều kiện, chọn đúng chủ thể và bắt
-            đầu bên dưới.
-          </p>
+          <div className="seller-registration-empty">
+            <p>
+              Bạn chưa có hồ sơ bán hàng. Hãy xem qua điều kiện bên dưới, chọn
+              đúng chủ thể và bắt đầu tạo hồ sơ ngay.
+            </p>
+            {!open && !caps.shops.length && (
+              <button
+                className="cta"
+                type="button"
+                disabled={busy}
+                onClick={start}
+              >
+                Bắt đầu đăng ký bán hàng
+              </button>
+            )}
+          </div>
         ) : (
           own.map((a) => (
             <article className="seller-registration-status" key={a.id}>
@@ -527,16 +539,6 @@ export default function SellerRegistration({
               )}
             </article>
           ))
-        )}
-        {!open && !own.length && !caps.shops.length && (
-          <button
-            className="cta outline"
-            type="button"
-            disabled={busy}
-            onClick={start}
-          >
-            Bắt đầu đăng ký bán hàng
-          </button>
         )}
       </section>
       {open && (!active || editable(active.status)) && (
@@ -1043,10 +1045,35 @@ export default function SellerRegistration({
         </details>
       )}
       {open && active && (
-        <details className="surface review-card">
-          <summary>Theo dõi lịch sử hồ sơ</summary>
+        <details className="surface review-card seller-accordion">
+          <summary>
+            <span>Theo dõi lịch sử hồ sơ</span>
+            <ChevronDown size={18} aria-hidden="true" />
+          </summary>
           {renderHistory(active)}
         </details>
+      )}
+      {open || own.length ? (
+        <details className="surface review-card seller-admission-collapsed seller-accordion">
+          <summary>
+            <span className="seller-accordion-title">
+              <span className="seller-card-icon small" aria-hidden="true">
+                <BookOpen size={17} />
+              </span>
+              <span>
+                <strong>Điều kiện, quyền lợi và hồ sơ cần chuẩn bị</strong>
+                <small>
+                  Xem quyền lợi người bán, danh mục tài liệu theo chủ thể và chính
+                  sách hiện hành
+                </small>
+              </span>
+            </span>
+            <ChevronDown size={18} aria-hidden="true" />
+          </summary>
+          <SellerRegistrationInfo />
+        </details>
+      ) : (
+        <SellerRegistrationInfo />
       )}
     </div>
   );

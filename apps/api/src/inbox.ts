@@ -29,6 +29,7 @@ import {
 } from "@enab/shared/inbox";
 import { createAuthGuard, type AuthRequest } from "./auth-context";
 import { validate } from "./account";
+import { unreadNoticeCount } from "./notification-count";
 import { accountAvatarUrl } from "./account-avatar";
 
 // All queries are scoped by the identity verified by createAuthGuard, never a
@@ -496,6 +497,11 @@ export class InboxService {
       return { ok: true };
     });
   }
+  async unread(actor: string) {
+    return this.tx(actor, async (c) => ({
+      unread: await unreadNoticeCount(c, actor),
+    }));
+  }
   async notices(actor: string, input: unknown) {
     const p = validate(inboxPage, input);
     return this.tx(actor, async (c) => {
@@ -511,14 +517,11 @@ export class InboxService {
         `SELECT id,body,created_at AS "createdAt",read_at AS "readAt" FROM enab.notification WHERE recipient_id=$1 AND created_at<=$4::timestamptz ORDER BY created_at DESC,id DESC LIMIT $2 OFFSET $3`,
         [actor, p.limit + 1, p.offset, snapshot],
       );
-      const count = await c.query(
-        "SELECT count(*)::int AS n FROM enab.notification WHERE recipient_id=$1 AND read_at IS NULL AND created_at<=$2::timestamptz",
-        [actor, snapshot],
-      );
+      const unread = await unreadNoticeCount(c, actor, snapshot);
       return {
         items: r.rows.slice(0, p.limit).map(notice),
         hasMore: r.rows.length > p.limit,
-        unread: count.rows[0].n,
+        unread,
         through: snapshot,
       };
     });
@@ -576,6 +579,9 @@ export function inboxController(pool: Pool) {
       @Body() b: unknown,
     ) {
       return service.read(r.auth.id, id, b);
+    }
+    @Get("notifications/unread") unread(@Req() r: AuthRequest) {
+      return service.unread(r.auth.id);
     }
     @Get("notifications") notices(@Req() r: AuthRequest, @Query() q: unknown) {
       return service.notices(r.auth.id, q);

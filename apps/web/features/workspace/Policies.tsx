@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslation } from "@/features/language/LanguageProvider";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ChevronDown } from "lucide-react";
 
 import { workspaceRequest } from "./api";
 import "./workspace.css";
@@ -81,80 +82,164 @@ const links: Record<string, [string, string][]> = {
 export function PolicyArticles({
   policies,
   order,
+  activeKey,
 }: {
   policies: DisplayPolicy[];
   order?: string;
+  activeKey?: string;
 }) {
   const ui = useTranslation();
+  const [openKey, setOpenKey] = useState<string | undefined>(activeKey);
+  const articleRefs = useRef<Record<string, HTMLDetailsElement | null>>({});
+
+  useEffect(() => {
+    if (!activeKey) return;
+    setOpenKey(activeKey);
+    const target = articleRefs.current[activeKey];
+    if (target) {
+      target.open = true;
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [activeKey, policies]);
+
   return (
     <>
-      {policies.map((policy) => (
-        <details
-          className="surface review-card policy-article"
-          key={policy.key}
-          data-policy={policy.key}
-        >
-          <summary>{ui(policy.title)}</summary>
-          <p>
-            {ui("Phiên bản")} {policy.version} · {ui(policy.owner)}{" "}
-            {policy.effectiveAt &&
-              new Date(policy.effectiveAt).toLocaleDateString("vi-VN")}
-          </p>
-          <p className="policy-body">{ui(policy.body)}</p>
-          <div className="review-actions">
-            {links[policy.key]?.map(([topic, label]) => (
-              <a
-                className="cta outline"
-                key={topic}
-                href={
-                  "/support?" +
-                  new URLSearchParams({ topic, ...(order ? { order } : {}) })
-                }
-              >
-                {ui(label)}
-              </a>
-            ))}
-            {policy.key === "protection" && (
-              <a className="cta outline" href="/support">
-                Theo dõi phiếu hỗ trợ
-              </a>
-            )}
-            {policy.key === "privacy" && (
-              <a className="cta outline" href="/history">
-                Quản lý lịch sử xem
-              </a>
-            )}
-          </div>
-        </details>
-      ))}
+      {policies.map((policy) => {
+        const isActive = activeKey === policy.key;
+        const isOpen = openKey === policy.key;
+        return (
+          <details
+            ref={(el) => {
+              articleRefs.current[policy.key] = el;
+            }}
+            className={`surface review-card policy-article${isActive ? " policy-article-active" : ""}`}
+            key={policy.key}
+            id={`policy-${policy.key}`}
+            data-policy={policy.key}
+            open={isOpen}
+            onToggle={(event) => {
+              if (event.currentTarget.open) {
+                setOpenKey(policy.key);
+              } else if (openKey === policy.key) {
+                setOpenKey(undefined);
+              }
+            }}
+          >
+            <summary className="policy-summary">
+              <span>{ui(policy.title)}</span>
+              <ChevronDown
+                size={18}
+                className="policy-chevron"
+                aria-hidden="true"
+              />
+            </summary>
+            <p className="policy-meta">
+              {ui("Phiên bản")} {policy.version} · {ui(policy.owner)}
+              {policy.effectiveAt
+                ? ` · ${ui("Hiệu lực")} ${new Date(policy.effectiveAt).toLocaleDateString("vi-VN")}`
+                : ""}
+            </p>
+            <p className="policy-body">{ui(policy.body)}</p>
+            <div className="review-actions">
+              {links[policy.key]?.map(([topic, label]) => (
+                <a
+                  className="cta outline"
+                  key={topic}
+                  href={
+                    "/support?" +
+                    new URLSearchParams({ topic, ...(order ? { order } : {}) })
+                  }
+                >
+                  {ui(label)}
+                </a>
+              ))}
+              {policy.key === "protection" && (
+                <a className="cta outline" href="/support">
+                  {ui("Theo dõi phiếu hỗ trợ")}
+                </a>
+              )}
+              {policy.key === "privacy" && (
+                <a className="cta outline" href="/history">
+                  {ui("Quản lý lịch sử xem")}
+                </a>
+              )}
+            </div>
+          </details>
+        );
+      })}
     </>
   );
 }
 
-export function WorkspacePolicyPage({ id }: { id?: string }) {
+export function WorkspacePolicyPage({
+  id,
+  section,
+}: {
+  id?: string;
+  section?: string;
+}) {
   const ui = useTranslation();
   const [policies, setPolicies] = useState<DisplayPolicy[]>([]);
+  const [selected, setSelected] = useState<string | undefined>(section);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   useEffect(() => {
+    setSelected(section);
+  }, [section]);
+  useEffect(() => {
+    let live = true;
+    setLoading(true);
+    setError("");
     void loadWorkspacePolicies(id)
-      .then(setPolicies)
-      .catch(() =>
-        setError("Không thể tải chính sách. Hãy kiểm tra kết nối và dữ liệu."),
-      );
+      .then((rows) => {
+        if (!live) return;
+        setPolicies(rows);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!live) return;
+        setError("Không thể tải chính sách. Hãy kiểm tra kết nối và dữ liệu.");
+        setLoading(false);
+      });
+    return () => {
+      live = false;
+    };
   }, [id]);
+  const activeKey =
+    selected && policies.some((p) => p.key === selected)
+      ? selected
+      : policies[0]?.key;
   return (
-    <section className="shell review-workspace lam-workspace">
+    <section className="shell review-workspace lam-workspace policy-page">
       <h1>{ui("Chính sách của enab.")}</h1>
       <p>
         {ui("Phiên bản, ngày hiệu lực và đơn vị phụ trách được ghi tại từng chính sách.")}
       </p>
+      {policies.length > 1 && (
+        <nav className="policy-nav" aria-label={ui("Danh mục chính sách")}>
+          {policies.map((policy) => (
+            <button
+              key={policy.key}
+              type="button"
+              className="policy-pill"
+              aria-pressed={activeKey === policy.key}
+              onClick={() => setSelected(policy.key)}
+            >
+              {ui(policy.title)}
+            </button>
+          ))}
+        </nav>
+      )}
       {error && <p role="alert">{ui(error)}</p>}
-      {!error && !policies.length && (
+      {loading && !error && (
+        <p role="status">{ui("Đang tải chính sách…")}</p>
+      )}
+      {!loading && !error && !policies.length && (
         <p role="status">
           {ui("Chưa có chính sách chính thức được công bố trong mục này.")}
         </p>
       )}
-      <PolicyArticles policies={policies} />
+      <PolicyArticles policies={policies} activeKey={activeKey} />
     </section>
   );
 }

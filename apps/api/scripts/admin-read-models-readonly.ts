@@ -32,7 +32,7 @@ async function main() {
         const fields = new Set([
           t.key,
           ...t.search,
-          ...t.columns.map(([key]) => key),
+          ...t.columns.map(([key]) => t.derivedFrom?.[key] ?? key),
         ]);
         if (t.reference) fields.add(t.reference);
         if (t.newest) fields.add(t.newest);
